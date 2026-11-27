@@ -369,6 +369,14 @@ func migrateSchema(db *sql.DB) error {
 		}
 	}
 
+	// Why a check got no HTTP answer; '' on every check recorded before it. A
+	// database with no history table at all has nothing to add the column to.
+	if _, err := db.Exec(`ALTER TABLE monitor_checks ADD COLUMN failure TEXT NOT NULL DEFAULT ''`); err != nil &&
+		!strings.Contains(err.Error(), "duplicate column name") &&
+		!strings.Contains(err.Error(), "no such table: monitor_checks") {
+		return err
+	}
+
 	// idx_items_user_id is created here (not in initSchema) so it runs only after
 	// the user_id backfill above: an items table old enough to predate the column
 	// would otherwise fail the CREATE INDEX with "no such column: user_id".

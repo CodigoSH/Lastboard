@@ -1251,5 +1251,12 @@
   "setup.encryption_failed": "Parola güvenceye alınamadı",
   "setup.failed_create_user": "Hesap oluşturulamadı",
   "settings.image_mode": "İmajla güncelleme",
-  "settings.image_desc": "Bu kurulum kendi programını değiştiremez. Bir kapsayıcı imajından (OCI) kurduysanız imajı güncelleyin."
+  "settings.image_desc": "Bu kurulum kendi programını değiştiremez. Bir kapsayıcı imajından (OCI) kurduysanız imajı güncelleyin.",
+  "monitorpage.cause_dns": "Ad çözümlenemedi",
+  "monitorpage.cause_timeout": "Zaman aşımı",
+  "monitorpage.cause_refused": "Bağlantı reddedildi",
+  "monitorpage.cause_unreachable": "Ağa ulaşılamıyor",
+  "monitorpage.cause_tls": "Güvenli bağlantı kurulamadı",
+  "monitorpage.cause_blocked": "Yerel ağa izin verilmiyor",
+  "monitorpage.check_port": "Bağlantı noktası açık: {cause}"
 }

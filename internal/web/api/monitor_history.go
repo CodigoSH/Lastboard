@@ -98,7 +98,7 @@ func (s *MonitorStore) LatencySeries(itemID int, since, now time.Time, n int) ([
 // RecentChecks is the newest checks of a service since a moment, newest first.
 func (s *MonitorStore) RecentChecks(itemID int, since time.Time, limit int) ([]MonitorCheck, error) {
 	rows, err := s.DB.Query(
-		`SELECT item_id, checked_at, up, latency_ms, status_code
+		`SELECT item_id, checked_at, up, latency_ms, status_code, failure
 		   FROM monitor_checks
 		  WHERE item_id = ? AND checked_at >= ?
 		  ORDER BY checked_at DESC, id DESC LIMIT ?`,
@@ -135,7 +135,7 @@ func parseChecksCursor(s string) (string, int64, bool) {
 // the cursor on (the beginning when it is empty). next is where the following page
 // begins, empty on the last.
 func (s *MonitorStore) ChecksPage(itemID int, since time.Time, cursor string, limit int) ([]MonitorCheck, string, error) {
-	query := `SELECT id, item_id, checked_at, up, latency_ms, status_code
+	query := `SELECT id, item_id, checked_at, up, latency_ms, status_code, failure
 		   FROM monitor_checks
 		  WHERE item_id = ? AND checked_at >= ?`
 	args := []any{itemID, since.UTC().Format("2006-01-02 15:04:05")}
@@ -161,7 +161,7 @@ func (s *MonitorStore) ChecksPage(itemID int, since time.Time, cursor string, li
 		var id int64
 		var up int
 		var latency sql.NullInt64
-		if err := rows.Scan(&id, &c.ItemID, &c.CheckedAt, &up, &latency, &c.StatusCode); err != nil {
+		if err := rows.Scan(&id, &c.ItemID, &c.CheckedAt, &up, &latency, &c.StatusCode, &c.Failure); err != nil {
 			return nil, "", err
 		}
 		c.Up = up != 0

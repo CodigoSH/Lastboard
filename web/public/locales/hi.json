@@ -1251,5 +1251,12 @@
   "setup.encryption_failed": "पासवर्ड सुरक्षित नहीं किया जा सका",
   "setup.failed_create_user": "खाता नहीं बनाया जा सका",
   "settings.image_mode": "इमेज से अपडेट",
-  "settings.image_desc": "यह इंस्टॉलेशन अपना प्रोग्राम खुद नहीं बदल सकता। अगर आपने इसे कंटेनर इमेज (OCI) से इंस्टॉल किया है, तो इमेज अपडेट करें।"
+  "settings.image_desc": "यह इंस्टॉलेशन अपना प्रोग्राम खुद नहीं बदल सकता। अगर आपने इसे कंटेनर इमेज (OCI) से इंस्टॉल किया है, तो इमेज अपडेट करें।",
+  "monitorpage.cause_dns": "नाम खोजा नहीं जा सका",
+  "monitorpage.cause_timeout": "समय समाप्त",
+  "monitorpage.cause_refused": "कनेक्शन अस्वीकार हुआ",
+  "monitorpage.cause_unreachable": "नेटवर्क तक पहुँच नहीं",
+  "monitorpage.cause_tls": "सुरक्षित कनेक्शन विफल",
+  "monitorpage.cause_blocked": "स्थानीय नेटवर्क की अनुमति नहीं",
+  "monitorpage.check_port": "पोर्ट खुला है: {cause}"
 }

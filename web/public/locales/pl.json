@@ -1251,5 +1251,12 @@
   "setup.encryption_failed": "Nie udało się zabezpieczyć hasła",
   "setup.failed_create_user": "Nie udało się utworzyć konta",
   "settings.image_mode": "Aktualizacja przez obraz",
-  "settings.image_desc": "Ta instalacja nie może zastąpić własnego programu. Jeśli zainstalowano ją z obrazu kontenera (OCI), zaktualizuj obraz."
+  "settings.image_desc": "Ta instalacja nie może zastąpić własnego programu. Jeśli zainstalowano ją z obrazu kontenera (OCI), zaktualizuj obraz.",
+  "monitorpage.cause_dns": "Nie udało się rozwiązać nazwy",
+  "monitorpage.cause_timeout": "Przekroczono limit czasu",
+  "monitorpage.cause_refused": "Połączenie odrzucone",
+  "monitorpage.cause_unreachable": "Sieć nieosiągalna",
+  "monitorpage.cause_tls": "Nieudane bezpieczne połączenie",
+  "monitorpage.cause_blocked": "Sieć lokalna niedozwolona",
+  "monitorpage.check_port": "Port otwarty: {cause}"
 }

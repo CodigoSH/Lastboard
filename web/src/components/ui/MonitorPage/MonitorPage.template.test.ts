@@ -474,3 +474,46 @@ describe('the checks tab when the server sent only the newest', () => {
         expect(checksTabHtml(many, 86400, t, fmt)).not.toContain('data-act="all-checks"');
     });
 });
+
+describe('why a service did not answer', () => {
+    test('with no status code, the recorded reason is the cause', () => {
+        for (const reason of ['dns', 'timeout', 'refused', 'unreachable', 'tls', 'blocked']) {
+            expect(causeText(0, t, reason)).toBe(`[monitorpage.cause_${reason}]`);
+        }
+    });
+
+    test('a reason it has no words for, or none, is "no answer"', () => {
+        for (const reason of ['other', '', undefined, 'something-newer']) {
+            expect(causeText(0, t, reason)).toBe('[monitorpage.cause_none]');
+        }
+    });
+
+    test('a status code explains itself', () => {
+        expect(causeText(502, t, 'dns')).toBe('[monitorpage.cause_unavailable]');
+    });
+
+    test('a check that passed through the port says so instead of calling it OK', () => {
+        const html = checksTabHtml([{ checked_at: 'a', up: true, latency_ms: 3, status_code: 0, failure: 'tls' }], 86400, t, fmt);
+        expect(html).toContain('[monitorpage.check_port:cause=[monitorpage.cause_tls]]');
+        expect(html).not.toContain('[monitorpage.check_ok]');
+    });
+
+    test('a check that was answered, or one recorded before reasons were kept, is still OK', () => {
+        for (const check of [{ status_code: 200 }, { status_code: 0 }]) {
+            const html = checksTabHtml([{ checked_at: 'a', up: true, latency_ms: 3, ...check }], 86400, t, fmt);
+            expect(html).toContain('[monitorpage.check_ok]');
+        }
+    });
+
+    test('a failed check and an outage give the reason', () => {
+        const lines = checksTabHtml([{ checked_at: 'a', up: false, latency_ms: null, status_code: 0, failure: 'dns' }], 86400, t, fmt);
+        expect(lines).toContain('[monitorpage.cause_dns]');
+        const outage: Outage = { start: 'a', end: null, duration_sec: 60, status_code: 0, failure: 'refused' };
+        expect(outageRowHtml(outage, false, t, fmt)).toContain('[monitorpage.cause_refused]');
+    });
+
+    test('the reason reaches the row the page draws from', () => {
+        expect(readRow({ item_id: 1, failure: 'timeout' }).failure).toBe('timeout');
+        expect(readRow({ item_id: 1 }).failure).toBe('');
+    });
+});

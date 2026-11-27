@@ -1251,5 +1251,12 @@
   "setup.encryption_failed": "パスワードを保護できませんでした",
   "setup.failed_create_user": "アカウントを作成できませんでした",
   "settings.image_mode": "イメージで更新",
-  "settings.image_desc": "このインストールは自身のプログラムを置き換えられません。コンテナイメージ（OCI）からインストールした場合は、イメージを更新してください。"
+  "settings.image_desc": "このインストールは自身のプログラムを置き換えられません。コンテナイメージ（OCI）からインストールした場合は、イメージを更新してください。",
+  "monitorpage.cause_dns": "名前解決に失敗",
+  "monitorpage.cause_timeout": "タイムアウト",
+  "monitorpage.cause_refused": "接続が拒否されました",
+  "monitorpage.cause_unreachable": "ネットワークに到達できません",
+  "monitorpage.cause_tls": "安全な接続に失敗",
+  "monitorpage.cause_blocked": "ローカルネットワークは許可されていません",
+  "monitorpage.check_port": "ポートは開いています: {cause}"
 }

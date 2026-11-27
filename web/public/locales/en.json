@@ -1251,5 +1251,12 @@
   "setup.encryption_failed": "Couldn't secure that password",
   "setup.failed_create_user": "Couldn't create that account",
   "settings.image_mode": "Updated from the image",
-  "settings.image_desc": "This installation cannot replace its own program. If you installed it from a container image (OCI), update the image."
+  "settings.image_desc": "This installation cannot replace its own program. If you installed it from a container image (OCI), update the image.",
+  "monitorpage.cause_dns": "Name lookup failed",
+  "monitorpage.cause_timeout": "Timed out",
+  "monitorpage.cause_refused": "Connection refused",
+  "monitorpage.cause_unreachable": "Network unreachable",
+  "monitorpage.cause_tls": "Secure connection failed",
+  "monitorpage.cause_blocked": "Local network not allowed",
+  "monitorpage.check_port": "Port open: {cause}"
 }

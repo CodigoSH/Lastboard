@@ -1251,5 +1251,12 @@
   "setup.encryption_failed": "Wachtwoord kon niet worden beveiligd",
   "setup.failed_create_user": "Account kon niet worden aangemaakt",
   "settings.image_mode": "Bijwerken via de image",
-  "settings.image_desc": "Deze installatie kan haar eigen programma niet vervangen. Als je haar vanuit een containerimage (OCI) hebt geïnstalleerd, werk dan de image bij."
+  "settings.image_desc": "Deze installatie kan haar eigen programma niet vervangen. Als je haar vanuit een containerimage (OCI) hebt geïnstalleerd, werk dan de image bij.",
+  "monitorpage.cause_dns": "Naam opzoeken mislukt",
+  "monitorpage.cause_timeout": "Time-out",
+  "monitorpage.cause_refused": "Verbinding geweigerd",
+  "monitorpage.cause_unreachable": "Netwerk onbereikbaar",
+  "monitorpage.cause_tls": "Beveiligde verbinding mislukt",
+  "monitorpage.cause_blocked": "Lokaal netwerk niet toegestaan",
+  "monitorpage.check_port": "Poort open: {cause}"
 }

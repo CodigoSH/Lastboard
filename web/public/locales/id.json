@@ -1251,5 +1251,12 @@
   "setup.encryption_failed": "Kata sandi tidak bisa diamankan",
   "setup.failed_create_user": "Akun tidak bisa dibuat",
   "settings.image_mode": "Diperbarui lewat image",
-  "settings.image_desc": "Instalasi ini tidak dapat mengganti programnya sendiri. Jika Anda memasangnya dari image kontainer (OCI), perbarui image-nya."
+  "settings.image_desc": "Instalasi ini tidak dapat mengganti programnya sendiri. Jika Anda memasangnya dari image kontainer (OCI), perbarui image-nya.",
+  "monitorpage.cause_dns": "Pencarian nama gagal",
+  "monitorpage.cause_timeout": "Waktu habis",
+  "monitorpage.cause_refused": "Koneksi ditolak",
+  "monitorpage.cause_unreachable": "Jaringan tidak terjangkau",
+  "monitorpage.cause_tls": "Koneksi aman gagal",
+  "monitorpage.cause_blocked": "Jaringan lokal tidak diizinkan",
+  "monitorpage.check_port": "Port terbuka: {cause}"
 }

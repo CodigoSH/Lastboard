@@ -748,7 +748,7 @@ func (h *DashboardHandler) CheckHealthBatch(w http.ResponseWriter, r *http.Reque
 // Calling that "down" painted every home service red for an account that was
 // never allowed to look at it.
 func probeURL(ctx context.Context, rawUrl string) string {
-	if up, _, _ := probeTimed(ctx, rawUrl); up {
+	if up, _, _, _ := probeTimed(ctx, rawUrl); up {
 		return "up"
 	}
 	if util.IsInternetOnly(ctx) && pointsAtLocalNetwork(rawUrl) {

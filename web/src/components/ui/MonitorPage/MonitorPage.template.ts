@@ -51,10 +51,15 @@ export function stateDot(tone: 'ok' | 'warn' | 'bad' | '', label: string): strin
     return `<span class="dot state-dot${tone ? ' dot--' + tone : ''}" role="img" tabindex="0" title="${e(label)}" aria-label="${e(label)}"></span>`;
 }
 
-/** What the last check got back, for a person: the HTTP code, or that nothing answered. */
+/** The reasons the server records when no HTTP answer came back; each has its words. */
+const FAILURES: ReadonlySet<string> = new Set(['dns', 'timeout', 'refused', 'unreachable', 'tls', 'blocked']);
+
 /** Why a check failed, in words: the code a person does not read ("502") becomes what it means. */
-export function causeText(code: number, t: T): string {
-    if (!(code > 0)) return t('monitorpage.cause_none');
+export function causeText(code: number, t: T, failure = ''): string {
+    if (!(code > 0)) {
+        // One it has no words for reads as no answer.
+        return t(FAILURES.has(failure) ? `monitorpage.cause_${failure}` : 'monitorpage.cause_none');
+    }
     if (code === 401 || code === 403) return t('monitorpage.cause_denied');
     if (code === 404 || code === 410) return t('monitorpage.cause_missing');
     if (code === 408 || code === 502 || code === 503 || code === 504) return t('monitorpage.cause_unavailable');
@@ -66,7 +71,11 @@ export function causeText(code: number, t: T): string {
 export const causeCode = (code: number): string => (code > 0 ? `HTTP ${code}` : '');
 
 /** What the last answer was, in words: it answered, or why it did not. */
-export const answerText = (up: boolean, code: number, t: T): string => (up ? t('monitorpage.check_ok') : causeText(code, t));
+export function answerText(up: boolean, code: number, t: T, failure = ''): string {
+    if (!up) return causeText(code, t, failure);
+    // Up with a reason: only the port answered, and calling that OK hid it.
+    return failure ? t('monitorpage.check_port', { cause: causeText(code, t, failure) }) : t('monitorpage.check_ok');
+}
 
 /** A length of time for outages: minutes at the least, and a single unit below an hour. */
 const minutesUp = (sec: number, fmt: Fmt): string => (sec < 3600 ? fmt.one(sec) : fmt.span(sec));
@@ -160,8 +169,8 @@ export function downSince(r: ServiceRow, fmt: Fmt, nowMs = Date.now()): string {
 export function downLine(r: ServiceRow, t: T, fmt: Fmt): string {
     const time = downSince(r, fmt);
     return time
-        ? t('monitorpage.att_down_sub', { time, cause: causeText(r.status_code, t) })
-        : `${t('monitorpage.just_now')} · ${causeText(r.status_code, t)}`;
+        ? t('monitorpage.att_down_sub', { time, cause: causeText(r.status_code, t, r.failure) })
+        : `${t('monitorpage.just_now')} · ${causeText(r.status_code, t, r.failure)}`;
 }
 
 /** The address of the icon a service wears, by its id: the bookmark's own, or '' for the board's default. */
@@ -241,7 +250,7 @@ export function outageHeadHtml(named: boolean, t: T): string {
  */
 export function outageRowHtml(o: Outage, named: boolean, t: T, fmt: Fmt, rows?: Map<number, ServiceRow>, faceOf?: FaceOf): string {
     const ongoing = o.end === null;
-    const cause = causeText(o.status_code, t);
+    const cause = causeText(o.status_code, t, o.failure);
     const code = causeCode(o.status_code);
     const ago = fmt.ago(o.start);
     const when = ago ? t('monitorpage.ago', { time: ago }) : t('monitorpage.just_now');
@@ -452,7 +461,7 @@ export function summaryTabHtml(d: SummaryData, t: T, fmt: Fmt): string {
     const fact = (k: string, v: string) => `<div class="fact"><span class="lbl">${e(k)}</span><div>${v}</div></div>`;
     const facts = [
         fact(t('monitorpage.f_last'), r.checked_at ? e(fmt.date(r.checked_at)) : '—'),
-        fact(t('monitorpage.col_result'), r.checked_at ? `<span title="${e(causeCode(r.status_code))}">${e(answerText(r.status === 'up', r.status_code, t))}</span>` : '—'),
+        fact(t('monitorpage.col_result'), r.checked_at ? `<span title="${e(causeCode(r.status_code))}">${e(answerText(r.status === 'up', r.status_code, t, r.failure))}</span>` : '—'),
         fact(t('monitor.current'), e(fmt.ms(r.latency_ms))),
         fact(t('monitor.avg_24h'), e(fmt.ms(r.avg_ms_24h))),
         d.setup ? fact(t('monitorpage.f_interval'), e(t('monitorpage.every', { time: fmt.span(d.setup.interval_sec) }))) : '',
@@ -485,8 +494,8 @@ export function checksTabHtml(checks: Check[], retentionSec: number, t: T, fmt: 
     const newest = all ? every : every.slice(0, CHECK_LINES);
     const head = `<div class="chk chk--h" aria-hidden="true"><span>${e(t('monitorpage.col_time'))}</span><span>${e(t('monitor.response'))}</span><span>${e(t('monitorpage.col_result'))}</span></div>`;
     const lines = newest.map(c => c.up
-        ? `<div class="chk"><span class="dim">${e(fmt.clock(c.checked_at))}</span><span>${e(fmt.ms(c.latency_ms))}</span><span class="dim">${e(answerText(true, c.status_code, t))}</span></div>`
-        : `<div class="chk"><span class="dim">${e(fmt.clock(c.checked_at))}</span><span class="bad">—</span><span class="bad" title="${e(causeCode(c.status_code))}">${e(answerText(false, c.status_code, t))}</span></div>`).join('');
+        ? `<div class="chk"><span class="dim">${e(fmt.clock(c.checked_at))}</span><span>${e(fmt.ms(c.latency_ms))}</span><span class="dim">${e(answerText(true, c.status_code, t, c.failure))}</span></div>`
+        : `<div class="chk"><span class="dim">${e(fmt.clock(c.checked_at))}</span><span class="bad">—</span><span class="bad" title="${e(causeCode(c.status_code))}">${e(answerText(false, c.status_code, t, c.failure))}</span></div>`).join('');
     const note = `<div class="note note--calm">${e(t('monitorpage.checks_note', { time: fmt.span(retentionSec) }))}</div>`;
     return `${all ? '' : note}
         ${newest.length ? `<div class="card tasks">${head}${lines}</div>${all ? '' : moreHtml('all-checks', newest.length, Math.max(total, every.length), t, fmt)}` : emptyHtml(t('monitor.no_data_yet'))}`;

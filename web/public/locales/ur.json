@@ -1251,5 +1251,12 @@
   "setup.encryption_failed": "پاس ورڈ محفوظ نہیں کیا جا سکا",
   "setup.failed_create_user": "اکاؤنٹ نہیں بنایا جا سکا",
   "settings.image_mode": "امیج کے ذریعے اپ ڈیٹ",
-  "settings.image_desc": "یہ انسٹالیشن اپنا پروگرام خود تبدیل نہیں کر سکتی۔ اگر آپ نے اسے کنٹینر امیج (OCI) سے انسٹال کیا ہے تو امیج اپ ڈیٹ کریں۔"
+  "settings.image_desc": "یہ انسٹالیشن اپنا پروگرام خود تبدیل نہیں کر سکتی۔ اگر آپ نے اسے کنٹینر امیج (OCI) سے انسٹال کیا ہے تو امیج اپ ڈیٹ کریں۔",
+  "monitorpage.cause_dns": "نام تلاش نہ ہو سکا",
+  "monitorpage.cause_timeout": "وقت ختم ہو گیا",
+  "monitorpage.cause_refused": "کنکشن مسترد کر دیا گیا",
+  "monitorpage.cause_unreachable": "نیٹ ورک تک رسائی ممکن نہیں",
+  "monitorpage.cause_tls": "محفوظ کنکشن ناکام رہا",
+  "monitorpage.cause_blocked": "مقامی نیٹ ورک کی اجازت نہیں",
+  "monitorpage.check_port": "پورٹ کھلا ہے: {cause}"
 }

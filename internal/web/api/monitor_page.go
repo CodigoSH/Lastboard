@@ -276,8 +276,8 @@ func (h *MonitorHandler) incidentsFromRuns(ctx context.Context, userID int, sinc
 func (h *MonitorHandler) outagesOfItem(ctx context.Context, itemID int, since, now time.Time) ([]incident, error) {
 	sinceStr := since.UTC().Format("2006-01-02 15:04:05")
 	out := []incident{}
-	add := func(start time.Time, end *time.Time, code int) {
-		inc := incident{Start: start, End: end, StatusCode: code}
+	add := func(start time.Time, end *time.Time, code int, failure string) {
+		inc := incident{Start: start, End: end, StatusCode: code, Failure: failure}
 		if end != nil {
 			inc.DurationSec = int(end.Sub(start).Seconds())
 		} else {
@@ -286,7 +286,7 @@ func (h *MonitorHandler) outagesOfItem(ctx context.Context, itemID int, since, n
 		out = append(out, inc)
 	}
 	rows, err := h.DB.QueryContext(ctx,
-		`SELECT d.checked_at, d.status_code,
+		`SELECT d.checked_at, d.status_code, d.failure,
 		        (SELECT MIN(u.checked_at) FROM monitor_checks u INDEXED BY idx_monitor_checks_item_up
 		          WHERE u.item_id = d.item_id AND u.up = 1
 		            AND u.checked_at >= d.checked_at AND NOT (u.checked_at = d.checked_at AND u.id <= d.id))
@@ -303,7 +303,8 @@ func (h *MonitorHandler) outagesOfItem(ctx context.Context, itemID int, since, n
 	for rows.Next() {
 		var at, endAt any
 		var code int
-		if err := rows.Scan(&at, &code, &endAt); err != nil {
+		var failure string
+		if err := rows.Scan(&at, &code, &failure, &endAt); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -321,7 +322,7 @@ func (h *MonitorHandler) outagesOfItem(ctx context.Context, itemID int, since, n
 			}
 			end = &e
 		}
-		add(start, end, code)
+		add(start, end, code, failure)
 	}
 	if err := rows.Err(); err != nil {
 		rows.Close()
@@ -333,10 +334,11 @@ func (h *MonitorHandler) outagesOfItem(ctx context.Context, itemID int, since, n
 	// check before the window, so the query above did not see it begin.
 	var firstAt any
 	var firstUp, firstCode int
+	var firstFailure string
 	var firstID int64
 	err = h.DB.QueryRowContext(ctx,
-		`SELECT checked_at, up, status_code, id FROM monitor_checks INDEXED BY idx_monitor_checks_item_up
-		  WHERE item_id = ? AND checked_at >= ? ORDER BY checked_at, id LIMIT 1`, itemID, sinceStr).Scan(&firstAt, &firstUp, &firstCode, &firstID)
+		`SELECT checked_at, up, status_code, failure, id FROM monitor_checks INDEXED BY idx_monitor_checks_item_up
+		  WHERE item_id = ? AND checked_at >= ? ORDER BY checked_at, id LIMIT 1`, itemID, sinceStr).Scan(&firstAt, &firstUp, &firstCode, &firstFailure, &firstID)
 	if err == sql.ErrNoRows || (err == nil && firstUp != 0) {
 		return out, nil
 	}
@@ -370,7 +372,7 @@ func (h *MonitorHandler) outagesOfItem(ctx context.Context, itemID int, since, n
 		end = &e
 	}
 	// The outage that was under way is the oldest of the window.
-	add(start, end, firstCode)
+	add(start, end, firstCode, firstFailure)
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Start.Before(out[j].Start) })
 	return out, nil
 }
@@ -390,7 +392,7 @@ func (h *MonitorHandler) incidentsAcrossScan(ctx context.Context, userID int, si
 	}
 
 	rows, err := h.DB.QueryContext(ctx,
-		`SELECT c.item_id, c.checked_at, c.up, c.latency_ms, c.status_code
+		`SELECT c.item_id, c.checked_at, c.up, c.latency_ms, c.status_code, c.failure
 		 FROM monitor_checks c JOIN items i ON i.id = c.item_id
 		 WHERE i.user_id = ? AND c.checked_at >= ?
 		 ORDER BY c.item_id, c.checked_at, c.id`, userID, since.UTC().Format("2006-01-02 15:04:05"))
@@ -418,7 +420,7 @@ func (h *MonitorHandler) incidentsAcrossScan(ctx context.Context, userID int, si
 		var c MonitorCheck
 		var up int
 		var latency sql.NullInt64
-		if err := rows.Scan(&c.ItemID, &c.CheckedAt, &up, &latency, &c.StatusCode); err != nil {
+		if err := rows.Scan(&c.ItemID, &c.CheckedAt, &up, &latency, &c.StatusCode, &c.Failure); err != nil {
 			return nil, err
 		}
 		c.Up = up != 0

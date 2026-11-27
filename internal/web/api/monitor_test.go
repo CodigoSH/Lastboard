@@ -33,10 +33,10 @@ func TestMonitorStoreRecordAndRecent(t *testing.T) {
 	itemID := seedItem(t, store)
 
 	lat := 42
-	if err := store.Record(itemID, true, &lat, 200); err != nil {
+	if err := store.Record(itemID, true, &lat, 200, ""); err != nil {
 		t.Fatalf("record up: %v", err)
 	}
-	if err := store.Record(itemID, false, nil, 0); err != nil {
+	if err := store.Record(itemID, false, nil, 0, ""); err != nil {
 		t.Fatalf("record down: %v", err)
 	}
 
@@ -77,7 +77,7 @@ func TestMonitorStorePrune(t *testing.T) {
 	itemID := seedItem(t, store)
 
 	// A fresh check plus an old one 40 days back.
-	if err := store.Record(itemID, true, intPtr(10), 200); err != nil {
+	if err := store.Record(itemID, true, intPtr(10), 200, ""); err != nil {
 		t.Fatalf("record fresh: %v", err)
 	}
 	if _, err := db.Exec(
@@ -107,7 +107,7 @@ func TestMonitorStoreClear(t *testing.T) {
 	itemID := seedItem(t, store)
 
 	for i := 0; i < 3; i++ {
-		if err := store.Record(itemID, true, intPtr(10), 200); err != nil {
+		if err := store.Record(itemID, true, intPtr(10), 200, ""); err != nil {
 			t.Fatalf("record: %v", err)
 		}
 	}
@@ -126,7 +126,7 @@ func TestMonitorStoreCascadeOnItemDelete(t *testing.T) {
 	store := NewMonitorStore(db)
 	itemID := seedItem(t, store)
 
-	if err := store.Record(itemID, true, intPtr(5), 200); err != nil {
+	if err := store.Record(itemID, true, intPtr(5), 200, ""); err != nil {
 		t.Fatalf("record: %v", err)
 	}
 	if _, err := db.Exec(`DELETE FROM items WHERE id = ?`, itemID); err != nil {
@@ -181,7 +181,7 @@ func TestProbeTimedUp(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	up, latency, code := probeTimed(context.Background(), srv.URL)
+	up, latency, code, _ := probeTimed(context.Background(), srv.URL)
 	if !up {
 		t.Fatalf("expected up for a 200 server")
 	}
@@ -199,7 +199,7 @@ func TestProbeTimedDown(t *testing.T) {
 	url := srv.URL
 	srv.Close()
 
-	up, latency, _ := probeTimed(context.Background(), url)
+	up, latency, _, _ := probeTimed(context.Background(), url)
 	if up {
 		t.Fatalf("expected down for a closed server")
 	}
@@ -209,7 +209,7 @@ func TestProbeTimedDown(t *testing.T) {
 }
 
 func TestProbeTimedBadScheme(t *testing.T) {
-	up, latency, code := probeTimed(context.Background(), "ftp://example.com")
+	up, latency, code, _ := probeTimed(context.Background(), "ftp://example.com")
 	if up || latency != nil || code != 0 {
 		t.Errorf("non-http scheme should be down/nil/0, got up=%v code=%d", up, code)
 	}

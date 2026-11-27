@@ -1251,5 +1251,12 @@
   "setup.encryption_failed": "Не удалось защитить пароль",
   "setup.failed_create_user": "Не удалось создать учётную запись",
   "settings.image_mode": "Обновление через образ",
-  "settings.image_desc": "Эта установка не может заменить собственную программу. Если она установлена из образа контейнера (OCI), обновите образ."
+  "settings.image_desc": "Эта установка не может заменить собственную программу. Если она установлена из образа контейнера (OCI), обновите образ.",
+  "monitorpage.cause_dns": "Не удалось разрешить имя",
+  "monitorpage.cause_timeout": "Время ожидания истекло",
+  "monitorpage.cause_refused": "Соединение отклонено",
+  "monitorpage.cause_unreachable": "Сеть недоступна",
+  "monitorpage.cause_tls": "Не удалось установить защищённое соединение",
+  "monitorpage.cause_blocked": "Локальная сеть не разрешена",
+  "monitorpage.check_port": "Порт открыт: {cause}"
 }

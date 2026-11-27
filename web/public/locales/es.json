@@ -1251,5 +1251,12 @@
   "setup.encryption_failed": "No se ha podido asegurar la contraseña",
   "setup.failed_create_user": "No se ha podido crear la cuenta",
   "settings.image_mode": "Actualización por imagen",
-  "settings.image_desc": "Esta instalación no puede reemplazar su propio programa. Si la instalaste desde una imagen de contenedor (OCI), actualiza la imagen."
+  "settings.image_desc": "Esta instalación no puede reemplazar su propio programa. Si la instalaste desde una imagen de contenedor (OCI), actualiza la imagen.",
+  "monitorpage.cause_dns": "No se pudo resolver el nombre",
+  "monitorpage.cause_timeout": "Tiempo agotado",
+  "monitorpage.cause_refused": "Conexión rechazada",
+  "monitorpage.cause_unreachable": "Red inaccesible",
+  "monitorpage.cause_tls": "Falló la conexión segura",
+  "monitorpage.cause_blocked": "Red local no permitida",
+  "monitorpage.check_port": "Puerto abierto: {cause}"
 }

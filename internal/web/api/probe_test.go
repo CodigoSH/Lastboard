@@ -23,7 +23,7 @@ func TestAGatewayErrorIsDownEvenThoughTheProxyAccepts(t *testing.T) {
 			}
 			w.WriteHeader(status)
 		}))
-		up, latency, code := probeTimed(context.Background(), proxy.URL)
+		up, latency, code, _ := probeTimed(context.Background(), proxy.URL)
 		proxy.Close()
 		if up || latency != nil || code != status {
 			t.Errorf("%d from a proxy: up=%v latency=%v code=%d, want down with that code", status, up, latency, code)
@@ -46,7 +46,7 @@ func TestAGatewayErrorToHEADAloneIsAskedAgainWithGET(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	up, latency, code := probeTimed(context.Background(), srv.URL)
+	up, latency, code, _ := probeTimed(context.Background(), srv.URL)
 	if !up || latency == nil || code != http.StatusOK {
 		t.Fatalf("up=%v latency=%v code=%d, want up with 200", up, latency, code)
 	}
@@ -66,7 +66,7 @@ func TestAGatewayErrorFollowedBySilenceIsDown(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	up, latency, code := probeTimed(context.Background(), srv.URL)
+	up, latency, code, _ := probeTimed(context.Background(), srv.URL)
 	if up || latency != nil || code != http.StatusBadGateway {
 		t.Errorf("up=%v latency=%v code=%d, want down with 502", up, latency, code)
 	}
@@ -83,7 +83,7 @@ func TestTheFallbackLatencyLeavesOutTheFailedRequest(t *testing.T) {
 	defer srv.Close()
 
 	began := time.Now()
-	up, latency, code := probeTimed(context.Background(), srv.URL)
+	up, latency, code, _ := probeTimed(context.Background(), srv.URL)
 	if time.Since(began) < wasted {
 		t.Fatal("the request did not take its time, so this measures nothing")
 	}
@@ -163,7 +163,7 @@ func TestACheckLooksTheNameUpOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	up, _, code := probeTimed(context.Background(), "http://"+net.JoinHostPort(name, port)+"/")
+	up, _, code, _ := probeTimed(context.Background(), "http://"+net.JoinHostPort(name, port)+"/")
 	if !up || code != http.StatusOK {
 		t.Fatalf("up=%v code=%d, want 200 by name", up, code)
 	}

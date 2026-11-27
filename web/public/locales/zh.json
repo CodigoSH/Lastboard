@@ -1251,5 +1251,12 @@
   "setup.encryption_failed": "无法加密该密码",
   "setup.failed_create_user": "无法创建该账户",
   "settings.image_mode": "通过镜像更新",
-  "settings.image_desc": "此安装无法替换自身的程序。如果你是从容器镜像（OCI）安装的，请更新镜像。"
+  "settings.image_desc": "此安装无法替换自身的程序。如果你是从容器镜像（OCI）安装的，请更新镜像。",
+  "monitorpage.cause_dns": "域名解析失败",
+  "monitorpage.cause_timeout": "连接超时",
+  "monitorpage.cause_refused": "连接被拒绝",
+  "monitorpage.cause_unreachable": "网络不可达",
+  "monitorpage.cause_tls": "安全连接失败",
+  "monitorpage.cause_blocked": "不允许访问本地网络",
+  "monitorpage.check_port": "端口开放：{cause}"
 }

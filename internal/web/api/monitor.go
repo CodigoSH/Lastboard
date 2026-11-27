@@ -20,13 +20,15 @@ import (
 
 // MonitorCheck is one recorded probe of a monitored bookmark. LatencyMs is nil
 // when the check failed (the service was down), and StatusCode is 0 when no HTTP
-// response came back.
+// response came back; Failure then says why (see probe_failure.go), also for a
+// check that passed because the port answered.
 type MonitorCheck struct {
 	ItemID     int       `json:"item_id"`
 	CheckedAt  time.Time `json:"checked_at"`
 	Up         bool      `json:"up"`
 	LatencyMs  *int      `json:"latency_ms"`
 	StatusCode int       `json:"status_code"`
+	Failure    string    `json:"failure,omitempty"`
 }
 
 // MonitorStore is the data-access layer for the append-only monitor_checks
@@ -42,10 +44,10 @@ func NewMonitorStore(db *sql.DB) *MonitorStore {
 }
 
 // Record appends one check result. latencyMs must be nil when up is false.
-func (s *MonitorStore) Record(itemID int, up bool, latencyMs *int, statusCode int) error {
+func (s *MonitorStore) Record(itemID int, up bool, latencyMs *int, statusCode int, failure string) error {
 	_, err := s.DB.Exec(
-		`INSERT INTO monitor_checks (item_id, up, latency_ms, status_code) VALUES (?, ?, ?, ?)`,
-		itemID, up, latencyMs, statusCode,
+		`INSERT INTO monitor_checks (item_id, up, latency_ms, status_code, failure) VALUES (?, ?, ?, ?, ?)`,
+		itemID, up, latencyMs, statusCode, failure,
 	)
 	return err
 }
@@ -306,6 +308,8 @@ type incident struct {
 	// StatusCode is what the first failing check got back: the HTTP code, or 0
 	// when nothing answered. It is why the service went down, in one number.
 	StatusCode int `json:"status_code"`
+	// Failure is that check's reason when nothing answered.
+	Failure string `json:"failure,omitempty"`
 }
 
 // heartbeatBucket is one recent check in the heartbeat strip: green up / red
@@ -418,7 +422,7 @@ func summarizeHistory(checks []MonitorCheck, now time.Time) (uptimePct float64, 
 	}
 	up := 0
 	var start *time.Time
-	startCode := 0
+	var first MonitorCheck // the check the outage began with
 	for _, c := range checks {
 		if c.Up {
 			up++
@@ -427,21 +431,21 @@ func summarizeHistory(checks []MonitorCheck, now time.Time) (uptimePct float64, 
 				incidents = append(incidents, incident{
 					Start: *start, End: &end,
 					DurationSec: int(end.Sub(*start).Seconds()),
-					StatusCode:  startCode,
+					StatusCode:  first.StatusCode, Failure: first.Failure,
 				})
 				start = nil
 			}
 		} else if start == nil {
 			s := c.CheckedAt
 			start = &s
-			startCode = c.StatusCode
+			first = c
 		}
 	}
 	if start != nil { // still down at the end of the window
 		incidents = append(incidents, incident{
 			Start: *start, End: nil,
 			DurationSec: int(now.Sub(*start).Seconds()),
-			StatusCode:  startCode,
+			StatusCode:  first.StatusCode, Failure: first.Failure,
 		})
 	}
 	return float64(up) / float64(len(checks)) * 100, incidents
@@ -542,11 +546,12 @@ type overviewRow struct {
 	Board      string     `json:"board"`
 	Icon       string     `json:"icon"`
 	StatusCode int        `json:"status_code"` // the last check's answer; 0 when nothing answered
-	CheckedAt  *time.Time `json:"checked_at"`  // when it was last checked
-	DownSince  *time.Time `json:"down_since"`  // when the outage in course began; null while it answers
-	Uptime7d   float64    `json:"uptime_7d"`   // -1 without data
-	Uptime30d  float64    `json:"uptime_30d"`  // -1 without data
-	AvgMs24h   *int       `json:"avg_ms_24h"`  // null without a successful check
+	Failure    string     `json:"failure,omitempty"`
+	CheckedAt  *time.Time `json:"checked_at"` // when it was last checked
+	DownSince  *time.Time `json:"down_since"` // when the outage in course began; null while it answers
+	Uptime7d   float64    `json:"uptime_7d"`  // -1 without data
+	Uptime30d  float64    `json:"uptime_30d"` // -1 without data
+	AvgMs24h   *int       `json:"avg_ms_24h"` // null without a successful check
 }
 
 // GetOverview returns a 24h status summary for every monitored bookmark the user
@@ -598,7 +603,7 @@ func (h *MonitorHandler) GetOverview(w http.ResponseWriter, r *http.Request) {
 				row.Status = "up"
 			}
 			row.LatencyMs = st.LastLatency
-			row.StatusCode = st.LastCode
+			row.StatusCode, row.Failure = st.LastCode, st.LastFailure
 			if !st.LastAt.IsZero() {
 				at := st.LastAt
 				row.CheckedAt = &at
@@ -710,18 +715,22 @@ func requestStatus(ctx context.Context, method, rawUrl string) (int, error) {
 // The time is that of the attempt that gave the verdict, with whatever it took to
 // connect. It leaves out any attempt that failed before it.
 //
+// The last result says why no HTTP answer came back (see probe_failure.go), also
+// when the check passed through the port. It is empty when there was an answer:
+// the status code is then the reason.
+//
 // ctx carries who the check is for: an account that may only reach the internet
 // has its checks refused at the dialer when they point at the local network.
-func probeTimed(ctx context.Context, rawUrl string) (bool, *int, int) {
+func probeTimed(ctx context.Context, rawUrl string) (bool, *int, int, string) {
 	u, err := url.Parse(rawUrl)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
-		return false, nil, 0
+		return false, nil, 0, ""
 	}
 	// This one runs unattended every cycle for as long as the bookmark exists,
 	// so it is the last place that should be allowed to reach the instance
 	// metadata service — see util.IsCloudMetadataHost.
 	if util.IsCloudMetadataHost(u.Hostname()) {
-		return false, nil, 0
+		return false, nil, 0, ""
 	}
 	// The name is not resolved here: the request and, if it comes to it, the
 	// port are dialled by name, so a check that is answered asks the name server
@@ -738,16 +747,17 @@ func probeTimed(ctx context.Context, rawUrl string) (bool, *int, int) {
 		start = time.Now()
 		again, err := requestStatus(ctx, http.MethodGet, rawUrl)
 		if err != nil {
-			return false, nil, statusCode
+			return false, nil, statusCode, ""
 		}
 		if isGatewayError(again) {
-			return false, nil, again
+			return false, nil, again, ""
 		}
 		statusCode = again
 	}
 	if err == nil && statusCode < 500 {
-		return true, elapsed(start), statusCode
+		return true, elapsed(start), statusCode, ""
 	}
+	failure := probeFailure(err)
 
 	// TCP fallback: covers services that reject HEAD or answered 5xx but are
 	// still listening.
@@ -762,9 +772,9 @@ func probeTimed(ctx context.Context, rawUrl string) (bool, *int, int) {
 	start = time.Now()
 	if conn, err := util.NewDialer(2*time.Second, 0).DialContext(ctx, "tcp", net.JoinHostPort(u.Hostname(), port)); err == nil {
 		conn.Close()
-		return true, elapsed(start), statusCode
+		return true, elapsed(start), statusCode, failure
 	}
-	return false, nil, statusCode
+	return false, nil, statusCode, failure
 }
 
 // MonitorStats are the fixed-window figures shown in the detail stat cards,
@@ -839,7 +849,7 @@ func (s *MonitorStore) ClearAllForUser(userID int) (int64, error) {
 // history view (F4) and seeds the alert state machine (F5) on startup.
 func (s *MonitorStore) Recent(itemID, limit int) ([]MonitorCheck, error) {
 	rows, err := s.DB.Query(
-		`SELECT item_id, checked_at, up, latency_ms, status_code
+		`SELECT item_id, checked_at, up, latency_ms, status_code, failure
 		 FROM monitor_checks
 		 WHERE item_id = ?
 		 ORDER BY checked_at DESC, id DESC
@@ -865,6 +875,7 @@ type overviewStat struct {
 	LastUp      bool
 	LastLatency *int
 	LastCode    int
+	LastFailure string
 	LastAt      time.Time
 	Beats       []heartbeatBucket // oldest first, at most overviewBeats
 }
@@ -933,21 +944,22 @@ func (s *MonitorStore) OverviewStats(userID int, since time.Time) (map[int]*over
 		if len(beats) > 0 {
 			st.LastAt = beats[len(beats)-1].At
 		}
-		st.LastCode = s.lastCode(itemID)
+		st.LastCode, st.LastFailure = s.lastAnswer(itemID)
 	}
 	return stats, nil
 }
 
-// lastCode is the answer the most recent check of an item got: its HTTP code, or
-// 0 when nothing answered or there is none.
-func (s *MonitorStore) lastCode(itemID int) int {
+// lastAnswer is what the most recent check of an item got: its HTTP code, or 0
+// with the reason when nothing answered.
+func (s *MonitorStore) lastAnswer(itemID int) (int, string) {
 	var code int
+	var failure string
 	if err := s.DB.QueryRow(
-		`SELECT status_code FROM monitor_checks WHERE item_id = ? ORDER BY checked_at DESC, id DESC LIMIT 1`, itemID,
-	).Scan(&code); err != nil {
-		return 0
+		`SELECT status_code, failure FROM monitor_checks WHERE item_id = ? ORDER BY checked_at DESC, id DESC LIMIT 1`, itemID,
+	).Scan(&code, &failure); err != nil {
+		return 0, ""
 	}
-	return code
+	return code, failure
 }
 
 // recentBeats returns the newest overviewBeats checks of one item, oldest first,
@@ -1007,7 +1019,7 @@ func (s *MonitorStore) recentBeats(itemID int, sinceStr string) ([]heartbeatBuck
 // first — the order the heartbeat bars and latency sparkline consume.
 func (s *MonitorStore) History(itemID int, since time.Time) ([]MonitorCheck, error) {
 	rows, err := s.DB.Query(
-		`SELECT item_id, checked_at, up, latency_ms, status_code
+		`SELECT item_id, checked_at, up, latency_ms, status_code, failure
 		 FROM monitor_checks
 		 WHERE item_id = ? AND checked_at >= ?
 		 ORDER BY checked_at ASC, id ASC`,
@@ -1033,7 +1045,7 @@ func (s *MonitorStore) History(itemID int, since time.Time) ([]MonitorCheck, err
 func (s *MonitorStore) OutageStart(itemID int, before time.Time) (time.Time, bool, error) {
 	b := before.UTC().Format("2006-01-02 15:04:05")
 	rows, err := s.DB.Query(
-		`SELECT item_id, checked_at, up, latency_ms, status_code
+		`SELECT item_id, checked_at, up, latency_ms, status_code, failure
 		 FROM monitor_checks
 		 WHERE item_id = ? AND up = 0 AND checked_at < ?
 		   AND checked_at > COALESCE(
@@ -1062,7 +1074,7 @@ func scanChecks(rows *sql.Rows) ([]MonitorCheck, error) {
 		var c MonitorCheck
 		var up int
 		var latency sql.NullInt64
-		if err := rows.Scan(&c.ItemID, &c.CheckedAt, &up, &latency, &c.StatusCode); err != nil {
+		if err := rows.Scan(&c.ItemID, &c.CheckedAt, &up, &latency, &c.StatusCode, &c.Failure); err != nil {
 			return nil, err
 		}
 		c.Up = up != 0

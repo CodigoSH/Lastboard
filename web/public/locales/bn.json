@@ -1251,5 +1251,12 @@
   "setup.encryption_failed": "পাসওয়ার্ড সুরক্ষিত করা যায়নি",
   "setup.failed_create_user": "অ্যাকাউন্ট তৈরি করা যায়নি",
   "settings.image_mode": "ইমেজের মাধ্যমে হালনাগাদ",
-  "settings.image_desc": "এই ইনস্টলেশন নিজের প্রোগ্রাম বদলাতে পারে না। আপনি যদি কনটেইনার ইমেজ (OCI) থেকে ইনস্টল করে থাকেন, তাহলে ইমেজটি হালনাগাদ করুন।"
+  "settings.image_desc": "এই ইনস্টলেশন নিজের প্রোগ্রাম বদলাতে পারে না। আপনি যদি কনটেইনার ইমেজ (OCI) থেকে ইনস্টল করে থাকেন, তাহলে ইমেজটি হালনাগাদ করুন।",
+  "monitorpage.cause_dns": "নাম খুঁজে পাওয়া যায়নি",
+  "monitorpage.cause_timeout": "সময় শেষ",
+  "monitorpage.cause_refused": "সংযোগ প্রত্যাখ্যাত",
+  "monitorpage.cause_unreachable": "নেটওয়ার্কে পৌঁছানো যাচ্ছে না",
+  "monitorpage.cause_tls": "নিরাপদ সংযোগ ব্যর্থ",
+  "monitorpage.cause_blocked": "স্থানীয় নেটওয়ার্কের অনুমতি নেই",
+  "monitorpage.check_port": "পোর্ট খোলা: {cause}"
 }

@@ -1251,5 +1251,12 @@
   "setup.encryption_failed": "تعذّر تأمين كلمة المرور",
   "setup.failed_create_user": "تعذّر إنشاء الحساب",
   "settings.image_mode": "التحديث عبر الصورة",
-  "settings.image_desc": "لا يمكن لهذا التثبيت استبدال برنامجه. إذا كان مثبّتًا من صورة حاوية (OCI)، فحدّث الصورة."
+  "settings.image_desc": "لا يمكن لهذا التثبيت استبدال برنامجه. إذا كان مثبّتًا من صورة حاوية (OCI)، فحدّث الصورة.",
+  "monitorpage.cause_dns": "تعذّر تحليل الاسم",
+  "monitorpage.cause_timeout": "انتهت المهلة",
+  "monitorpage.cause_refused": "رُفض الاتصال",
+  "monitorpage.cause_unreachable": "تعذّر الوصول إلى الشبكة",
+  "monitorpage.cause_tls": "فشل الاتصال الآمن",
+  "monitorpage.cause_blocked": "الشبكة المحلية غير مسموح بها",
+  "monitorpage.check_port": "المنفذ مفتوح: {cause}"
 }

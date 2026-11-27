@@ -1251,5 +1251,12 @@
   "setup.encryption_failed": "비밀번호를 보호하지 못했습니다",
   "setup.failed_create_user": "계정을 만들지 못했습니다",
   "settings.image_mode": "이미지로 업데이트",
-  "settings.image_desc": "이 설치는 자체 프로그램을 교체할 수 없습니다. 컨테이너 이미지(OCI)로 설치했다면 이미지를 업데이트하세요."
+  "settings.image_desc": "이 설치는 자체 프로그램을 교체할 수 없습니다. 컨테이너 이미지(OCI)로 설치했다면 이미지를 업데이트하세요.",
+  "monitorpage.cause_dns": "이름 확인 실패",
+  "monitorpage.cause_timeout": "시간 초과",
+  "monitorpage.cause_refused": "연결 거부됨",
+  "monitorpage.cause_unreachable": "네트워크에 연결할 수 없음",
+  "monitorpage.cause_tls": "보안 연결 실패",
+  "monitorpage.cause_blocked": "로컬 네트워크가 허용되지 않음",
+  "monitorpage.check_port": "포트 열림: {cause}"
 }

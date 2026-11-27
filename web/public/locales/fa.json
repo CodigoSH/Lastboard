@@ -1251,5 +1251,12 @@
   "setup.encryption_failed": "رمز عبور ایمن نشد",
   "setup.failed_create_user": "حساب ساخته نشد",
   "settings.image_mode": "به‌روزرسانی از راه ایمیج",
-  "settings.image_desc": "این نصب نمی‌تواند برنامهٔ خودش را جایگزین کند. اگر آن را از یک ایمیج کانتینر (OCI) نصب کرده‌اید، ایمیج را به‌روز کنید."
+  "settings.image_desc": "این نصب نمی‌تواند برنامهٔ خودش را جایگزین کند. اگر آن را از یک ایمیج کانتینر (OCI) نصب کرده‌اید، ایمیج را به‌روز کنید.",
+  "monitorpage.cause_dns": "یافتن نام ناموفق بود",
+  "monitorpage.cause_timeout": "مهلت تمام شد",
+  "monitorpage.cause_refused": "اتصال رد شد",
+  "monitorpage.cause_unreachable": "شبکه در دسترس نیست",
+  "monitorpage.cause_tls": "اتصال امن ناموفق بود",
+  "monitorpage.cause_blocked": "شبکهٔ محلی مجاز نیست",
+  "monitorpage.check_port": "درگاه باز است: {cause}"
 }

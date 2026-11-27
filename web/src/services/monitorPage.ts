@@ -23,6 +23,8 @@ export interface ServiceRow {
     board: string;
     icon: string;
     status_code: number;
+    /** Why the last check got no HTTP answer; '' when it got one. */
+    failure: string;
     checked_at: string | null;
     down_since: string | null;
     uptime_7d: number;
@@ -38,13 +40,14 @@ export interface Outage {
     end: string | null;
     duration_sec: number;
     status_code: number;
+    failure?: string;
 }
 
 /** One bucket of the fleet's response, as GET /api/monitor/trend lists it. */
 export interface TrendPoint { at: string; mean_ms: number | null; max_ms: number | null; uptime_pct: number | null }
 
 /** One recorded check, as one service's history lists them. */
-export interface Check { checked_at: string; up: boolean; latency_ms: number | null; status_code: number }
+export interface Check { checked_at: string; up: boolean; latency_ms: number | null; status_code: number; failure?: string }
 
 /** One bucket of a service's response, as GET /api/monitor/history?lite=1 folds it: null where nothing answered in it. */
 export interface LatencyPoint { at: string; mean_ms: number | null }
@@ -70,6 +73,7 @@ export function readRow(raw: Partial<ServiceRow> & { item_id: number }): Service
         board: str(raw.board),
         icon: str(raw.icon),
         status_code: num(raw.status_code, 0),
+        failure: str(raw.failure),
         checked_at: typeof raw.checked_at === 'string' ? raw.checked_at : null,
         down_since: typeof raw.down_since === 'string' ? raw.down_since : null,
         uptime_7d: num(raw.uptime_7d, -1),

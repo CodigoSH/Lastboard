@@ -222,8 +222,8 @@ func (m *MonitorScheduler) probe(ctx context.Context, items []MonitoredItem, ale
 		go func(it MonitoredItem) {
 			defer wg.Done()
 			defer func() { <-sem }()
-			up, latency, code := probeTimed(ctx, it.URL)
-			if err := m.store.Record(it.ID, up, latency, code); err != nil {
+			up, latency, code, failure := probeTimed(ctx, it.URL)
+			if err := m.store.Record(it.ID, up, latency, code, failure); err != nil {
 				slog.Error("monitor: recording check failed", "item", it.ID, "error", err)
 			}
 			m.evalAlertCode(ctx, it, up, code, cfgs[it.UserID])

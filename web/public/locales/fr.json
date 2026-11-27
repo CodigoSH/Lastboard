@@ -1251,5 +1251,12 @@
   "setup.encryption_failed": "Impossible de sécuriser ce mot de passe",
   "setup.failed_create_user": "Impossible de créer ce compte",
   "settings.image_mode": "Mise à jour par l'image",
-  "settings.image_desc": "Cette installation ne peut pas remplacer son propre programme. Si vous l'avez installée depuis une image de conteneur (OCI), mettez à jour l'image."
+  "settings.image_desc": "Cette installation ne peut pas remplacer son propre programme. Si vous l'avez installée depuis une image de conteneur (OCI), mettez à jour l'image.",
+  "monitorpage.cause_dns": "Échec de la résolution du nom",
+  "monitorpage.cause_timeout": "Délai dépassé",
+  "monitorpage.cause_refused": "Connexion refusée",
+  "monitorpage.cause_unreachable": "Réseau inaccessible",
+  "monitorpage.cause_tls": "Échec de la connexion sécurisée",
+  "monitorpage.cause_blocked": "Réseau local non autorisé",
+  "monitorpage.check_port": "Port ouvert : {cause}"
 }

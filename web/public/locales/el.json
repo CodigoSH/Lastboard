@@ -1251,5 +1251,12 @@
   "setup.encryption_failed": "Δεν ασφαλίστηκε ο κωδικός",
   "setup.failed_create_user": "Δεν δημιουργήθηκε ο λογαριασμός",
   "settings.image_mode": "Ενημέρωση μέσω εικόνας",
-  "settings.image_desc": "Αυτή η εγκατάσταση δεν μπορεί να αντικαταστήσει το δικό της πρόγραμμα. Αν την εγκαταστήσατε από εικόνα κοντέινερ (OCI), ενημερώστε την εικόνα."
+  "settings.image_desc": "Αυτή η εγκατάσταση δεν μπορεί να αντικαταστήσει το δικό της πρόγραμμα. Αν την εγκαταστήσατε από εικόνα κοντέινερ (OCI), ενημερώστε την εικόνα.",
+  "monitorpage.cause_dns": "Αποτυχία εύρεσης ονόματος",
+  "monitorpage.cause_timeout": "Έληξε το χρονικό όριο",
+  "monitorpage.cause_refused": "Η σύνδεση απορρίφθηκε",
+  "monitorpage.cause_unreachable": "Μη προσβάσιμο δίκτυο",
+  "monitorpage.cause_tls": "Αποτυχία ασφαλούς σύνδεσης",
+  "monitorpage.cause_blocked": "Δεν επιτρέπεται το τοπικό δίκτυο",
+  "monitorpage.check_port": "Ανοιχτή θύρα: {cause}"
 }

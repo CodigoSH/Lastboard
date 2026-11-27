@@ -1251,5 +1251,12 @@
   "setup.encryption_failed": "Passwort konnte nicht gesichert werden",
   "setup.failed_create_user": "Konto konnte nicht erstellt werden",
   "settings.image_mode": "Aktualisierung über das Image",
-  "settings.image_desc": "Diese Installation kann ihr eigenes Programm nicht ersetzen. Wenn du sie aus einem Container-Image (OCI) installiert hast, aktualisiere das Image."
+  "settings.image_desc": "Diese Installation kann ihr eigenes Programm nicht ersetzen. Wenn du sie aus einem Container-Image (OCI) installiert hast, aktualisiere das Image.",
+  "monitorpage.cause_dns": "Namensauflösung fehlgeschlagen",
+  "monitorpage.cause_timeout": "Zeitüberschreitung",
+  "monitorpage.cause_refused": "Verbindung abgelehnt",
+  "monitorpage.cause_unreachable": "Netzwerk nicht erreichbar",
+  "monitorpage.cause_tls": "Sichere Verbindung fehlgeschlagen",
+  "monitorpage.cause_blocked": "Lokales Netzwerk nicht erlaubt",
+  "monitorpage.check_port": "Port offen: {cause}"
 }

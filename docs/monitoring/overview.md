@@ -20,6 +20,8 @@ Lastboard asks the address with an HTTP `HEAD` request.
 
 The **latency** is the time of the attempt that decided: the request that was answered, or the connection to the port, including whatever it took to connect. It does not include an attempt that failed before.
 
+When no HTTP answer comes back, the check records why, and the status page says it in the checks, the outages and the service's panel: **name lookup failed**, **timed out**, **connection refused**, **network unreachable**, **secure connection failed**, **local network not allowed** (an account that may only reach the internet), or **no answer**. A service that is up only because its port opens reads **Port open**, followed by the reason, instead of **OK**. Checks recorded by an earlier version have no reason and read as before.
+
 ## 24/7 Monitoring
 
 Open **Settings → Monitoring**. Monitoring is **yours**: the **24/7 monitoring** toggle and the check interval apply to your own bookmarks, and every account sets them for itself, as it does where its alerts go (see [Notifications](#notifications)). Someone who has not chosen yet starts from the values the server had when accounts got their own.
