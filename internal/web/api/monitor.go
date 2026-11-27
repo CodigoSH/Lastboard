@@ -677,16 +677,42 @@ func (h *MonitorHandler) getSetting(userID int, key string) string {
 	return monitorSetting(h.DB, userID, key)
 }
 
-// probeTimed checks a URL and reports whether it is up, the round-trip latency
+// isGatewayError says whether a status is the one a reverse proxy or tunnel
+// answers with when the service behind it is not there. The proxy's port is
+// open either way, so for these the port says nothing about the service.
+func isGatewayError(status int) bool {
+	return status == http.StatusBadGateway || status == http.StatusServiceUnavailable ||
+		status == http.StatusGatewayTimeout
+}
+
+// requestStatus makes one request of a check and returns the status it got. The
+// body is not read: the status is all a check asks.
+func requestStatus(ctx context.Context, method, rawUrl string) (int, error) {
+	req, err := http.NewRequestWithContext(ctx, method, rawUrl, nil)
+	if err != nil {
+		return 0, err
+	}
+	resp, err := healthClient.Do(req)
+	if err != nil {
+		return 0, err
+	}
+	resp.Body.Close()
+	return resp.StatusCode, nil
+}
+
+// probeTimed checks a URL and reports whether it is up, how long the answer took
 // (nil when down), and the observed HTTP status code (0 when no response came
 // back). Up is an HTTP answer below 500, or failing that a TCP connection to the
-// port. It is the only probe: probeURL is this without the timing.
+// port. A gateway error is the exception: it is asked again with GET, and if the
+// proxy still has nothing behind it the service is down. It is the only probe:
+// probeURL is this without the timing.
+//
+// The time is that of the attempt that gave the verdict, with whatever it took to
+// connect. It leaves out any attempt that failed before it.
 //
 // ctx carries who the check is for: an account that may only reach the internet
 // has its checks refused at the dialer when they point at the local network.
 func probeTimed(ctx context.Context, rawUrl string) (bool, *int, int) {
-	start := time.Now()
-
 	u, err := url.Parse(rawUrl)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
 		return false, nil, 0
@@ -697,21 +723,30 @@ func probeTimed(ctx context.Context, rawUrl string) (bool, *int, int) {
 	if util.IsCloudMetadataHost(u.Hostname()) {
 		return false, nil, 0
 	}
-	hostname := u.Hostname()
-	pinnedIP, err := resolveHostCached(hostname)
-	if err != nil {
-		return false, nil, 0
+	// The name is not resolved here: the request and, if it comes to it, the
+	// port are dialled by name, so a check that is answered asks the name server
+	// once. A second lookup per check is lost by a name server with a rate limit
+	// when many bookmarks are checked together.
+	elapsed := func(since time.Time) *int {
+		ms := int(time.Since(since).Milliseconds())
+		return &ms
 	}
 
-	statusCode := 0
-	req, _ := http.NewRequestWithContext(ctx, "HEAD", rawUrl, nil)
-	if resp, err := healthClient.Do(req); err == nil {
-		statusCode = resp.StatusCode
-		resp.Body.Close()
-		if statusCode < 500 {
-			ms := int(time.Since(start).Milliseconds())
-			return true, &ms, statusCode
+	start := time.Now()
+	statusCode, err := requestStatus(ctx, http.MethodHead, rawUrl)
+	if err == nil && isGatewayError(statusCode) {
+		start = time.Now()
+		again, err := requestStatus(ctx, http.MethodGet, rawUrl)
+		if err != nil {
+			return false, nil, statusCode
 		}
+		if isGatewayError(again) {
+			return false, nil, again
+		}
+		statusCode = again
+	}
+	if err == nil && statusCode < 500 {
+		return true, elapsed(start), statusCode
 	}
 
 	// TCP fallback: covers services that reject HEAD or answered 5xx but are
@@ -724,10 +759,10 @@ func probeTimed(ctx context.Context, rawUrl string) (bool, *int, int) {
 			port = "80"
 		}
 	}
-	if conn, err := util.NewDialer(2*time.Second, 0).DialContext(ctx, "tcp", net.JoinHostPort(pinnedIP, port)); err == nil {
+	start = time.Now()
+	if conn, err := util.NewDialer(2*time.Second, 0).DialContext(ctx, "tcp", net.JoinHostPort(u.Hostname(), port)); err == nil {
 		conn.Close()
-		ms := int(time.Since(start).Milliseconds())
-		return true, &ms, statusCode
+		return true, elapsed(start), statusCode
 	}
 	return false, nil, statusCode
 }

@@ -143,6 +143,12 @@ called *Jellyfin Music* is a different word in a different language).
   on — open the machine and click its icon to
   [choose one](../proxmox/overview.md#machines-that-will-never-have-a-bookmark).
 
+## Several services are slow or down at the same moment
+
+When many services are checked together, Lastboard looks up their names within the same second. A DNS server with a **rate limit** may drop some of those lookups without answering. A check then waits for the lookup to be tried again, or fails, while the service itself is fine. Asking for one name at a time from the same machine works, which is what makes it hard to see.
+
+AdGuard Home limits queries per second by default. Under **Settings → DNS settings → Rate limit**, raise the limit, exempt the machine Lastboard runs on, or set it to `0` if that DNS server only serves your own network. Other DNS servers may have a similar setting.
+
 ## A badge says the dashboard is offline
 
 Lastboard shows an offline indicator when a request to **its own server** fails. It is about

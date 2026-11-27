@@ -10,6 +10,16 @@ A service is monitored when its **bookmark has a URL and a Status Position other
 
 Monitoring adds history and alerting on top of that indicator.
 
+### What counts as up
+
+Lastboard asks the address with an HTTP `HEAD` request.
+
+- **Any answer below 500 is up**, including a sign-in page (`401`) or a page that is not there (`404`): the service answered.
+- **`502`, `503` and `504` are asked again with `GET`.** A reverse proxy or tunnel answers with these when the service behind it is not there, so if `GET` gets one too, or no answer, the service is **down**.
+- **Anything else that goes wrong falls back to the port.** If the request fails, or the answer is another status of 500 or more, the service is up when a TCP connection to the port opens. This covers services that are listening but do not answer `HEAD`.
+
+The **latency** is the time of the attempt that decided: the request that was answered, or the connection to the port, including whatever it took to connect. It does not include an attempt that failed before.
+
 ## 24/7 Monitoring
 
 Open **Settings → Monitoring**. Monitoring is **yours**: the **24/7 monitoring** toggle and the check interval apply to your own bookmarks, and every account sets them for itself, as it does where its alerts go (see [Notifications](#notifications)). Someone who has not chosen yet starts from the values the server had when accounts got their own.
