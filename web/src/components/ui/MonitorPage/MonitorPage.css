@@ -61,6 +61,8 @@
 .tbl--out .tr { grid-template-columns: 22px minmax(90px, 1fr) minmax(0, 1.3fr) 118px 180px 76px; text-align: start; }
 .tbl--out-p .tr { grid-template-columns: 14px minmax(0, 1fr) 104px 168px; }
 .tbl--out .tr > .cell { white-space: nowrap; }
+/* The cause is a sentence and is read whole: cut short, a touch screen had no way to the rest of it. */
+.tbl--out-p .tr > .cell:nth-child(2), .tbl--out:not(.tbl--out-p) .tr > .cell:nth-child(3) { white-space: normal; }
 /* The shell hides two columns of its own tables on a narrow page; these columns are all needed. */
 .tbl--out .tr > :nth-child(3), .tbl--out .tr > :nth-child(6), .tbl--out .tr--h > :nth-child(3), .tbl--out .tr--h > :nth-child(6) { display: block; }
 .tbl--out .ok { color: var(--ok); font-weight: 600; }
