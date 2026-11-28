@@ -790,9 +790,11 @@ class MonitorPage extends HTMLElement {
         const body = this.$('body');
         if (!body || this.selectOpen()) return;
         const t = this.t;
-        if (!this.loaded) { this.setBody(body, this.tab, `<div class="empty">${escapeHtml(t('general.loading'))}</div>`); return; }
-        if (this.failed) { this.setBody(body, this.tab, `<div class="err" role="alert">${icon('alert', 18)}<span>${escapeHtml(t('docker.connection_error'))}</span></div>`); return; }
-        if (!this.rows.length) { this.setBody(body, this.tab, `<div class="empty"><b>${escapeHtml(t('monitor.overview_empty'))}</b></div>`); return; }
+        // These stand in for whichever tab is open and are written as the overview's: the Services tab builds its
+        // frame only when what is on screen is not its own, and a "Loading" written in its name passed for it.
+        if (!this.loaded) { this.setBody(body, 'overview', `<div class="empty">${escapeHtml(t('general.loading'))}</div>`); return; }
+        if (this.failed) { this.setBody(body, 'overview', `<div class="err" role="alert">${icon('alert', 18)}<span>${escapeHtml(t('docker.connection_error'))}</span></div>`); return; }
+        if (!this.rows.length) { this.setBody(body, 'overview', `<div class="empty"><b>${escapeHtml(t('monitor.overview_empty'))}</b></div>`); return; }
 
         if (this.tab === 'overview') {
             this.charts.clear();
