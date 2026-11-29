@@ -1273,5 +1273,7 @@
   "bookmark.check_tcp": "ポートのみ",
   "bookmark.ok_codes": "許可する HTTP コード",
   "bookmark.ok_codes_hint": "空欄にすると 500 未満のすべてのコードを許可します。例: 200-299, 401",
-  "error.invalid_check_options": "許可するコード: 100〜599 の数値または範囲をカンマで区切って入力"
+  "error.invalid_check_options": "許可するコード: 100〜599 の数値または範囲をカンマで区切って入力",
+  "passkey.add_message": "パスキーを追加するには、パスワードを入力してください。",
+  "two_factor.turn_on_message": "2段階ログインをオンにするには、パスワードを入力してください。"
 }

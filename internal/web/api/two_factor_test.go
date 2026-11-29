@@ -74,11 +74,45 @@ func send(t *testing.T, s *userSession, method, url, body string) (int, string) 
 	return resp.StatusCode, strings.TrimSpace(string(out))
 }
 
+func withPassword(password string) string {
+	return fmt.Sprintf(`{"current_password":%q}`, password)
+}
+
+// An open session is not enough to add a way of signing in: a stolen one could
+// add a passkey of its own, which asks for no password or code afterwards, or
+// turn on a second step with its own secret and shut the owner out.
+func TestAddingAWayToSignInAsksForThePassword(t *testing.T) {
+	server, db := setupPasskeyServer(t)
+	createUser(t, db.DB, "ana", "anapass123", "user")
+	s := doLogin(t, server.URL, "ana", "anapass123")
+	for _, route := range []string{"/api/passkeys/register/begin", "/api/2fa/setup"} {
+		for what, body := range map[string]any{
+			"nothing":          nil,
+			"an empty one":     map[string]string{"current_password": ""},
+			"a wrong password": map[string]string{"current_password": "not-the-password"},
+		} {
+			code, out, _ := at(t, pkHost, s, "POST", server.URL+route, body)
+			if code != http.StatusBadRequest && code != http.StatusUnauthorized {
+				t.Errorf("%s with %s = %d %s, want it refused", route, what, code, out)
+			}
+		}
+	}
+	var started int
+	if err := db.QueryRow(`SELECT (SELECT COUNT(*) FROM user_totp) + (SELECT COUNT(*) FROM passkey_challenges)`).Scan(&started); err != nil || started != 0 {
+		t.Errorf("refused requests started %d things (%v), want none", started, err)
+	}
+	for _, route := range []string{"/api/passkeys/register/begin", "/api/2fa/setup"} {
+		if code, out, _ := at(t, pkHost, s, "POST", server.URL+route, map[string]string{"current_password": "anapass123"}); code != http.StatusOK {
+			t.Errorf("%s with the password = %d %s", route, code, out)
+		}
+	}
+}
+
 // turnOn sets up and confirms a second step for a signed-in account, and
 // returns its secret and recovery codes.
 func turnOn(t *testing.T, s *userSession, base string) ([]byte, []string) {
 	t.Helper()
-	code, body := send(t, s, "POST", base+"/api/2fa/setup", "")
+	code, body := send(t, s, "POST", base+"/api/2fa/setup", withPassword(s.password))
 	if code != http.StatusOK {
 		t.Fatalf("setup = %d %s", code, body)
 	}
@@ -281,7 +315,7 @@ func TestTurningItOnAndOff(t *testing.T) {
 	createUser(t, db.DB, "ana", "anapass123", "user")
 	s := doLogin(t, server.URL, "ana", "anapass123")
 
-	if code, _ := send(t, s, "POST", server.URL+"/api/2fa/setup", ""); code != http.StatusOK {
+	if code, _ := send(t, s, "POST", server.URL+"/api/2fa/setup", withPassword(s.password)); code != http.StatusOK {
 		t.Fatalf("setup = %d", code)
 	}
 	if code, _ := send(t, s, "POST", server.URL+"/api/2fa/enable", `{"code":"12345"}`); code != http.StatusBadRequest {

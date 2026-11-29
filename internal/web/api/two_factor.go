@@ -293,6 +293,12 @@ func (h *TwoFactorHandler) Setup(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "two_factor.already_on", http.StatusConflict)
 		return
 	}
+	// With only an open session, somebody could turn the second step on with a
+	// secret of their own and shut the owner out. Enable needs a code from this
+	// secret, so asking here covers both.
+	if pw, ok := readCurrentPassword(w, r); !ok || !confirmOwnPassword(w, r, h.DB, pw) {
+		return
+	}
 	secret, err := totp.NewSecret()
 	if err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)

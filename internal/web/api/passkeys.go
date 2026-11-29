@@ -205,6 +205,12 @@ func (h *PasskeyHandler) RegisterBegin(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "passkey.not_available", http.StatusConflict)
 		return
 	}
+	// An open session is not enough to add a way of signing in: a passkey asks
+	// for no password afterwards, and outlives a change of it. Asked here, where
+	// the challenge that RegisterFinish needs is handed out.
+	if pw, ok := readCurrentPassword(w, r); !ok || !confirmOwnPassword(w, r, h.DB, pw) {
+		return
+	}
 	userID := middleware.GetUserIDFromContext(r)
 	handle, err := passkeyHandle(r.Context(), h.DB, userID)
 	if err != nil {

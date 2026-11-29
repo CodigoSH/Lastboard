@@ -1273,5 +1273,7 @@
   "bookmark.check_tcp": "仅端口",
   "bookmark.ok_codes": "接受的 HTTP 状态码",
   "bookmark.ok_codes_hint": "留空则接受任何小于 500 的状态码。示例：200-299, 401",
-  "error.invalid_check_options": "接受的状态码：100 到 599 的数字或范围，用逗号分隔"
+  "error.invalid_check_options": "接受的状态码：100 到 599 的数字或范围，用逗号分隔",
+  "passkey.add_message": "输入你的密码以添加通行密钥。",
+  "two_factor.turn_on_message": "输入你的密码以开启两步登录。"
 }

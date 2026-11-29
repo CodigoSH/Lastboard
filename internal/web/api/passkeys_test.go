@@ -95,7 +95,7 @@ func at(t *testing.T, host string, s *userSession, method, url string, body any)
 // device do together, and returns the server's answer.
 func addPasskey(t *testing.T, base string, s *userSession, k *softkey.Key, flags byte, origin, rpID string) (int, string) {
 	t.Helper()
-	code, body, _ := at(t, pkHost, s, "POST", base+"/api/passkeys/register/begin", nil)
+	code, body, _ := at(t, pkHost, s, "POST", base+"/api/passkeys/register/begin", map[string]string{"current_password": s.password})
 	if code != http.StatusOK {
 		t.Fatalf("register/begin = %d %s", code, body)
 	}
@@ -275,7 +275,7 @@ func TestMakingAPasskeyIsChecked(t *testing.T) {
 	}
 
 	// Ana asks; Luis answers with what was made for Ana's challenge.
-	_, body, _ := at(t, pkHost, ana, "POST", server.URL+"/api/passkeys/register/begin", nil)
+	_, body, _ := at(t, pkHost, ana, "POST", server.URL+"/api/passkeys/register/begin", map[string]string{"current_password": ana.password})
 	var opts struct{ Challenge string }
 	json.Unmarshal(body, &opts)
 	challenge, _ := b64.DecodeString(opts.Challenge)

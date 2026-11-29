@@ -1273,5 +1273,7 @@
   "bookmark.check_tcp": "Alleen poort",
   "bookmark.ok_codes": "Geaccepteerde HTTP-codes",
   "bookmark.ok_codes_hint": "Laat leeg om elke code onder 500 te accepteren. Voorbeeld: 200-299, 401",
-  "error.invalid_check_options": "Geaccepteerde codes: getallen van 100 tot 599 of reeksen, gescheiden door komma’s"
+  "error.invalid_check_options": "Geaccepteerde codes: getallen van 100 tot 599 of reeksen, gescheiden door komma’s",
+  "passkey.add_message": "Voer je wachtwoord in om een passkey toe te voegen.",
+  "two_factor.turn_on_message": "Voer je wachtwoord in om inloggen in twee stappen in te schakelen."
 }

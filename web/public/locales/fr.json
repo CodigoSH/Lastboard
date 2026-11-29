@@ -1273,5 +1273,7 @@
   "bookmark.check_tcp": "Port seul",
   "bookmark.ok_codes": "Codes HTTP acceptés",
   "bookmark.ok_codes_hint": "Laissez vide pour accepter tout code inférieur à 500. Exemple : 200-299, 401",
-  "error.invalid_check_options": "Codes acceptés : nombres de 100 à 599 ou plages, séparés par des virgules"
+  "error.invalid_check_options": "Codes acceptés : nombres de 100 à 599 ou plages, séparés par des virgules",
+  "passkey.add_message": "Saisissez votre mot de passe pour ajouter une passkey.",
+  "two_factor.turn_on_message": "Saisissez votre mot de passe pour activer la connexion en deux étapes."
 }

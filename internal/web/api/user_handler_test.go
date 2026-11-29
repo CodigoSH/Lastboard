@@ -22,6 +22,8 @@ import (
 type userSession struct {
 	sessionCookie *http.Cookie
 	csrfCookie    *http.Cookie
+	// password is the one doLogin signed in with, for the requests that ask again.
+	password string
 }
 
 func (s *userSession) attach(req *http.Request) {
@@ -87,7 +89,7 @@ func doLogin(t *testing.T, serverURL, username, password string) *userSession {
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("login failed with status %d", resp.StatusCode)
 	}
-	s := &userSession{}
+	s := &userSession{password: password}
 	for _, c := range resp.Cookies() {
 		switch c.Name {
 		case "session_token":

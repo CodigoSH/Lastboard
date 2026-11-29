@@ -605,8 +605,10 @@ class SettingsContent extends HTMLElement {
 
     /** Makes a passkey on this device: ask the server, let the browser make it, hand it back. */
     async addPasskey() {
+        const password = await this.askPassword(i18n.t('passkey.add'), i18n.t('passkey.add_message'));
+        if (!password) return;
         try {
-            const options = creationOptionsFromServer(await apiService.post<Record<string, unknown>>('/api/passkeys/register/begin', {}));
+            const options = creationOptionsFromServer(await apiService.post<Record<string, unknown>>('/api/passkeys/register/begin', { current_password: password }));
             let credential: PublicKeyCredential | null;
             try {
                 credential = await navigator.credentials.create({ publicKey: options as unknown as PublicKeyCredentialCreationOptions }) as PublicKeyCredential | null;
@@ -706,8 +708,10 @@ class SettingsContent extends HTMLElement {
     }
 
     async startTwoFactor() {
+        const password = await this.askPassword(i18n.t('two_factor.turn_on'), i18n.t('two_factor.turn_on_message'));
+        if (!password) return;
         try {
-            const r = await apiService.post<{ secret: string; uri: string }>('/api/2fa/setup', {});
+            const r = await apiService.post<{ secret: string; uri: string }>('/api/2fa/setup', { current_password: password });
             this.twoFactor = {
                 ...this.twoFactor, step: 'setup', secret: r.secret,
                 qr: qrSvg(qrMatrix(r.uri), { size: 200 }),

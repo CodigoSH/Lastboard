@@ -1273,5 +1273,7 @@
   "bookmark.check_tcp": "المنفذ فقط",
   "bookmark.ok_codes": "رموز HTTP المقبولة",
   "bookmark.ok_codes_hint": "اتركه فارغًا لقبول أي رمز أقل من 500. مثال: 200-299, 401",
-  "error.invalid_check_options": "الرموز المقبولة: أعداد من 100 إلى 599 أو نطاقات، تفصل بينها فواصل"
+  "error.invalid_check_options": "الرموز المقبولة: أعداد من 100 إلى 599 أو نطاقات، تفصل بينها فواصل",
+  "passkey.add_message": "أدخل كلمة المرور لإضافة مفتاح مرور.",
+  "two_factor.turn_on_message": "أدخل كلمة المرور لتفعيل تسجيل الدخول بخطوتين."
 }
