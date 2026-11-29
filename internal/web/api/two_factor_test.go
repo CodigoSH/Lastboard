@@ -357,6 +357,19 @@ func TestTheWaysBackWhenThePhoneIsLost(t *testing.T) {
 	}
 	doLogin(t, server.URL, "ana", "anapass123")
 
+	// Not the administrator's own: that comes off from the profile, with the
+	// password, so a session alone cannot take it.
+	var bossID int
+	db.DB.QueryRow(`SELECT id FROM users WHERE username = 'boss'`).Scan(&bossID)
+	if code, _ := send(t, admin, "POST", server.URL+"/api/users/2fa/remove", fmt.Sprintf(`{"id":%d}`, bossID)); code != http.StatusForbidden {
+		t.Errorf("the administrator removing their own second step here = %d, want 403", code)
+	}
+	var still int
+	db.DB.QueryRow(`SELECT COUNT(*) FROM user_totp WHERE user_id = ? AND enabled = 1`, bossID).Scan(&still)
+	if still != 1 {
+		t.Fatal("the refused request took the administrator's second step off")
+	}
+
 	if err := api.ResetTwoFactor(context.Background(), db.DB, "boss"); err != nil {
 		t.Fatal(err)
 	}

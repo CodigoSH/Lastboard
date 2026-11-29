@@ -735,6 +735,13 @@ class SettingsContent extends HTMLElement {
             this.render();
         } catch (e) {
             this.toastError(e);
+            // A secret that ran out cannot be confirmed any more: the card goes
+            // back to Turn on, as Cancel does, instead of leaving its QR code up.
+            if ((e as Error | null)?.message === 'two_factor.not_set_up') {
+                this.twoFactor = { ...this.twoFactor, step: 'state', secret: '', qr: '' };
+                this.render();
+                return;
+            }
             input?.focus();
         }
     }

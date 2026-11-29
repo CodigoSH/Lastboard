@@ -111,7 +111,13 @@ var errCodeRejected = errors.New("code rejected")
 // app moves the account's last accepted period forward, a recovery code is
 // marked used. Both are single statements that only succeed once, so two
 // requests carrying the same code cannot both sign in.
-func acceptSecondStep(ctx context.Context, db *sql.DB, userID int, code string) error {
+// queryExecer is what acceptSecondStep needs: the database, or a transaction.
+type queryExecer interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+}
+
+func acceptSecondStep(ctx context.Context, db queryExecer, userID int, code string) error {
 	if totp.LooksLikeTOTP(code) {
 		var (
 			encoded  string
@@ -223,8 +229,17 @@ func (h *AuthHandler) LoginSecondStep(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	switch err := acceptSecondStep(r.Context(), h.DB, userID, input.Code); {
+	// The code is spent and the challenge with it in one transaction: a challenge
+	// whose password changed meanwhile undoes both, and the code stays unspent.
+	tx, err := h.DB.BeginTx(r.Context(), nil)
+	if err != nil {
+		http.Error(w, "general.internal_error", http.StatusInternalServerError)
+		return
+	}
+	defer tx.Rollback()
+	switch err := acceptSecondStep(r.Context(), tx, userID, input.Code); {
 	case errors.Is(err, errCodeRejected):
+		_ = tx.Rollback()
 		recordFailedAttempt(h.DB, ip)
 		// The challenge is gone after its last try, so a guessed password buys a
 		// handful of tries, not an afternoon.
@@ -238,7 +253,7 @@ func (h *AuthHandler) LoginSecondStep(w http.ResponseWriter, r *http.Request) {
 
 	// A challenge is good for one sign-in, and only under the password it was
 	// given for: checked again here, in the statement that spends it.
-	res, err := h.DB.ExecContext(r.Context(), `DELETE FROM login_challenges WHERE token_hash = ?
+	res, err := tx.ExecContext(r.Context(), `DELETE FROM login_challenges WHERE token_hash = ?
 		AND generation = (SELECT password_version FROM users WHERE id = login_challenges.user_id)`, hash)
 	if err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
@@ -246,6 +261,10 @@ func (h *AuthHandler) LoginSecondStep(w http.ResponseWriter, r *http.Request) {
 	}
 	if n, _ := res.RowsAffected(); n != 1 {
 		http.Error(w, "auth.challenge_expired", http.StatusUnauthorized)
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		http.Error(w, "general.internal_error", http.StatusInternalServerError)
 		return
 	}
 	// The account's own codes start over; the address keeps its count (see Login).
@@ -563,6 +582,13 @@ func (h *TwoFactorHandler) RemoveForUser(w http.ResponseWriter, r *http.Request)
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.ID <= 0 {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
+		return
+	}
+	// The administrator's own second step comes off from their profile, which
+	// asks for the password. This route never asks, so it must not be a way
+	// round that question for whoever holds the session.
+	if input.ID == middleware.GetUserIDFromContext(r) {
+		http.Error(w, "error.forbidden", http.StatusForbidden)
 		return
 	}
 	var exists int
