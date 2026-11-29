@@ -177,13 +177,30 @@ func (h *AuthHandler) LoginSecondStep(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// The try is taken from the account and from the challenge before the code is
+	// looked at, so that codes arriving together do not all get looked at.
+	if n, err := countAttempt(h.DB, account); err != nil {
+		http.Error(w, "general.internal_error", http.StatusInternalServerError)
+		return
+	} else if n > maxLoginAttempts {
+		http.Error(w, "auth.too_many_attempts", http.StatusTooManyRequests)
+		return
+	}
+	taken, err := h.DB.ExecContext(r.Context(), `UPDATE login_challenges SET attempts = attempts + 1 WHERE token_hash = ? AND attempts < ?`, hash, challengeAttempts)
+	if err != nil {
+		http.Error(w, "general.internal_error", http.StatusInternalServerError)
+		return
+	}
+	if n, _ := taken.RowsAffected(); n != 1 {
+		http.Error(w, "auth.challenge_expired", http.StatusUnauthorized)
+		return
+	}
+
 	switch err := acceptSecondStep(r.Context(), h.DB, userID, input.Code); {
 	case errors.Is(err, errCodeRejected):
 		recordFailedAttempt(h.DB, ip)
-		recordFailedAttempt(h.DB, account)
-		// The challenge counts its own failures and is gone after the last one,
-		// so a guessed password buys a handful of tries, not an afternoon.
-		_, _ = h.DB.ExecContext(r.Context(), `UPDATE login_challenges SET attempts = attempts + 1 WHERE token_hash = ?`, hash)
+		// The challenge is gone after its last try, so a guessed password buys a
+		// handful of tries, not an afternoon.
 		_, _ = h.DB.ExecContext(r.Context(), `DELETE FROM login_challenges WHERE token_hash = ? AND attempts >= ?`, hash, challengeAttempts)
 		http.Error(w, "auth.invalid_code", http.StatusUnauthorized)
 		return

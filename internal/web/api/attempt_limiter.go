@@ -59,19 +59,31 @@ func attemptsLockedOut(ctx context.Context, db *sql.DB, key string) (bool, error
 // statement: attempts that arrive together are each counted, where reading the
 // count first and writing back "count + 1" records a burst of N as one.
 func recordFailedAttempt(db *sql.DB, key string) {
+	if _, err := countAttempt(db, key); err != nil {
+		log.Printf("rate-limit: failed to record attempt for %s: %v", key, err)
+	}
+}
+
+// countAttempt is recordFailedAttempt returning where the count stands. Counted
+// before a secret is looked at, it reserves the try: of any number arriving
+// together, only those whose count is within maxLoginAttempts may go on. Asking
+// first and counting afterwards let a burst through whole. Whoever succeeds
+// clears the key.
+func countAttempt(db *sql.DB, key string) (int, error) {
 	now := time.Now()
-	if _, err := db.Exec(`
+	var count int
+	err := db.QueryRow(`
 		INSERT INTO login_attempts (ip, count, first_seen) VALUES (?, 1, ?)
 		ON CONFLICT(ip) DO UPDATE SET
 			count = login_attempts.count + 1,
 			locked_until = CASE
 				WHEN login_attempts.count + 1 >= ? THEN ?
 				ELSE login_attempts.locked_until
-			END`,
+			END
+		RETURNING count`,
 		key, now, maxLoginAttempts, now.Add(lockoutDuration),
-	); err != nil {
-		log.Printf("rate-limit: failed to record attempt for %s: %v", key, err)
-	}
+	).Scan(&count)
+	return count, err
 }
 
 // clearAttempts forgets the failures of a key after a success.
