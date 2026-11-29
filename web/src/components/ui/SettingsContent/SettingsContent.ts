@@ -635,20 +635,16 @@ class SettingsContent extends HTMLElement {
     async removePasskey(id: number) {
         if (!id) return;
         const name = this.passkeys.items.find(p => p.id === id)?.name || '';
-        const { eventBus, EVENTS } = await import('../../../services/EventBus');
-        eventBus.emit(EVENTS.SHOW_CONFIRMATION, {
-            title: i18n.t('action.remove'),
-            message: i18n.t('passkey.remove_confirm', { name }),
-            onConfirm: async () => {
-                try {
-                    await apiService.delete(`/api/passkeys/${id}`);
-                    if (window.notifier) window.notifier.show(i18n.t('passkey.removed'));
-                } catch (e) {
-                    this.toastError(e);
-                }
-                this.fetchPasskeys();
-            },
-        });
+        // One window says what goes and asks for the password that the server wants for it.
+        const password = await this.askPassword(i18n.t('action.remove'), i18n.t('passkey.remove_confirm', { name }));
+        if (!password) return;
+        try {
+            await apiService.delete(`/api/passkeys/${id}`, { current_password: password });
+            if (window.notifier) window.notifier.show(i18n.t('passkey.removed'));
+        } catch (e) {
+            this.toastError(e);
+        }
+        this.fetchPasskeys();
     }
 
     /** Asks first: a click on the wrong line must not sign somebody out. */

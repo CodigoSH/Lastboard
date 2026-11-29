@@ -321,10 +321,21 @@ func TestRemovingAPasskey(t *testing.T) {
 	db.DB.QueryRow(`SELECT id FROM user_passkeys`).Scan(&id)
 
 	luis := doLogin(t, server.URL, "luis", "luispass123")
-	if code, _, _ := at(t, pkHost, luis, "DELETE", fmt.Sprintf("%s/api/passkeys/%d", server.URL, id), nil); code != http.StatusNotFound {
+	address := fmt.Sprintf("%s/api/passkeys/%d", server.URL, id)
+	with := func(password string) map[string]string { return map[string]string{"current_password": password} }
+	if code, _, _ := at(t, pkHost, luis, "DELETE", address, with("luispass123")); code != http.StatusNotFound {
 		t.Errorf("luis removing ana's passkey = %d, want 404", code)
 	}
-	if code, _, _ := at(t, pkHost, ana, "DELETE", fmt.Sprintf("%s/api/passkeys/%d", server.URL, id), nil); code != http.StatusNoContent {
+	// An open session is not enough to take a way of signing in off the account.
+	for name, body := range map[string]any{"no password": nil, "a wrong password": with("not-it-12345")} {
+		code, _, _ := at(t, pkHost, ana, "DELETE", address, body)
+		var left int
+		db.DB.QueryRow(`SELECT COUNT(*) FROM user_passkeys`).Scan(&left)
+		if code == http.StatusNoContent || left != 1 {
+			t.Fatalf("removing with %s = %d, %d passkeys left, want refused", name, code, left)
+		}
+	}
+	if code, _, _ := at(t, pkHost, ana, "DELETE", address, with("anapass123")); code != http.StatusNoContent {
 		t.Fatalf("ana removing her passkey = %d", code)
 	}
 	if code, _, s := finish(t, server.URL, signIn(t, server.URL, k, pkBoth, pkOrigin, pkHost)); s != nil || code == http.StatusOK {

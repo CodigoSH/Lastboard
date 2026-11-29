@@ -322,11 +322,17 @@ func (h *PasskeyHandler) RegisterFinish(w http.ResponseWriter, r *http.Request) 
 	writeJSONStatus(w, http.StatusCreated, map[string]any{"id": id, "name": name})
 }
 
-// Delete removes one of the account's passkeys. Another account's is not found.
+// Delete removes one of the account's passkeys, with the password: as turning
+// the second step off does, so that an open session alone cannot take a way of
+// signing in off the account. Another account's passkey is not found.
 func (h *PasskeyHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || id <= 0 {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
+		return
+	}
+	pw, ok := readCurrentPassword(w, r)
+	if !ok || !confirmOwnPassword(w, r, h.DB, pw) {
 		return
 	}
 	res, err := h.DB.ExecContext(r.Context(), `DELETE FROM user_passkeys WHERE id = ? AND user_id = ?`,

@@ -102,8 +102,9 @@ class ApiService {
         });
     }
 
-    async delete<T>(url: string): Promise<T> {
-        return this.request<T>(url, { method: 'DELETE' });
+    /** `data`, when given, travels in the body: what must not be in an address, like a password. */
+    async delete<T>(url: string, data?: unknown): Promise<T> {
+        return this.request<T>(url, { method: 'DELETE', ...(data === undefined ? {} : { body: JSON.stringify(data) }) });
     }
 
     /**
