@@ -101,18 +101,17 @@ class StatusService {
         }
 
         // Groups are asked together, so a dead host holds back its own group only.
-        await Promise.all(plan.chunks.map(async urls => {
+        await Promise.all(plan.chunks.map(async ({ check, urls, ids }) => {
             try {
-                const results = await dashboardService.checkHealthBatch(urls);
-                dashboardStore.setItemStatuses(urls.flatMap(url => {
+                const results = await dashboardService.checkHealthBatch(urls, check);
+                dashboardStore.setItemStatuses(urls.flatMap((url, i) => {
                     const status = statusFromAnswer(results[url]);
-                    return (plan.byUrl.get(url) ?? []).map(id => ({ id, status }));
+                    return ids[i]!.map(id => ({ id, status }));
                 }));
             } catch (error) {
                 // No network is not "down": leave what was known.
                 if (!navigator.onLine || error instanceof TypeError || isForbidden(error)) return;
-                dashboardStore.setItemStatuses(urls.flatMap(url =>
-                    (plan.byUrl.get(url) ?? []).map(id => ({ id, status: 'down' as const }))));
+                dashboardStore.setItemStatuses(ids.flat().map(id => ({ id, status: 'down' as const })));
             }
         }));
     }

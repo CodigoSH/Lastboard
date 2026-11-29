@@ -34,7 +34,7 @@ With the status dot on, the bookmark editor offers **How it is checked**:
 
 **Accepted HTTP codes** (not for *Port only*) says which answers are up, as codes and ranges: `200-299, 401`. Empty means any code below 500. With a list, an answer outside it is **down** (after trying `GET`), and the port is not looked at, because the service did answer; if there is no answer at all, *Automatic* still looks at the port. A `502`, `503` or `504` that you list is accepted as written.
 
-The status dots on the board and the background monitor use the same choice. If two bookmarks have the same address and different choices, the dots follow one of them.
+The status dots on the board and the background monitor use the same choice. Two bookmarks with the same address and different choices are checked apart, and each dot follows its own.
 
 ### Certificates
 

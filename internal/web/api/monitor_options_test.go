@@ -3,10 +3,14 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
+
+	"git.codigosh.com/CodigoSH/Lastboard/internal/web/middleware"
 )
 
 func TestAcceptedCodesAreReadAsCodesAndRanges(t *testing.T) {
@@ -116,6 +120,61 @@ func TestABookmarkWithOptionsNobodyCanReadIsRefused(t *testing.T) {
 	} {
 		if err := validateContent("bookmark", content); (err == nil) != ok {
 			t.Errorf("%s: err = %v, want accepted=%v", content, err, ok)
+		}
+	}
+}
+
+// A board with one address on two bookmarks, each checked its own way, asks
+// once for each way and says how: the answer follows what was asked, not the
+// bookmark that happens to be read last. An older tab, which says nothing, is
+// answered from the bookmarks.
+func TestAQuestionThatSaysHowToCheckIsAnsweredThatWay(t *testing.T) {
+	srv := answering(t, 404, 404)
+	db, _ := setupTestDB(t)
+	db.SetMaxOpenConns(1)
+	store := NewMonitorStore(db)
+	id := seedItem(t, store)
+	userID := ownerOf(t, store, id)
+	content, _ := json.Marshal(map[string]any{"label": "a", "url": srv.URL, "statusCheck": true, "okCodes": "200"})
+	if _, err := db.Exec(`UPDATE items SET content = ? WHERE id = ?`, string(content), id); err != nil {
+		t.Fatal(err)
+	}
+	secret := []byte("a test secret of thirty-two bytes")
+	var generation int
+	if err := db.QueryRow(`SELECT password_version FROM users WHERE id = ?`, userID).Scan(&generation); err != nil {
+		t.Fatal(err)
+	}
+	token, _, err := middleware.CreateSession(context.Background(), db, secret, httptest.NewRequest("GET", "/", nil),
+		middleware.NewSession{UserID: userID, Generation: generation, Expiry: time.Now().Add(time.Hour)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := &DashboardHandler{DB: db}
+	signedIn := middleware.AuthRequired(db, secret)(http.HandlerFunc(handler.CheckHealthBatch))
+	ask := func(check string) string {
+		t.Helper()
+		body := fmt.Sprintf(`{"urls":[%q]%s}`, srv.URL, check)
+		r := httptest.NewRequest("POST", "/api/dashboard/health/batch", strings.NewReader(body))
+		r.AddCookie(&http.Cookie{Name: "session_token", Value: token})
+		r.AddCookie(&http.Cookie{Name: "csrf_token", Value: "t"})
+		r.Header.Set("X-CSRF-Token", "t")
+		w := httptest.NewRecorder()
+		signedIn.ServeHTTP(w, r)
+		var out map[string]string
+		if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
+			t.Fatalf("answered %d %s", w.Code, w.Body)
+		}
+		return out[srv.URL]
+	}
+	for check, want := range map[string]string{
+		"":                                       "down", // the bookmark's own: only 200
+		`,"check":{"type":"","codes":""}`:        "up",   // automatic: a 404 answers
+		`,"check":{"type":"http","codes":"404"}`: "up",
+		`,"check":{"type":"http","codes":"500"}`: "down",
+		`,"check":{"type":"ping","codes":"x"}`:   "up", // unreadable is automatic, as in the monitor
+	} {
+		if got := ask(check); got != want {
+			t.Errorf("asked with %q: %s, want %s", check, got, want)
 		}
 	}
 }

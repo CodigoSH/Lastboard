@@ -1,34 +1,60 @@
 import { describe, expect, it } from 'bun:test';
-import { CHUNK_SIZE, OneAtATime, mergeScope, planStatusCheck, statusFromAnswer, type CheckableItem, type Scope } from './statusPlan';
+import { CHUNK_SIZE, OneAtATime, mergeScope, planStatusCheck, statusFromAnswer, type CheckableItem, type Scope, type StatusPlan } from './statusPlan';
 
-const bm = (id: number, url: string | undefined, status?: CheckableItem['status'], statusCheck = true): CheckableItem => ({
+const bm = (id: number, url: string | undefined, status?: CheckableItem['status'], statusCheck = true, extra = {}): CheckableItem => ({
     id, type: 'bookmark', status,
-    content: JSON.stringify({ label: `b${id}`, url, statusCheck }),
+    content: JSON.stringify({ label: `b${id}`, url, statusCheck, ...extra }),
 });
+
+/** Every address the plan asks about, and the bookmarks waiting for each answer. */
+const asked = (plan: StatusPlan) => plan.chunks.flatMap(c => c.urls);
+const waiting = (plan: StatusPlan) => plan.chunks.flatMap(c => c.ids);
 
 describe('planStatusCheck', () => {
     // The flicker: every check turned every dot yellow, the green ones included.
     it('turns yellow only the dots that have no answer yet', () => {
         const plan = planStatusCheck([bm(1, 'http://a', 'up'), bm(2, 'http://b', 'down'), bm(3, 'http://c')], 'all');
         expect(plan.pending).toEqual([3]);
-        expect(plan.byUrl.size).toBe(3);       // all three are still asked about
+        expect(asked(plan)).toHaveLength(3);   // all three are still asked about
     });
 
     it('asks only about the unknown ones when the board changed', () => {
         const plan = planStatusCheck([bm(1, 'http://a', 'up'), bm(2, 'http://b'), bm(3, 'http://c', 'pending')], 'unknown');
-        expect([...plan.byUrl.keys()]).toEqual(['http://b', 'http://c']);
+        expect(asked(plan)).toEqual(['http://b', 'http://c']);
         expect(plan.pending).toEqual([2]);     // 3 already shows yellow
     });
 
     it('asks about everything on the timer', () => {
         const plan = planStatusCheck([bm(1, 'http://a', 'up'), bm(2, 'http://b', 'down')], 'all');
-        expect([...plan.byUrl.keys()]).toEqual(['http://a', 'http://b']);
+        expect(asked(plan)).toEqual(['http://a', 'http://b']);
     });
 
     it('asks each address once, however many bookmarks point at it', () => {
         const plan = planStatusCheck([bm(1, 'http://same'), bm(2, 'http://same'), bm(3, 'http://other')], 'all');
-        expect(plan.byUrl.get('http://same')).toEqual([1, 2]);
-        expect(plan.chunks.flat()).toEqual(['http://same', 'http://other']);
+        expect(asked(plan)).toEqual(['http://same', 'http://other']);
+        expect(waiting(plan)).toEqual([[1, 2], [3]]);
+    });
+
+    // One address, two ways of checking it: each bookmark gets its own answer.
+    it('asks apart for bookmarks that check one address differently', () => {
+        const plan = planStatusCheck([
+            bm(1, 'http://same'),
+            bm(2, 'http://same', undefined, true, { checkType: 'tcp' }),
+            bm(3, 'http://same', undefined, true, { checkType: 'http', okCodes: '200-299' }),
+            bm(4, 'http://same', undefined, true, { checkType: 'http', okCodes: '401' }),
+            bm(5, 'http://same'),
+        ], 'all');
+        expect(plan.chunks).toEqual([
+            { check: { type: '', codes: '' }, urls: ['http://same'], ids: [[1, 5]] },
+            { check: { type: 'tcp', codes: '' }, urls: ['http://same'], ids: [[2]] },
+            { check: { type: 'http', codes: '200-299' }, urls: ['http://same'], ids: [[3]] },
+            { check: { type: 'http', codes: '401' }, urls: ['http://same'], ids: [[4]] },
+        ]);
+    });
+
+    it('takes no codes from a check of the port', () => {
+        const plan = planStatusCheck([bm(1, 'http://a', undefined, true, { checkType: 'tcp', okCodes: '200' })], 'all');
+        expect(plan.chunks[0]!.check).toEqual({ type: 'tcp', codes: '' });
     });
 
     it('ignores anything that is not a bookmark with the check switched on', () => {
@@ -38,21 +64,22 @@ describe('planStatusCheck', () => {
             { id: 3, type: 'bookmark', content: 'not json' },
             bm(4, 'http://d'),
         ], 'all');
-        expect([...plan.byUrl.values()].flat()).toEqual([4]);
+        expect(waiting(plan).flat()).toEqual([4]);
     });
 
     it('marks an address that cannot be asked about as down without asking', () => {
         const plan = planStatusCheck([bm(1, undefined), bm(2, '#'), bm(3, 'javascript:alert(1)'), bm(4, 'http://ok')], 'all');
         expect(plan.invalid).toEqual([1, 2, 3]);
-        expect([...plan.byUrl.keys()]).toEqual(['http://ok']);
+        expect(asked(plan)).toEqual(['http://ok']);
     });
 
     // So that fast answers are shown at once instead of waiting for the slowest.
     it('splits the questions into groups the server answers together', () => {
         const items = Array.from({ length: CHUNK_SIZE * 2 + 3 }, (_, i) => bm(i + 1, `http://s${i}`));
         const plan = planStatusCheck(items, 'all');
-        expect(plan.chunks.map(c => c.length)).toEqual([CHUNK_SIZE, CHUNK_SIZE, 3]);
-        expect(plan.chunks.flat()).toHaveLength(items.length);
+        expect(plan.chunks.map(c => c.urls.length)).toEqual([CHUNK_SIZE, CHUNK_SIZE, 3]);
+        expect(asked(plan)).toHaveLength(items.length);
+        expect(waiting(plan).flat()).toEqual(items.map(i => i.id));
     });
 
     it('plans nothing for an empty board', () => {

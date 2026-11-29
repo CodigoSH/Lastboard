@@ -1,5 +1,6 @@
 import { apiService } from './apiService';
 import { guardedUpdateBody } from './itemUpdate';
+import type { Check } from './statusPlan';
 import { GridItem, MessageResponse } from '../types';
 
 /**
@@ -64,7 +65,8 @@ export const dashboardService = {
         return apiService.get<{ status: string }>(`/api/dashboard/health?url=${encodeURIComponent(url)}`);
     },
 
-    async checkHealthBatch(urls: string[]): Promise<Record<string, string>> {
-        return apiService.post<Record<string, string>>('/api/dashboard/health/batch', { urls });
+    /** Without `check` the server checks each address as the account's bookmark with it asks. */
+    async checkHealthBatch(urls: string[], check?: Check): Promise<Record<string, string>> {
+        return apiService.post<Record<string, string>>('/api/dashboard/health/batch', check ? { urls, check } : { urls });
     }
 };

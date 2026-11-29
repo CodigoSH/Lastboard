@@ -25,29 +25,58 @@ export interface CheckableItem {
     status?: Known;
 }
 
+/** How a bookmark asks to be checked; both empty is the automatic check. */
+export interface Check {
+    type: string;
+    codes: string;
+}
+
+/** One question to the server: addresses to be checked the same way. */
+export interface Chunk {
+    check: Check;
+    urls: string[];
+    /** The bookmarks waiting for the answer about the address at the same place. */
+    ids: number[][];
+}
+
 export interface StatusPlan {
     /** Dots to turn yellow: those with no answer to show yet. */
     pending: number[];
     /** Bookmarks with no usable address: down at once, nothing to ask. */
     invalid: number[];
-    /** Address -> the bookmarks pointing at it, so each address is asked once. */
-    byUrl: Map<string, number[]>;
-    /** The addresses, in groups the server probes together. */
-    chunks: string[][];
+    /**
+     * The questions, in groups the server probes together. An address is asked
+     * once for each way of checking it, however many bookmarks share both.
+     */
+    chunks: Chunk[];
 }
 
 /** What the server probes at once (healthBatchConcurrency): a group this size answers as one. */
 export const CHUNK_SIZE = 10;
 
-function parse(content: unknown): { url?: string; statusCheck?: boolean } | null {
+interface Checked {
+    url?: string;
+    statusCheck?: boolean;
+    checkType?: string;
+    okCodes?: string;
+}
+
+function parse(content: unknown): Checked | null {
     if (typeof content === 'string') {
         try { return JSON.parse(content); } catch { return null; }
     }
-    return (content as { url?: string; statusCheck?: boolean }) ?? null;
+    return (content as Checked) ?? null;
+}
+
+function checkOf(content: Checked): Check {
+    const type = content.checkType ?? '';
+    // A look at the port asks for no HTTP answer, so no code can matter to it.
+    return { type, codes: type === 'tcp' ? '' : (content.okCodes ?? '').trim() };
 }
 
 export function planStatusCheck(items: CheckableItem[], scope: Scope, chunkSize = CHUNK_SIZE): StatusPlan {
-    const plan: StatusPlan = { pending: [], invalid: [], byUrl: new Map(), chunks: [] };
+    const plan: StatusPlan = { pending: [], invalid: [], chunks: [] };
+    const groups = new Map<string, { check: Check; byUrl: Map<string, number[]> }>();
 
     for (const item of items) {
         if (item.type !== 'bookmark') continue;
@@ -64,13 +93,22 @@ export function planStatusCheck(items: CheckableItem[], scope: Scope, chunkSize 
             plan.invalid.push(item.id);
             continue;
         }
-        const ids = plan.byUrl.get(url) ?? [];
+        const check = checkOf(content);
+        const key = JSON.stringify(check);
+        const group = groups.get(key) ?? { check, byUrl: new Map<string, number[]>() };
+        groups.set(key, group);
+        const ids = group.byUrl.get(url) ?? [];
         ids.push(item.id);
-        plan.byUrl.set(url, ids);
+        group.byUrl.set(url, ids);
     }
 
-    const urls = [...plan.byUrl.keys()];
-    for (let i = 0; i < urls.length; i += chunkSize) plan.chunks.push(urls.slice(i, i + chunkSize));
+    for (const { check, byUrl } of groups.values()) {
+        const entries = [...byUrl];
+        for (let i = 0; i < entries.length; i += chunkSize) {
+            const part = entries.slice(i, i + chunkSize);
+            plan.chunks.push({ check, urls: part.map(([url]) => url), ids: part.map(([, ids]) => ids) });
+        }
+    }
     return plan;
 }
 

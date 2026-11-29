@@ -698,6 +698,12 @@ func (h *DashboardHandler) CheckHealthBatch(w http.ResponseWriter, r *http.Reque
 	r.Body = http.MaxBytesReader(w, r.Body, 64*1024)
 	var body struct {
 		URLs []string `json:"urls"`
+		// Check, when sent, is how every one of these addresses is to be
+		// checked: the board asks apart for bookmarks that check differently.
+		Check *struct {
+			Type  string `json:"type"`
+			Codes string `json:"codes"`
+		} `json:"check"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || len(body.URLs) == 0 {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
@@ -708,13 +714,19 @@ func (h *DashboardHandler) CheckHealthBatch(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
+	if body.Check != nil {
+		// What cannot be read is the automatic check, as for the monitor.
+		options, _ := checkOptionsOf(body.Check.Type, body.Check.Codes)
+		writeJSON(w, probeAll(r.Context(), body.URLs, func(string) checkOptions { return options }))
+		return
+	}
 	writeJSON(w, h.statuses(r.Context(), middleware.GetUserIDFromContext(r), body.URLs))
 }
 
 // optionsByURL is how the account's own bookmarks ask to be checked, for those
-// that ask for something. The status dots send only addresses, so the options are
-// read here, from the same bookmarks the background monitor reads. Of two
-// bookmarks with one address and different options, one decides for both dots.
+// that ask for something. It answers a question that carries only addresses,
+// from the same bookmarks the background monitor reads. Of two bookmarks with
+// one address and different options, one decides: whoever needs both says how.
 func (h *DashboardHandler) optionsByURL(userID int) map[string]checkOptions {
 	// Zero would list every account's bookmarks.
 	if h.DB == nil || userID <= 0 {
@@ -734,9 +746,14 @@ func (h *DashboardHandler) optionsByURL(userID int) map[string]checkOptions {
 	return out
 }
 
-// statuses checks the addresses for an account, a few at a time.
+// statuses checks the addresses for an account, each as its bookmark asks.
 func (h *DashboardHandler) statuses(ctx context.Context, userID int, urls []string) map[string]string {
 	options := h.optionsByURL(userID)
+	return probeAll(ctx, urls, func(u string) checkOptions { return options[u] })
+}
+
+// probeAll checks the addresses, a few at a time.
+func probeAll(ctx context.Context, urls []string, optionsFor func(string) checkOptions) map[string]string {
 	type result struct {
 		url    string
 		status string
@@ -758,7 +775,7 @@ func (h *DashboardHandler) statuses(ctx context.Context, userID int, urls []stri
 		go func(idx int, u string) {
 			defer wg.Done()
 			defer func() { <-gate }()
-			results[idx] = result{url: u, status: probeURLWith(ctx, u, options[u])}
+			results[idx] = result{url: u, status: probeURLWith(ctx, u, optionsFor(u))}
 		}(i, rawUrl)
 	}
 
