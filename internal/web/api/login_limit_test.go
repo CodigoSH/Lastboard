@@ -12,11 +12,11 @@ import (
 // read the count before hashing and write back "what I read, plus one", so a
 // burst of N from one address recorded one failure and the lockout never came.
 //
-// Every attempt that was told "wrong password" has to be in the count. Not the
-// whole burst: once the lockout lands, the attempts still arriving are refused
-// before their password is looked at, and those are rightly not failures. How
-// many get through first depends on how fast the hash is, so the burst size
-// is not a number this test can promise.
+// Every attempt that was told "wrong password" has to be in the count, and no
+// more than the limit may be told that. The count can be higher: a try is
+// reserved before the password is looked at, and one that arrives past the
+// limit is counted and refused unlooked. How many get that far before the lock
+// shows depends on timing, so the burst size is not a number to expect.
 func TestSimultaneousWrongPasswordsAreAllCounted(t *testing.T) {
 	server, db, cleanup := setupTestServer(t)
 	defer cleanup()
@@ -53,8 +53,11 @@ func TestSimultaneousWrongPasswordsAreAllCounted(t *testing.T) {
 	if err := db.QueryRow(`SELECT count, locked_until FROM login_attempts`).Scan(&count, &locked); err != nil {
 		t.Fatalf("no attempts recorded: %v", err)
 	}
-	if count != wrong {
+	if count < wrong {
 		t.Errorf("%d simultaneous wrong passwords were recorded as %d", wrong, count)
+	}
+	if wrong > 5 {
+		t.Errorf("%d passwords were looked at, want 5 at the most", wrong)
 	}
 	if locked == nil {
 		t.Errorf("the address was not locked out after %d failures", wrong)

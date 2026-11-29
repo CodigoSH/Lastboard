@@ -68,11 +68,22 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// The try is reserved before anything is verified (see countAttempt): every
+	// failure below is then already counted, and a success gives it back.
+	tries, err := countAttempt(h.DB, ip)
+	if err != nil {
+		http.Error(w, "general.internal_error", http.StatusInternalServerError)
+		return
+	}
+	if tries > maxLoginAttempts {
+		http.Error(w, "auth.too_many_attempts", http.StatusTooManyRequests)
+		return
+	}
+
 	if password.TooLong(input.Password) {
 		// Spend what a verification spends, so the reason for failing does not
 		// show in how long it took.
 		password.Waste(input.Password)
-		recordFailedAttempt(h.DB, ip)
 		http.Error(w, "auth.invalid_credentials", http.StatusUnauthorized)
 		return
 	}
@@ -84,13 +95,11 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		Scan(&userID, &storedHash, &passwordVersion)
 	if err != nil {
 		password.Waste(input.Password)
-		recordFailedAttempt(h.DB, ip)
 		http.Error(w, "auth.invalid_credentials", http.StatusUnauthorized)
 		return
 	}
 
 	if err := password.Verify(input.Password, storedHash); err != nil {
-		recordFailedAttempt(h.DB, ip)
 		http.Error(w, "auth.invalid_credentials", http.StatusUnauthorized)
 		return
 	}
@@ -99,7 +108,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 
 	// An account with a second step does not get a session for the password
 	// alone. It gets a challenge that the code completes; the failed attempts
-	// of this address are cleared only when it does.
+	// of this address are cleared only when it does, and this try is given back.
 	enabled, err := twoFactorEnabled(r.Context(), h.DB, userID)
 	if err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
@@ -111,6 +120,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "general.internal_error", http.StatusInternalServerError)
 			return
 		}
+		releaseAttempt(h.DB, ip)
 		writeJSON(w, map[string]any{"two_factor": true, "challenge": challenge})
 		return
 	}

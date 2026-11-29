@@ -86,6 +86,19 @@ func countAttempt(db *sql.DB, key string) (int, error) {
 	return count, err
 }
 
+// releaseAttempt gives back one reserved try that turned out right, where the
+// failures before it still stand: a right password that has a code to follow.
+// A lock that only this reservation had set goes with it.
+func releaseAttempt(db *sql.DB, key string) {
+	if _, err := db.Exec(`
+		UPDATE login_attempts SET
+			count = count - 1,
+			locked_until = CASE WHEN count - 1 >= ? THEN locked_until END
+		WHERE ip = ? AND count > 0`, maxLoginAttempts, key); err != nil {
+		log.Printf("rate-limit: failed to give back an attempt for %s: %v", key, err)
+	}
+}
+
 // clearAttempts forgets the failures of a key after a success.
 func clearAttempts(db *sql.DB, key string) {
 	if _, err := db.Exec("DELETE FROM login_attempts WHERE ip = ?", key); err != nil {
@@ -106,8 +119,15 @@ func confirmAccountPassword(ctx context.Context, db *sql.DB, userID int, storedH
 	if locked {
 		return errLockedOut
 	}
+	// Reserved before the password is looked at: see countAttempt.
+	n, err := countAttempt(db, key)
+	if err != nil {
+		return err
+	}
+	if n > maxLoginAttempts {
+		return errLockedOut
+	}
 	if password.Verify(plain, storedHash) != nil {
-		recordFailedAttempt(db, key)
 		return errWrongPassword
 	}
 	clearAttempts(db, key)

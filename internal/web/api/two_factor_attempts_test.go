@@ -12,6 +12,113 @@ import (
 	"git.codigosh.com/CodigoSH/Lastboard/internal/core/totp"
 )
 
+// burst sends the same request many times at the same instant and counts the
+// answers by their text.
+func burst(tries int, request func() (*http.Request, error)) map[string]int {
+	var wg sync.WaitGroup
+	answers := make(chan string, tries)
+	start := make(chan struct{})
+	for range tries {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			req, err := request()
+			<-start
+			if err != nil {
+				answers <- err.Error()
+				return
+			}
+			resp, err := http.DefaultClient.Do(req)
+			if err != nil {
+				answers <- err.Error()
+				return
+			}
+			defer resp.Body.Close()
+			body, _ := io.ReadAll(resp.Body)
+			answers <- strings.TrimSpace(string(body))
+		}()
+	}
+	close(start)
+	wg.Wait()
+	close(answers)
+	seen := map[string]int{}
+	for a := range answers {
+		seen[a]++
+	}
+	return seen
+}
+
+// The sign-in page looks at five passwords from an address, also when they
+// arrive together.
+func TestTheSignInLooksAtFivePasswordsEvenAtOnce(t *testing.T) {
+	server, db := setupTwoFactorServer(t)
+	createUser(t, db.DB, "ana", "anapass123", "user")
+	seen := burst(30, func() (*http.Request, error) {
+		return http.NewRequest("POST", server.URL+"/api/login",
+			strings.NewReader(`{"username":"ana","password":"not-the-password"}`))
+	})
+	if looked := seen["auth.invalid_credentials"]; looked > 5 {
+		t.Errorf("%d passwords were looked at, want 5 at the most: %v", looked, seen)
+	} else if looked == 0 {
+		t.Errorf("no password was looked at, so this proves nothing: %v", seen)
+	}
+}
+
+// Asking again for the password of the signed-in account has the same limit, so
+// a stolen session cannot guess it in bursts.
+func TestAConfirmationLooksAtFivePasswordsEvenAtOnce(t *testing.T) {
+	server, db := setupTwoFactorServer(t)
+	createUser(t, db.DB, "ana", "anapass123", "user")
+	session := doLogin(t, server.URL, "ana", "anapass123")
+	seen := burst(30, func() (*http.Request, error) {
+		req, err := http.NewRequest("POST", server.URL+"/api/2fa/disable",
+			strings.NewReader(`{"current_password":"not-the-password"}`))
+		if err == nil {
+			session.attach(req)
+		}
+		return req, err
+	})
+	if looked := seen["error.current_password_incorrect"]; looked > 5 {
+		t.Errorf("%d passwords were looked at, want 5 at the most: %v", looked, seen)
+	} else if looked == 0 {
+		t.Errorf("no password was looked at, so this proves nothing: %v", seen)
+	}
+}
+
+// The try is reserved before the password is looked at, and a right password
+// gives it back: after four mistakes the fifth still signs in.
+func TestTheRightPasswordAfterFourMistakesSignsIn(t *testing.T) {
+	server, db := setupTwoFactorServer(t)
+	createUser(t, db.DB, "ana", "anapass123", "user")
+	for range 4 {
+		send(t, nil, "POST", server.URL+"/api/login", `{"username":"ana","password":"not-the-password"}`)
+	}
+	if code, body := send(t, nil, "POST", server.URL+"/api/login", `{"username":"ana","password":"anapass123"}`); code != http.StatusOK {
+		t.Fatalf("the right password after four mistakes = %d %s", code, body)
+	}
+}
+
+// With a second step the right password clears nothing yet, so it has to give
+// its own try back or the code step finds the address locked.
+func TestTheRightPasswordAfterFourMistakesStillAsksForTheCode(t *testing.T) {
+	server, db := setupTwoFactorServer(t)
+	createUser(t, db.DB, "ana", "anapass123", "user")
+	secret, _ := turnOn(t, doLogin(t, server.URL, "ana", "anapass123"), server.URL)
+	for range 4 {
+		send(t, nil, "POST", server.URL+"/api/login", `{"username":"ana","password":"not-the-password"}`)
+	}
+	challenge := passwordStep(t, server.URL, "ana", "anapass123")
+	// Only its own try came back: the four mistakes still stand until the code.
+	var count int
+	if err := db.QueryRow(`SELECT count FROM login_attempts`).Scan(&count); err != nil || count != 4 {
+		t.Errorf("after the password step the address counts %d (%v), want 4", count, err)
+	}
+	// The code one period ahead: the one used to turn it on is spent.
+	if code, s := codeStep(t, server.URL, challenge, totp.Code(secret, time.Now().Add(totp.Period))); code != http.StatusOK || s == nil {
+		t.Fatalf("the code after four wrong passwords = %d, want a session", code)
+	}
+}
+
 // Five wrong codes end a challenge, also when they arrive together. The count
 // used to be raised after the code had been looked at, so every request that got
 // in before the fifth failure was written had its guess checked.
