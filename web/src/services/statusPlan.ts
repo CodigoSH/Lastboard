@@ -31,11 +31,14 @@ export interface Check {
     codes: string;
 }
 
-/** One question to the server: addresses to be checked the same way. */
+/**
+ * One question to the server. The three lists go together, place by place: an
+ * address, how to check it, and the bookmarks waiting for that answer. An
+ * address is in it once, because the answer names only the address.
+ */
 export interface Chunk {
-    check: Check;
     urls: string[];
-    /** The bookmarks waiting for the answer about the address at the same place. */
+    checks: Check[];
     ids: number[][];
 }
 
@@ -46,7 +49,8 @@ export interface StatusPlan {
     invalid: number[];
     /**
      * The questions, in groups the server probes together. An address is asked
-     * once for each way of checking it, however many bookmarks share both.
+     * once for each way of checking it, however many bookmarks share both. The
+     * ways of checking do not make more groups, only the bookmarks do.
      */
     chunks: Chunk[];
 }
@@ -76,7 +80,8 @@ function checkOf(content: Checked): Check {
 
 export function planStatusCheck(items: CheckableItem[], scope: Scope, chunkSize = CHUNK_SIZE): StatusPlan {
     const plan: StatusPlan = { pending: [], invalid: [], chunks: [] };
-    const groups = new Map<string, { check: Check; byUrl: Map<string, number[]> }>();
+    // One question for each address and way of checking it.
+    const questions = new Map<string, { url: string; check: Check; ids: number[] }>();
 
     for (const item of items) {
         if (item.type !== 'bookmark') continue;
@@ -94,20 +99,21 @@ export function planStatusCheck(items: CheckableItem[], scope: Scope, chunkSize 
             continue;
         }
         const check = checkOf(content);
-        const key = JSON.stringify(check);
-        const group = groups.get(key) ?? { check, byUrl: new Map<string, number[]>() };
-        groups.set(key, group);
-        const ids = group.byUrl.get(url) ?? [];
-        ids.push(item.id);
-        group.byUrl.set(url, ids);
+        const key = JSON.stringify([url, check]);
+        const question = questions.get(key) ?? { url, check, ids: [] };
+        question.ids.push(item.id);
+        questions.set(key, question);
     }
 
-    for (const { check, byUrl } of groups.values()) {
-        const entries = [...byUrl];
-        for (let i = 0; i < entries.length; i += chunkSize) {
-            const part = entries.slice(i, i + chunkSize);
-            plan.chunks.push({ check, urls: part.map(([url]) => url), ids: part.map(([, ids]) => ids) });
+    for (const { url, check, ids } of questions.values()) {
+        let chunk = plan.chunks.find(c => c.urls.length < chunkSize && !c.urls.includes(url));
+        if (!chunk) {
+            chunk = { urls: [], checks: [], ids: [] };
+            plan.chunks.push(chunk);
         }
+        chunk.urls.push(url);
+        chunk.checks.push(check);
+        chunk.ids.push(ids);
     }
     return plan;
 }

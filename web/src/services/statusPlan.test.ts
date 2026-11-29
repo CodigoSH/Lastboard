@@ -44,17 +44,41 @@ describe('planStatusCheck', () => {
             bm(4, 'http://same', undefined, true, { checkType: 'http', okCodes: '401' }),
             bm(5, 'http://same'),
         ], 'all');
+        // The answer names only the address, so each way goes in a request of its own.
         expect(plan.chunks).toEqual([
-            { check: { type: '', codes: '' }, urls: ['http://same'], ids: [[1, 5]] },
-            { check: { type: 'tcp', codes: '' }, urls: ['http://same'], ids: [[2]] },
-            { check: { type: 'http', codes: '200-299' }, urls: ['http://same'], ids: [[3]] },
-            { check: { type: 'http', codes: '401' }, urls: ['http://same'], ids: [[4]] },
+            { urls: ['http://same'], checks: [{ type: '', codes: '' }], ids: [[1, 5]] },
+            { urls: ['http://same'], checks: [{ type: 'tcp', codes: '' }], ids: [[2]] },
+            { urls: ['http://same'], checks: [{ type: 'http', codes: '200-299' }], ids: [[3]] },
+            { urls: ['http://same'], checks: [{ type: 'http', codes: '401' }], ids: [[4]] },
         ]);
     });
 
     it('takes no codes from a check of the port', () => {
         const plan = planStatusCheck([bm(1, 'http://a', undefined, true, { checkType: 'tcp', okCodes: '200' })], 'all');
-        expect(plan.chunks[0]!.check).toEqual({ type: 'tcp', codes: '' });
+        expect(plan.chunks[0]!.checks).toEqual([{ type: 'tcp', codes: '' }]);
+    });
+
+    // A request for each way of checking would be a request for each bookmark on
+    // a board where every one has codes of its own, past what the server takes
+    // at once, and what it turned away was painted down.
+    it('asks no more times however many ways of checking there are', () => {
+        const items = Array.from({ length: 60 }, (_, i) =>
+            bm(i + 1, `http://s${i}`, undefined, true, { checkType: 'http', okCodes: String(200 + i) }));
+        const plan = planStatusCheck(items, 'all');
+        expect(plan.chunks).toHaveLength(60 / CHUNK_SIZE);
+        for (const c of plan.chunks) expect(c.checks).toHaveLength(c.urls.length);
+        expect(plan.chunks.flatMap(c => c.checks.map(k => k.codes))).toEqual(items.map((_, i) => String(200 + i)));
+        expect(waiting(plan).flat()).toEqual(items.map(i => i.id));
+    });
+
+    it('never puts one address twice in a request, and fills the room that leaves', () => {
+        const plan = planStatusCheck([
+            bm(1, 'http://same'),
+            bm(2, 'http://same', undefined, true, { checkType: 'tcp' }),
+            bm(3, 'http://other'),
+        ], 'all');
+        expect(plan.chunks.map(c => c.urls)).toEqual([['http://same', 'http://other'], ['http://same']]);
+        expect(plan.chunks.map(c => c.ids)).toEqual([[[1], [3]], [[2]]]);
     });
 
     it('ignores anything that is not a bookmark with the check switched on', () => {

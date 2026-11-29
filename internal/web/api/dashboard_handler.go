@@ -698,12 +698,12 @@ func (h *DashboardHandler) CheckHealthBatch(w http.ResponseWriter, r *http.Reque
 	r.Body = http.MaxBytesReader(w, r.Body, 64*1024)
 	var body struct {
 		URLs []string `json:"urls"`
-		// Check, when sent, is how every one of these addresses is to be
-		// checked: the board asks apart for bookmarks that check differently.
-		Check *struct {
+		// Checks, when sent, says how the address at the same place is to be
+		// checked, for a board with bookmarks that check differently.
+		Checks []struct {
 			Type  string `json:"type"`
 			Codes string `json:"codes"`
-		} `json:"check"`
+		} `json:"checks"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || len(body.URLs) == 0 {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
@@ -714,10 +714,17 @@ func (h *DashboardHandler) CheckHealthBatch(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	if body.Check != nil {
-		// What cannot be read is the automatic check, as for the monitor.
-		options, _ := checkOptionsOf(body.Check.Type, body.Check.Codes)
-		writeJSON(w, probeAll(r.Context(), body.URLs, func(string) checkOptions { return options }))
+	if body.Checks != nil {
+		if len(body.Checks) != len(body.URLs) {
+			http.Error(w, "general.invalid_input", http.StatusBadRequest)
+			return
+		}
+		asked := make(map[string]checkOptions, len(body.URLs))
+		for i, c := range body.Checks {
+			// What cannot be read is the automatic check, as for the monitor.
+			asked[body.URLs[i]], _ = checkOptionsOf(c.Type, c.Codes)
+		}
+		writeJSON(w, probeAll(r.Context(), body.URLs, func(u string) checkOptions { return asked[u] }))
 		return
 	}
 	writeJSON(w, h.statuses(r.Context(), middleware.GetUserIDFromContext(r), body.URLs))

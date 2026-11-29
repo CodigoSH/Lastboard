@@ -101,9 +101,9 @@ class StatusService {
         }
 
         // Groups are asked together, so a dead host holds back its own group only.
-        await Promise.all(plan.chunks.map(async ({ check, urls, ids }) => {
+        await Promise.all(plan.chunks.map(async ({ urls, checks, ids }) => {
             try {
-                const results = await dashboardService.checkHealthBatch(urls, check);
+                const results = await dashboardService.checkHealthBatch(urls, checks);
                 dashboardStore.setItemStatuses(urls.flatMap((url, i) => {
                     const status = statusFromAnswer(results[url]);
                     return ids[i]!.map(id => ({ id, status }));

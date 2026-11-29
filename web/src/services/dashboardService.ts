@@ -65,8 +65,11 @@ export const dashboardService = {
         return apiService.get<{ status: string }>(`/api/dashboard/health?url=${encodeURIComponent(url)}`);
     },
 
-    /** Without `check` the server checks each address as the account's bookmark with it asks. */
-    async checkHealthBatch(urls: string[], check?: Check): Promise<Record<string, string>> {
-        return apiService.post<Record<string, string>>('/api/dashboard/health/batch', check ? { urls, check } : { urls });
+    /**
+     * `checks` says how to check the address at the same place. Without it the
+     * server checks each address as the account's bookmark with it asks.
+     */
+    async checkHealthBatch(urls: string[], checks?: Check[]): Promise<Record<string, string>> {
+        return apiService.post<Record<string, string>>('/api/dashboard/health/batch', checks ? { urls, checks } : { urls });
     }
 };

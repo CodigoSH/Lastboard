@@ -151,30 +151,50 @@ func TestAQuestionThatSaysHowToCheckIsAnsweredThatWay(t *testing.T) {
 	}
 	handler := &DashboardHandler{DB: db}
 	signedIn := middleware.AuthRequired(db, secret)(http.HandlerFunc(handler.CheckHealthBatch))
-	ask := func(check string) string {
+	post := func(body string) (int, string) {
 		t.Helper()
-		body := fmt.Sprintf(`{"urls":[%q]%s}`, srv.URL, check)
 		r := httptest.NewRequest("POST", "/api/dashboard/health/batch", strings.NewReader(body))
 		r.AddCookie(&http.Cookie{Name: "session_token", Value: token})
 		r.AddCookie(&http.Cookie{Name: "csrf_token", Value: "t"})
 		r.Header.Set("X-CSRF-Token", "t")
 		w := httptest.NewRecorder()
 		signedIn.ServeHTTP(w, r)
+		return w.Code, strings.TrimSpace(w.Body.String())
+	}
+	ask := func(check string) string {
+		t.Helper()
+		code, body := post(fmt.Sprintf(`{"urls":[%q]%s}`, srv.URL, check))
 		var out map[string]string
-		if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
-			t.Fatalf("answered %d %s", w.Code, w.Body)
+		if err := json.Unmarshal([]byte(body), &out); err != nil {
+			t.Fatalf("answered %d %s", code, body)
 		}
 		return out[srv.URL]
 	}
 	for check, want := range map[string]string{
-		"":                                       "down", // the bookmark's own: only 200
-		`,"check":{"type":"","codes":""}`:        "up",   // automatic: a 404 answers
-		`,"check":{"type":"http","codes":"404"}`: "up",
-		`,"check":{"type":"http","codes":"500"}`: "down",
-		`,"check":{"type":"ping","codes":"x"}`:   "up", // unreadable is automatic, as in the monitor
+		"":                                   "down", // the bookmark's own: only 200
+		`,"checks":[{"type":"","codes":""}]`: "up",   // automatic: a 404 answers
+		`,"checks":[{"type":"http","codes":"404"}]`: "up",
+		`,"checks":[{"type":"http","codes":"500"}]`: "down",
+		`,"checks":[{"type":"ping","codes":"x"}]`:   "up", // unreadable is automatic, as in the monitor
 	} {
 		if got := ask(check); got != want {
 			t.Errorf("asked with %q: %s, want %s", check, got, want)
+		}
+	}
+
+	// Each address is checked as its own place in the list says, and a list
+	// that does not match the addresses is refused.
+	other := answering(t, 404, 404)
+	both := fmt.Sprintf(`{"urls":[%q,%q],"checks":[{"type":"http","codes":"404"},{"type":"http","codes":"500"}]}`, srv.URL, other.URL)
+	if code, out := post(both); code != http.StatusOK || out != fmt.Sprintf(`{%q:"up",%q:"down"}`, srv.URL, other.URL) && out != fmt.Sprintf(`{%q:"down",%q:"up"}`, other.URL, srv.URL) {
+		t.Errorf("two addresses, each its own way = %d %s", code, out)
+	}
+	for _, short := range []string{
+		fmt.Sprintf(`{"urls":[%q,%q],"checks":[{"type":"","codes":""}]}`, srv.URL, other.URL),
+		fmt.Sprintf(`{"urls":[%q],"checks":[]}`, srv.URL),
+	} {
+		if code, out := post(short); code != http.StatusBadRequest {
+			t.Errorf("%s = %d %s, want it refused", short, code, out)
 		}
 	}
 }
