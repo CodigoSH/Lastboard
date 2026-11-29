@@ -128,6 +128,41 @@ func releaseAttempt(db *sql.DB, key string) {
 	}
 }
 
+// pruneAttempts forgets the keys that have nothing left to count: a lockout
+// that has ended, or failures whose window has run out. Each is judged in Go,
+// by its real time: the stored text carries the offset it was written with,
+// and around a change of the clocks a lock still holding sorts before now.
+// Under attemptCounting, so a key is never taken from under a reservation.
+func pruneAttempts(db *sql.DB, now time.Time) {
+	attemptCounting.Lock()
+	defer attemptCounting.Unlock()
+	rows, err := db.Query(`SELECT ip, first_seen, locked_until FROM login_attempts`)
+	if err != nil {
+		log.Printf("rate-limit: failed to read attempts to prune: %v", err)
+		return
+	}
+	var done []string
+	for rows.Next() {
+		var key string
+		var firstSeen time.Time
+		var lockedUntil sql.NullTime
+		if rows.Scan(&key, &firstSeen, &lockedUntil) != nil {
+			continue
+		}
+		window, _ := attemptLimits(key)
+		if lockedUntil.Valid && !now.Before(lockedUntil.Time) ||
+			!lockedUntil.Valid && now.Sub(firstSeen) > window {
+			done = append(done, key)
+		}
+	}
+	rows.Close()
+	for _, key := range done {
+		if _, err := db.Exec("DELETE FROM login_attempts WHERE ip = ?", key); err != nil {
+			log.Printf("rate-limit: failed to prune attempts for %s: %v", key, err)
+		}
+	}
+}
+
 // clearAttempts forgets the failures of a key after a success.
 func clearAttempts(db *sql.DB, key string) {
 	if _, err := db.Exec("DELETE FROM login_attempts WHERE ip = ?", key); err != nil {

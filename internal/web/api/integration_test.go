@@ -166,7 +166,10 @@ func TestLoginFailedRateLimit(t *testing.T) {
 	}
 }
 
-func TestLoginClearsRateLimitOnSuccess(t *testing.T) {
+// A right password gives back its own try and nothing else: the four failures
+// before it stay on the address until their window runs out (see
+// TestOwnSignInDoesNotResetTheAddressCount for why).
+func TestLoginSuccessGivesBackOnlyItsOwnTry(t *testing.T) {
 	server, db, cleanup := setupTestServer(t)
 	defer cleanup()
 
@@ -191,11 +194,10 @@ func TestLoginClearsRateLimitOnSuccess(t *testing.T) {
 		t.Errorf("Expected status 200, got %d", resp.StatusCode)
 	}
 
-	// Verify DB record is cleared
 	var count int
 	err = db.QueryRow("SELECT count FROM login_attempts WHERE ip = ?", "127.0.0.1").Scan(&count)
-	if err != sql.ErrNoRows {
-		t.Errorf("Expected rate limit record to be deleted, got err %v (count %d)", err, count)
+	if err != nil || count != 4 {
+		t.Errorf("after four failures and a success the address counts %d (%v), want 4", count, err)
 	}
 }
 

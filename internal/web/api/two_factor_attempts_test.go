@@ -120,6 +120,26 @@ func TestTheRightPasswordAfterFourMistakesStillAsksForTheCode(t *testing.T) {
 	}
 }
 
+// Signing into one's own account does not wipe the address's count: whoever has
+// an account could otherwise guess somebody else's password four at a time,
+// for ever, with a sign-in of their own in between.
+func TestOwnSignInDoesNotResetTheAddressCount(t *testing.T) {
+	server, db := setupTwoFactorServer(t)
+	createUser(t, db.DB, "boss", "bosspass123", "admin")
+	createUser(t, db.DB, "ana", "anapass123", "user")
+	seen := map[int]int{}
+	for range 4 {
+		for range 4 {
+			code, _ := send(t, nil, "POST", server.URL+"/api/login", `{"username":"boss","password":"a-guess"}`)
+			seen[code]++
+		}
+		send(t, nil, "POST", server.URL+"/api/login", `{"username":"ana","password":"anapass123"}`)
+	}
+	if seen[http.StatusTooManyRequests] == 0 {
+		t.Errorf("sixteen guesses with own sign-ins between them answered %v, want the address locked", seen)
+	}
+}
+
 // Turning the second step on takes a code from the secret just drawn. Guessed
 // with only a session, it would put a secret the owner never saved in force:
 // wrong codes there count and lock like any other, and a secret left half set

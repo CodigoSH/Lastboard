@@ -73,6 +73,36 @@ func TestOldFailuresStartOverWithoutLosingATry(t *testing.T) {
 	}
 }
 
+// Pruning goes by the real time of each lock, not by how its text sorts. Around
+// a change of the clocks a lock is written with one offset and the time is read
+// with another: "13:30+01:00" sorts before "14:20+02:00" although it is ten
+// minutes later, and the cleanup that compared text took a lock away while it held.
+func TestPruningKeepsALockThatStillHolds(t *testing.T) {
+	db, _ := setupTestDB(t)
+	db.SetMaxOpenConns(1)
+	winter, summer := time.FixedZone("CET", 3600), time.FixedZone("CEST", 2*3600)
+	now := time.Now()
+	until := now.Add(10 * time.Minute).In(winter)
+	if _, err := db.Exec(`INSERT INTO login_attempts (ip, count, first_seen, locked_until) VALUES ('held', 5, ?, ?)`,
+		until.Add(-15*time.Minute), until); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO login_attempts (ip, count, first_seen, locked_until) VALUES ('ended', 5, ?, ?)`,
+		now.Add(-time.Hour).In(summer), now.Add(-time.Minute).In(summer)); err != nil {
+		t.Fatal(err)
+	}
+	pruneAttempts(db, now.In(summer))
+	locked, err := attemptsLockedOut(context.Background(), db, "held")
+	if err != nil || !locked {
+		t.Errorf("a lock that still holds was pruned: locked=%v err=%v", locked, err)
+	}
+	var left int
+	db.QueryRow(`SELECT COUNT(*) FROM login_attempts WHERE ip = 'ended'`).Scan(&left)
+	if left != 0 {
+		t.Errorf("a lock that ended was kept")
+	}
+}
+
 // A lock that has ended starts over too.
 func TestAnEndedLockStartsOver(t *testing.T) {
 	db, _ := setupTestDB(t)

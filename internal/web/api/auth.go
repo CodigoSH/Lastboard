@@ -38,13 +38,9 @@ func NewAuthHandler(db *sql.DB, secret []byte) *AuthHandler {
 
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	ip := util.ClientIP(r)
-	now := time.Now()
 
-	// Inline cleanup: remove expired lockouts to keep the table lean. Best-effort,
-	// but log failures so a persistently stuck lockout leaves a diagnostic trail.
-	if _, err := h.DB.Exec("DELETE FROM login_attempts WHERE locked_until IS NOT NULL AND locked_until < ?", now); err != nil {
-		log.Printf("login: failed to clean expired lockouts: %v", err)
-	}
+	// Keeps the table lean: what has run out goes (see pruneAttempts).
+	pruneAttempts(h.DB, time.Now())
 
 	locked, err := attemptsLockedOut(r.Context(), h.DB, ip)
 	if err != nil {
@@ -128,8 +124,9 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Success: clear rate limit record for this IP
-	clearAttempts(h.DB, ip)
+	// Success. The address keeps its count of failures: they were made against
+	// other accounts too, and wiping them would let anyone with an account guess
+	// another's password four at a time, for ever. This try was given back above.
 	h.startSession(w, r, userID, passwordVersion, input.RememberMe)
 }
 

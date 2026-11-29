@@ -241,7 +241,7 @@ func (h *AuthHandler) LoginSecondStep(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "auth.challenge_expired", http.StatusUnauthorized)
 		return
 	}
-	clearAttempts(h.DB, ip)
+	// The account's own codes start over; the address keeps its count (see Login).
 	clearAttempts(h.DB, account)
 
 	var passwordVersion int

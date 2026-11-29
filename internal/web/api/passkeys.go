@@ -504,7 +504,7 @@ func (h *AuthHandler) PasskeyLoginFinish(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	clearAttempts(h.DB, ip)
+	// The address keeps its count of refusals (see Login).
 	var passwordVersion int
 	if err := h.DB.QueryRowContext(r.Context(), `SELECT password_version FROM users WHERE id = ?`, userID).Scan(&passwordVersion); err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
