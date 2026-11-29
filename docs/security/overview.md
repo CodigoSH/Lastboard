@@ -87,8 +87,8 @@ they would be on a public service.
   again — changing it, adding an account or giving one a new password, deleting an account,
   downloading or restoring a backup, resetting the instance — are held to a lockout **per
   account**: 5 wrong passwords within an hour, not a minute, lock it for 5 minutes, so a stolen
-  session cookie cannot be turned into a way to guess it, not even slowly. A restore forgets the
-  counts kept against accounts, which come back as they were in the file.
+  session cookie cannot be turned into a way to guess it, not even slowly. A restore clears the
+  counts kept against accounts: the accounts it puts back start with none.
 - **One administrator per instance** — the account the Setup Wizard creates. Every account added
   afterwards is a Member and cannot be promoted, so there is no path from a Member session to
   server-wide settings, user management, backups, updates or Docker control. A Member's monitoring

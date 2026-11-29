@@ -107,6 +107,32 @@ func newLoginChallenge(ctx context.Context, db *sql.DB, userID, generation int, 
 // errCodeRejected: neither a current code nor an unused recovery code.
 var errCodeRejected = errors.New("code rejected")
 
+// spendSecondStep spends a challenge and the code typed for it together, in one
+// transaction, or neither. The challenge goes first, and only if it was given
+// under the account's current password; then the code. A challenge that is gone
+// leaves the code unspent, and a code that is wrong leaves the challenge for its
+// next try. Starting with a write also means the transaction takes its lock at
+// once, rather than failing to upgrade a read that another write overtook.
+func spendSecondStep(ctx context.Context, db *sql.DB, hash string, userID int, code string) error {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	res, err := tx.ExecContext(ctx, `DELETE FROM login_challenges WHERE token_hash = ?
+		AND generation = (SELECT password_version FROM users WHERE id = login_challenges.user_id)`, hash)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n != 1 {
+		return errChallengeGone
+	}
+	if err := acceptSecondStep(ctx, tx, userID, code); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 // acceptSecondStep checks a code for an account and spends it: a code from the
 // app moves the account's last accepted period forward, a recovery code is
 // marked used. Both are single statements that only succeed once, so two
@@ -229,41 +255,18 @@ func (h *AuthHandler) LoginSecondStep(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// The code is spent and the challenge with it in one transaction: a challenge
-	// whose password changed meanwhile undoes both, and the code stays unspent.
-	tx, err := h.DB.BeginTx(r.Context(), nil)
-	if err != nil {
-		http.Error(w, "general.internal_error", http.StatusInternalServerError)
-		return
-	}
-	defer tx.Rollback()
-	switch err := acceptSecondStep(r.Context(), tx, userID, input.Code); {
+	switch err := spendSecondStep(r.Context(), h.DB, hash, userID, input.Code); {
 	case errors.Is(err, errCodeRejected):
-		_ = tx.Rollback()
 		recordFailedAttempt(h.DB, ip)
 		// The challenge is gone after its last try, so a guessed password buys a
 		// handful of tries, not an afternoon.
 		_, _ = h.DB.ExecContext(r.Context(), `DELETE FROM login_challenges WHERE token_hash = ? AND attempts >= ?`, hash, challengeAttempts)
 		http.Error(w, "auth.invalid_code", http.StatusUnauthorized)
 		return
-	case err != nil:
-		http.Error(w, "general.internal_error", http.StatusInternalServerError)
-		return
-	}
-
-	// A challenge is good for one sign-in, and only under the password it was
-	// given for: checked again here, in the statement that spends it.
-	res, err := tx.ExecContext(r.Context(), `DELETE FROM login_challenges WHERE token_hash = ?
-		AND generation = (SELECT password_version FROM users WHERE id = login_challenges.user_id)`, hash)
-	if err != nil {
-		http.Error(w, "general.internal_error", http.StatusInternalServerError)
-		return
-	}
-	if n, _ := res.RowsAffected(); n != 1 {
+	case errors.Is(err, errChallengeGone):
 		http.Error(w, "auth.challenge_expired", http.StatusUnauthorized)
 		return
-	}
-	if err := tx.Commit(); err != nil {
+	case err != nil:
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
 		return
 	}

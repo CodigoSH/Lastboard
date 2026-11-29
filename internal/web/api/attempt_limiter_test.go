@@ -171,11 +171,14 @@ func TestSlowGuessesAtAnAccountsPasswordStillLock(t *testing.T) {
 		t.Errorf("an address's failures from two minutes ago: locked=%v err=%v, want them forgotten", locked, err)
 	}
 
-	// Pruning keeps an account's failures as long as they count.
+	// Pruning keeps an account's failures, with no lock yet, as long as they
+	// count: within the hour, though not within a minute.
+	quiet := accountAttemptKey(8)
+	seedAttempts(t, db, quiet, 3, 50*time.Minute)
 	pruneAttempts(db, time.Now())
 	var left int
-	db.QueryRow(`SELECT COUNT(*) FROM login_attempts WHERE ip = ?`, account).Scan(&left)
+	db.QueryRow(`SELECT COUNT(*) FROM login_attempts WHERE ip = ?`, quiet).Scan(&left)
 	if left != 1 {
-		t.Errorf("pruning took away an account's lock that still holds")
+		t.Errorf("pruning forgot an account's failures from 50 minutes ago, which still count")
 	}
 }
