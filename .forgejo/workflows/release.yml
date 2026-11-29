@@ -187,12 +187,15 @@ jobs:
           docker buildx inspect --bootstrap
 
       - name: Build and push multi-arch image
+        env:
+          # Through the environment, so the tags reach the shell as values and never as script.
+          IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
         run: |
           TAGS=""
           while IFS= read -r tag; do
             [ -z "$tag" ] && continue
             TAGS="$TAGS --tag $tag"
-          done <<< "${{ steps.meta.outputs.tags }}"
+          done <<< "$IMAGE_TAGS"
 
           # BINARIES=prebuilt: the image takes image-bin/ instead of compiling.
           # Nothing runs on the target platform, so neither architecture is
