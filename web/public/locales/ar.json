@@ -1258,5 +1258,13 @@
   "monitorpage.cause_unreachable": "تعذّر الوصول إلى الشبكة",
   "monitorpage.cause_tls": "فشل الاتصال الآمن",
   "monitorpage.cause_blocked": "الشبكة المحلية غير مسموح بها",
-  "monitorpage.check_port": "المنفذ مفتوح: {cause}"
+  "monitorpage.check_port": "المنفذ مفتوح: {cause}",
+  "alert.cert.soon_title": "{service}: تنتهي صلاحية الشهادة قريبًا",
+  "alert.cert.soon_body": "الأيام المتبقية: {days}. تنتهي في {date}.",
+  "alert.cert.expired_title": "{service}: انتهت صلاحية الشهادة",
+  "alert.cert.expired_body": "انتهت في {date}.",
+  "monitorpage.cert": "الشهادة",
+  "monitorpage.cert_valid": "صالحة حتى {date}",
+  "monitorpage.cert_soon": "تنتهي في {date} · الأيام المتبقية: {days}",
+  "monitorpage.cert_expired": "انتهت في {date}"
 }

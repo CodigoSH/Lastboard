@@ -222,11 +222,13 @@ func (m *MonitorScheduler) probe(ctx context.Context, items []MonitoredItem, ale
 		go func(it MonitoredItem) {
 			defer wg.Done()
 			defer func() { <-sem }()
-			up, latency, code, failure := probeTimed(ctx, it.URL)
+			var cert time.Time
+			up, latency, code, failure := probeWithCert(ctx, it.URL, &cert)
 			if err := m.store.Record(it.ID, up, latency, code, failure); err != nil {
 				slog.Error("monitor: recording check failed", "item", it.ID, "error", err)
 			}
 			m.evalAlertCode(ctx, it, up, code, cfgs[it.UserID])
+			m.evalCert(ctx, it, cert, cfgs[it.UserID])
 		}(it)
 	}
 	wg.Wait()
@@ -349,6 +351,11 @@ func (m *MonitorScheduler) evalAlertCode(ctx context.Context, it MonitoredItem, 
 	if recovered {
 		notice = cfg.recoveryNotice(name, downFor)
 	}
+	m.send(ctx, it, targets, notice)
+}
+
+// send takes a notice about one monitored service to the channels given.
+func (m *MonitorScheduler) send(ctx context.Context, it MonitoredItem, targets []notifyConfig, notice Notice) {
 	// Every channel that is on is told, each on its own: a slow or failing one does not hold back the rest, and
 	// what came of each is noted against it, so the list can say whether the last alert arrived.
 	for _, t := range targets {

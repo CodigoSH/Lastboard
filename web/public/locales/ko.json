@@ -1258,5 +1258,13 @@
   "monitorpage.cause_unreachable": "네트워크에 연결할 수 없음",
   "monitorpage.cause_tls": "보안 연결 실패",
   "monitorpage.cause_blocked": "로컬 네트워크가 허용되지 않음",
-  "monitorpage.check_port": "포트 열림: {cause}"
+  "monitorpage.check_port": "포트 열림: {cause}",
+  "alert.cert.soon_title": "{service}: 인증서가 곧 만료됩니다",
+  "alert.cert.soon_body": "남은 일수: {days}. 만료일: {date}.",
+  "alert.cert.expired_title": "{service}: 인증서 만료됨",
+  "alert.cert.expired_body": "{date}에 만료되었습니다.",
+  "monitorpage.cert": "인증서",
+  "monitorpage.cert_valid": "{date}까지 유효",
+  "monitorpage.cert_soon": "만료일 {date} · 남은 일수: {days}",
+  "monitorpage.cert_expired": "{date}에 만료됨"
 }

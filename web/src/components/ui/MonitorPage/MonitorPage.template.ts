@@ -1,7 +1,7 @@
 import { escapeHtml } from '../../../services/escape';
 import {
     groupOutagesByService, outageInsights, outageTotals, sortOutages, stateOf,
-    type AttentionItem, type Check, type FleetTotals, type Outage, type OutageFilter, type RangeLabel, type RowGroup, type ServiceOutages, type ServiceRow, type ServiceState, type StateFilter,
+    certOf, type Cert, type AttentionItem, type Check,type FleetTotals, type Outage, type OutageFilter, type RangeLabel, type RowGroup, type ServiceOutages, type ServiceRow, type ServiceState, type StateFilter,
 } from '../../../services/monitorPage';
 import { barHtml, boxHtml, chartCardHtml, emptyHtml, FACE_NONE, faceHtml, icon, kpiHtml, viewSegHtml, type Level, type T } from '../infra/infra.template';
 
@@ -173,6 +173,13 @@ export function downLine(r: ServiceRow, t: T, fmt: Fmt): string {
         : `${t('monitorpage.just_now')} · ${causeText(r.status_code, t, r.failure)}`;
 }
 
+/** A certificate in words: until when it is valid, when it expires and how long is left, or when it did. */
+export function certText(c: Cert, t: T, fmt: Fmt): string {
+    if (c.state === 'expired') return t('monitorpage.cert_expired', { date: fmt.date(c.at) });
+    if (c.state === 'soon') return t('monitorpage.cert_soon', { date: fmt.date(c.at), days: fmt.num(c.days) });
+    return t('monitorpage.cert_valid', { date: fmt.date(c.at) });
+}
+
 /** The address of the icon a service wears, by its id: the bookmark's own, or '' for the board's default. */
 export type FaceOf = (itemId: number | undefined) => string;
 
@@ -190,6 +197,11 @@ export function attentionHtml(items: AttentionItem[], rows: Map<number, ServiceR
             title = t('monitorpage.att_down', { name });
             sub = r ? downLine(r, t, fmt) : '';
             tone = 'bad';
+        } else if (a.kind === 'cert') {
+            const cert = r ? certOf(r) : null;
+            title = `${t('monitorpage.cert')} · ${name}`;
+            sub = cert ? certText(cert, t, fmt) : '';
+            tone = cert?.state === 'expired' ? 'bad' : 'warn';
         } else if (a.kind === 'slow') {
             title = t('monitorpage.att_slow', { name });
             sub = t('monitorpage.att_slow_sub', { now: fmt.ms(r?.latency_ms ?? null), avg: fmt.ms(r?.avg_ms_24h ?? null) });
@@ -453,6 +465,12 @@ export interface SummaryData {
     setup: MonitoringSetup | null;
 }
 
+/** The panel's certificate fact; nothing for an address that has shown none. */
+function certFact(r: ServiceRow, t: T, fmt: Fmt, fact: (k: string, v: string) => string): string {
+    const cert = certOf(r);
+    return cert ? fact(t('monitorpage.cert'), e(certText(cert, t, fmt))) : '';
+}
+
 export function summaryTabHtml(d: SummaryData, t: T, fmt: Fmt): string {
     const r = d.row;
     const live = (label: string, v: number) => `<div class="card"><span class="lbl">${e(label)}</span><b>${e(fmt.avail(v, 2))}</b>${v < 0 ? '' : `<div class="bar" data-l="${v >= 99 ? 'ok' : v >= 95 ? 'warn' : 'bad'}"><i style="inline-size:${Math.max(0, Math.min(100, v)).toFixed(1)}%"></i></div>`}</div>`;
@@ -463,6 +481,7 @@ export function summaryTabHtml(d: SummaryData, t: T, fmt: Fmt): string {
         fact(t('monitorpage.f_last'), r.checked_at ? e(fmt.date(r.checked_at)) : '—'),
         fact(t('monitorpage.col_result'), r.checked_at ? `<span title="${e(causeCode(r.status_code))}">${e(answerText(r.status === 'up', r.status_code, t, r.failure))}</span>` : '—'),
         fact(t('monitor.current'), e(fmt.ms(r.latency_ms))),
+        certFact(r, t, fmt, fact),
         fact(t('monitor.avg_24h'), e(fmt.ms(r.avg_ms_24h))),
         d.setup ? fact(t('monitorpage.f_interval'), e(t('monitorpage.every', { time: fmt.span(d.setup.interval_sec) }))) : '',
         d.setup?.alerts_enabled && d.setup.mode === 'background' ? fact(t('monitorpage.threshold'), e(fmt.num(d.setup.fail_threshold))) : '',

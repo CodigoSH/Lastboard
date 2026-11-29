@@ -1258,5 +1258,13 @@
   "monitorpage.cause_unreachable": "网络不可达",
   "monitorpage.cause_tls": "安全连接失败",
   "monitorpage.cause_blocked": "不允许访问本地网络",
-  "monitorpage.check_port": "端口开放：{cause}"
+  "monitorpage.check_port": "端口开放：{cause}",
+  "alert.cert.soon_title": "{service}：证书即将过期",
+  "alert.cert.soon_body": "剩余天数：{days}。过期日期：{date}。",
+  "alert.cert.expired_title": "{service}：证书已过期",
+  "alert.cert.expired_body": "已于 {date} 过期。",
+  "monitorpage.cert": "证书",
+  "monitorpage.cert_valid": "有效期至 {date}",
+  "monitorpage.cert_soon": "{date} 过期 · 剩余天数：{days}",
+  "monitorpage.cert_expired": "已于 {date} 过期"
 }

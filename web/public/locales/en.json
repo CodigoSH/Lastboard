@@ -1258,5 +1258,13 @@
   "monitorpage.cause_unreachable": "Network unreachable",
   "monitorpage.cause_tls": "Secure connection failed",
   "monitorpage.cause_blocked": "Local network not allowed",
-  "monitorpage.check_port": "Port open: {cause}"
+  "monitorpage.check_port": "Port open: {cause}",
+  "alert.cert.soon_title": "{service}: certificate expires soon",
+  "alert.cert.soon_body": "Days left: {days}. It expires on {date}.",
+  "alert.cert.expired_title": "{service}: certificate expired",
+  "alert.cert.expired_body": "It expired on {date}.",
+  "monitorpage.cert": "Certificate",
+  "monitorpage.cert_valid": "Valid until {date}",
+  "monitorpage.cert_soon": "Expires on {date} · days left: {days}",
+  "monitorpage.cert_expired": "Expired on {date}"
 }

@@ -220,6 +220,14 @@ func initSchema(db *sql.DB) error {
 			PRIMARY KEY (user_id, key),
 			FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
 		);`,
+		// When the certificate of a monitored https address expires (Unix seconds),
+		// and the last warning given about it: 0 none, 1 within two weeks, 2 expired.
+		`CREATE TABLE IF NOT EXISTS monitor_certs (
+			item_id    INTEGER PRIMARY KEY,
+			expires_at INTEGER NOT NULL,
+			warned     INTEGER NOT NULL DEFAULT 0,
+			FOREIGN KEY(item_id) REFERENCES items(id) ON DELETE CASCADE
+		);`,
 		// Append-only monitoring history. Keyed by item_id (the monitor IS the
 		// bookmark), so ON DELETE CASCADE prunes a bookmark's history with it.
 		// latency_ms is NULL when the check failed; status_code is 0 with no response.

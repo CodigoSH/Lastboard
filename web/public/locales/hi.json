@@ -1258,5 +1258,13 @@
   "monitorpage.cause_unreachable": "नेटवर्क तक पहुँच नहीं",
   "monitorpage.cause_tls": "सुरक्षित कनेक्शन विफल",
   "monitorpage.cause_blocked": "स्थानीय नेटवर्क की अनुमति नहीं",
-  "monitorpage.check_port": "पोर्ट खुला है: {cause}"
+  "monitorpage.check_port": "पोर्ट खुला है: {cause}",
+  "alert.cert.soon_title": "{service}: प्रमाणपत्र जल्द समाप्त होगा",
+  "alert.cert.soon_body": "बचे दिन: {days}। समाप्ति तारीख: {date}।",
+  "alert.cert.expired_title": "{service}: प्रमाणपत्र समाप्त हो गया",
+  "alert.cert.expired_body": "{date} को समाप्त हुआ।",
+  "monitorpage.cert": "प्रमाणपत्र",
+  "monitorpage.cert_valid": "{date} तक मान्य",
+  "monitorpage.cert_soon": "समाप्ति: {date} · बचे दिन: {days}",
+  "monitorpage.cert_expired": "{date} को समाप्त"
 }

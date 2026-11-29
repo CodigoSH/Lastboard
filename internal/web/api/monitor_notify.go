@@ -117,6 +117,13 @@ func (c notifyConfig) recoveryNotice(service string, down time.Duration) Notice 
 	return Notice{Service: service, Title: title, Body: body, Up: true}
 }
 
+// certNotice tells of a certificate near its end or past it. It does not ring as
+// a recovery: it asks for something to be done.
+func (c notifyConfig) certNotice(service string, days int, expires time.Time, expired bool) Notice {
+	title, body := c.Catalog.Cert(c.Lang, alerttext.Values{Service: service, Count: days}, expires, expired)
+	return Notice{Service: service, Title: title, Body: body}
+}
+
 // testNotice is what the test button sends: an outage of an example service, in the account's own
 // wording, with the word Test in front so it cannot be mistaken for a real one.
 func (c notifyConfig) testNotice() Notice {

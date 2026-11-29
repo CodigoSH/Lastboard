@@ -1258,5 +1258,13 @@
   "monitorpage.cause_unreachable": "Netwerk onbereikbaar",
   "monitorpage.cause_tls": "Beveiligde verbinding mislukt",
   "monitorpage.cause_blocked": "Lokaal netwerk niet toegestaan",
-  "monitorpage.check_port": "Poort open: {cause}"
+  "monitorpage.check_port": "Poort open: {cause}",
+  "alert.cert.soon_title": "{service}: certificaat verloopt binnenkort",
+  "alert.cert.soon_body": "Resterende dagen: {days}. Het verloopt op {date}.",
+  "alert.cert.expired_title": "{service}: certificaat verlopen",
+  "alert.cert.expired_body": "Het is verlopen op {date}.",
+  "monitorpage.cert": "Certificaat",
+  "monitorpage.cert_valid": "Geldig tot {date}",
+  "monitorpage.cert_soon": "Verloopt op {date} · resterende dagen: {days}",
+  "monitorpage.cert_expired": "Verlopen op {date}"
 }

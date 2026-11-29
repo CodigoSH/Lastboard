@@ -1258,5 +1258,13 @@
   "monitorpage.cause_unreachable": "شبکه در دسترس نیست",
   "monitorpage.cause_tls": "اتصال امن ناموفق بود",
   "monitorpage.cause_blocked": "شبکهٔ محلی مجاز نیست",
-  "monitorpage.check_port": "درگاه باز است: {cause}"
+  "monitorpage.check_port": "درگاه باز است: {cause}",
+  "alert.cert.soon_title": "{service}: اعتبار گواهی به‌زودی تمام می‌شود",
+  "alert.cert.soon_body": "روزهای باقی‌مانده: {days}. تاریخ پایان: {date}.",
+  "alert.cert.expired_title": "{service}: گواهی منقضی شده است",
+  "alert.cert.expired_body": "در {date} منقضی شد.",
+  "monitorpage.cert": "گواهی",
+  "monitorpage.cert_valid": "معتبر تا {date}",
+  "monitorpage.cert_soon": "پایان اعتبار: {date} · روزهای باقی‌مانده: {days}",
+  "monitorpage.cert_expired": "منقضی‌شده در {date}"
 }

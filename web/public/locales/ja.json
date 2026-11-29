@@ -1258,5 +1258,13 @@
   "monitorpage.cause_unreachable": "ネットワークに到達できません",
   "monitorpage.cause_tls": "安全な接続に失敗",
   "monitorpage.cause_blocked": "ローカルネットワークは許可されていません",
-  "monitorpage.check_port": "ポートは開いています: {cause}"
+  "monitorpage.check_port": "ポートは開いています: {cause}",
+  "alert.cert.soon_title": "{service}: 証明書の有効期限が近づいています",
+  "alert.cert.soon_body": "残り日数: {days}。有効期限: {date}。",
+  "alert.cert.expired_title": "{service}: 証明書の有効期限切れ",
+  "alert.cert.expired_body": "{date} に期限が切れました。",
+  "monitorpage.cert": "証明書",
+  "monitorpage.cert_valid": "{date} まで有効",
+  "monitorpage.cert_soon": "有効期限 {date} · 残り日数: {days}",
+  "monitorpage.cert_expired": "{date} に期限切れ"
 }

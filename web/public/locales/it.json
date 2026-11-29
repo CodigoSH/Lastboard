@@ -1258,5 +1258,13 @@
   "monitorpage.cause_unreachable": "Rete non raggiungibile",
   "monitorpage.cause_tls": "Connessione sicura non riuscita",
   "monitorpage.cause_blocked": "Rete locale non consentita",
-  "monitorpage.check_port": "Porta aperta: {cause}"
+  "monitorpage.check_port": "Porta aperta: {cause}",
+  "alert.cert.soon_title": "{service}: il certificato sta per scadere",
+  "alert.cert.soon_body": "Giorni rimasti: {days}. Scade il {date}.",
+  "alert.cert.expired_title": "{service}: certificato scaduto",
+  "alert.cert.expired_body": "È scaduto il {date}.",
+  "monitorpage.cert": "Certificato",
+  "monitorpage.cert_valid": "Valido fino al {date}",
+  "monitorpage.cert_soon": "Scade il {date} · giorni rimasti: {days}",
+  "monitorpage.cert_expired": "Scaduto il {date}"
 }

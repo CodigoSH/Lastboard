@@ -1258,5 +1258,13 @@
   "monitorpage.cause_unreachable": "Μη προσβάσιμο δίκτυο",
   "monitorpage.cause_tls": "Αποτυχία ασφαλούς σύνδεσης",
   "monitorpage.cause_blocked": "Δεν επιτρέπεται το τοπικό δίκτυο",
-  "monitorpage.check_port": "Ανοιχτή θύρα: {cause}"
+  "monitorpage.check_port": "Ανοιχτή θύρα: {cause}",
+  "alert.cert.soon_title": "{service}: το πιστοποιητικό λήγει σύντομα",
+  "alert.cert.soon_body": "Ημέρες που απομένουν: {days}. Λήγει στις {date}.",
+  "alert.cert.expired_title": "{service}: το πιστοποιητικό έληξε",
+  "alert.cert.expired_body": "Έληξε στις {date}.",
+  "monitorpage.cert": "Πιστοποιητικό",
+  "monitorpage.cert_valid": "Ισχύει έως {date}",
+  "monitorpage.cert_soon": "Λήγει στις {date} · ημέρες που απομένουν: {days}",
+  "monitorpage.cert_expired": "Έληξε στις {date}"
 }

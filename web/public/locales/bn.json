@@ -1258,5 +1258,13 @@
   "monitorpage.cause_unreachable": "নেটওয়ার্কে পৌঁছানো যাচ্ছে না",
   "monitorpage.cause_tls": "নিরাপদ সংযোগ ব্যর্থ",
   "monitorpage.cause_blocked": "স্থানীয় নেটওয়ার্কের অনুমতি নেই",
-  "monitorpage.check_port": "পোর্ট খোলা: {cause}"
+  "monitorpage.check_port": "পোর্ট খোলা: {cause}",
+  "alert.cert.soon_title": "{service}: সার্টিফিকেটের মেয়াদ শিগগিরই শেষ হবে",
+  "alert.cert.soon_body": "বাকি দিন: {days}। মেয়াদ শেষ: {date}।",
+  "alert.cert.expired_title": "{service}: সার্টিফিকেটের মেয়াদ শেষ",
+  "alert.cert.expired_body": "{date} তারিখে মেয়াদ শেষ হয়েছে।",
+  "monitorpage.cert": "সার্টিফিকেট",
+  "monitorpage.cert_valid": "{date} পর্যন্ত বৈধ",
+  "monitorpage.cert_soon": "মেয়াদ শেষ হবে: {date} · বাকি দিন: {days}",
+  "monitorpage.cert_expired": "{date} তারিখে মেয়াদ শেষ"
 }

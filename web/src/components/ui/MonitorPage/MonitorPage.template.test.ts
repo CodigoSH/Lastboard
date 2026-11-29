@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import {
-    attentionHtml, cardHtml, causeCode, chartCardForFleet, causeText, checksTabHtml, downLine, moreHtml, outageServiceCardHtml, outageServiceTableHtml, outageSpan, outageTableHtml, CHECK_LINES, OUTAGE_LINES, drawerFooterHtml, drawerHeadHtml, inventoryHtml, kpisHtml, latestOutagesBoxHtml, listHeadHtml, lowestBoxHtml,
+    attentionHtml, certText, cardHtml, causeCode,chartCardForFleet, causeText, checksTabHtml, downLine, moreHtml, outageServiceCardHtml, outageServiceTableHtml, outageSpan, outageTableHtml, CHECK_LINES, OUTAGE_LINES, drawerFooterHtml, drawerHeadHtml, inventoryHtml, kpisHtml, latestOutagesBoxHtml, listHeadHtml, lowestBoxHtml,
     monitoringKpi, outageRowHtml, outagesPanelHtml, outagesTabHtml, rowHtml, stateChips, summaryHtml, summaryTabHtml, type Fmt, type MonitoringSetup, type ServiceView, type T,
 } from './MonitorPage.template';
-import { attentionList, fleetTotals, groupRows, readRow, RANGES, type Outage, type ServiceRow } from '../../../services/monitorPage';
+import { attentionList, certOf, fleetTotals,groupRows, readRow, RANGES, type Outage, type ServiceRow } from '../../../services/monitorPage';
 
 const t: T = (key, params) => `[${key}${params ? ':' + Object.entries(params).map(([k, v]) => `${k}=${v}`).join(',') : ''}]`;
 const fmt: Fmt = {
@@ -472,6 +472,42 @@ describe('the checks tab when the server sent only the newest', () => {
     });
     test('without a total, the lines it has are all there are, as before', () => {
         expect(checksTabHtml(many, 86400, t, fmt)).not.toContain('data-act="all-checks"');
+    });
+});
+
+describe('certificates', () => {
+    const now = Date.parse('2026-01-01T12:00:00Z');
+    const inDays = (d: number) => new Date(now + d * 86400000).toISOString();
+
+    test('two weeks is the line, a started day counts, and past it is expired', () => {
+        expect(certOf(row({ name: 'a', cert_expires_at: inDays(14.1) }), now)).toMatchObject({ state: 'fine', days: 15 });
+        expect(certOf(row({ name: 'a', cert_expires_at: inDays(14) }), now)).toMatchObject({ state: 'soon', days: 14 });
+        expect(certOf(row({ name: 'a', cert_expires_at: inDays(0.01) }), now)).toMatchObject({ state: 'soon', days: 1 });
+        expect(certOf(row({ name: 'a', cert_expires_at: inDays(-1) }), now)).toMatchObject({ state: 'expired', days: 0 });
+    });
+
+    test('a service with no certificate, or a date that cannot be read, has none', () => {
+        expect(certOf(row({ name: 'a' }), now)).toBeNull();
+        expect(certOf(row({ name: 'a', cert_expires_at: 'soon' }), now)).toBeNull();
+    });
+
+    test('one near its end or past it needs a look, whether or not the service answers; a distant one does not', () => {
+        const list = (days: number, status: 'up' | 'down' = 'up') =>
+            attentionList([row({ name: 'Shop', status, cert_expires_at: new Date(Date.now() + days * 86400000).toISOString() })], 'background').map(a => a.kind);
+        expect(list(3)).toEqual(['cert']);
+        expect(list(-3)).toEqual(['cert']);
+        expect(list(90)).toEqual([]);
+        expect(list(3, 'down')).toEqual(['down', 'cert']);
+    });
+
+    test('the panel says until when it is valid, and the warning names the service', () => {
+        const far = row({ name: 'Shop', cert_expires_at: new Date(Date.now() + 90 * 86400000).toISOString() });
+        expect(certText(certOf(far)!, t, fmt)).toStartWith('[monitorpage.cert_valid:date=D(');
+        const near = row({ name: 'Shop', cert_expires_at: new Date(Date.now() + 3 * 86400000).toISOString() });
+        const html = attentionHtml(attentionList([near], 'background'), new Map([[1, near]]), t, fmt);
+        expect(html).toContain('[monitorpage.cert] · Shop');
+        expect(html).toContain('monitorpage.cert_soon:date=D(');
+        expect(html).toContain('days=N(3)');
     });
 });
 

@@ -1258,5 +1258,13 @@
   "monitorpage.cause_unreachable": "Jaringan tidak terjangkau",
   "monitorpage.cause_tls": "Koneksi aman gagal",
   "monitorpage.cause_blocked": "Jaringan lokal tidak diizinkan",
-  "monitorpage.check_port": "Port terbuka: {cause}"
+  "monitorpage.check_port": "Port terbuka: {cause}",
+  "alert.cert.soon_title": "{service}: sertifikat segera kedaluwarsa",
+  "alert.cert.soon_body": "Sisa hari: {days}. Kedaluwarsa pada {date}.",
+  "alert.cert.expired_title": "{service}: sertifikat kedaluwarsa",
+  "alert.cert.expired_body": "Kedaluwarsa pada {date}.",
+  "monitorpage.cert": "Sertifikat",
+  "monitorpage.cert_valid": "Berlaku hingga {date}",
+  "monitorpage.cert_soon": "Kedaluwarsa pada {date} · sisa hari: {days}",
+  "monitorpage.cert_expired": "Kedaluwarsa pada {date}"
 }

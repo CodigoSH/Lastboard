@@ -1258,5 +1258,13 @@
   "monitorpage.cause_unreachable": "Red inaccesible",
   "monitorpage.cause_tls": "Falló la conexión segura",
   "monitorpage.cause_blocked": "Red local no permitida",
-  "monitorpage.check_port": "Puerto abierto: {cause}"
+  "monitorpage.check_port": "Puerto abierto: {cause}",
+  "alert.cert.soon_title": "{service}: el certificado caduca pronto",
+  "alert.cert.soon_body": "Días restantes: {days}. Caduca el {date}.",
+  "alert.cert.expired_title": "{service}: certificado caducado",
+  "alert.cert.expired_body": "Caducó el {date}.",
+  "monitorpage.cert": "Certificado",
+  "monitorpage.cert_valid": "Válido hasta el {date}",
+  "monitorpage.cert_soon": "Caduca el {date} · días restantes: {days}",
+  "monitorpage.cert_expired": "Caducó el {date}"
 }

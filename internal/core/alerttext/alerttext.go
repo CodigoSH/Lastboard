@@ -37,26 +37,37 @@ const (
 	KeyTestLabel   = "alert.test_label"
 	KeyUpdateTitle = "alert.update.title"
 	KeyUpdateBody  = "alert.update.body"
-	KeyUnitMin     = "alert.unit.min"
-	KeyUnitHour    = "alert.unit.hour"
-	KeyUnitDay     = "alert.unit.day"
+
+	KeyCertSoonTitle    = "alert.cert.soon_title"
+	KeyCertSoonBody     = "alert.cert.soon_body"
+	KeyCertExpiredTitle = "alert.cert.expired_title"
+	KeyCertExpiredBody  = "alert.cert.expired_body"
+
+	KeyUnitMin  = "alert.unit.min"
+	KeyUnitHour = "alert.unit.hour"
+	KeyUnitDay  = "alert.unit.day"
 )
 
 // english is the fallback wording. Held equal to web/public/locales/en.json by a test.
 var english = map[string]string{
-	KeyDownTitle:   "{service} is down",
-	KeyDownBody:    "{reason} · Failed checks in a row: {count}",
-	KeyUpTitle:     "{service} is back up",
-	KeyUpBody:      "Downtime: {duration}",
-	KeyUpBodyPlain: "Responding normally again.",
-	KeyReasonNone:  "No response",
-	KeyReasonCode:  "Answered with HTTP {code}",
-	KeyTestLabel:   "Test",
-	KeyUpdateTitle: "Lastboard {version} is available",
-	KeyUpdateBody:  "You are on {current}. Update it in Settings → About.",
-	KeyUnitMin:     "min",
-	KeyUnitHour:    "h",
-	KeyUnitDay:     "d",
+	KeyDownTitle:        "{service} is down",
+	KeyDownBody:         "{reason} · Failed checks in a row: {count}",
+	KeyUpTitle:          "{service} is back up",
+	KeyUpBody:           "Downtime: {duration}",
+	KeyUpBodyPlain:      "Responding normally again.",
+	KeyReasonNone:       "No response",
+	KeyReasonCode:       "Answered with HTTP {code}",
+	KeyTestLabel:        "Test",
+	KeyUpdateTitle:      "Lastboard {version} is available",
+	KeyUpdateBody:       "You are on {current}. Update it in Settings → About.",
+	KeyCertSoonTitle:    "{service}: certificate expires soon",
+	KeyCertSoonBody:     "Days left: {days}. It expires on {date}.",
+	KeyCertExpiredTitle: "{service}: certificate expired",
+	KeyCertExpiredBody:  "It expired on {date}.",
+
+	KeyUnitMin:  "min",
+	KeyUnitHour: "h",
+	KeyUnitDay:  "d",
 }
 
 // Keys is every key this package reads, for the test that checks every locale has them.
@@ -279,6 +290,19 @@ func (c *Catalog) Up(lang string, v Values, t Templates) (title, body string) {
 func (c *Catalog) Update(lang string, v Values) (title, body string) {
 	m, iso := map[string]string{"version": v.Version, "current": v.Current}, rtl[lang]
 	return fill(c.Text(lang, KeyUpdateTitle), m, iso), fill(c.Text(lang, KeyUpdateBody), m, iso)
+}
+
+// Cert is the notification of a certificate near its end, with v.Count the days
+// left, or past it. The date is written year-month-day, which every language
+// reads the same way round.
+func (c *Catalog) Cert(lang string, v Values, expires time.Time, expired bool) (title, body string) {
+	m := map[string]string{"service": v.Service, "days": strconv.Itoa(v.Count), "date": expires.UTC().Format("2006-01-02")}
+	titleKey, bodyKey := KeyCertSoonTitle, KeyCertSoonBody
+	if expired {
+		titleKey, bodyKey = KeyCertExpiredTitle, KeyCertExpiredBody
+	}
+	iso := rtl[lang]
+	return fill(c.Text(lang, titleKey), m, iso), fill(c.Text(lang, bodyKey), m, iso)
 }
 
 // TestLabel is the word put before a test notification, so it cannot be taken for a real outage.

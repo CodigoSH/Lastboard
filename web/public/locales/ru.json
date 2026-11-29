@@ -1258,5 +1258,13 @@
   "monitorpage.cause_unreachable": "Сеть недоступна",
   "monitorpage.cause_tls": "Не удалось установить защищённое соединение",
   "monitorpage.cause_blocked": "Локальная сеть не разрешена",
-  "monitorpage.check_port": "Порт открыт: {cause}"
+  "monitorpage.check_port": "Порт открыт: {cause}",
+  "alert.cert.soon_title": "{service}: срок действия сертификата скоро истечёт",
+  "alert.cert.soon_body": "Осталось дней: {days}. Истекает {date}.",
+  "alert.cert.expired_title": "{service}: срок действия сертификата истёк",
+  "alert.cert.expired_body": "Истёк {date}.",
+  "monitorpage.cert": "Сертификат",
+  "monitorpage.cert_valid": "Действителен до {date}",
+  "monitorpage.cert_soon": "Истекает {date} · осталось дней: {days}",
+  "monitorpage.cert_expired": "Истёк {date}"
 }

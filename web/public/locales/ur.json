@@ -1258,5 +1258,13 @@
   "monitorpage.cause_unreachable": "نیٹ ورک تک رسائی ممکن نہیں",
   "monitorpage.cause_tls": "محفوظ کنکشن ناکام رہا",
   "monitorpage.cause_blocked": "مقامی نیٹ ورک کی اجازت نہیں",
-  "monitorpage.check_port": "پورٹ کھلا ہے: {cause}"
+  "monitorpage.check_port": "پورٹ کھلا ہے: {cause}",
+  "alert.cert.soon_title": "{service}: سرٹیفکیٹ جلد ختم ہو رہا ہے",
+  "alert.cert.soon_body": "باقی دن: {days}۔ ختم ہونے کی تاریخ: {date}۔",
+  "alert.cert.expired_title": "{service}: سرٹیفکیٹ کی میعاد ختم ہو گئی",
+  "alert.cert.expired_body": "میعاد {date} کو ختم ہوئی۔",
+  "monitorpage.cert": "سرٹیفکیٹ",
+  "monitorpage.cert_valid": "{date} تک کارآمد",
+  "monitorpage.cert_soon": "ختم ہوگا: {date} · باقی دن: {days}",
+  "monitorpage.cert_expired": "میعاد ختم: {date}"
 }

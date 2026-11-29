@@ -25,6 +25,7 @@ export interface ServiceRow {
     status_code: number;
     /** Why the last check got no HTTP answer; '' when it got one. */
     failure: string;
+    cert_expires_at: string | null;
     checked_at: string | null;
     down_since: string | null;
     uptime_7d: number;
@@ -74,6 +75,7 @@ export function readRow(raw: Partial<ServiceRow> & { item_id: number }): Service
         icon: str(raw.icon),
         status_code: num(raw.status_code, 0),
         failure: str(raw.failure),
+        cert_expires_at: typeof raw.cert_expires_at === 'string' ? raw.cert_expires_at : null,
         checked_at: typeof raw.checked_at === 'string' ? raw.checked_at : null,
         down_since: typeof raw.down_since === 'string' ? raw.down_since : null,
         uptime_7d: num(raw.uptime_7d, -1),
@@ -147,7 +149,28 @@ export function fleetTotals(rows: ServiceRow[]): FleetTotals {
 
 // ── Attention ──────────────────────────────────────────────────────────────
 
-export type AttentionKind = 'off' | 'down' | 'slow' | 'unstable' | 'none';
+// ── Certificates ───────────────────────────────────────────────────────────
+
+/** How long before it expires a certificate is worth a look: what the server warns at. */
+export const CERT_WARN_MS = 14 * 86400000;
+
+export interface Cert {
+    state: 'fine' | 'soon' | 'expired';
+    /** Days left, a started one counting as one; 0 once expired. */
+    days: number;
+    at: string;
+}
+
+/** The certificate of a row's address; null when none has been seen. */
+export function certOf(r: ServiceRow, nowMs = Date.now()): Cert | null {
+    const at = r.cert_expires_at;
+    const left = at ? Date.parse(at) - nowMs : NaN;
+    if (!at || !Number.isFinite(left)) return null;
+    if (left <= 0) return { state: 'expired', days: 0, at };
+    return { state: left <= CERT_WARN_MS ? 'soon' : 'fine', days: Math.ceil(left / 86400000), at };
+}
+
+export type AttentionKind = 'off' | 'down' | 'cert' | 'slow' | 'unstable' | 'none';
 
 /** A service that answers now but was down inside the last day: its 24-hour availability under this is a warning. */
 export const UNSTABLE_BELOW = 99;
@@ -159,7 +182,7 @@ export interface AttentionItem {
     name?: string;
 }
 
-const ATTENTION_RANK: Record<AttentionKind, number> = { down: 0, off: 1, slow: 2, unstable: 3, none: 4 };
+const ATTENTION_RANK: Record<AttentionKind, number> = { down: 0, off: 1, cert: 2, slow: 3, unstable: 4, none: 5 };
 
 /**
  * What needs a look, the worst first: services that do not answer, then the
@@ -170,6 +193,9 @@ export function attentionList(rows: ServiceRow[], mode: string): AttentionItem[]
     const out: AttentionItem[] = [];
     if (mode !== 'background') out.push({ kind: 'off' });
     for (const r of rows) {
+        // Its own warning, beside whatever else the service has to say.
+        const cert = certOf(r);
+        if (cert && cert.state !== 'fine') out.push({ kind: 'cert', id: r.item_id, name: r.name });
         const s = stateOf(r);
         if (s === 'down' || s === 'slow' || s === 'none') out.push({ kind: s, id: r.item_id, name: r.name });
         // It answers and is not slow, yet it failed inside the day: the outage is over, and still worth a look.

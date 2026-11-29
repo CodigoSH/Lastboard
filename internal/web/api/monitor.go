@@ -552,6 +552,8 @@ type overviewRow struct {
 	Uptime7d   float64    `json:"uptime_7d"`  // -1 without data
 	Uptime30d  float64    `json:"uptime_30d"` // -1 without data
 	AvgMs24h   *int       `json:"avg_ms_24h"` // null without a successful check
+	// CertExpiresAt is when the certificate of an https address expires; null when none has been seen.
+	CertExpiresAt *time.Time `json:"cert_expires_at"`
 }
 
 // GetOverview returns a 24h status summary for every monitored bookmark the user
@@ -575,6 +577,12 @@ func (h *MonitorHandler) GetOverview(w http.ResponseWriter, r *http.Request) {
 	}
 
 	windows, err := h.store.OverviewWindows(userID, now)
+	if err != nil {
+		http.Error(w, "general.internal_error", http.StatusInternalServerError)
+		return
+	}
+
+	certs, err := h.store.Certs(userID)
 	if err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
 		return
@@ -614,6 +622,9 @@ func (h *MonitorHandler) GetOverview(w http.ResponseWriter, r *http.Request) {
 		}
 		if w, ok := windows[it.ID]; ok {
 			row.Uptime7d, row.Uptime30d, row.AvgMs24h = w.Uptime7d, w.Uptime30d, w.AvgMs24h
+		}
+		if at, ok := certs[it.ID]; ok {
+			row.CertExpiresAt = &at
 		}
 		if row.Status == "down" {
 			// An outage's own start, however long ago: the same figure the
@@ -691,8 +702,9 @@ func isGatewayError(status int) bool {
 }
 
 // requestStatus makes one request of a check and returns the status it got. The
-// body is not read: the status is all a check asks.
-func requestStatus(ctx context.Context, method, rawUrl string) (int, error) {
+// body is not read: the status is all a check asks. cert, when given, receives
+// when the certificate of the address expires.
+func requestStatus(ctx context.Context, method, rawUrl string, cert *time.Time) (int, error) {
 	req, err := http.NewRequestWithContext(ctx, method, rawUrl, nil)
 	if err != nil {
 		return 0, err
@@ -702,6 +714,11 @@ func requestStatus(ctx context.Context, method, rawUrl string) (int, error) {
 		return 0, err
 	}
 	resp.Body.Close()
+	if cert != nil {
+		if at := certExpiry(resp); !at.IsZero() {
+			*cert = at
+		}
+	}
 	return resp.StatusCode, nil
 }
 
@@ -722,6 +739,12 @@ func requestStatus(ctx context.Context, method, rawUrl string) (int, error) {
 // ctx carries who the check is for: an account that may only reach the internet
 // has its checks refused at the dialer when they point at the local network.
 func probeTimed(ctx context.Context, rawUrl string) (bool, *int, int, string) {
+	return probeWithCert(ctx, rawUrl, nil)
+}
+
+// probeWithCert is probeTimed noting, in cert when it is given, when the
+// certificate it was shown expires.
+func probeWithCert(ctx context.Context, rawUrl string, cert *time.Time) (bool, *int, int, string) {
 	u, err := url.Parse(rawUrl)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
 		return false, nil, 0, ""
@@ -742,10 +765,10 @@ func probeTimed(ctx context.Context, rawUrl string) (bool, *int, int, string) {
 	}
 
 	start := time.Now()
-	statusCode, err := requestStatus(ctx, http.MethodHead, rawUrl)
+	statusCode, err := requestStatus(ctx, http.MethodHead, rawUrl, cert)
 	if err == nil && isGatewayError(statusCode) {
 		start = time.Now()
-		again, err := requestStatus(ctx, http.MethodGet, rawUrl)
+		again, err := requestStatus(ctx, http.MethodGet, rawUrl, cert)
 		if err != nil {
 			return false, nil, statusCode, ""
 		}

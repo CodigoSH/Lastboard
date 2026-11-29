@@ -1258,5 +1258,13 @@
   "monitorpage.cause_unreachable": "Réseau inaccessible",
   "monitorpage.cause_tls": "Échec de la connexion sécurisée",
   "monitorpage.cause_blocked": "Réseau local non autorisé",
-  "monitorpage.check_port": "Port ouvert : {cause}"
+  "monitorpage.check_port": "Port ouvert : {cause}",
+  "alert.cert.soon_title": "{service} : le certificat expire bientôt",
+  "alert.cert.soon_body": "Jours restants : {days}. Il expire le {date}.",
+  "alert.cert.expired_title": "{service} : certificat expiré",
+  "alert.cert.expired_body": "Il a expiré le {date}.",
+  "monitorpage.cert": "Certificat",
+  "monitorpage.cert_valid": "Valable jusqu’au {date}",
+  "monitorpage.cert_soon": "Expire le {date} · jours restants : {days}",
+  "monitorpage.cert_expired": "Expiré le {date}"
 }

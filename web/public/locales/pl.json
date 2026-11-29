@@ -1258,5 +1258,13 @@
   "monitorpage.cause_unreachable": "Sieć nieosiągalna",
   "monitorpage.cause_tls": "Nieudane bezpieczne połączenie",
   "monitorpage.cause_blocked": "Sieć lokalna niedozwolona",
-  "monitorpage.check_port": "Port otwarty: {cause}"
+  "monitorpage.check_port": "Port otwarty: {cause}",
+  "alert.cert.soon_title": "{service}: certyfikat wkrótce wygaśnie",
+  "alert.cert.soon_body": "Pozostałe dni: {days}. Wygasa {date}.",
+  "alert.cert.expired_title": "{service}: certyfikat wygasł",
+  "alert.cert.expired_body": "Wygasł {date}.",
+  "monitorpage.cert": "Certyfikat",
+  "monitorpage.cert_valid": "Ważny do {date}",
+  "monitorpage.cert_soon": "Wygasa {date} · pozostałe dni: {days}",
+  "monitorpage.cert_expired": "Wygasł {date}"
 }

@@ -1258,5 +1258,13 @@
   "monitorpage.cause_unreachable": "Netzwerk nicht erreichbar",
   "monitorpage.cause_tls": "Sichere Verbindung fehlgeschlagen",
   "monitorpage.cause_blocked": "Lokales Netzwerk nicht erlaubt",
-  "monitorpage.check_port": "Port offen: {cause}"
+  "monitorpage.check_port": "Port offen: {cause}",
+  "alert.cert.soon_title": "{service}: Zertifikat läuft bald ab",
+  "alert.cert.soon_body": "Verbleibende Tage: {days}. Ablauf am {date}.",
+  "alert.cert.expired_title": "{service}: Zertifikat abgelaufen",
+  "alert.cert.expired_body": "Abgelaufen am {date}.",
+  "monitorpage.cert": "Zertifikat",
+  "monitorpage.cert_valid": "Gültig bis {date}",
+  "monitorpage.cert_soon": "Läuft ab am {date} · verbleibende Tage: {days}",
+  "monitorpage.cert_expired": "Abgelaufen am {date}"
 }

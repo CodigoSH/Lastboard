@@ -1258,5 +1258,13 @@
   "monitorpage.cause_unreachable": "Ağa ulaşılamıyor",
   "monitorpage.cause_tls": "Güvenli bağlantı kurulamadı",
   "monitorpage.cause_blocked": "Yerel ağa izin verilmiyor",
-  "monitorpage.check_port": "Bağlantı noktası açık: {cause}"
+  "monitorpage.check_port": "Bağlantı noktası açık: {cause}",
+  "alert.cert.soon_title": "{service}: sertifikanın süresi yakında doluyor",
+  "alert.cert.soon_body": "Kalan gün: {days}. Bitiş tarihi: {date}.",
+  "alert.cert.expired_title": "{service}: sertifikanın süresi doldu",
+  "alert.cert.expired_body": "Süresi {date} tarihinde doldu.",
+  "monitorpage.cert": "Sertifika",
+  "monitorpage.cert_valid": "{date} tarihine kadar geçerli",
+  "monitorpage.cert_soon": "Bitiş: {date} · kalan gün: {days}",
+  "monitorpage.cert_expired": "Süresi doldu: {date}"
 }
