@@ -16,6 +16,10 @@ export interface BookmarkContentInput {
     /** The library name the icon was picked by, if any. */
     iconName?: string | null;
     statusCheck?: boolean;
+    /** How the status is checked: '' automatic, 'http' only an HTTP answer, 'tcp' only the port. */
+    checkType?: '' | 'http' | 'tcp';
+    /** The HTTP codes that count as up, as written; '' for any below 500. */
+    okCodes?: string;
     /** The machine that serves it, if its owner said so. */
     proxmox?: { host: string; node: string; kind: string; vmid: number } | null;
     /** The container it serves: its host and its name, never its id. */
@@ -27,8 +31,27 @@ export interface BookmarkContentInput {
     borderWidth?: number;
 }
 
+/** How many codes or ranges one bookmark may list: the server's own limit. */
+const MAX_CODE_ENTRIES = 20;
+
+/** "200-299, 401": codes and ranges from 100 to 599, as the server reads them. Empty is no list. */
+export function validCodes(text: string): boolean {
+    if (!text.trim()) return true;
+    const parts = text.split(',');
+    if (parts.length > MAX_CODE_ENTRIES) return false;
+    return parts.every(p => {
+        const m = /^\s*(\d{3})\s*(?:-\s*(\d{3})\s*)?$/.exec(p);
+        if (!m) return false;
+        const from = Number(m[1]), to = Number(m[2] ?? m[1]);
+        return from >= 100 && to <= 599 && from <= to;
+    });
+}
+
 export function bookmarkContent(i: BookmarkContentInput): string {
     const checks = i.statusCheck ?? false;
+    const kind = checks ? (i.checkType ?? '') : '';
+    // A port check asks for no HTTP answer, so it has no codes to accept.
+    const codes = checks && kind !== 'tcp' ? (i.okCodes ?? '').trim() : '';
     return JSON.stringify({
         label: i.label,
         url: i.url,
@@ -36,6 +59,9 @@ export function bookmarkContent(i: BookmarkContentInput): string {
         icon: i.icon ?? '',
         iconName: i.iconName ?? null,
         statusCheck: checks,
+        // Only written when they say something other than the default.
+        ...(kind ? { checkType: kind } : {}),
+        ...(codes ? { okCodes: codes } : {}),
         // Only written when there is one, so a board without Proxmox or Docker
         // keeps exactly the content it had before they existed.
         ...(i.proxmox ? { proxmox: i.proxmox } : {}),

@@ -2,10 +2,19 @@ package api
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"io"
+	"math/big"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -133,6 +142,118 @@ func TestTheCheckSendsTheCertificateWarningOnce(t *testing.T) {
 	case body := <-got:
 		t.Errorf("a second warning for the same certificate: %s", body)
 	case <-time.After(300 * time.Millisecond):
+	}
+}
+
+// A kept connection shows the certificate it was opened with. While one is near
+// its end, the next check has to open a new one, or a renewal is not seen.
+func TestARenewalIsSeenWhileTheOldCertificateIsNearItsEnd(t *testing.T) {
+	var renewed atomic.Bool
+	old := selfSigned(t, time.Now().Add(3*24*time.Hour))
+	fresh := selfSigned(t, time.Now().Add(200*24*time.Hour))
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	// A whole config per handshake: the test server adds a certificate of its own,
+	// and that one wins over GetCertificate when the address is an IP.
+	srv.TLS = &tls.Config{GetConfigForClient: func(*tls.ClientHelloInfo) (*tls.Config, error) {
+		cert := old
+		if renewed.Load() {
+			cert = fresh
+		}
+		return &tls.Config{Certificates: []tls.Certificate{*cert}}, nil
+	}}
+	srv.StartTLS()
+	defer srv.Close()
+
+	db, _ := setupTestDB(t)
+	db.SetMaxOpenConns(1)
+	store := NewMonitorStore(db)
+	id := seedItem(t, store)
+	m := &MonitorScheduler{store: store, alertState: map[int]*itemAlert{}}
+	item := MonitoredItem{ID: id, UserID: ownerOf(t, store, id), Name: "Shop", URL: srv.URL}
+	check := func() time.Time {
+		var expires time.Time
+		probeWithCert(context.Background(), srv.URL, &expires)
+		m.evalCert(context.Background(), item, expires, notifyConfig{})
+		return expires
+	}
+	first := check()
+	renewed.Store(true)
+	if second := check(); !second.After(first.Add(100 * 24 * time.Hour)) {
+		t.Errorf("after the renewal the check still sees %v, as before (%v)", second, first)
+	}
+}
+
+// selfSigned makes a certificate for 127.0.0.1 that expires when asked.
+func selfSigned(t *testing.T, notAfter time.Time) *tls.Certificate {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(notAfter.Unix()), Subject: pkix.Name{CommonName: "localhost"},
+		NotBefore: time.Now().Add(-time.Hour), NotAfter: notAfter, IPAddresses: []net.IP{net.ParseIP("127.0.0.1")},
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key}
+}
+
+// The certificate shown is that of the address the bookmark has now, and a port
+// check has none.
+func TestACertificateBelongsToItsAddress(t *testing.T) {
+	db, _ := setupTestDB(t)
+	db.SetMaxOpenConns(1)
+	store := NewMonitorStore(db)
+	id := seedItem(t, store)
+	userID := ownerOf(t, store, id)
+	if err := store.SaveCert(id, "https://a.example", time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	shown := func(it MonitoredItem) bool {
+		certs, err := store.Certs(userID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, ok := certFor(certs, it)
+		return ok
+	}
+	if !shown(MonitoredItem{ID: id, URL: "https://a.example"}) {
+		t.Error("the certificate of the address is not shown")
+	}
+	if shown(MonitoredItem{ID: id, URL: "https://b.example"}) {
+		t.Error("another address was given the certificate of the one before")
+	}
+	if shown(MonitoredItem{ID: id, URL: "https://a.example", Check: checkOptions{kind: checkTCP}}) {
+		t.Error("a port check was given a certificate")
+	}
+	// The first check of the new address fails before any certificate is seen.
+	if err := store.SaveCert(id, "https://b.example", time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	if certs, _ := store.Certs(userID); len(certs) != 0 {
+		t.Errorf("the old address's certificate was kept: %v", certs)
+	}
+}
+
+// The background monitor checks each bookmark the way the bookmark asks.
+func TestTheSchedulerChecksAsTheBookmarkAsks(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer srv.Close()
+	db, _ := setupTestDB(t)
+	db.SetMaxOpenConns(1)
+	store := NewMonitorStore(db)
+	id := seedItem(t, store)
+	only200, _ := checkOptionsOf("", "200")
+	m := &MonitorScheduler{store: store, alertState: map[int]*itemAlert{}}
+	m.probe(context.Background(), []MonitoredItem{{ID: id, UserID: ownerOf(t, store, id), URL: srv.URL, Check: only200}}, false)
+	checks, err := store.Recent(id, 1)
+	if err != nil || len(checks) != 1 || checks[0].Up || checks[0].StatusCode != 404 {
+		t.Errorf("recorded %+v, %v; want down with 404, which the bookmark does not accept", checks, err)
 	}
 }
 

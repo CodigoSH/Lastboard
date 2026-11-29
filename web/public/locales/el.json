@@ -1266,5 +1266,12 @@
   "monitorpage.cert": "Πιστοποιητικό",
   "monitorpage.cert_valid": "Ισχύει έως {date}",
   "monitorpage.cert_soon": "Λήγει στις {date} · ημέρες που απομένουν: {days}",
-  "monitorpage.cert_expired": "Έληξε στις {date}"
+  "monitorpage.cert_expired": "Έληξε στις {date}",
+  "bookmark.check_type": "Τρόπος ελέγχου",
+  "bookmark.check_auto": "Αυτόματα",
+  "bookmark.check_http": "Μόνο HTTP",
+  "bookmark.check_tcp": "Μόνο θύρα",
+  "bookmark.ok_codes": "Αποδεκτοί κωδικοί HTTP",
+  "bookmark.ok_codes_hint": "Αφήστε το κενό για να γίνεται δεκτός κάθε κωδικός κάτω από 500. Παράδειγμα: 200-299, 401",
+  "error.invalid_check_options": "Αποδεκτοί κωδικοί: αριθμοί από 100 έως 599 ή εύρη, χωρισμένα με κόμμα"
 }

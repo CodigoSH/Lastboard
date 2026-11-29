@@ -1266,5 +1266,12 @@
   "monitorpage.cert": "Certificaat",
   "monitorpage.cert_valid": "Geldig tot {date}",
   "monitorpage.cert_soon": "Verloopt op {date} · resterende dagen: {days}",
-  "monitorpage.cert_expired": "Verlopen op {date}"
+  "monitorpage.cert_expired": "Verlopen op {date}",
+  "bookmark.check_type": "Manier van controleren",
+  "bookmark.check_auto": "Automatisch",
+  "bookmark.check_http": "Alleen HTTP",
+  "bookmark.check_tcp": "Alleen poort",
+  "bookmark.ok_codes": "Geaccepteerde HTTP-codes",
+  "bookmark.ok_codes_hint": "Laat leeg om elke code onder 500 te accepteren. Voorbeeld: 200-299, 401",
+  "error.invalid_check_options": "Geaccepteerde codes: getallen van 100 tot 599 of reeksen, gescheiden door komma’s"
 }

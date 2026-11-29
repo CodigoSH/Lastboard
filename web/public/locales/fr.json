@@ -1266,5 +1266,12 @@
   "monitorpage.cert": "Certificat",
   "monitorpage.cert_valid": "Valable jusqu’au {date}",
   "monitorpage.cert_soon": "Expire le {date} · jours restants : {days}",
-  "monitorpage.cert_expired": "Expiré le {date}"
+  "monitorpage.cert_expired": "Expiré le {date}",
+  "bookmark.check_type": "Mode de vérification",
+  "bookmark.check_auto": "Automatique",
+  "bookmark.check_http": "HTTP seul",
+  "bookmark.check_tcp": "Port seul",
+  "bookmark.ok_codes": "Codes HTTP acceptés",
+  "bookmark.ok_codes_hint": "Laissez vide pour accepter tout code inférieur à 500. Exemple : 200-299, 401",
+  "error.invalid_check_options": "Codes acceptés : nombres de 100 à 599 ou plages, séparés par des virgules"
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { bookmarkContent, type BookmarkContentInput } from './bookmarkContent';
+import { bookmarkContent, validCodes, type BookmarkContentInput } from './bookmarkContent';
 
 /**
  * What the editor wrote before it used bookmarkContent, copied as it was. The
@@ -73,5 +73,32 @@ describe('what the detector leaves out', () => {
         const c = JSON.parse(bookmarkContent({ label: 'a', url: 'http://a' }));
         expect('docker' in c).toBe(false);
         expect('proxmox' in c).toBe(false);
+    });
+});
+
+describe('how a bookmark is checked', () => {
+    const base: BookmarkContentInput = { label: 'a', url: 'http://a', statusCheck: true };
+    const read = (i: BookmarkContentInput) => JSON.parse(bookmarkContent(i)) as Record<string, unknown>;
+
+    test('a chosen kind and its codes are written, tidied', () => {
+        expect(read({ ...base, checkType: 'http', okCodes: ' 200-299, 401 ' })).toMatchObject({ checkType: 'http', okCodes: '200-299, 401' });
+    });
+
+    test('the automatic check with no list writes nothing about checking', () => {
+        const c = read({ ...base, checkType: '', okCodes: '  ' });
+        expect('checkType' in c || 'okCodes' in c).toBe(false);
+    });
+
+    test('a port check keeps no codes, and a bookmark that is not checked keeps neither', () => {
+        expect('okCodes' in read({ ...base, checkType: 'tcp', okCodes: '200' })).toBe(false);
+        const off = read({ ...base, statusCheck: false, checkType: 'http', okCodes: '200' });
+        expect('checkType' in off || 'okCodes' in off).toBe(false);
+    });
+
+    test('codes are read as the server reads them', () => {
+        for (const ok of ['', '200', '200-299,401', ' 200 - 299 , 503 ']) expect(validCodes(ok)).toBe(true);
+        for (const bad of ['abc', '99', '600', '300-200', '200-', '200,,401', '200;401', '1e2', Array(21).fill('200').join(',')]) {
+            expect(validCodes(bad)).toBe(false);
+        }
     });
 });

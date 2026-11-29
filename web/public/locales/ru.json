@@ -1266,5 +1266,12 @@
   "monitorpage.cert": "Сертификат",
   "monitorpage.cert_valid": "Действителен до {date}",
   "monitorpage.cert_soon": "Истекает {date} · осталось дней: {days}",
-  "monitorpage.cert_expired": "Истёк {date}"
+  "monitorpage.cert_expired": "Истёк {date}",
+  "bookmark.check_type": "Способ проверки",
+  "bookmark.check_auto": "Автоматически",
+  "bookmark.check_http": "Только HTTP",
+  "bookmark.check_tcp": "Только порт",
+  "bookmark.ok_codes": "Принимаемые коды HTTP",
+  "bookmark.ok_codes_hint": "Оставьте пустым, чтобы принимать любой код меньше 500. Пример: 200-299, 401",
+  "error.invalid_check_options": "Принимаемые коды: числа от 100 до 599 или диапазоны через запятую"
 }

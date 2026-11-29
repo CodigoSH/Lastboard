@@ -1266,5 +1266,12 @@
   "monitorpage.cert": "证书",
   "monitorpage.cert_valid": "有效期至 {date}",
   "monitorpage.cert_soon": "{date} 过期 · 剩余天数：{days}",
-  "monitorpage.cert_expired": "已于 {date} 过期"
+  "monitorpage.cert_expired": "已于 {date} 过期",
+  "bookmark.check_type": "检查方式",
+  "bookmark.check_auto": "自动",
+  "bookmark.check_http": "仅 HTTP",
+  "bookmark.check_tcp": "仅端口",
+  "bookmark.ok_codes": "接受的 HTTP 状态码",
+  "bookmark.ok_codes_hint": "留空则接受任何小于 500 的状态码。示例：200-299, 401",
+  "error.invalid_check_options": "接受的状态码：100 到 599 的数字或范围，用逗号分隔"
 }

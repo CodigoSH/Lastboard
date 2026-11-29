@@ -7,12 +7,16 @@
  * a server that accepts them from 1, and nothing had ever looked at the numbers.
  */
 
+import { validCodes } from './bookmarkContent';
+
 export interface PlanItem {
     title: string;
     url: string;
     icon?: string;
     description?: string;
     status_check?: boolean;
+    check_type?: string;
+    ok_codes?: string;
 }
 
 export interface PlanSection {
@@ -137,6 +141,9 @@ export function bookmarkRequest(dashboardId: number, sectionId: number, it: Plan
         content: JSON.stringify({
             label: it.title, url: it.url, icon: it.icon || '',
             description: it.description || '', statusCheck: !!it.status_check,
+            // As the editor writes them: only when they say something, and never what the server would refuse.
+            ...(it.status_check && (it.check_type === 'http' || it.check_type === 'tcp') ? { checkType: it.check_type } : {}),
+            ...(it.status_check && it.check_type !== 'tcp' && it.ok_codes && validCodes(it.ok_codes) ? { okCodes: it.ok_codes } : {}),
         }),
     };
 }

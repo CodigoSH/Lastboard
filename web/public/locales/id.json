@@ -1266,5 +1266,12 @@
   "monitorpage.cert": "Sertifikat",
   "monitorpage.cert_valid": "Berlaku hingga {date}",
   "monitorpage.cert_soon": "Kedaluwarsa pada {date} · sisa hari: {days}",
-  "monitorpage.cert_expired": "Kedaluwarsa pada {date}"
+  "monitorpage.cert_expired": "Kedaluwarsa pada {date}",
+  "bookmark.check_type": "Cara pemeriksaan",
+  "bookmark.check_auto": "Otomatis",
+  "bookmark.check_http": "Hanya HTTP",
+  "bookmark.check_tcp": "Hanya port",
+  "bookmark.ok_codes": "Kode HTTP yang diterima",
+  "bookmark.ok_codes_hint": "Biarkan kosong untuk menerima kode apa pun di bawah 500. Contoh: 200-299, 401",
+  "error.invalid_check_options": "Kode yang diterima: angka 100 hingga 599 atau rentang, dipisahkan koma"
 }

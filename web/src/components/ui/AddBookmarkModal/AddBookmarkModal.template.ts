@@ -195,6 +195,21 @@ export const template = ({
                         <small class="field-hint" id="link-hint">${i18n.t('bookmark.runs_on_none_hint')}</small>
                     </div>
 
+                    <!-- How the status dot is decided. Only with the dot on, so a bookmark without it keeps the form it had. -->
+                    <div class="form-group" id="check-group" style="margin-top: 12px; display: none;">
+                        <label id="check-label">${i18n.t('bookmark.check_type')}</label>
+                        <span class="seg" id="check-seg" role="group" aria-labelledby="check-label">
+                            <button type="button" data-check="" aria-pressed="true">${i18n.t('bookmark.check_auto')}</button>
+                            <button type="button" data-check="http" aria-pressed="false">${i18n.t('bookmark.check_http')}</button>
+                            <button type="button" data-check="tcp" aria-pressed="false">${i18n.t('bookmark.check_tcp')}</button>
+                        </span>
+                        <div id="check-codes">
+                            <label for="bookmark-ok-codes" style="margin-top: 8px;">${i18n.t('bookmark.ok_codes')}</label>
+                            <input type="text" id="bookmark-ok-codes" placeholder="200-299, 401" maxlength="200" autocomplete="off" dir="ltr">
+                            <small class="field-hint">${i18n.t('bookmark.ok_codes_hint')}</small>
+                        </div>
+                    </div>
+
                     <!-- Touch Visibility -->
                     <div class="form-group" style="margin-top: 12px;">
                         <div class="input-group">

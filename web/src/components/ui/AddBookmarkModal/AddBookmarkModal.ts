@@ -10,7 +10,7 @@ import { safeImageSrc } from '../../../services/escape';
 import { iconForEdit, resolveIconUrl } from '../../../services/iconUrl';
 import { apiService } from '../../../services/apiService';
 import { materializeIcon } from '../../../services/iconStore';
-import { bookmarkContent } from '../../../services/bookmarkContent';
+import { bookmarkContent, validCodes } from '../../../services/bookmarkContent';
 import { accessAllows } from '../../../services/access';
 import { userStore } from '../../../store/userStore';
 import '../IconSelectionModal/IconSelectionModal'; // Import the new modal
@@ -48,6 +48,9 @@ class AddBookmarkModal extends HTMLElement {
     private labelPosition: string = 'bottom';
     private visibleTouch: boolean = true;
     private borderWidth: number = 1;
+    /** How the status is checked, and the HTTP codes that count as up. */
+    private checkType: '' | 'http' | 'tcp' = '';
+    private okCodes: string = '';
     /** The machine that serves this bookmark, if its owner said so. */
     /** The machine this bookmark is served by, and on which hypervisor. */
     private proxmox: { host: string; node: string; kind: string; vmid: number } | null = null;
@@ -91,6 +94,15 @@ class AddBookmarkModal extends HTMLElement {
                 e.preventDefault();
                 this.linkKind = linkBtn.dataset.link === 'proxmox' ? 'proxmox' : linkBtn.dataset.link === 'docker' ? 'docker' : 'none';
                 this.syncLink();
+                return;
+            }
+
+            const checkBtn = target.closest<HTMLElement>('[data-check]');
+            if (checkBtn) {
+                e.preventDefault();
+                const kind = checkBtn.dataset.check;
+                this.checkType = kind === 'http' || kind === 'tcp' ? kind : '';
+                this.syncCheck();
                 return;
             }
 
@@ -175,6 +187,7 @@ class AddBookmarkModal extends HTMLElement {
         this.inputHandler = (e: Event) => {
             const target = e.target as HTMLInputElement;
             if (target.id === 'bookmark-label') this.bookmarkTitle = target.value;
+            if (target.id === 'bookmark-ok-codes') this.okCodes = target.value;
             if (target.id === 'bookmark-url') {
                 const value = target.value;
                 // A pasted address brings its own protocol: it goes to the protocol button and out of the field.
@@ -207,6 +220,11 @@ class AddBookmarkModal extends HTMLElement {
             // nothing for a name) is said here, not saved as `http://not a url`.
             if (!isWebAddress(this.protocol + this.url.replace(/^https?:\/\//, ''))) {
                 if (window.notifier) window.notifier.show(i18n.t('error.invalid_url'), 'error');
+                return;
+            }
+
+            if (this.checkStatus && this.checkType !== 'tcp' && !validCodes(this.okCodes)) {
+                if (window.notifier) window.notifier.show(i18n.t('error.invalid_check_options'), 'error');
                 return;
             }
 
@@ -251,6 +269,8 @@ class AddBookmarkModal extends HTMLElement {
                 icon: iconUrl,
                 iconName: this.selectedIconName,
                 statusCheck: this.checkStatus,
+                checkType: this.checkType,
+                okCodes: this.okCodes,
                 proxmox: this.proxmox,
                 docker: this.docker,
                 statusPos: this.statusPosition,
@@ -300,6 +320,7 @@ class AddBookmarkModal extends HTMLElement {
     // --- Targeted UI Updates to avoid full render() ---
     updateTriggers() {
         const root = this.shadowRoot!;
+        this.syncCheck();
 
         // Update Label Position Trigger
         const labelBtn = root.getElementById('label-pos-btn');
@@ -523,6 +544,7 @@ class AddBookmarkModal extends HTMLElement {
         `;
 
         this.dialog = this.shadowRoot!.getElementById('modal') as HTMLDialogElement;
+        this.syncCheck();
 
         // Re-attach listeners
         const root = this.shadowRoot!;
@@ -640,6 +662,20 @@ class AddBookmarkModal extends HTMLElement {
     }
 
     /** Shows the field once something can fill it, and only the list that belongs to the chosen segment. */
+    /** Shows the check settings with the status dot on, and the codes only where an HTTP answer is asked for. */
+    private syncCheck() {
+        const root = this.shadowRoot;
+        const group = root?.getElementById('check-group');
+        if (!root || !group) return;
+        group.style.display = this.checkStatus && accessAllows(userStore.getUser(), 'watch_status') ? '' : 'none';
+        root.querySelectorAll<HTMLElement>('#check-seg [data-check]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.check === this.checkType)));
+        const codes = root.getElementById('check-codes');
+        if (codes) codes.style.display = this.checkType === 'tcp' ? 'none' : '';
+        const input = root.getElementById('bookmark-ok-codes') as HTMLInputElement | null;
+        // Written only when it differs, so that typing keeps its caret.
+        if (input && input.value !== this.okCodes) input.value = this.okCodes;
+    }
+
     private syncLink() {
         const root = this.shadowRoot;
         const group = root?.getElementById('link-group') as HTMLElement | null;
@@ -683,6 +719,8 @@ class AddBookmarkModal extends HTMLElement {
         this.labelPosition = content.labelPos || 'bottom';
         this.visibleTouch = (content.visibleTouch !== false);
         this.borderWidth = content.borderWidth || 1;
+        this.checkType = content.checkType === 'http' || content.checkType === 'tcp' ? content.checkType : '';
+        this.okCodes = typeof content.okCodes === 'string' ? content.okCodes : '';
         this.proxmox = (content.proxmox && content.proxmox.vmid)
             ? {
                 host: content.proxmox.host || '',
@@ -738,6 +776,8 @@ class AddBookmarkModal extends HTMLElement {
         this.labelPosition = 'bottom';
         this.visibleTouch = true;
         this.borderWidth = 1;
+        this.checkType = '';
+        this.okCodes = '';
         this.currentItemId = null;
         this.docker = null;
         this.proxmox = null;

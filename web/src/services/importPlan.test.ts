@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { GRID_MAX, GRID_MIN, ImportTooLargeError, freeBoardName, planImport } from './importPlan';
+import { GRID_MAX, GRID_MIN, ImportTooLargeError, bookmarkRequest, freeBoardName, planImport } from './importPlan';
 
 const item = (title: string, group?: string) => ({ title, url: `https://${title}.example`, group });
 const board = (groups: Record<string, number>) => ({
@@ -130,5 +130,20 @@ describe('freeBoardName and the length limit', () => {
     it('counts characters, not bytes', () => {
         const full = '語'.repeat(50);
         expect(Array.from(freeBoardName(full, [full])).length).toBeLessThanOrEqual(50);
+    });
+});
+
+describe('how an imported bookmark is checked', () => {
+    const made = (extra: Record<string, unknown>) => JSON.parse(bookmarkRequest(1, 2, { title: 'a', url: 'http://a', x: 1, y: 1, status_check: true, ...extra } as never).content) as Record<string, unknown>;
+
+    it('keeps the kind of check and the accepted codes', () => {
+        expect(made({ check_type: 'http', ok_codes: '200-299' })).toMatchObject({ checkType: 'http', okCodes: '200-299' });
+    });
+
+    it('writes nothing it does not understand, nothing the server would refuse, and no codes for a port check', () => {
+        const odd = made({ check_type: 'ping', ok_codes: 'all' });
+        expect('checkType' in odd || 'okCodes' in odd).toBe(false);
+        expect('okCodes' in made({ check_type: 'tcp', ok_codes: '200' })).toBe(false);
+        expect('checkType' in made({ status_check: false, check_type: 'tcp' })).toBe(false);
     });
 });

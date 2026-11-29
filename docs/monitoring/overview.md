@@ -22,6 +22,20 @@ The **latency** is the time of the attempt that decided: the request that was an
 
 When no HTTP answer comes back, the check records why, and the status page says it in the checks, the outages and the service's panel: **name lookup failed**, **timed out**, **connection refused**, **network unreachable**, **secure connection failed**, **local network not allowed** (an account that may only reach the internet), or **no answer**. A service that is up only because its port opens reads **Port open**, followed by the reason, instead of **OK**. Checks recorded by an earlier version have no reason and read as before.
 
+### Choosing how a service is checked
+
+With the status dot on, the bookmark editor offers **How it is checked**:
+
+| Choice | What counts as up |
+|---|---|
+| **Automatic** (default) | What is described above. |
+| **HTTP only** | Only an HTTP answer. `GET` is tried when `HEAD` fails or is not accepted, and an open port never stands in for an answer. |
+| **Port only** | The port opens. Nothing is asked over HTTP, so no certificate is read. |
+
+**Accepted HTTP codes** (not for *Port only*) says which answers are up, as codes and ranges: `200-299, 401`. Empty means any code below 500. With a list, an answer outside it is **down** (after trying `GET`), and the port is not looked at, because the service did answer; if there is no answer at all, *Automatic* still looks at the port. A `502`, `503` or `504` that you list is accepted as written.
+
+The status dots on the board and the background monitor use the same choice. If two bookmarks have the same address and different choices, the dots follow one of them.
+
 ### Certificates
 
 A check does not verify certificates, so a service with a certificate of its own is monitored like any other. With 24/7 monitoring on, each check of an `https` address also notes **when its certificate expires**:

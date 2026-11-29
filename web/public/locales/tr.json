@@ -1266,5 +1266,12 @@
   "monitorpage.cert": "Sertifika",
   "monitorpage.cert_valid": "{date} tarihine kadar geçerli",
   "monitorpage.cert_soon": "Bitiş: {date} · kalan gün: {days}",
-  "monitorpage.cert_expired": "Süresi doldu: {date}"
+  "monitorpage.cert_expired": "Süresi doldu: {date}",
+  "bookmark.check_type": "Denetim biçimi",
+  "bookmark.check_auto": "Otomatik",
+  "bookmark.check_http": "Yalnızca HTTP",
+  "bookmark.check_tcp": "Yalnızca bağlantı noktası",
+  "bookmark.ok_codes": "Kabul edilen HTTP kodları",
+  "bookmark.ok_codes_hint": "500’ün altındaki her kodu kabul etmek için boş bırakın. Örnek: 200-299, 401",
+  "error.invalid_check_options": "Kabul edilen kodlar: virgülle ayrılmış 100–599 arası sayılar veya aralıklar"
 }

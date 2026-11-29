@@ -416,3 +416,24 @@ func TestTheExportCarriesTheStoredIconsItUses(t *testing.T) {
 		t.Errorf("icons = %d entries, want 1 (a remote address needs no copy)", len(cfg.Icons))
 	}
 }
+
+// How a bookmark is checked travels with it: without it, a port check came back
+// from a backup as the automatic one and could be reported down.
+func TestAnExportCarriesHowABookmarkIsChecked(t *testing.T) {
+	server, db, cleanup := setupExportServer(t)
+	defer cleanup()
+	createUser(t, db.DB, "alice", "password", "admin")
+	alice := userID(t, db.DB, "alice")
+	board := addBoard(t, db.DB, alice, "Home", 0)
+	addItem(t, db.DB, alice, board, 0, "bookmark", `{"label":"Shop","url":"https://shop.example","statusCheck":true,"checkType":"http","okCodes":"200-299"}`)
+
+	cfg, _, blob := exportAs(t, server.URL, doLogin(t, server.URL, "alice", "password"))
+
+	got := cfg.Dashboards[0].Items[0]
+	if got.CheckType != "http" || got.OkCodes != "200-299" {
+		t.Errorf("exported check = %q %q, want http 200-299", got.CheckType, got.OkCodes)
+	}
+	if !strings.Contains(string(blob), "check_type: http") {
+		t.Errorf("the file does not say how it is checked:\n%s", blob)
+	}
+}

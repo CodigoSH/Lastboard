@@ -1266,5 +1266,12 @@
   "monitorpage.cert": "인증서",
   "monitorpage.cert_valid": "{date}까지 유효",
   "monitorpage.cert_soon": "만료일 {date} · 남은 일수: {days}",
-  "monitorpage.cert_expired": "{date}에 만료됨"
+  "monitorpage.cert_expired": "{date}에 만료됨",
+  "bookmark.check_type": "확인 방식",
+  "bookmark.check_auto": "자동",
+  "bookmark.check_http": "HTTP만",
+  "bookmark.check_tcp": "포트만",
+  "bookmark.ok_codes": "허용할 HTTP 코드",
+  "bookmark.ok_codes_hint": "비워 두면 500 미만의 모든 코드를 허용합니다. 예: 200-299, 401",
+  "error.invalid_check_options": "허용 코드: 100~599 사이의 숫자나 범위를 쉼표로 구분"
 }

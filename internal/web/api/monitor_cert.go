@@ -61,23 +61,41 @@ func certExpiry(resp *http.Response) time.Time {
 	return first.TLS.PeerCertificates[0].NotAfter
 }
 
+// monitorCert is the certificate seen at one address.
+type monitorCert struct {
+	address string
+	expires time.Time
+}
+
+// certFor is the certificate to show for a monitored bookmark: the one seen at
+// the address it has now. A port check reads none.
+func certFor(certs map[int]monitorCert, it MonitoredItem) (time.Time, bool) {
+	c, ok := certs[it.ID]
+	if !ok || c.address != it.URL || it.Check.kind == checkTCP {
+		return time.Time{}, false
+	}
+	return c.expires, true
+}
+
 // SaveCert keeps what a check saw. A renewed certificate starts its warnings
-// over. A check that saw none leaves what is known, unless the address is no
-// longer https, in which case there is nothing to know.
+// over. A check that saw none leaves what is known of the same address; what was
+// known of another, or of one that is no longer https, goes.
 func (s *MonitorStore) SaveCert(itemID int, address string, expires time.Time) error {
 	if !strings.HasPrefix(strings.ToLower(address), "https://") {
 		_, err := s.DB.Exec(`DELETE FROM monitor_certs WHERE item_id = ?`, itemID)
 		return err
 	}
 	if expires.IsZero() {
-		return nil
+		_, err := s.DB.Exec(`DELETE FROM monitor_certs WHERE item_id = ? AND address <> ?`, itemID, address)
+		return err
 	}
 	_, err := s.DB.Exec(
-		`INSERT INTO monitor_certs (item_id, expires_at) VALUES (?, ?)
+		`INSERT INTO monitor_certs (item_id, address, expires_at) VALUES (?, ?, ?)
 		 ON CONFLICT (item_id) DO UPDATE SET
 		     warned = CASE WHEN expires_at = excluded.expires_at THEN warned ELSE 0 END,
+		     address = excluded.address,
 		     expires_at = excluded.expires_at`,
-		itemID, expires.Unix())
+		itemID, address, expires.Unix())
 	return err
 }
 
@@ -92,22 +110,23 @@ func (s *MonitorStore) ClaimCertWarning(itemID, stage int) (bool, error) {
 	return n == 1, err
 }
 
-// Certs is when each of an account's monitored certificates expires, by item.
-func (s *MonitorStore) Certs(userID int) (map[int]time.Time, error) {
+// Certs is what is known of each of an account's certificates, by item.
+func (s *MonitorStore) Certs(userID int) (map[int]monitorCert, error) {
 	rows, err := s.DB.Query(
-		`SELECT c.item_id, c.expires_at FROM monitor_certs c JOIN items i ON i.id = c.item_id WHERE i.user_id = ?`, userID)
+		`SELECT c.item_id, c.address, c.expires_at FROM monitor_certs c JOIN items i ON i.id = c.item_id WHERE i.user_id = ?`, userID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	out := map[int]time.Time{}
+	out := map[int]monitorCert{}
 	for rows.Next() {
 		var id int
+		var address string
 		var at int64
-		if err := rows.Scan(&id, &at); err != nil {
+		if err := rows.Scan(&id, &address, &at); err != nil {
 			return nil, err
 		}
-		out[id] = time.Unix(at, 0).UTC()
+		out[id] = monitorCert{address: address, expires: time.Unix(at, 0).UTC()}
 	}
 	return out, rows.Err()
 }
@@ -118,12 +137,22 @@ func (m *MonitorScheduler) evalCert(ctx context.Context, it MonitoredItem, expir
 	failed := func(doing string, err error) {
 		slog.Error("monitor: certificate", "doing", doing, "item", it.ID, "error", err)
 	}
-	if err := m.store.SaveCert(it.ID, it.URL, expires); err != nil {
+	address := it.URL
+	if it.Check.kind == checkTCP {
+		address = "" // a port check is shown no certificate: what was known goes
+	}
+	if err := m.store.SaveCert(it.ID, address, expires); err != nil {
 		failed("saving", err)
 		return
 	}
 	targets := cfg.targets()
 	now := time.Now()
+	if !expires.IsZero() && certStage(expires, now) != certFine {
+		// A kept connection goes on showing the certificate it was opened with.
+		// While one is near its end, the next check opens a new one, so a renewal
+		// is seen. The rest of the time connections are kept as before.
+		healthClient.CloseIdleConnections()
+	}
 	if expires.IsZero() || len(targets) == 0 {
 		return
 	}

@@ -1266,5 +1266,12 @@
   "monitorpage.cert": "Certificado",
   "monitorpage.cert_valid": "Válido hasta el {date}",
   "monitorpage.cert_soon": "Caduca el {date} · días restantes: {days}",
-  "monitorpage.cert_expired": "Caducó el {date}"
+  "monitorpage.cert_expired": "Caducó el {date}",
+  "bookmark.check_type": "Cómo se comprueba",
+  "bookmark.check_auto": "Automática",
+  "bookmark.check_http": "Solo HTTP",
+  "bookmark.check_tcp": "Solo puerto",
+  "bookmark.ok_codes": "Códigos HTTP aceptados",
+  "bookmark.ok_codes_hint": "Déjalo vacío para aceptar cualquier código menor que 500. Ejemplo: 200-299, 401",
+  "error.invalid_check_options": "Códigos aceptados: números del 100 al 599 o rangos, separados por comas"
 }

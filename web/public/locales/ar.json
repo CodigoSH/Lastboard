@@ -1266,5 +1266,12 @@
   "monitorpage.cert": "الشهادة",
   "monitorpage.cert_valid": "صالحة حتى {date}",
   "monitorpage.cert_soon": "تنتهي في {date} · الأيام المتبقية: {days}",
-  "monitorpage.cert_expired": "انتهت في {date}"
+  "monitorpage.cert_expired": "انتهت في {date}",
+  "bookmark.check_type": "طريقة الفحص",
+  "bookmark.check_auto": "تلقائي",
+  "bookmark.check_http": "HTTP فقط",
+  "bookmark.check_tcp": "المنفذ فقط",
+  "bookmark.ok_codes": "رموز HTTP المقبولة",
+  "bookmark.ok_codes_hint": "اتركه فارغًا لقبول أي رمز أقل من 500. مثال: 200-299, 401",
+  "error.invalid_check_options": "الرموز المقبولة: أعداد من 100 إلى 599 أو نطاقات، تفصل بينها فواصل"
 }

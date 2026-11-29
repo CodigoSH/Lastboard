@@ -1266,5 +1266,12 @@
   "monitorpage.cert": "گواهی",
   "monitorpage.cert_valid": "معتبر تا {date}",
   "monitorpage.cert_soon": "پایان اعتبار: {date} · روزهای باقی‌مانده: {days}",
-  "monitorpage.cert_expired": "منقضی‌شده در {date}"
+  "monitorpage.cert_expired": "منقضی‌شده در {date}",
+  "bookmark.check_type": "روش بررسی",
+  "bookmark.check_auto": "خودکار",
+  "bookmark.check_http": "فقط HTTP",
+  "bookmark.check_tcp": "فقط درگاه",
+  "bookmark.ok_codes": "کدهای HTTP پذیرفته‌شده",
+  "bookmark.ok_codes_hint": "برای پذیرفتن هر کد کمتر از 500 خالی بگذارید. نمونه: 200-299, 401",
+  "error.invalid_check_options": "کدهای پذیرفته‌شده: عددهای 100 تا 599 یا بازه‌ها، جدا شده با ویرگول"
 }

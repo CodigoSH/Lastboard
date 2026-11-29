@@ -102,6 +102,9 @@ type BookmarkContent struct {
 	IconName     string `json:"iconName"`
 	StatusCheck  bool   `json:"statusCheck,omitempty"`
 	VisibleTouch *bool  `json:"visibleTouch,omitempty"`
+	// How its status is checked; both empty means the automatic check.
+	CheckType string `json:"checkType,omitempty"`
+	OkCodes   string `json:"okCodes,omitempty"`
 }
 
 type GroupContent struct {
@@ -705,12 +708,41 @@ func (h *DashboardHandler) CheckHealthBatch(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
+	writeJSON(w, h.statuses(r.Context(), middleware.GetUserIDFromContext(r), body.URLs))
+}
+
+// optionsByURL is how the account's own bookmarks ask to be checked, for those
+// that ask for something. The status dots send only addresses, so the options are
+// read here, from the same bookmarks the background monitor reads. Of two
+// bookmarks with one address and different options, one decides for both dots.
+func (h *DashboardHandler) optionsByURL(userID int) map[string]checkOptions {
+	// Zero would list every account's bookmarks.
+	if h.DB == nil || userID <= 0 {
+		return nil
+	}
+	items, err := (&MonitorStore{DB: h.DB}).MonitoredItemsForUser(userID)
+	if err != nil {
+		slog.Warn("Status check: reading bookmark options failed", "error", err)
+		return nil
+	}
+	out := map[string]checkOptions{}
+	for _, it := range items {
+		if !it.Check.isDefault() {
+			out[it.URL] = it.Check
+		}
+	}
+	return out
+}
+
+// statuses checks the addresses for an account, a few at a time.
+func (h *DashboardHandler) statuses(ctx context.Context, userID int, urls []string) map[string]string {
+	options := h.optionsByURL(userID)
 	type result struct {
 		url    string
 		status string
 	}
 
-	results := make([]result, len(body.URLs))
+	results := make([]result, len(urls))
 	var wg sync.WaitGroup
 
 	// Bounded, like the background scheduler already is. One dashboard asking
@@ -720,13 +752,13 @@ func (h *DashboardHandler) CheckHealthBatch(w http.ResponseWriter, r *http.Reque
 	// deliberate one. Waiting a few probes longer costs nobody anything.
 	gate := make(chan struct{}, healthBatchConcurrency)
 
-	for i, rawUrl := range body.URLs {
+	for i, rawUrl := range urls {
 		wg.Add(1)
 		gate <- struct{}{}
 		go func(idx int, u string) {
 			defer wg.Done()
 			defer func() { <-gate }()
-			results[idx] = result{url: u, status: probeURL(r.Context(), u)}
+			results[idx] = result{url: u, status: probeURLWith(ctx, u, options[u])}
 		}(i, rawUrl)
 	}
 
@@ -736,7 +768,7 @@ func (h *DashboardHandler) CheckHealthBatch(w http.ResponseWriter, r *http.Reque
 	for _, r := range results {
 		out[r.url] = r.status
 	}
-	writeJSON(w, out)
+	return out
 }
 
 // probeURL says "up", "down" or "blocked" for a URL. It is probeTimed without the
@@ -748,7 +780,11 @@ func (h *DashboardHandler) CheckHealthBatch(w http.ResponseWriter, r *http.Reque
 // Calling that "down" painted every home service red for an account that was
 // never allowed to look at it.
 func probeURL(ctx context.Context, rawUrl string) string {
-	if up, _, _, _ := probeTimed(ctx, rawUrl); up {
+	return probeURLWith(ctx, rawUrl, checkOptions{})
+}
+
+func probeURLWith(ctx context.Context, rawUrl string, o checkOptions) string {
+	if up, _, _, _ := probeCheck(ctx, rawUrl, o, nil); up {
 		return "up"
 	}
 	if util.IsInternetOnly(ctx) && pointsAtLocalNetwork(rawUrl) {
@@ -778,7 +814,7 @@ func (h *DashboardHandler) CheckHealth(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "error.missing_url", http.StatusBadRequest)
 		return
 	}
-	status := probeURL(r.Context(), rawUrl)
+	status := probeURLWith(r.Context(), rawUrl, h.optionsByURL(middleware.GetUserIDFromContext(r))[rawUrl])
 	code := http.StatusOK
 	if status == "down" {
 		code = http.StatusServiceUnavailable
@@ -801,6 +837,9 @@ func validateContent(itemType string, contentJson string) error {
 		}
 		if c.Url != "" && !strings.HasPrefix(c.Url, "http://") && !strings.HasPrefix(c.Url, "https://") {
 			return logError("error.invalid_url")
+		}
+		if _, ok := checkOptionsOf(c.CheckType, c.OkCodes); !ok {
+			return logError("error.invalid_check_options")
 		}
 	case "group", "section":
 		var c GroupContent // Same as SectionContent

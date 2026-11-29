@@ -1266,5 +1266,12 @@
   "monitorpage.cert": "प्रमाणपत्र",
   "monitorpage.cert_valid": "{date} तक मान्य",
   "monitorpage.cert_soon": "समाप्ति: {date} · बचे दिन: {days}",
-  "monitorpage.cert_expired": "{date} को समाप्त"
+  "monitorpage.cert_expired": "{date} को समाप्त",
+  "bookmark.check_type": "जाँच का तरीका",
+  "bookmark.check_auto": "स्वचालित",
+  "bookmark.check_http": "केवल HTTP",
+  "bookmark.check_tcp": "केवल पोर्ट",
+  "bookmark.ok_codes": "स्वीकृत HTTP कोड",
+  "bookmark.ok_codes_hint": "500 से कम हर कोड स्वीकार करने के लिए खाली छोड़ें। उदाहरण: 200-299, 401",
+  "error.invalid_check_options": "स्वीकृत कोड: 100 से 599 तक की संख्याएँ या रेंज, कॉमा से अलग"
 }

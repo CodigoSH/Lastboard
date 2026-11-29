@@ -77,6 +77,8 @@ type MonitoredItem struct {
 	// scheduler ignores them.
 	Board string
 	Icon  string
+	// Check is how the bookmark asks to be checked.
+	Check checkOptions
 }
 
 // MonitoredItemsForUser lists one account's bookmarks that have statusCheck
@@ -119,13 +121,18 @@ func (s *MonitorStore) monitoredItems(userID int) ([]MonitoredItem, error) {
 			Label       string `json:"label"`
 			Icon        string `json:"icon"`
 			IconName    string `json:"iconName"`
+			CheckType   string `json:"checkType"`
+			OkCodes     string `json:"okCodes"`
 		}
 		if json.Unmarshal([]byte(content.String), &c) == nil && c.StatusCheck && c.URL != "" {
 			icon := c.Icon
 			if icon == "" {
 				icon = c.IconName
 			}
-			out = append(out, MonitoredItem{ID: id, UserID: owner, Name: c.Label, URL: c.URL, Board: board, Icon: icon})
+			// Options that cannot be read leave the default check: the editor and the
+			// server refuse to save them, so this is content made some other way.
+			check, _ := checkOptionsOf(c.CheckType, c.OkCodes)
+			out = append(out, MonitoredItem{ID: id, UserID: owner, Name: c.Label, URL: c.URL, Board: board, Icon: icon, Check: check})
 		}
 	}
 	return out, rows.Err()
@@ -623,7 +630,7 @@ func (h *MonitorHandler) GetOverview(w http.ResponseWriter, r *http.Request) {
 		if w, ok := windows[it.ID]; ok {
 			row.Uptime7d, row.Uptime30d, row.AvgMs24h = w.Uptime7d, w.Uptime30d, w.AvgMs24h
 		}
-		if at, ok := certs[it.ID]; ok {
+		if at, ok := certFor(certs, it); ok {
 			row.CertExpiresAt = &at
 		}
 		if row.Status == "down" {
@@ -745,6 +752,15 @@ func probeTimed(ctx context.Context, rawUrl string) (bool, *int, int, string) {
 // probeWithCert is probeTimed noting, in cert when it is given, when the
 // certificate it was shown expires.
 func probeWithCert(ctx context.Context, rawUrl string, cert *time.Time) (bool, *int, int, string) {
+	return probeCheck(ctx, rawUrl, checkOptions{}, cert)
+}
+
+// probeCheck is the probe with a bookmark's own options (see monitor_options.go).
+// "Port only" asks nothing over HTTP. "HTTP only" never lets the port stand in
+// for an answer, and asks with GET before giving up on HEAD. With a list of
+// accepted codes, an answer outside it is down: the port is not looked at, since
+// the service did answer.
+func probeCheck(ctx context.Context, rawUrl string, o checkOptions, cert *time.Time) (bool, *int, int, string) {
 	u, err := url.Parse(rawUrl)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
 		return false, nil, 0, ""
@@ -764,37 +780,64 @@ func probeWithCert(ctx context.Context, rawUrl string, cert *time.Time) (bool, *
 		return &ms
 	}
 
+	// openPort connects to the port of the address and closes again.
+	openPort := func() error {
+		port := u.Port()
+		if port == "" {
+			if u.Scheme == "https" {
+				port = "443"
+			} else {
+				port = "80"
+			}
+		}
+		conn, err := util.NewDialer(2*time.Second, 0).DialContext(ctx, "tcp", net.JoinHostPort(u.Hostname(), port))
+		if err == nil {
+			conn.Close()
+		}
+		return err
+	}
+	if o.kind == checkTCP {
+		start := time.Now()
+		if err := openPort(); err != nil {
+			return false, nil, 0, probeFailure(err)
+		}
+		return true, elapsed(start), 0, ""
+	}
+	// A gateway error the owner listed is the answer they expect.
+	nothingBehind := func(status int) bool { return isGatewayError(status) && !o.lists(status) }
+	strict := o.kind == checkHTTP || len(o.accept) > 0
+
 	start := time.Now()
 	statusCode, err := requestStatus(ctx, http.MethodHead, rawUrl, cert)
-	if err == nil && isGatewayError(statusCode) {
+	askAgain := err == nil && (nothingBehind(statusCode) || strict && !o.accepts(statusCode))
+	if askAgain || err != nil && o.kind == checkHTTP {
 		start = time.Now()
-		again, err := requestStatus(ctx, http.MethodGet, rawUrl, cert)
-		if err != nil {
+		again, getErr := requestStatus(ctx, http.MethodGet, rawUrl, cert)
+		if getErr != nil {
+			if statusCode == 0 {
+				return false, nil, 0, probeFailure(getErr)
+			}
 			return false, nil, statusCode, ""
 		}
-		if isGatewayError(again) {
-			return false, nil, again, ""
+		statusCode, err = again, nil
+		if nothingBehind(statusCode) {
+			return false, nil, statusCode, ""
 		}
-		statusCode = again
 	}
-	if err == nil && statusCode < 500 {
-		return true, elapsed(start), statusCode, ""
+	if err == nil {
+		if o.accepts(statusCode) {
+			return true, elapsed(start), statusCode, ""
+		}
+		if strict {
+			return false, nil, statusCode, ""
+		}
 	}
 	failure := probeFailure(err)
 
 	// TCP fallback: covers services that reject HEAD or answered 5xx but are
 	// still listening.
-	port := u.Port()
-	if port == "" {
-		if u.Scheme == "https" {
-			port = "443"
-		} else {
-			port = "80"
-		}
-	}
 	start = time.Now()
-	if conn, err := util.NewDialer(2*time.Second, 0).DialContext(ctx, "tcp", net.JoinHostPort(u.Hostname(), port)); err == nil {
-		conn.Close()
+	if openPort() == nil {
 		return true, elapsed(start), statusCode, failure
 	}
 	return false, nil, statusCode, failure

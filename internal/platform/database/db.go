@@ -224,6 +224,7 @@ func initSchema(db *sql.DB) error {
 		// and the last warning given about it: 0 none, 1 within two weeks, 2 expired.
 		`CREATE TABLE IF NOT EXISTS monitor_certs (
 			item_id    INTEGER PRIMARY KEY,
+			address    TEXT NOT NULL,
 			expires_at INTEGER NOT NULL,
 			warned     INTEGER NOT NULL DEFAULT 0,
 			FOREIGN KEY(item_id) REFERENCES items(id) ON DELETE CASCADE
