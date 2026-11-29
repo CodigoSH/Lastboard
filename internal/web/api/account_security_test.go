@@ -115,8 +115,8 @@ func TestTheFactoryResetStopsAfterTooManyWrongPasswords(t *testing.T) {
 	}
 }
 
-// A lockout ends. Once it has, one more mistake counts as the first of a new
-// round, not as the sixth of the old one.
+// A lockout ends. Right after, one more mistake locks again; a whole window
+// after it, a mistake counts as the first of a new round.
 func TestAnEndedLockoutStartsFromScratch(t *testing.T) {
 	server, db, cleanup := setupFullServer(t)
 	defer cleanup()
@@ -134,13 +134,23 @@ func TestAnEndedLockoutStartsFromScratch(t *testing.T) {
 		t.Fatalf("not locked after five failures: %d", code)
 	}
 
-	// Time passes: the lockout ran out a minute ago.
+	// The lockout ran out a minute ago: one more mistake locks again.
 	if _, err := db.DB.Exec(`UPDATE login_attempts SET locked_until = datetime('now', '-1 minute') WHERE ip LIKE 'account:%'`); err != nil {
 		t.Fatal(err)
 	}
-
 	if code := change("wrong-guess"); code != http.StatusUnauthorized {
 		t.Fatalf("one mistake after the lockout answered %d, want 401", code)
+	}
+	if code := change("password123"); code != http.StatusTooManyRequests {
+		t.Fatalf("the right password after that mistake answered %d, want 429: locked again", code)
+	}
+
+	// It ran out two hours ago, with nothing since: a new round.
+	if _, err := db.DB.Exec(`UPDATE login_attempts SET locked_until = datetime('now', '-2 hours') WHERE ip LIKE 'account:%'`); err != nil {
+		t.Fatal(err)
+	}
+	if code := change("wrong-guess"); code != http.StatusUnauthorized {
+		t.Fatalf("one mistake two hours after the lockout answered %d, want 401", code)
 	}
 	if code := change("password123"); code != http.StatusOK {
 		t.Errorf("the right password after one mistake answered %d: the old failures were still counted", code)

@@ -102,14 +102,25 @@ func countAttempt(db *sql.DB, key string) (int, error) {
 
 	now := time.Now()
 	window, lockout := attemptLimits(key)
-	// A lockout that has ended, or failures from a window that has: start over.
 	firstSeen, lockedUntil, found, err := attemptRow(context.Background(), db, key)
 	if err != nil {
 		return 0, err
 	}
 	if found {
 		ended := lockedUntil.Valid && !now.Before(lockedUntil.Time)
-		if ended || (!lockedUntil.Valid && now.Sub(firstSeen) > window) {
+		switch {
+		case ended && now.Sub(lockedUntil.Time) <= window:
+			// A lockout that has just ended does not start over from nothing: for
+			// one more window, counted from its end, the key stands one failure
+			// short of the limit, so the next wrong try locks it again. Guessing
+			// gets one try per lockout instead of a fresh handful each time; a
+			// right one clears the key as ever.
+			if _, err := db.Exec(`UPDATE login_attempts SET count = ?, first_seen = ?, locked_until = NULL WHERE ip = ?`,
+				maxLoginAttempts-1, lockedUntil.Time, key); err != nil {
+				return 0, err
+			}
+		case ended || (!lockedUntil.Valid && now.Sub(firstSeen) > window):
+			// A window gone by with nothing in it: start over.
 			if _, err := db.Exec("DELETE FROM login_attempts WHERE ip = ?", key); err != nil {
 				return 0, err
 			}
@@ -164,8 +175,11 @@ func pruneAttempts(db *sql.DB, now time.Time) {
 		if rows.Scan(&key, &firstSeen, &lockedUntil) != nil {
 			continue
 		}
+		// What countAttempt would start over from: a lockout that ended more than
+		// a window ago (until then it is still remembered, see countAttempt), or
+		// failures whose window has gone by.
 		window, _ := attemptLimits(key)
-		if lockedUntil.Valid && !now.Before(lockedUntil.Time) ||
+		if lockedUntil.Valid && now.Sub(lockedUntil.Time) > window ||
 			!lockedUntil.Valid && now.Sub(firstSeen) > window {
 			done = append(done, key)
 		}

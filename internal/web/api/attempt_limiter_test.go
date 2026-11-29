@@ -88,7 +88,13 @@ func TestPruningKeepsALockThatStillHolds(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec(`INSERT INTO login_attempts (ip, count, first_seen, locked_until) VALUES ('ended', 5, ?, ?)`,
-		now.Add(-time.Hour).In(summer), now.Add(-time.Minute).In(summer)); err != nil {
+		now.Add(-3*time.Hour).In(summer), now.Add(-2*time.Hour).In(summer)); err != nil {
+		t.Fatal(err)
+	}
+	// A lock that ended a minute ago is still remembered: the next failure locks
+	// again (see countAttempt).
+	if _, err := db.Exec(`INSERT INTO login_attempts (ip, count, first_seen, locked_until) VALUES ('account:3', 5, ?, ?)`,
+		now.Add(-10*time.Minute).In(summer), now.Add(-time.Minute).In(summer)); err != nil {
 		t.Fatal(err)
 	}
 	pruneAttempts(db, now.In(summer))
@@ -99,7 +105,11 @@ func TestPruningKeepsALockThatStillHolds(t *testing.T) {
 	var left int
 	db.QueryRow(`SELECT COUNT(*) FROM login_attempts WHERE ip = 'ended'`).Scan(&left)
 	if left != 0 {
-		t.Errorf("a lock that ended was kept")
+		t.Errorf("a lock that ended two hours ago was kept")
+	}
+	db.QueryRow(`SELECT COUNT(*) FROM login_attempts WHERE ip = 'account:3'`).Scan(&left)
+	if left != 1 {
+		t.Errorf("a lock that ended a minute ago was forgotten, and with it the next failure's lock")
 	}
 }
 
@@ -180,5 +190,60 @@ func TestSlowGuessesAtAnAccountsPasswordStillLock(t *testing.T) {
 	db.QueryRow(`SELECT COUNT(*) FROM login_attempts WHERE ip = ?`, quiet).Scan(&left)
 	if left != 1 {
 		t.Errorf("pruning forgot an account's failures from 50 minutes ago, which still count")
+	}
+}
+
+// When a lockout ends, the key is not wiped: for one more window, counted from
+// the lock's end, it stands one failure short of the limit. One more wrong try
+// locks it again, so guessing gets one try per lockout rather than five; a
+// window gone by with nothing in it starts over.
+func TestAfterALockoutOneMoreFailureLocksAgain(t *testing.T) {
+	db, _ := setupTestDB(t)
+	db.SetMaxOpenConns(1)
+	ctx := context.Background()
+	key := accountAttemptKey(4)
+	endLock := func(ago time.Duration) {
+		t.Helper()
+		if _, err := db.Exec(`UPDATE login_attempts SET locked_until = ? WHERE ip = ?`, time.Now().Add(-ago), key); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for range maxLoginAttempts {
+		if _, err := countAttempt(db, key); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if locked, _ := attemptsLockedOut(ctx, db, key); !locked {
+		t.Fatal("not locked after five failures")
+	}
+
+	// Its lock ran out a minute ago: one failure locks it again, and only one gets through.
+	endLock(time.Minute)
+	if n, err := countAttempt(db, key); err != nil || n != maxLoginAttempts {
+		t.Fatalf("the first try after the lockout = %d (%v), want %d: the one try allowed", n, err, maxLoginAttempts)
+	}
+	if locked, _ := attemptsLockedOut(ctx, db, key); !locked {
+		t.Error("a failure right after a lockout did not lock again")
+	}
+	if n, _ := countAttempt(db, key); n <= maxLoginAttempts {
+		t.Errorf("a second try during the new lockout = %d, want it refused", n)
+	}
+
+	// A burst arriving as the lock ends gets one try between them, not five.
+	endLock(time.Minute)
+	allowed := 0
+	for range 10 {
+		if n, _ := countAttempt(db, key); n <= maxLoginAttempts {
+			allowed++
+		}
+	}
+	if allowed != 1 {
+		t.Errorf("ten tries as a lockout ended: %d went on, want 1", allowed)
+	}
+
+	// A whole window since the lock ended, with nothing in it: start over.
+	endLock(2 * time.Hour)
+	if n, err := countAttempt(db, key); err != nil || n != 1 {
+		t.Errorf("a try two hours after the lockout = %d (%v), want 1", n, err)
 	}
 }

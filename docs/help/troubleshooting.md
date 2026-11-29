@@ -28,7 +28,7 @@ See [Configuration → TRUST_PROXY](../getting-started/configuration.md#trust_pr
 
 ## "Too many attempts" when changing a password or deleting an account
 
-The same lockout that guards the sign-in page guards every place that asks for your password again — changing it, adding an account or giving one a new password, deleting an account, downloading or restoring a backup, resetting the system. It counts **per account**: after 5 wrong passwords within an hour, that account waits 5 minutes before it accepts another try, whatever it types. A right password clears the count. Nobody else's account is affected.
+The same lockout that guards the sign-in page guards every place that asks for your password again — changing it, adding an account or giving one a new password, deleting an account, downloading or restoring a backup, resetting the system. It counts **per account**: after 5 wrong passwords within an hour, that account waits 5 minutes before it accepts another try, whatever it types. For an hour after the wait, a single wrong password makes it wait again. A right password clears the count. Nobody else's account is affected.
 
 ## I forgot my password
 

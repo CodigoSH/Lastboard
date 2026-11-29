@@ -81,9 +81,10 @@ they would be on a public service.
 - **Login lockout**: after **5 failed attempts within a minute** that client is locked out for
   **5 minutes**, and attempts that arrive together are each counted, so a burst gets no more
   tries than one at a time. A successful sign-in does not wipe the address's failures, so an
-  account of one's own is no way to keep guessing another's. Lockouts that have ended are
-  cleaned up at the next sign-in, by their real time, so a change of the clocks cannot end one
-  early. The places that ask for the password
+  account of one's own is no way to keep guessing another's. A lockout that has ended does not
+  start over from nothing: for one more window after it, a single failure locks again, so
+  guessing gets one try per lockout, not five. Lockouts are cleaned up a window after they end,
+  by their real time, so a change of the clocks cannot end one early. The places that ask for the password
   again — changing it, adding an account or giving one a new password, deleting an account,
   downloading or restoring a backup, resetting the instance — are held to a lockout **per
   account**: 5 wrong passwords within an hour, not a minute, lock it for 5 minutes, so a stolen
