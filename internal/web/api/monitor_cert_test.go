@@ -85,23 +85,40 @@ func TestEachCertificateWarningIsClaimedOnce(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	claim := func(stage int, want bool, when string) {
+	claim := func(stage int, expires time.Time, want bool, when string) {
 		t.Helper()
-		got, err := store.ClaimCertWarning(id, stage)
+		got, err := store.ClaimCertWarning(id, stage, expires)
 		if err != nil || got != want {
 			t.Errorf("%s: claimed=%v err=%v, want %v", when, got, err, want)
 		}
 	}
 	save("https://a.example", soon)
-	claim(certSoon, true, "first time within two weeks")
+	claim(certSoon, soon, true, "first time within two weeks")
 	save("https://a.example", soon) // the next check sees the same certificate
-	claim(certSoon, false, "again")
-	claim(certExpired, true, "when it expires")
-	claim(certExpired, false, "expired again")
+	claim(certSoon, soon, false, "again")
+	claim(certExpired, soon, true, "when it expires")
+	claim(certExpired, soon, false, "expired again")
 	save("https://a.example", time.Time{}) // a check that failed saw no certificate: what is known is kept
-	claim(certExpired, false, "after a failed check")
-	save("https://a.example", soon.Add(90*24*time.Hour))
-	claim(certSoon, true, "after a renewal")
+	claim(certExpired, soon, false, "after a failed check")
+	renewed := soon.Add(90 * 24 * time.Hour)
+	save("https://a.example", renewed)
+	claim(certSoon, renewed, true, "after a renewal")
+
+	// Two servers behind one address, each with its own certificate: checks
+	// see one and then the other, and neither is news a second time.
+	other := renewed.Add(24 * time.Hour)
+	save("https://a.example", other)
+	claim(certSoon, other, true, "the second server's certificate")
+	for range 3 {
+		save("https://a.example", renewed)
+		claim(certSoon, renewed, false, "back to the first server")
+		save("https://a.example", other)
+		claim(certSoon, other, false, "back to the second server")
+	}
+
+	// Another address is another certificate, whatever its date.
+	save("https://b.example", soon)
+	claim(certSoon, soon, true, "after the address changed")
 
 	// An address that stops being https has no certificate to speak of.
 	save("http://a.example", time.Time{})
@@ -305,8 +322,75 @@ func TestAWarningWithNoChannelIsNotSpent(t *testing.T) {
 	id := seedItem(t, store)
 	m := &MonitorScheduler{store: store, alertState: map[int]*itemAlert{}}
 	item := MonitoredItem{ID: id, UserID: ownerOf(t, store, id), Name: "Shop", URL: "https://a.example"}
-	m.evalCert(context.Background(), item, time.Now().Add(24*time.Hour), notifyConfig{})
-	if claimed, err := store.ClaimCertWarning(id, certSoon); err != nil || !claimed {
+	expires := time.Now().Add(24 * time.Hour)
+	m.evalCert(context.Background(), item, expires, notifyConfig{})
+	if claimed, err := store.ClaimCertWarning(id, certSoon, expires); err != nil || !claimed {
 		t.Errorf("claimed=%v err=%v, want the warning still to be given", claimed, err)
+	}
+}
+
+// A warning no channel took was not given: it is tried again, an hour later and
+// not at every check, until one takes it.
+func TestAWarningNoChannelTookIsTriedAgainLater(t *testing.T) {
+	var calls atomic.Int32
+	var working atomic.Bool
+	hook := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls.Add(1)
+		if !working.Load() {
+			w.WriteHeader(http.StatusBadGateway)
+		}
+	}))
+	defer hook.Close()
+	db, _ := setupTestDB(t)
+	db.SetMaxOpenConns(1)
+	store := NewMonitorStore(db)
+	id := seedItem(t, store)
+	m := &MonitorScheduler{store: store, alertState: map[int]*itemAlert{}}
+	cfg := notifyConfig{Enabled: true, Type: "webhook", URL: hook.URL, Catalog: alerttext.New(nil), Lang: "en"}
+	item := MonitoredItem{ID: id, UserID: ownerOf(t, store, id), Name: "Shop", URL: "https://a.example"}
+	expires := time.Now().Add(5 * 24 * time.Hour)
+	check := func() { m.evalCert(context.Background(), item, expires, cfg) }
+	waitFor := func(what string, done func() bool) {
+		t.Helper()
+		for deadline := time.Now().Add(5 * time.Second); !done(); time.Sleep(10 * time.Millisecond) {
+			if time.Now().After(deadline) {
+				t.Fatalf("waited in vain for %s", what)
+			}
+		}
+	}
+
+	check()
+	waitFor("the first try", func() bool { return calls.Load() == 1 })
+	var until time.Time
+	waitFor("the failed warning to be held", func() bool {
+		v, ok := m.certHold.Load(id)
+		if ok {
+			until = v.(time.Time)
+		}
+		return ok
+	})
+	if left := time.Until(until); left < certRetryAfter-time.Minute || left > certRetryAfter {
+		t.Errorf("held for %v, want %v", left, certRetryAfter)
+	}
+	waitFor("the warning to be given back", func() bool {
+		var told int64
+		return db.QueryRow(`SELECT soon_told FROM monitor_certs WHERE item_id = ?`, id).Scan(&told) == nil && told == 0
+	})
+	check() // within the hour: not tried
+	time.Sleep(200 * time.Millisecond)
+	if n := calls.Load(); n != 1 {
+		t.Errorf("%d tries within the hour, want 1", n)
+	}
+
+	working.Store(true)
+	m.certHold.Store(id, time.Now().Add(-time.Second)) // the hour has passed
+	check()
+	waitFor("the second try", func() bool { return calls.Load() == 2 })
+	time.Sleep(200 * time.Millisecond)
+	m.certHold.Delete(id)
+	check() // it was taken this time: told once
+	time.Sleep(200 * time.Millisecond)
+	if n := calls.Load(); n != 2 {
+		t.Errorf("%d tries after one got through, want 2", n)
 	}
 }

@@ -27,6 +27,10 @@ const (
 // certWarnWindow is how long before it expires the first warning goes out.
 const certWarnWindow = 14 * 24 * time.Hour
 
+// certRetryAfter is how long a warning that no channel took waits to be tried
+// again: soon enough to arrive in time, far enough apart not to fill the log.
+const certRetryAfter = time.Hour
+
 func certStage(expires, now time.Time) int {
 	switch left := expires.Sub(now); {
 	case left <= 0:
@@ -77,9 +81,9 @@ func certFor(certs map[int]monitorCert, it MonitoredItem) (time.Time, bool) {
 	return c.expires, true
 }
 
-// SaveCert keeps what a check saw. A renewed certificate starts its warnings
-// over. A check that saw none leaves what is known of the same address; what was
-// known of another, or of one that is no longer https, goes.
+// SaveCert keeps what a check saw. A check that saw none leaves what is known of
+// the same address; what was known of another, or of one that is no longer
+// https, goes. What has been told stays with the address (see ClaimCertWarning).
 func (s *MonitorStore) SaveCert(itemID int, address string, expires time.Time) error {
 	if !strings.HasPrefix(strings.ToLower(address), "https://") {
 		_, err := s.DB.Exec(`DELETE FROM monitor_certs WHERE item_id = ?`, itemID)
@@ -92,22 +96,45 @@ func (s *MonitorStore) SaveCert(itemID int, address string, expires time.Time) e
 	_, err := s.DB.Exec(
 		`INSERT INTO monitor_certs (item_id, address, expires_at) VALUES (?, ?, ?)
 		 ON CONFLICT (item_id) DO UPDATE SET
-		     warned = CASE WHEN expires_at = excluded.expires_at THEN warned ELSE 0 END,
+		     soon_told = CASE WHEN address = excluded.address THEN soon_told ELSE 0 END,
+		     expired_told = CASE WHEN address = excluded.address THEN expired_told ELSE 0 END,
 		     address = excluded.address,
 		     expires_at = excluded.expires_at`,
 		itemID, address, expires.Unix())
 	return err
 }
 
+// certToldColumn is where a stage keeps the expiry of the latest certificate the
+// owner was told of. Only these two names ever reach a statement.
+func certToldColumn(stage int) string {
+	if stage == certExpired {
+		return "expired_told"
+	}
+	return "soon_told"
+}
+
 // ClaimCertWarning records that the owner is being told of a stage, and says
-// whether this call is the one to tell: one statement, so a stage is told once.
-func (s *MonitorStore) ClaimCertWarning(itemID, stage int) (bool, error) {
-	res, err := s.DB.Exec(`UPDATE monitor_certs SET warned = ? WHERE item_id = ? AND warned < ?`, stage, itemID, stage)
+// whether this call is the one to tell: one statement, so it is told once. A
+// stage is news only for a certificate that ends later than the last one told of.
+// A renewal does, in its time; two servers behind one address, seen in turn with
+// certificates of their own, do not start the warnings over at every check.
+func (s *MonitorStore) ClaimCertWarning(itemID, stage int, expires time.Time) (bool, error) {
+	column := certToldColumn(stage)
+	res, err := s.DB.Exec(`UPDATE monitor_certs SET `+column+` = ? WHERE item_id = ? AND `+column+` < ?`,
+		expires.Unix(), itemID, expires.Unix())
 	if err != nil {
 		return false, err
 	}
 	n, err := res.RowsAffected()
 	return n == 1, err
+}
+
+// ReleaseCertWarning takes back a claim whose warning reached nobody.
+func (s *MonitorStore) ReleaseCertWarning(itemID, stage int, expires time.Time) error {
+	column := certToldColumn(stage)
+	_, err := s.DB.Exec(`UPDATE monitor_certs SET `+column+` = 0 WHERE item_id = ? AND `+column+` = ?`,
+		itemID, expires.Unix())
+	return err
 }
 
 // Certs is what is known of each of an account's certificates, by item.
@@ -160,7 +187,10 @@ func (m *MonitorScheduler) evalCert(ctx context.Context, it MonitoredItem, expir
 	if stage == certFine {
 		return
 	}
-	claimed, err := m.store.ClaimCertWarning(it.ID, stage)
+	if until, held := m.certHold.Load(it.ID); held && now.Before(until.(time.Time)) {
+		return
+	}
+	claimed, err := m.store.ClaimCertWarning(it.ID, stage, expires)
 	if err != nil {
 		failed("marking the warning", err)
 		return
@@ -172,5 +202,15 @@ func (m *MonitorScheduler) evalCert(ctx context.Context, it MonitoredItem, expir
 	if name == "" {
 		name = it.URL
 	}
-	m.send(ctx, it, targets, cfg.certNotice(name, certDaysLeft(expires, now), expires, stage == certExpired))
+	delivered := m.send(ctx, it, targets, cfg.certNotice(name, certDaysLeft(expires, now), expires, stage == certExpired))
+	go func() {
+		if <-delivered {
+			return
+		}
+		// Held before it is given back, so no check can take it in between.
+		m.certHold.Store(it.ID, time.Now().Add(certRetryAfter))
+		if err := m.store.ReleaseCertWarning(it.ID, stage, expires); err != nil {
+			failed("taking the warning back", err)
+		}
+	}()
 }
