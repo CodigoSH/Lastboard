@@ -164,11 +164,18 @@ func TestAQuestionThatSaysHowToCheckIsAnsweredThatWay(t *testing.T) {
 	ask := func(check string) string {
 		t.Helper()
 		code, body := post(fmt.Sprintf(`{"urls":[%q]%s}`, srv.URL, check))
-		var out map[string]string
-		if err := json.Unmarshal([]byte(body), &out); err != nil {
-			t.Fatalf("answered %d %s", code, body)
+		if check == "" { // an older tab: the answer by address, as it always was
+			var out map[string]string
+			if err := json.Unmarshal([]byte(body), &out); err != nil {
+				t.Fatalf("answered %d %s", code, body)
+			}
+			return out[srv.URL]
 		}
-		return out[srv.URL]
+		var out []string
+		if err := json.Unmarshal([]byte(body), &out); err != nil || len(out) != 1 {
+			t.Fatalf("answered %d %s, want a list of one", code, body)
+		}
+		return out[0]
 	}
 	for check, want := range map[string]string{
 		"":                                   "down", // the bookmark's own: only 200
@@ -186,8 +193,13 @@ func TestAQuestionThatSaysHowToCheckIsAnsweredThatWay(t *testing.T) {
 	// that does not match the addresses is refused.
 	other := answering(t, 404, 404)
 	both := fmt.Sprintf(`{"urls":[%q,%q],"checks":[{"type":"http","codes":"404"},{"type":"http","codes":"500"}]}`, srv.URL, other.URL)
-	if code, out := post(both); code != http.StatusOK || out != fmt.Sprintf(`{%q:"up",%q:"down"}`, srv.URL, other.URL) && out != fmt.Sprintf(`{%q:"down",%q:"up"}`, other.URL, srv.URL) {
+	if code, out := post(both); code != http.StatusOK || out != `["up","down"]` {
 		t.Errorf("two addresses, each its own way = %d %s", code, out)
+	}
+	// One address twice, checked two ways, in one request.
+	twice := fmt.Sprintf(`{"urls":[%q,%q],"checks":[{"type":"http","codes":"500"},{"type":"http","codes":"404"}]}`, srv.URL, srv.URL)
+	if code, out := post(twice); code != http.StatusOK || out != `["down","up"]` {
+		t.Errorf("one address, two ways = %d %s", code, out)
 	}
 	for _, short := range []string{
 		fmt.Sprintf(`{"urls":[%q,%q],"checks":[{"type":"","codes":""}]}`, srv.URL, other.URL),

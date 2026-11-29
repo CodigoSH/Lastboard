@@ -719,12 +719,14 @@ func (h *DashboardHandler) CheckHealthBatch(w http.ResponseWriter, r *http.Reque
 			http.Error(w, "general.invalid_input", http.StatusBadRequest)
 			return
 		}
-		asked := make(map[string]checkOptions, len(body.URLs))
+		asked := make([]checkOptions, len(body.URLs))
 		for i, c := range body.Checks {
 			// What cannot be read is the automatic check, as for the monitor.
-			asked[body.URLs[i]], _ = checkOptionsOf(c.Type, c.Codes)
+			asked[i], _ = checkOptionsOf(c.Type, c.Codes)
 		}
-		writeJSON(w, probeAll(r.Context(), body.URLs, func(u string) checkOptions { return asked[u] }))
+		// The answer is a list in the same order, not a map by address: one
+		// address may be asked about twice, checked two ways.
+		writeJSON(w, probeEach(r.Context(), body.URLs, func(i int) checkOptions { return asked[i] }))
 		return
 	}
 	writeJSON(w, h.statuses(r.Context(), middleware.GetUserIDFromContext(r), body.URLs))
@@ -759,14 +761,20 @@ func (h *DashboardHandler) statuses(ctx context.Context, userID int, urls []stri
 	return probeAll(ctx, urls, func(u string) checkOptions { return options[u] })
 }
 
-// probeAll checks the addresses, a few at a time.
+// probeAll checks the addresses, a few at a time, and answers by address.
 func probeAll(ctx context.Context, urls []string, optionsFor func(string) checkOptions) map[string]string {
-	type result struct {
-		url    string
-		status string
+	statuses := probeEach(ctx, urls, func(i int) checkOptions { return optionsFor(urls[i]) })
+	out := make(map[string]string, len(urls))
+	for i, u := range urls {
+		out[u] = statuses[i]
 	}
+	return out
+}
 
-	results := make([]result, len(urls))
+// probeEach checks the addresses, a few at a time, each as optionsAt says for
+// its place, and answers in the same order.
+func probeEach(ctx context.Context, urls []string, optionsAt func(int) checkOptions) []string {
+	results := make([]string, len(urls))
 	var wg sync.WaitGroup
 
 	// Bounded, like the background scheduler already is. One dashboard asking
@@ -782,17 +790,12 @@ func probeAll(ctx context.Context, urls []string, optionsFor func(string) checkO
 		go func(idx int, u string) {
 			defer wg.Done()
 			defer func() { <-gate }()
-			results[idx] = result{url: u, status: probeURLWith(ctx, u, optionsFor(u))}
+			results[idx] = probeURLWith(ctx, u, optionsAt(idx))
 		}(i, rawUrl)
 	}
 
 	wg.Wait()
-
-	out := make(map[string]string, len(results))
-	for _, r := range results {
-		out[r.url] = r.status
-	}
-	return out
+	return results
 }
 
 // probeURL says "up", "down" or "blocked" for a URL. It is probeTimed without the

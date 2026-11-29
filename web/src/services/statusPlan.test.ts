@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { CHUNK_SIZE, OneAtATime, mergeScope, planStatusCheck, statusFromAnswer, type CheckableItem, type Scope, type StatusPlan } from './statusPlan';
+import { CHUNK_SIZE, OneAtATime, mergeScope, planStatusCheck, statusFromAnswer, statusesFrom, type CheckableItem, type Scope, type StatusPlan } from './statusPlan';
 
 const bm = (id: number, url: string | undefined, status?: CheckableItem['status'], statusCheck = true, extra = {}): CheckableItem => ({
     id, type: 'bookmark', status,
@@ -44,13 +44,26 @@ describe('planStatusCheck', () => {
             bm(4, 'http://same', undefined, true, { checkType: 'http', okCodes: '401' }),
             bm(5, 'http://same'),
         ], 'all');
-        // The answer names only the address, so each way goes in a request of its own.
-        expect(plan.chunks).toEqual([
-            { urls: ['http://same'], checks: [{ type: '', codes: '' }], ids: [[1, 5]] },
-            { urls: ['http://same'], checks: [{ type: 'tcp', codes: '' }], ids: [[2]] },
-            { urls: ['http://same'], checks: [{ type: 'http', codes: '200-299' }], ids: [[3]] },
-            { urls: ['http://same'], checks: [{ type: 'http', codes: '401' }], ids: [[4]] },
-        ]);
+        // The answer is a list in the same order, so all four fit in one request.
+        expect(plan.chunks).toEqual([{
+            urls: ['http://same', 'http://same', 'http://same', 'http://same'],
+            checks: [{ type: '', codes: '' }, { type: 'tcp', codes: '' }, { type: 'http', codes: '200-299' }, { type: 'http', codes: '401' }],
+            ids: [[1, 5], [2], [3], [4]],
+        }]);
+    });
+
+    // Sixty bookmarks on one address, each with codes of its own, used to be sixty
+    // requests: past what the server takes at once, and what it turned away was
+    // painted down.
+    it('asks one address checked many ways in as few requests as distinct ones', () => {
+        const items = Array.from({ length: 60 }, (_, i) =>
+            bm(i + 1, 'http://same', undefined, true, { checkType: 'http', okCodes: String(200 + i) }));
+        expect(planStatusCheck(items, 'all').chunks).toHaveLength(60 / CHUNK_SIZE);
+    });
+
+    it('reads what is not text in a bookmark as the automatic check', () => {
+        const plan = planStatusCheck([bm(1, 'http://a', undefined, true, { checkType: 7, okCodes: [200] })], 'all');
+        expect(plan.chunks[0]!.checks).toEqual([{ type: '', codes: '' }]);
     });
 
     it('takes no codes from a check of the port', () => {
@@ -69,16 +82,6 @@ describe('planStatusCheck', () => {
         for (const c of plan.chunks) expect(c.checks).toHaveLength(c.urls.length);
         expect(plan.chunks.flatMap(c => c.checks.map(k => k.codes))).toEqual(items.map((_, i) => String(200 + i)));
         expect(waiting(plan).flat()).toEqual(items.map(i => i.id));
-    });
-
-    it('never puts one address twice in a request, and fills the room that leaves', () => {
-        const plan = planStatusCheck([
-            bm(1, 'http://same'),
-            bm(2, 'http://same', undefined, true, { checkType: 'tcp' }),
-            bm(3, 'http://other'),
-        ], 'all');
-        expect(plan.chunks.map(c => c.urls)).toEqual([['http://same', 'http://other'], ['http://same']]);
-        expect(plan.chunks.map(c => c.ids)).toEqual([[[1], [3]], [[2]]]);
     });
 
     it('ignores anything that is not a bookmark with the check switched on', () => {
@@ -203,5 +206,22 @@ describe('statusFromAnswer', () => {
     it('treats a missing or unknown answer as down', () => {
         expect(statusFromAnswer(undefined)).toBe('down');
         expect(statusFromAnswer('???')).toBe('down');
+    });
+});
+
+describe('statusesFrom', () => {
+    const chunk = { urls: ['http://same', 'http://same', 'http://b'], checks: [], ids: [[1, 4], [2], [3]] };
+
+    // The answer at each place goes to the bookmarks at that place, even for one
+    // address asked twice: an answer by address could only have said one thing.
+    it('gives each place its own answer', () => {
+        expect(statusesFrom(chunk, ['up', 'down', 'blocked'])).toEqual([
+            { id: 1, status: 'up' }, { id: 4, status: 'up' }, { id: 2, status: 'down' }, { id: 3, status: undefined },
+        ]);
+    });
+
+    it('takes a short or broken answer as down where it says nothing', () => {
+        expect(statusesFrom(chunk, ['up']).map(s => s.status)).toEqual(['up', 'up', 'down', 'down']);
+        expect(statusesFrom(chunk, { 'http://same': 'up' }).map(s => s.status)).toEqual(['down', 'down', 'down', 'down']);
     });
 });

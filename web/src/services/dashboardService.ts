@@ -65,11 +65,16 @@ export const dashboardService = {
         return apiService.get<{ status: string }>(`/api/dashboard/health?url=${encodeURIComponent(url)}`);
     },
 
+    /** The status of each address, by address, checked as the account's bookmark with it asks. */
+    async checkHealthBatch(urls: string[]): Promise<Record<string, string>> {
+        return apiService.post<Record<string, string>>('/api/dashboard/health/batch', { urls });
+    },
+
     /**
-     * `checks` says how to check the address at the same place. Without it the
-     * server checks each address as the account's bookmark with it asks.
+     * The status of each address checked as `checks` says for its place,
+     * answered in the same order: one address may be asked about twice.
      */
-    async checkHealthBatch(urls: string[], checks?: Check[]): Promise<Record<string, string>> {
-        return apiService.post<Record<string, string>>('/api/dashboard/health/batch', checks ? { urls, checks } : { urls });
+    async checkHealthEach(urls: string[], checks: Check[]): Promise<string[]> {
+        return apiService.post<string[]>('/api/dashboard/health/batch', { urls, checks });
     }
 };

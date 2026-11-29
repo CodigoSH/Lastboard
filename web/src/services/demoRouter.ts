@@ -49,7 +49,10 @@ export async function demoRequest<T>(url: string, options: RequestInit): Promise
 
         // Health Check (Demo: "up", except services in a synthetic outage)
         if (url === '/api/dashboard/health/batch' && method === 'POST') {
-            return demoService.healthFor(body.urls || []) as any;
+            const urls: string[] = body.urls || [];
+            const byUrl = demoService.healthFor(urls);
+            // Asked with how to check each, the answer is a list in the same order.
+            return (Array.isArray(body.checks) ? urls.map(u => byUrl[u]) : byUrl) as any;
         }
         if (url.startsWith('/api/dashboard/health')) return { status: 'up' } as any;
 

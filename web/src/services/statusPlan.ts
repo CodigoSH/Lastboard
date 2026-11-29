@@ -33,8 +33,9 @@ export interface Check {
 
 /**
  * One question to the server. The three lists go together, place by place: an
- * address, how to check it, and the bookmarks waiting for that answer. An
- * address is in it once, because the answer names only the address.
+ * address, how to check it, and the bookmarks waiting for that answer. The
+ * server answers with a list in the same order, so one address can be in it
+ * twice, checked two ways.
  */
 export interface Chunk {
     urls: string[];
@@ -49,8 +50,8 @@ export interface StatusPlan {
     invalid: number[];
     /**
      * The questions, in groups the server probes together. An address is asked
-     * once for each way of checking it, however many bookmarks share both. The
-     * ways of checking do not make more groups, only the bookmarks do.
+     * once for each way of checking it, however many bookmarks share both, and
+     * the groups are only ever as many as the questions need.
      */
     chunks: Chunk[];
 }
@@ -73,9 +74,12 @@ function parse(content: unknown): Checked | null {
 }
 
 function checkOf(content: Checked): Check {
-    const type = content.checkType ?? '';
+    // What a bookmark holds was written by a hand or a file too: anything that
+    // is not text reads as the automatic check, as the server reads it.
+    const type = typeof content.checkType === 'string' ? content.checkType : '';
+    const codes = typeof content.okCodes === 'string' ? content.okCodes.trim() : '';
     // A look at the port asks for no HTTP answer, so no code can matter to it.
-    return { type, codes: type === 'tcp' ? '' : (content.okCodes ?? '').trim() };
+    return { type, codes: type === 'tcp' ? '' : codes };
 }
 
 export function planStatusCheck(items: CheckableItem[], scope: Scope, chunkSize = CHUNK_SIZE): StatusPlan {
@@ -105,17 +109,25 @@ export function planStatusCheck(items: CheckableItem[], scope: Scope, chunkSize 
         questions.set(key, question);
     }
 
-    for (const { url, check, ids } of questions.values()) {
-        let chunk = plan.chunks.find(c => c.urls.length < chunkSize && !c.urls.includes(url));
-        if (!chunk) {
-            chunk = { urls: [], checks: [], ids: [] };
-            plan.chunks.push(chunk);
-        }
-        chunk.urls.push(url);
-        chunk.checks.push(check);
-        chunk.ids.push(ids);
+    const all = [...questions.values()];
+    for (let i = 0; i < all.length; i += chunkSize) {
+        const part = all.slice(i, i + chunkSize);
+        plan.chunks.push({ urls: part.map(q => q.url), checks: part.map(q => q.check), ids: part.map(q => q.ids) });
     }
     return plan;
+}
+
+/**
+ * What one group's answer means for its bookmarks: the answer at each place is
+ * the one for the bookmarks at that place. An answer that is missing or short
+ * leaves those places down, as an answer that is not "up" always has.
+ */
+export function statusesFrom(chunk: Chunk, answers: unknown): { id: number; status: 'up' | 'down' | undefined }[] {
+    const list = Array.isArray(answers) ? answers : [];
+    return chunk.ids.flatMap((ids, i) => {
+        const status = statusFromAnswer(typeof list[i] === 'string' ? list[i] : undefined);
+        return ids.map(id => ({ id, status }));
+    });
 }
 
 /** 'all' wins over 'unknown': a request for everything includes the rest. */

@@ -2,7 +2,7 @@ import { dashboardStore } from '../store/dashboardStore';
 import { dashboardService } from './dashboardService';
 import { accessAllows, isForbidden } from './access';
 import { userStore } from '../store/userStore';
-import { OneAtATime, planStatusCheck, statusFromAnswer, type Scope } from './statusPlan';
+import { OneAtATime, planStatusCheck, statusesFrom, type Scope } from './statusPlan';
 
 /**
  * StatusService
@@ -101,17 +101,14 @@ class StatusService {
         }
 
         // Groups are asked together, so a dead host holds back its own group only.
-        await Promise.all(plan.chunks.map(async ({ urls, checks, ids }) => {
+        await Promise.all(plan.chunks.map(async chunk => {
             try {
-                const results = await dashboardService.checkHealthBatch(urls, checks);
-                dashboardStore.setItemStatuses(urls.flatMap((url, i) => {
-                    const status = statusFromAnswer(results[url]);
-                    return ids[i]!.map(id => ({ id, status }));
-                }));
+                const answers = await dashboardService.checkHealthEach(chunk.urls, chunk.checks);
+                dashboardStore.setItemStatuses(statusesFrom(chunk, answers));
             } catch (error) {
                 // No network is not "down": leave what was known.
                 if (!navigator.onLine || error instanceof TypeError || isForbidden(error)) return;
-                dashboardStore.setItemStatuses(ids.flat().map(id => ({ id, status: 'down' as const })));
+                dashboardStore.setItemStatuses(chunk.ids.flat().map(id => ({ id, status: 'down' as const })));
             }
         }));
     }
