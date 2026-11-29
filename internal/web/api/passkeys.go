@@ -49,6 +49,12 @@ var errPasskeyUnavailable = errors.New("passkeys need https and a name, not an I
 
 // relyingParty is the site a passkey belongs to, as this request reached it:
 // its name (the host without the port) and its origin.
+//
+// X-Forwarded-Host is read without TRUST_PROXY, as for cross-site writes: many
+// proxies rewrite Host, and asking for the setting would take their passkeys
+// away. Making the header up gains nothing: the name and the origin both come
+// from it, and a browser signs a passkey only for its own site, so a name that
+// is not the one the passkey was signed for fails the check.
 func relyingParty(r *http.Request) (rpID, origin string, err error) {
 	host := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Host"), ",")[0])
 	if host == "" {
