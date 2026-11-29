@@ -1,6 +1,7 @@
 package api_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -116,6 +117,40 @@ func TestTheRightPasswordAfterFourMistakesStillAsksForTheCode(t *testing.T) {
 	// The code one period ahead: the one used to turn it on is spent.
 	if code, s := codeStep(t, server.URL, challenge, totp.Code(secret, time.Now().Add(totp.Period))); code != http.StatusOK || s == nil {
 		t.Fatalf("the code after four wrong passwords = %d, want a session", code)
+	}
+}
+
+// Turning the second step on takes a code from the secret just drawn. Guessed
+// with only a session, it would put a secret the owner never saved in force:
+// wrong codes there count and lock like any other, and a secret left half set
+// up runs out.
+func TestTurningItOnCannotBeGuessed(t *testing.T) {
+	server, db := setupTwoFactorServer(t)
+	createUser(t, db.DB, "ana", "anapass123", "user")
+	s := doLogin(t, server.URL, "ana", "anapass123")
+	if code, body := send(t, s, "POST", server.URL+"/api/2fa/setup", withPassword(s.password)); code != http.StatusOK {
+		t.Fatalf("setup = %d %s", code, body)
+	}
+	seen := map[int]int{}
+	for range 8 {
+		code, _ := send(t, s, "POST", server.URL+"/api/2fa/enable", `{"code":"000000"}`)
+		seen[code]++
+	}
+	if seen[http.StatusBadRequest] > 5 || seen[http.StatusTooManyRequests] == 0 {
+		t.Errorf("eight wrong codes answered %v, want five looked at and the rest refused", seen)
+	}
+
+	// A secret drawn long ago is no longer the one being scanned.
+	server2, db2 := setupTwoFactorServer(t)
+	createUser(t, db2.DB, "luis", "luispass123", "user")
+	s2 := doLogin(t, server2.URL, "luis", "luispass123")
+	_, body := send(t, s2, "POST", server2.URL+"/api/2fa/setup", withPassword(s2.password))
+	var setup struct{ Secret string }
+	json.Unmarshal([]byte(body), &setup)
+	secret, _ := totp.DecodeSecret(setup.Secret)
+	db2.Exec(`UPDATE user_totp SET created_at = ?`, time.Now().Add(-time.Hour).Unix())
+	if code, body := send(t, s2, "POST", server2.URL+"/api/2fa/enable", fmt.Sprintf(`{"code":%q}`, totp.Code(secret, time.Now()))); code != http.StatusConflict {
+		t.Errorf("the right code for a secret drawn an hour ago = %d %s, want 409", code, body)
 	}
 }
 

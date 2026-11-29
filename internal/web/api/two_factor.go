@@ -57,6 +57,16 @@ func secondStepAttemptKey(userID int) string {
 	return fmt.Sprintf("%s%d", secondStepKeyPrefix, userID)
 }
 
+// secondStepSetupKey counts the codes typed to turn the second step on: its
+// own count, held to the same limits, so mistakes there never lock sign-in.
+func secondStepSetupKey(userID int) string {
+	return fmt.Sprintf("%ssetup:%d", secondStepKeyPrefix, userID)
+}
+
+// pendingSecretLifetime is how long a secret drawn by Setup waits for the code
+// that puts it in force.
+const pendingSecretLifetime = 15 * time.Minute
+
 func twoFactorEnabled(ctx context.Context, db *sql.DB, userID int) (bool, error) {
 	var enabled int
 	err := db.QueryRowContext(ctx, `SELECT enabled FROM user_totp WHERE user_id = ?`, userID).Scan(&enabled)
@@ -352,8 +362,10 @@ func (h *TwoFactorHandler) Enable(w http.ResponseWriter, r *http.Request) {
 	var (
 		encoded string
 		enabled int
+		drawn   int64
 	)
-	err := h.DB.QueryRowContext(r.Context(), `SELECT secret, enabled FROM user_totp WHERE user_id = ?`, userID).Scan(&encoded, &enabled)
+	err := h.DB.QueryRowContext(r.Context(), `SELECT secret, enabled, created_at FROM user_totp WHERE user_id = ?`, userID).
+		Scan(&encoded, &enabled, &drawn)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.Error(w, "two_factor.not_set_up", http.StatusConflict)
 		return
@@ -366,12 +378,38 @@ func (h *TwoFactorHandler) Enable(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "two_factor.already_on", http.StatusConflict)
 		return
 	}
+	// A secret left half set up is not the one being scanned any more: it was
+	// drawn behind the password, and a code for it is only taken for a while.
+	if time.Since(time.Unix(drawn, 0)) > pendingSecretLifetime {
+		http.Error(w, "two_factor.not_set_up", http.StatusConflict)
+		return
+	}
+	// Wrong codes count, as at sign-in: guessed with only a session, the code
+	// would put a secret the owner never saved in force and shut them out.
+	key := secondStepSetupKey(userID)
+	if locked, err := attemptsLockedOut(r.Context(), h.DB, key); err != nil {
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	} else if locked {
+		http.Error(w, "auth.too_many_attempts", http.StatusTooManyRequests)
+		return
+	}
+	if n, err := countAttempt(h.DB, key); err != nil {
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	} else if n > maxLoginAttempts {
+		http.Error(w, "auth.too_many_attempts", http.StatusTooManyRequests)
+		return
+	}
 	secret, err := totp.DecodeSecret(encoded)
 	if err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
 		return
 	}
 	used, ok := totp.Verify(secret, input.Code, time.Now(), 0)
+	if ok {
+		clearAttempts(h.DB, key)
+	}
 	if !ok {
 		http.Error(w, "auth.invalid_code", http.StatusBadRequest)
 		return
