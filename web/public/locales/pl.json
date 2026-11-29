@@ -1275,5 +1275,6 @@
   "bookmark.ok_codes_hint": "Zostaw puste, aby akceptować każdy kod poniżej 500. Przykład: 200-299, 401",
   "error.invalid_check_options": "Akceptowane kody: liczby od 100 do 599 lub zakresy, rozdzielone przecinkami",
   "passkey.add_message": "Podaj hasło, aby dodać passkey.",
-  "two_factor.turn_on_message": "Podaj hasło, aby włączyć logowanie dwuetapowe."
+  "two_factor.turn_on_message": "Podaj hasło, aby włączyć logowanie dwuetapowe.",
+  "backup.restore_account_message": "Podaj hasło, aby przywrócić kopię zapasową."
 }

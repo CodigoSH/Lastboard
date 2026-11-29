@@ -1275,5 +1275,6 @@
   "bookmark.ok_codes_hint": "Déjalo vacío para aceptar cualquier código menor que 500. Ejemplo: 200-299, 401",
   "error.invalid_check_options": "Códigos aceptados: números del 100 al 599 o rangos, separados por comas",
   "passkey.add_message": "Introduce tu contraseña para añadir una passkey.",
-  "two_factor.turn_on_message": "Introduce tu contraseña para activar la verificación en dos pasos."
+  "two_factor.turn_on_message": "Introduce tu contraseña para activar la verificación en dos pasos.",
+  "backup.restore_account_message": "Introduce tu contraseña para restaurar la copia de seguridad."
 }

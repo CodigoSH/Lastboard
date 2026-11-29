@@ -10,10 +10,12 @@ import (
 )
 
 // restoreBytes posts a backup file to the real restore endpoint.
-func restoreBytes(t *testing.T, serverURL string, cookie *http.Cookie, raw []byte) {
+// account is the password of the administrator restoring it.
+func restoreBytes(t *testing.T, serverURL string, cookie *http.Cookie, account string, raw []byte) {
 	t.Helper()
 	var b bytes.Buffer
 	w := multipart.NewWriter(&b)
+	w.WriteField("current_password", account)
 	part, _ := w.CreateFormFile("backup_file", "backup.json")
 	part.Write(raw)
 	w.Close()
@@ -56,7 +58,7 @@ func TestAPhoneOrderSurvivesABackupAndRestore(t *testing.T) {
 	resp.Body.Close()
 
 	db.Exec(`DELETE FROM items`)
-	restoreBytes(t, server.URL, cookie, raw)
+	restoreBytes(t, server.URL, cookie, "correcthorse", raw)
 
 	got := map[string]*int{}
 	rows, _ := db.Query(`SELECT json_extract(content, '$.label'), mobile_order FROM items`)
@@ -105,7 +107,7 @@ func TestARoleIsStoredInLowerCaseWhateverTheFileSays(t *testing.T) {
 	}
 	file["users"].([]any)[0].(map[string]any)["role"] = "Admin"
 	edited, _ := json.Marshal(file)
-	restoreBytes(t, server.URL, cookie, edited)
+	restoreBytes(t, server.URL, cookie, "correcthorse", edited)
 
 	var role string
 	if err := db.QueryRow(`SELECT role FROM users WHERE username = 'boss'`).Scan(&role); err != nil {
@@ -166,7 +168,7 @@ func TestARestoredBackgroundThatCouldLeaveItsCSSValueIsDropped(t *testing.T) {
 	}
 	file["users"].([]any)[0].(map[string]any)["dashboard_background"] = "https://x.example/a.png) , url(https://evil.example/t.png"
 	edited, _ := json.Marshal(file)
-	restoreBytes(t, server.URL, cookie, edited)
+	restoreBytes(t, server.URL, cookie, "correcthorse", edited)
 
 	var bg string
 	db.QueryRow(`SELECT COALESCE(dashboard_background, '') FROM users WHERE username = 'boss'`).Scan(&bg)

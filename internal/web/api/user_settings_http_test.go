@@ -111,6 +111,7 @@ func TestRestoringBackupsFromBeforeAndAfter(t *testing.T) {
 		t.Helper()
 		var b bytes.Buffer
 		w := multipart.NewWriter(&b)
+		w.WriteField("current_password", "correcthorse")
 		part, _ := w.CreateFormFile("backup_file", "backup.json")
 		part.Write(body)
 		w.Close()

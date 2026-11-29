@@ -55,7 +55,7 @@ func TestARestoreRefusesAFileItCannotUseAndKeepsTheData(t *testing.T) {
 	before := countItems()
 
 	for _, c := range cases {
-		code, body := restoreBackup(t, server.URL, cookie, c.file, "")
+		code, body := restoreBackup(t, server.URL, cookie, "password", c.file, "")
 		if code != http.StatusBadRequest || body != c.key {
 			t.Errorf("%s: %d %q, want 400 %q", c.name, code, body, c.key)
 		}
@@ -70,7 +70,7 @@ func TestARestoreRefusesAFileItCannotUseAndKeepsTheData(t *testing.T) {
 	}
 
 	// The same file, untouched, still restores: the refusals are about the file.
-	if code, body := restoreBackup(t, server.URL, cookie, good, ""); code != http.StatusOK {
+	if code, body := restoreBackup(t, server.URL, cookie, "password", good, ""); code != http.StatusOK {
 		t.Errorf("the good backup: %d %s", code, body)
 	}
 }
@@ -91,7 +91,7 @@ func TestABackupOfTheSameVersionIsNotNewer(t *testing.T) {
 	current, _ := m["version"].(string)
 	m["version"] = current + "-Beta.07"
 	file, _ := json.Marshal(m)
-	if code, body := restoreBackup(t, server.URL, cookie, file, ""); code != http.StatusOK {
+	if code, body := restoreBackup(t, server.URL, cookie, "password", file, ""); code != http.StatusOK {
 		t.Errorf("a pre-release of %s: %d %s", current, code, body)
 	}
 }

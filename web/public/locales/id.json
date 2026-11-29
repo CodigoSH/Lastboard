@@ -1275,5 +1275,6 @@
   "bookmark.ok_codes_hint": "Biarkan kosong untuk menerima kode apa pun di bawah 500. Contoh: 200-299, 401",
   "error.invalid_check_options": "Kode yang diterima: angka 100 hingga 599 atau rentang, dipisahkan koma",
   "passkey.add_message": "Masukkan kata sandi Anda untuk menambahkan passkey.",
-  "two_factor.turn_on_message": "Masukkan kata sandi Anda untuk mengaktifkan masuk dua langkah."
+  "two_factor.turn_on_message": "Masukkan kata sandi Anda untuk mengaktifkan masuk dua langkah.",
+  "backup.restore_account_message": "Masukkan kata sandi Anda untuk memulihkan cadangan."
 }

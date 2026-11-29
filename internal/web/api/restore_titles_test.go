@@ -44,6 +44,7 @@ func restoreWithVersion(t *testing.T, version string) map[string]any {
 
 	var b bytes.Buffer
 	writer := multipart.NewWriter(&b)
+	writer.WriteField("current_password", "password")
 	part, _ := writer.CreateFormFile("backup_file", "backup.json")
 	part.Write(blob)
 	writer.Close()

@@ -383,7 +383,7 @@ func TestTheSecondStepTravelsInTheBackup(t *testing.T) {
 	}
 
 	db.DB.Exec(`UPDATE user_totp SET secret = 'AAAAAAAAAAAAAAAA'`)
-	if code, body := restoreBackup(t, server.URL, admin.sessionCookie, file, ""); code != http.StatusOK {
+	if code, body := restoreBackup(t, server.URL, admin.sessionCookie, "bosspass123", file, ""); code != http.StatusOK {
 		t.Fatalf("restore = %d %s", code, body)
 	}
 

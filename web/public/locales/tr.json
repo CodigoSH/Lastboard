@@ -1275,5 +1275,6 @@
   "bookmark.ok_codes_hint": "500’ün altındaki her kodu kabul etmek için boş bırakın. Örnek: 200-299, 401",
   "error.invalid_check_options": "Kabul edilen kodlar: virgülle ayrılmış 100–599 arası sayılar veya aralıklar",
   "passkey.add_message": "Passkey eklemek için parolanızı girin.",
-  "two_factor.turn_on_message": "İki adımlı oturum açmayı açmak için parolanızı girin."
+  "two_factor.turn_on_message": "İki adımlı oturum açmayı açmak için parolanızı girin.",
+  "backup.restore_account_message": "Yedeği geri yüklemek için parolanızı girin."
 }

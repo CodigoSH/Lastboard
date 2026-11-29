@@ -262,6 +262,7 @@ func TestBackupAndRestore(t *testing.T) {
 	// Restore Backup requires multipart/form-data
 	var b bytes.Buffer
 	writer := multipart.NewWriter(&b)
+	writer.WriteField("current_password", "password")
 	part, err := writer.CreateFormFile("backup_file", "backup.json")
 	if err != nil {
 		t.Fatalf("Failed to create form file: %v", err)
@@ -347,6 +348,7 @@ func TestRestoreBackup_DashboardsAndParents(t *testing.T) {
 	// Restore.
 	var b bytes.Buffer
 	writer := multipart.NewWriter(&b)
+	writer.WriteField("current_password", "password")
 	part, _ := writer.CreateFormFile("backup_file", "backup.json")
 	part.Write(backupJSON)
 	writer.Close()

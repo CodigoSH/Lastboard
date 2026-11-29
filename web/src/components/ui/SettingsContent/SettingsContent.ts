@@ -2268,9 +2268,15 @@ class SettingsContent extends HTMLElement {
         const protectedFile = await this.isProtectedBackup(file);
         const passwordModal = document.querySelector('password-confirm-modal') as any;
 
+        // The server wants the administrator's own password for a restore: it
+        // puts back every account and every way of signing in.
+        const account = await this.askPassword(i18n.t('general.restore'), i18n.t('backup.restore_account_message'));
+        if (!account) return;
+
         // A wrong password asks again rather than throwing the choice away.
         for (;;) {
             const formData = new FormData();
+            formData.append('current_password', account);
             formData.append('backup_file', file);
 
             if (protectedFile) {
@@ -2304,7 +2310,8 @@ class SettingsContent extends HTMLElement {
                 // A file the server refused for a reason it named says that
                 // reason; anything else is the general failure.
                 const reason = (e as Error).message;
-                const named = reason === 'error.invalid_backup_format' || reason === 'backup.newer_version';
+                const named = ['error.invalid_backup_format', 'backup.newer_version',
+                    'error.current_password_incorrect', 'auth.too_many_attempts'].includes(reason);
                 if (window.notifier) window.notifier.show(i18n.t(named ? reason : 'notifier.restore_failed'), 'error');
                 return;
             }

@@ -355,7 +355,7 @@ func TestPasskeysTravelInTheBackup(t *testing.T) {
 	}
 	file := downloadBackup(t, server.URL, admin.sessionCookie, "GET", "")
 	db.DB.Exec(`UPDATE user_passkey_handles SET handle = x'00'`)
-	if code, body := restoreBackup(t, server.URL, admin.sessionCookie, file, ""); code != http.StatusOK {
+	if code, body := restoreBackup(t, server.URL, admin.sessionCookie, "bosspass123", file, ""); code != http.StatusOK {
 		t.Fatalf("restore = %d %s", code, body)
 	}
 	if code, body, s := finish(t, server.URL, signIn(t, server.URL, k, pkBoth, pkOrigin, pkHost)); code != http.StatusOK || s == nil {

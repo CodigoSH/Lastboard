@@ -1275,5 +1275,6 @@
   "bookmark.ok_codes_hint": "Leer lassen, um jeden Code unter 500 zu akzeptieren. Beispiel: 200-299, 401",
   "error.invalid_check_options": "Akzeptierte Codes: Zahlen von 100 bis 599 oder Bereiche, durch Kommas getrennt",
   "passkey.add_message": "Gib dein Passwort ein, um einen Passkey hinzuzufügen.",
-  "two_factor.turn_on_message": "Gib dein Passwort ein, um die Anmeldung in zwei Schritten einzuschalten."
+  "two_factor.turn_on_message": "Gib dein Passwort ein, um die Anmeldung in zwei Schritten einzuschalten.",
+  "backup.restore_account_message": "Gib dein Passwort ein, um die Sicherung wiederherzustellen."
 }

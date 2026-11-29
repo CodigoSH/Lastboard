@@ -28,10 +28,11 @@ func downloadBackup(t *testing.T, serverURL string, cookie *http.Cookie, method,
 	return out
 }
 
-func restoreBackup(t *testing.T, serverURL string, cookie *http.Cookie, file []byte, password string) (int, string) {
+func restoreBackup(t *testing.T, serverURL string, cookie *http.Cookie, account string, file []byte, password string) (int, string) {
 	t.Helper()
 	var b bytes.Buffer
 	w := multipart.NewWriter(&b)
+	w.WriteField("current_password", account)
 	part, _ := w.CreateFormFile("backup_file", "backup.json")
 	part.Write(file)
 	if password != "" {
@@ -83,10 +84,10 @@ func TestProtectedBackupRoundTrip(t *testing.T) {
 	db.Exec("DELETE FROM items")
 	db.Exec("DELETE FROM user_settings")
 
-	if code, msg := restoreBackup(t, server.URL, cookie, sealed, ""); code != http.StatusBadRequest || msg != "backup.password_required" {
+	if code, msg := restoreBackup(t, server.URL, cookie, "password", sealed, ""); code != http.StatusBadRequest || msg != "backup.password_required" {
 		t.Errorf("no password: got %d %q", code, msg)
 	}
-	if code, msg := restoreBackup(t, server.URL, cookie, sealed, "not it"); code != http.StatusUnauthorized || msg != "backup.wrong_password" {
+	if code, msg := restoreBackup(t, server.URL, cookie, "password", sealed, "not it"); code != http.StatusUnauthorized || msg != "backup.wrong_password" {
 		t.Errorf("wrong password: got %d %q", code, msg)
 	}
 	var n int
@@ -95,7 +96,7 @@ func TestProtectedBackupRoundTrip(t *testing.T) {
 		t.Fatalf("a refused restore still wrote %d items", n)
 	}
 
-	if code, msg := restoreBackup(t, server.URL, cookie, sealed, "hunter2 hunter2"); code != http.StatusOK {
+	if code, msg := restoreBackup(t, server.URL, cookie, "password", sealed, "hunter2 hunter2"); code != http.StatusOK {
 		t.Fatalf("right password: got %d %q", code, msg)
 	}
 	db.QueryRow("SELECT COUNT(*) FROM items").Scan(&n)
@@ -150,6 +151,37 @@ func TestPlainBackupStillWorksAndCarriesProxmox(t *testing.T) {
 	}
 }
 
+// A restore replaces every account, password, second step and passkey with what
+// the file says, so an open session is not enough for it: a stolen one could
+// write its own way in. It asks for the administrator's password, and a wrong
+// one counts toward the lockout like anywhere else.
+func TestARestoreAsksForTheAdministratorsPassword(t *testing.T) {
+	server, db, cleanup := setupTestServer(t)
+	defer cleanup()
+	createUser(t, db, "adminAsk", "password", "admin")
+	cookie := loginAndGetCookie(t, server, "adminAsk", "password")
+	file := downloadBackup(t, server.URL, cookie, "GET", "")
+	db.Exec(`INSERT INTO items (user_id, type, x, y, w, h, content) VALUES (1, 'bookmark', 0, 0, 1, 1, '{"label":"after the backup"}')`)
+
+	for account, want := range map[string]int{"": http.StatusBadRequest, "not it": http.StatusUnauthorized} {
+		if code, msg := restoreBackup(t, server.URL, cookie, account, file, ""); code != want {
+			t.Errorf("restore with account password %q = %d %q, want %d", account, code, msg, want)
+		}
+	}
+	var kept int
+	db.QueryRow(`SELECT COUNT(*) FROM items`).Scan(&kept)
+	if kept != 1 {
+		t.Fatalf("a refused restore changed the data: %d items, want 1", kept)
+	}
+	if code, msg := restoreBackup(t, server.URL, cookie, "password", file, ""); code != http.StatusOK {
+		t.Fatalf("restore with the password = %d %q", code, msg)
+	}
+	db.QueryRow(`SELECT COUNT(*) FROM items`).Scan(&kept)
+	if kept != 0 {
+		t.Errorf("the restore did not replace the data: %d items, want 0", kept)
+	}
+}
+
 // A restore writes the settings the backup format names and nothing else, so a
 // crafted file cannot set the session secret.
 func TestRestoreIgnoresSettingsItDoesNotCarry(t *testing.T) {
@@ -165,7 +197,7 @@ func TestRestoreIgnoresSettingsItDoesNotCarry(t *testing.T) {
 	doc["settings"] = map[string]string{"proxmox_icons": `{}`, "session_secret": "attacker-chosen"}
 	crafted, _ := json.Marshal(doc)
 
-	if code, msg := restoreBackup(t, server.URL, cookie, crafted, ""); code != http.StatusOK {
+	if code, msg := restoreBackup(t, server.URL, cookie, "password", crafted, ""); code != http.StatusOK {
 		t.Fatalf("restore: %d %q", code, msg)
 	}
 	var secret string

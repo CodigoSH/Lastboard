@@ -51,7 +51,7 @@ func TestARestoreEndsEverySessionAndLeavesTheSigningSecretAlone(t *testing.T) {
 	}
 	raw, _ := io.ReadAll(resp.Body)
 	resp.Body.Close()
-	restoreBytes(t, server.URL, current, raw)
+	restoreBytes(t, server.URL, current, "correcthorse", raw)
 
 	if got := statusWith(t, server.URL, current); got != http.StatusUnauthorized {
 		t.Errorf("a current session survived the restore: %d", got)

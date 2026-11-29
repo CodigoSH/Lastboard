@@ -1275,5 +1275,6 @@
   "bookmark.ok_codes_hint": "비워 두면 500 미만의 모든 코드를 허용합니다. 예: 200-299, 401",
   "error.invalid_check_options": "허용 코드: 100~599 사이의 숫자나 범위를 쉼표로 구분",
   "passkey.add_message": "패스키를 추가하려면 비밀번호를 입력하세요.",
-  "two_factor.turn_on_message": "2단계 로그인을 켜려면 비밀번호를 입력하세요."
+  "two_factor.turn_on_message": "2단계 로그인을 켜려면 비밀번호를 입력하세요.",
+  "backup.restore_account_message": "백업을 복원하려면 비밀번호를 입력하세요."
 }

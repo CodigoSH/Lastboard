@@ -1275,5 +1275,6 @@
   "bookmark.ok_codes_hint": "Lascia vuoto per accettare qualsiasi codice sotto 500. Esempio: 200-299, 401",
   "error.invalid_check_options": "Codici accettati: numeri da 100 a 599 o intervalli, separati da virgole",
   "passkey.add_message": "Inserisci la tua password per aggiungere una passkey.",
-  "two_factor.turn_on_message": "Inserisci la tua password per attivare l'accesso in due passaggi."
+  "two_factor.turn_on_message": "Inserisci la tua password per attivare l'accesso in due passaggi.",
+  "backup.restore_account_message": "Inserisci la tua password per ripristinare il backup."
 }

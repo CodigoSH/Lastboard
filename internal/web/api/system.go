@@ -574,6 +574,19 @@ func (h *SystemHandler) RestoreBackup(w http.ResponseWriter, r *http.Request) {
 	// larger, so the ceiling sits above the 10 MB a plain one is held to.
 	r.Body = http.MaxBytesReader(w, r.Body, 14*1024*1024)
 
+	// A restore puts back every account, password, second step and passkey the
+	// file names, so an open session is not enough: a stolen one could write
+	// its own way in. The administrator's own password, before the file is
+	// looked at. ("password", below, is the one that opens a protected file.)
+	account := r.FormValue("current_password")
+	if account == "" {
+		http.Error(w, "general.invalid_input", http.StatusBadRequest)
+		return
+	}
+	if !confirmOwnPassword(w, r, h.DB, account) {
+		return
+	}
+
 	// Parse Upload
 	file, _, err := r.FormFile("backup_file")
 	if err != nil {

@@ -164,6 +164,7 @@ func TestWidgetSecretsSurviveABackupAndRestore(t *testing.T) {
 
 	var b bytes.Buffer
 	w := multipart.NewWriter(&b)
+	w.WriteField("current_password", "correcthorse")
 	part, _ := w.CreateFormFile("backup_file", "backup.json")
 	part.Write(raw)
 	w.Close()

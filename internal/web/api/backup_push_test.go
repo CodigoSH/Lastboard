@@ -53,7 +53,7 @@ func TestABackupCarriesNeitherPushSubscriptionsNorTheSigningKey(t *testing.T) {
 	}
 	doc["settings"] = map[string]string{"push_vapid_private": "attacker-chosen", "push_vapid_public": "attacker-chosen"}
 	crafted, _ := json.Marshal(doc)
-	if code, msg := restoreBackup(t, server.URL, cookie, crafted, ""); code != http.StatusOK {
+	if code, msg := restoreBackup(t, server.URL, cookie, "password", crafted, ""); code != http.StatusOK {
 		t.Fatalf("restore: %d %q", code, msg)
 	}
 	var key string
