@@ -42,9 +42,20 @@ const (
 	challengeAttempts = 5
 )
 
+// How long wrong codes are remembered, and the wait after five of them (see
+// attemptLimits). Five at once and a quarter of an hour's wait is the most a
+// guesser gets: under five hundred codes a day, out of a million.
+const (
+	secondStepWindow    = time.Hour
+	secondStepLockout   = 15 * time.Minute
+	secondStepKeyPrefix = "second-step:"
+)
+
 // secondStepAttemptKey is the limiter key of an account's codes. It cannot be an
 // address: no IP address contains a hyphen or the letters after "f".
-func secondStepAttemptKey(userID int) string { return fmt.Sprintf("second-step:%d", userID) }
+func secondStepAttemptKey(userID int) string {
+	return fmt.Sprintf("%s%d", secondStepKeyPrefix, userID)
+}
 
 func twoFactorEnabled(ctx context.Context, db *sql.DB, userID int) (bool, error) {
 	var enabled int

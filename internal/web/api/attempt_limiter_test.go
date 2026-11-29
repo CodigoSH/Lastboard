@@ -1,0 +1,117 @@
+package api
+
+import (
+	"context"
+	"database/sql"
+	"slices"
+	"sync"
+	"testing"
+	"time"
+)
+
+func seedAttempts(t *testing.T, db *sql.DB, key string, count int, since time.Duration) {
+	t.Helper()
+	if _, err := db.Exec(`INSERT INTO login_attempts (ip, count, first_seen) VALUES (?, ?, ?)`,
+		key, count, time.Now().Add(-since)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Asking whether a key is locked changes nothing. It used to delete a row whose
+// window had run out, and a delete decided on an old reading took with it the
+// tries other requests had reserved in the meantime.
+func TestAskingAboutALockTouchesNothing(t *testing.T) {
+	db, _ := setupTestDB(t)
+	db.SetMaxOpenConns(1)
+	seedAttempts(t, db, "192.0.2.1", 3, 2*time.Minute)
+	locked, err := attemptsLockedOut(context.Background(), db, "192.0.2.1")
+	if err != nil || locked {
+		t.Fatalf("locked=%v err=%v, want not locked", locked, err)
+	}
+	var count int
+	if err := db.QueryRow(`SELECT count FROM login_attempts WHERE ip = '192.0.2.1'`).Scan(&count); err != nil || count != 3 {
+		t.Errorf("after asking, the row is %d (%v), want it as it was", count, err)
+	}
+}
+
+// Failures whose window has run out start over inside the reservation, so of any
+// number arriving together each still gets a number of its own.
+func TestOldFailuresStartOverWithoutLosingATry(t *testing.T) {
+	db, _ := setupTestDB(t)
+	db.SetMaxOpenConns(1) // an in-memory database is one per connection
+	for round := range 20 {
+		key := "account:" + string(rune('a'+round))
+		seedAttempts(t, db, key, 3, 2*time.Minute)
+		const tries = 30
+		got := make([]int, tries)
+		var wg sync.WaitGroup
+		start := make(chan struct{})
+		for i := range tries {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				<-start
+				// As the handlers do: ask first, then reserve.
+				if _, err := attemptsLockedOut(context.Background(), db, key); err != nil {
+					t.Error(err)
+				}
+				n, err := countAttempt(db, key)
+				if err != nil {
+					t.Error(err)
+				}
+				got[i] = n
+			}()
+		}
+		close(start)
+		wg.Wait()
+		slices.Sort(got)
+		for i, n := range got {
+			if n != i+1 {
+				t.Fatalf("round %d: the tries were numbered %v, want 1 to %d each once", round, got, tries)
+			}
+		}
+	}
+}
+
+// A lock that has ended starts over too.
+func TestAnEndedLockStartsOver(t *testing.T) {
+	db, _ := setupTestDB(t)
+	db.SetMaxOpenConns(1)
+	if _, err := db.Exec(`INSERT INTO login_attempts (ip, count, first_seen, locked_until) VALUES ('k', 9, ?, ?)`,
+		time.Now().Add(-time.Hour), time.Now().Add(-time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := countAttempt(db, "k"); err != nil || n != 1 {
+		t.Errorf("the first try after a lock = %d (%v), want 1", n, err)
+	}
+}
+
+// A second-step code is six digits and whoever guesses it already has the
+// password: its failures are remembered for an hour, not a minute, and the wait
+// is longer. A password keeps the short ones.
+func TestTheSecondStepRemembersLonger(t *testing.T) {
+	db, _ := setupTestDB(t)
+	db.SetMaxOpenConns(1)
+
+	seedAttempts(t, db, secondStepAttemptKey(7), 4, 50*time.Minute)
+	n, err := countAttempt(db, secondStepAttemptKey(7))
+	if err != nil || n != 5 {
+		t.Fatalf("a fifth code within the hour = %d (%v), want 5", n, err)
+	}
+	var until time.Time
+	if err := db.QueryRow(`SELECT locked_until FROM login_attempts WHERE ip = ?`, secondStepAttemptKey(7)).Scan(&until); err != nil {
+		t.Fatalf("it did not lock: %v", err)
+	}
+	if left := time.Until(until); left < 14*time.Minute || left > 15*time.Minute {
+		t.Errorf("locked for %v, want 15 minutes", left)
+	}
+
+	seedAttempts(t, db, secondStepAttemptKey(8), 4, 61*time.Minute)
+	if n, err := countAttempt(db, secondStepAttemptKey(8)); err != nil || n != 1 {
+		t.Errorf("after more than an hour = %d (%v), want 1", n, err)
+	}
+	seedAttempts(t, db, accountAttemptKey(7), 4, 2*time.Minute)
+	if n, err := countAttempt(db, accountAttemptKey(7)); err != nil || n != 1 {
+		t.Errorf("a password after two minutes = %d (%v), want 1", n, err)
+	}
+}

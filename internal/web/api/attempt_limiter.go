@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strings"
+	"sync"
 	"time"
 
 	"git.codigosh.com/CodigoSH/Lastboard/internal/platform/password"
@@ -27,32 +29,42 @@ var (
 // It cannot collide with an address: those never contain "account:".
 func accountAttemptKey(userID int) string { return fmt.Sprintf("account:%d", userID) }
 
-// attemptsLockedOut reports whether the key is locked out right now. An expired
-// lockout, or a count whose window has run out, is cleared on the way.
-func attemptsLockedOut(ctx context.Context, db *sql.DB, key string) (bool, error) {
-	now := time.Now()
-	var firstSeen time.Time
-	var lockedUntil sql.NullTime
-	err := db.QueryRowContext(ctx,
+// attemptLimits is how long a key's failures are remembered and how long its
+// lockout lasts. A second-step code is only six digits and whoever is guessing
+// it already has the password: with a window of a minute, four codes a minute
+// could be tried for ever without once locking.
+func attemptLimits(key string) (window, lockout time.Duration) {
+	if strings.HasPrefix(key, secondStepKeyPrefix) {
+		return secondStepWindow, secondStepLockout
+	}
+	return attemptWindow, lockoutDuration
+}
+
+// attemptRow is what is on record for a key; found is false when nothing is.
+func attemptRow(ctx context.Context, db *sql.DB, key string) (firstSeen time.Time, lockedUntil sql.NullTime, found bool, err error) {
+	err = db.QueryRowContext(ctx,
 		"SELECT first_seen, locked_until FROM login_attempts WHERE ip = ?", key,
 	).Scan(&firstSeen, &lockedUntil)
 	if errors.Is(err, sql.ErrNoRows) {
-		return false, nil
+		return firstSeen, lockedUntil, false, nil
 	}
+	return firstSeen, lockedUntil, err == nil, err
+}
+
+// attemptsLockedOut reports whether the key is locked out right now. It only
+// looks: what has run out is started over by the next countAttempt.
+func attemptsLockedOut(ctx context.Context, db *sql.DB, key string) (bool, error) {
+	_, lockedUntil, _, err := attemptRow(ctx, db, key)
 	if err != nil {
 		return false, err
 	}
-	if lockedUntil.Valid && now.Before(lockedUntil.Time) {
-		return true, nil
-	}
-	// A lockout that has ended, or failures from a window that has: start over.
-	if lockedUntil.Valid || now.Sub(firstSeen) > attemptWindow {
-		if _, err := db.ExecContext(ctx, "DELETE FROM login_attempts WHERE ip = ?", key); err != nil {
-			log.Printf("rate-limit: failed to reset attempts for %s: %v", key, err)
-		}
-	}
-	return false, nil
+	return lockedUntil.Valid && time.Now().Before(lockedUntil.Time), nil
 }
+
+// attemptCounting makes starting a key over and counting on it one step. Apart,
+// a reset decided on an old reading could land after other tries had been
+// reserved, and wipe them: the burst then got more than its five.
+var attemptCounting sync.Mutex
 
 // recordFailedAttempt counts one failure for the key and, when that makes
 // maxLoginAttempts, locks it. The increment happens inside the database, in one
@@ -70,9 +82,26 @@ func recordFailedAttempt(db *sql.DB, key string) {
 // first and counting afterwards let a burst through whole. Whoever succeeds
 // clears the key.
 func countAttempt(db *sql.DB, key string) (int, error) {
+	attemptCounting.Lock()
+	defer attemptCounting.Unlock()
+
 	now := time.Now()
+	window, lockout := attemptLimits(key)
+	// A lockout that has ended, or failures from a window that has: start over.
+	firstSeen, lockedUntil, found, err := attemptRow(context.Background(), db, key)
+	if err != nil {
+		return 0, err
+	}
+	if found {
+		ended := lockedUntil.Valid && !now.Before(lockedUntil.Time)
+		if ended || (!lockedUntil.Valid && now.Sub(firstSeen) > window) {
+			if _, err := db.Exec("DELETE FROM login_attempts WHERE ip = ?", key); err != nil {
+				return 0, err
+			}
+		}
+	}
 	var count int
-	err := db.QueryRow(`
+	err = db.QueryRow(`
 		INSERT INTO login_attempts (ip, count, first_seen) VALUES (?, 1, ?)
 		ON CONFLICT(ip) DO UPDATE SET
 			count = login_attempts.count + 1,
@@ -81,7 +110,7 @@ func countAttempt(db *sql.DB, key string) (int, error) {
 				ELSE login_attempts.locked_until
 			END
 		RETURNING count`,
-		key, now, maxLoginAttempts, now.Add(lockoutDuration),
+		key, now, maxLoginAttempts, now.Add(lockout),
 	).Scan(&count)
 	return count, err
 }

@@ -119,6 +119,23 @@ func TestTheRightPasswordAfterFourMistakesStillAsksForTheCode(t *testing.T) {
 	}
 }
 
+// A right password is no failure also when the server then fails: trying again
+// must not lock the address.
+func TestAServerErrorAfterTheRightPasswordCountsNoFailure(t *testing.T) {
+	server, db := setupTwoFactorServer(t)
+	createUser(t, db.DB, "ana", "anapass123", "user")
+	turnOn(t, doLogin(t, server.URL, "ana", "anapass123"), server.URL)
+	if _, err := db.Exec(`DROP TABLE login_challenges`); err != nil {
+		t.Fatal(err)
+	}
+	for try := range 7 {
+		code, body := send(t, nil, "POST", server.URL+"/api/login", `{"username":"ana","password":"anapass123"}`)
+		if code != http.StatusInternalServerError {
+			t.Fatalf("try %d = %d %s, want the server's own error every time", try+1, code, body)
+		}
+	}
+}
+
 // Five wrong codes end a challenge, also when they arrive together. The count
 // used to be raised after the code had been looked at, so every request that got
 // in before the fifth failure was written had its guess checked.

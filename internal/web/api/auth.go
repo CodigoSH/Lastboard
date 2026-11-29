@@ -104,11 +104,15 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// The password was right, so its try was no failure, whatever happens next.
+	// Given back here, where no later error can leave it counted.
+	releaseAttempt(h.DB, ip)
+
 	h.upgradeHash(r, input.Username, input.Password, storedHash)
 
 	// An account with a second step does not get a session for the password
 	// alone. It gets a challenge that the code completes; the failed attempts
-	// of this address are cleared only when it does, and this try is given back.
+	// of this address are cleared only when it does.
 	enabled, err := twoFactorEnabled(r.Context(), h.DB, userID)
 	if err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
@@ -120,7 +124,6 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "general.internal_error", http.StatusInternalServerError)
 			return
 		}
-		releaseAttempt(h.DB, ip)
 		writeJSON(w, map[string]any{"two_factor": true, "challenge": challenge})
 		return
 	}

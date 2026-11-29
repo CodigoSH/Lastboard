@@ -77,8 +77,8 @@ they would be on a public service.
 - **The session cookie** is `HttpOnly`, `SameSite=Lax`, and `Secure` whenever the request
   arrives over HTTPS (directly or through a proxy that says so).
 - **Login lockout**: after **5 failed attempts within a minute** that client is locked out for
-  **5 minutes**, and attempts that arrive together are each counted. Expired lockouts are cleaned
-  up as they are read, so the table cannot grow unbounded. The places that ask for the password
+  **5 minutes**, and attempts that arrive together are each counted, so a burst gets no more
+  tries than one at a time. Lockouts that have ended are cleaned up at the next sign-in. The places that ask for the password
   again — changing it, deleting an account, resetting the instance — are held to the same
   lockout **per account**, so a stolen session cookie cannot be turned into a way to guess it.
 - **One administrator per instance** — the account the Setup Wizard creates. Every account added
