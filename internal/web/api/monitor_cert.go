@@ -16,8 +16,7 @@ the owner is told once when that is two weeks away or less and once when it has
 passed. It never counts as the service being down.
 */
 
-// How far a certificate is from its end, as recorded in monitor_certs.warned:
-// the last stage the owner was told of.
+// How far a certificate is from its end. A warning is about one of the last two.
 const (
 	certFine = iota
 	certSoon
@@ -30,6 +29,14 @@ const certWarnWindow = 14 * 24 * time.Hour
 // certRetryAfter is how long a warning that no channel took waits to be tried
 // again: soon enough to arrive in time, far enough apart not to fill the log.
 const certRetryAfter = time.Hour
+
+// certHoldKey names the one warning that waits: the same certificate having
+// expired, another one, or another address is a different warning.
+type certHoldKey struct {
+	item, stage int
+	address     string
+	expires     int64
+}
 
 func certStage(expires, now time.Time) int {
 	switch left := expires.Sub(now); {
@@ -83,45 +90,37 @@ func certFor(certs map[int]monitorCert, it MonitoredItem) (time.Time, bool) {
 
 // SaveCert keeps what a check saw. A check that saw none leaves what is known of
 // the same address; what was known of another, or of one that is no longer
-// https, goes. What has been told stays with the address (see ClaimCertWarning).
+// https, goes, and so does the record of what was told about it.
 func (s *MonitorStore) SaveCert(itemID int, address string, expires time.Time) error {
 	if !strings.HasPrefix(strings.ToLower(address), "https://") {
-		_, err := s.DB.Exec(`DELETE FROM monitor_certs WHERE item_id = ?`, itemID)
+		address = "" // nothing is kept about it
+	}
+	// First, while the row still says which address the telling was about.
+	if _, err := s.DB.Exec(`DELETE FROM monitor_cert_told WHERE item_id = ?
+		AND EXISTS (SELECT 1 FROM monitor_certs c WHERE c.item_id = ? AND c.address <> ?)`,
+		itemID, itemID, address); err != nil {
 		return err
 	}
-	if expires.IsZero() {
+	if address == "" || expires.IsZero() {
 		_, err := s.DB.Exec(`DELETE FROM monitor_certs WHERE item_id = ? AND address <> ?`, itemID, address)
 		return err
 	}
 	_, err := s.DB.Exec(
 		`INSERT INTO monitor_certs (item_id, address, expires_at) VALUES (?, ?, ?)
-		 ON CONFLICT (item_id) DO UPDATE SET
-		     soon_told = CASE WHEN address = excluded.address THEN soon_told ELSE 0 END,
-		     expired_told = CASE WHEN address = excluded.address THEN expired_told ELSE 0 END,
-		     address = excluded.address,
-		     expires_at = excluded.expires_at`,
+		 ON CONFLICT (item_id) DO UPDATE SET address = excluded.address, expires_at = excluded.expires_at`,
 		itemID, address, expires.Unix())
 	return err
 }
 
-// certToldColumn is where a stage keeps the expiry of the latest certificate the
-// owner was told of. Only these two names ever reach a statement.
-func certToldColumn(stage int) string {
-	if stage == certExpired {
-		return "expired_told"
-	}
-	return "soon_told"
-}
-
-// ClaimCertWarning records that the owner is being told of a stage, and says
-// whether this call is the one to tell: one statement, so it is told once. A
-// stage is news only for a certificate that ends later than the last one told of.
-// A renewal does, in its time; two servers behind one address, seen in turn with
-// certificates of their own, do not start the warnings over at every check.
+// ClaimCertWarning records that the owner is being told of a stage of the
+// certificate that ends then, and says whether this call is the one to tell: one
+// statement, so it is told once. Each certificate is told of by its own end. A
+// renewal is, in its time, also when it ends before the one it replaces; two
+// servers behind one address, seen in turn with certificates of their own, are
+// told of once each.
 func (s *MonitorStore) ClaimCertWarning(itemID, stage int, expires time.Time) (bool, error) {
-	column := certToldColumn(stage)
-	res, err := s.DB.Exec(`UPDATE monitor_certs SET `+column+` = ? WHERE item_id = ? AND `+column+` < ?`,
-		expires.Unix(), itemID, expires.Unix())
+	res, err := s.DB.Exec(`INSERT INTO monitor_cert_told (item_id, stage, expires_at) VALUES (?, ?, ?)
+		ON CONFLICT DO NOTHING`, itemID, stage, expires.Unix())
 	if err != nil {
 		return false, err
 	}
@@ -131,9 +130,8 @@ func (s *MonitorStore) ClaimCertWarning(itemID, stage int, expires time.Time) (b
 
 // ReleaseCertWarning takes back a claim whose warning reached nobody.
 func (s *MonitorStore) ReleaseCertWarning(itemID, stage int, expires time.Time) error {
-	column := certToldColumn(stage)
-	_, err := s.DB.Exec(`UPDATE monitor_certs SET `+column+` = 0 WHERE item_id = ? AND `+column+` = ?`,
-		itemID, expires.Unix())
+	_, err := s.DB.Exec(`DELETE FROM monitor_cert_told WHERE item_id = ? AND stage = ? AND expires_at = ?`,
+		itemID, stage, expires.Unix())
 	return err
 }
 
@@ -187,7 +185,8 @@ func (m *MonitorScheduler) evalCert(ctx context.Context, it MonitoredItem, expir
 	if stage == certFine {
 		return
 	}
-	if until, held := m.certHold.Load(it.ID); held && now.Before(until.(time.Time)) {
+	waiting := certHoldKey{item: it.ID, stage: stage, address: it.URL, expires: expires.Unix()}
+	if until, held := m.certHold.Load(waiting); held && now.Before(until.(time.Time)) {
 		return
 	}
 	claimed, err := m.store.ClaimCertWarning(it.ID, stage, expires)
@@ -208,7 +207,7 @@ func (m *MonitorScheduler) evalCert(ctx context.Context, it MonitoredItem, expir
 			return
 		}
 		// Held before it is given back, so no check can take it in between.
-		m.certHold.Store(it.ID, time.Now().Add(certRetryAfter))
+		m.certHold.Store(waiting, time.Now().Add(certRetryAfter))
 		if err := m.store.ReleaseCertWarning(it.ID, stage, expires); err != nil {
 			failed("taking the warning back", err)
 		}

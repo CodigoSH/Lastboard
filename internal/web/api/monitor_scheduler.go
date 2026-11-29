@@ -40,8 +40,10 @@ type MonitorScheduler struct {
 	// texts are the translations alerts are written from. Without them everything is in English.
 	texts *alerttext.Catalog
 
-	// certHold is, per item, until when a certificate warning that reached
-	// nobody waits. In memory: after a restart it is simply tried again.
+	// certHold is, per certHoldKey, until when a certificate warning that
+	// reached nobody waits. In memory: a warning already taken back is tried
+	// again after a restart. One still being sent when the process stops stays
+	// recorded as told, and is not.
 	certHold sync.Map
 }
 

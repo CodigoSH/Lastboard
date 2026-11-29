@@ -220,15 +220,20 @@ func initSchema(db *sql.DB) error {
 			PRIMARY KEY (user_id, key),
 			FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
 		);`,
-		// When the certificate of a monitored https address expires (Unix seconds),
-		// and what the owner has been told: for each of the two warnings, the
-		// expiry of the latest certificate it was given about; 0 is none.
+		// When the certificate of a monitored https address expires (Unix seconds).
 		`CREATE TABLE IF NOT EXISTS monitor_certs (
-			item_id      INTEGER PRIMARY KEY,
-			address      TEXT NOT NULL,
-			expires_at   INTEGER NOT NULL,
-			soon_told    INTEGER NOT NULL DEFAULT 0,
-			expired_told INTEGER NOT NULL DEFAULT 0,
+			item_id    INTEGER PRIMARY KEY,
+			address    TEXT NOT NULL,
+			expires_at INTEGER NOT NULL,
+			FOREIGN KEY(item_id) REFERENCES items(id) ON DELETE CASCADE
+		);`,
+		// What the owner has been told about certificates: one row for each warning
+		// given (1 within two weeks, 2 expired) about the one that ends then.
+		`CREATE TABLE IF NOT EXISTS monitor_cert_told (
+			item_id    INTEGER NOT NULL,
+			stage      INTEGER NOT NULL,
+			expires_at INTEGER NOT NULL,
+			PRIMARY KEY (item_id, stage, expires_at),
 			FOREIGN KEY(item_id) REFERENCES items(id) ON DELETE CASCADE
 		);`,
 		// Append-only monitoring history. Keyed by item_id (the monitor IS the
@@ -380,20 +385,12 @@ func migrateSchema(db *sql.DB) error {
 		}
 	}
 
-	// Columns of tables that may not be there: a database with no such table at
-	// all has nothing to add them to.
-	for _, q := range []string{
-		// Why a check got no HTTP answer; '' on every check recorded before it.
-		`ALTER TABLE monitor_checks ADD COLUMN failure TEXT NOT NULL DEFAULT ''`,
-		// For a database that a development build made the certificate table in.
-		`ALTER TABLE monitor_certs ADD COLUMN soon_told INTEGER NOT NULL DEFAULT 0`,
-		`ALTER TABLE monitor_certs ADD COLUMN expired_told INTEGER NOT NULL DEFAULT 0`,
-	} {
-		if _, err := db.Exec(q); err != nil &&
-			!strings.Contains(err.Error(), "duplicate column name") &&
-			!strings.Contains(err.Error(), "no such table: monitor_") {
-			return err
-		}
+	// Why a check got no HTTP answer; '' on every check recorded before it. A
+	// database with no history table at all has nothing to add the column to.
+	if _, err := db.Exec(`ALTER TABLE monitor_checks ADD COLUMN failure TEXT NOT NULL DEFAULT ''`); err != nil &&
+		!strings.Contains(err.Error(), "duplicate column name") &&
+		!strings.Contains(err.Error(), "no such table: monitor_checks") {
+		return err
 	}
 
 	// idx_items_user_id is created here (not in initSchema) so it runs only after

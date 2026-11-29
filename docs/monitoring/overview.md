@@ -42,7 +42,7 @@ A check does not verify certificates, so a service with a certificate of its own
 
 - The service's panel on the status page says until when it is valid.
 - With **14 days or less** left, and once it has expired, the service is listed under what needs attention.
-- Your alert channels are told **once** when it comes within the 14 days and **once** when it has expired. A renewed certificate is warned about again when its own time comes. If one address answers with different certificates in turn, each warning is not repeated every time they swap: only a certificate that ends later than the last one you were told of is news.
+- Your alert channels are told **once** when it comes within the 14 days and **once** when it has expired. Each certificate is told apart by the day it ends: a renewed one is warned about when its own time comes, also if it ends before the one it replaced. If one address answers with different certificates in turn, you are told about each one once, not every time they swap.
 - With no channel on, nothing is used up: turning one on later still sends the warning. And if no channel takes a warning, it is tried again an hour later.
 
 An expired certificate does **not** count as the service being down. The date is that of the address in the bookmark: if it redirects somewhere else, such as a sign-in page, the certificate of that other address is not the one noted.
