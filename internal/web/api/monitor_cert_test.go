@@ -244,8 +244,17 @@ func TestTheCheckSendsTheCertificateWarningOnce(t *testing.T) {
 // A kept connection shows the certificate it was opened with. While one is near
 // its end, the next check has to open a new one, or a renewal is not seen.
 func TestARenewalIsSeenWhileTheOldCertificateIsNearItsEnd(t *testing.T) {
+	day := 24 * time.Hour
+	for name, old := range map[string]*tls.Certificate{
+		"a year-long one in its warning window": selfSignedFrom(t, time.Now().Add(-360*day), time.Now().Add(3*day)),
+		"a week-long one in its last third":     selfSignedFrom(t, time.Now().Add(-6*day), time.Now().Add(day)),
+	} {
+		t.Run(name, func(t *testing.T) { renewalIsSeen(t, old) })
+	}
+}
+
+func renewalIsSeen(t *testing.T, old *tls.Certificate) {
 	var renewed atomic.Bool
-	old := selfSigned(t, time.Now().Add(3*24*time.Hour))
 	fresh := selfSigned(t, time.Now().Add(200*24*time.Hour))
 	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	// A whole config per handshake: the test server adds a certificate of its own,
@@ -283,13 +292,19 @@ func TestARenewalIsSeenWhileTheOldCertificateIsNearItsEnd(t *testing.T) {
 // selfSigned makes a certificate for 127.0.0.1 that expires when asked.
 func selfSigned(t *testing.T, notAfter time.Time) *tls.Certificate {
 	t.Helper()
+	return selfSignedFrom(t, time.Now().Add(-time.Hour), notAfter)
+}
+
+// selfSignedFrom is selfSigned with its start chosen too.
+func selfSignedFrom(t *testing.T, notBefore, notAfter time.Time) *tls.Certificate {
+	t.Helper()
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
 	tmpl := &x509.Certificate{
 		SerialNumber: big.NewInt(notAfter.Unix()), Subject: pkix.Name{CommonName: "localhost"},
-		NotBefore: time.Now().Add(-time.Hour), NotAfter: notAfter, IPAddresses: []net.IP{net.ParseIP("127.0.0.1")},
+		NotBefore: notBefore, NotAfter: notAfter, IPAddresses: []net.IP{net.ParseIP("127.0.0.1")},
 	}
 	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
 	if err != nil {
@@ -594,4 +609,29 @@ func TestAWarningOneChannelTookIsNotRepeated(t *testing.T) {
 		t.Errorf("a warning a channel took is waiting to be tried again: %+v", k)
 		return true
 	})
+}
+
+// A kept connection is dropped only near a certificate's end. For one renewed
+// every few days that is its last third, not its whole life: the client is
+// shared, and every check of such a certificate dropped every monitor's
+// connections.
+func TestAShortLivedCertificateDropsConnectionsOnlyInItsLastThird(t *testing.T) {
+	now := time.Now()
+	week := seenCert{issued: now.Add(-2 * 24 * time.Hour), expires: now.Add(5 * 24 * time.Hour)}
+	if week.nearEnd(now) {
+		t.Error("a 7-day certificate with 5 days left is near its end")
+	}
+	week = seenCert{issued: now.Add(-6 * 24 * time.Hour), expires: now.Add(24 * time.Hour)}
+	if !week.nearEnd(now) {
+		t.Error("a 7-day certificate with one day left is not near its end")
+	}
+	// A long one is near its end in the warning window, as before.
+	year := seenCert{issued: now.Add(-300 * 24 * time.Hour), expires: now.Add(10 * 24 * time.Hour)}
+	if !year.nearEnd(now) {
+		t.Error("a year-long certificate with 10 days left is not near its end")
+	}
+	unknown := seenCert{expires: now.Add(60 * 24 * time.Hour)}
+	if unknown.nearEnd(now) {
+		t.Error("a certificate with 60 days left and no known start is near its end")
+	}
 }

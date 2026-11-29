@@ -69,6 +69,18 @@ func (c seenCert) stage(now time.Time) int {
 	return s
 }
 
+// nearEnd says whether a kept connection should be dropped so that the next
+// check sees a renewal. A short-lived certificate always has less than the
+// warning window left, so for it "near" is its last third: when such
+// certificates are renewed, and not every check of its whole life — the client
+// is shared, and dropping its connections costs every other monitor too.
+func (c seenCert) nearEnd(now time.Time) bool {
+	if c.shortLived() {
+		return c.expires.Sub(now) < c.expires.Sub(c.issued)/3
+	}
+	return certStage(c.expires, now) != certFine
+}
+
 func certStage(expires, now time.Time) int {
 	switch left := expires.Sub(now); {
 	case left <= 0:
@@ -223,7 +235,7 @@ func (m *MonitorScheduler) evalCert(ctx context.Context, it MonitoredItem, seen 
 	}
 	targets := cfg.targets()
 	now := time.Now()
-	if !expires.IsZero() && certStage(expires, now) != certFine {
+	if !expires.IsZero() && seen.nearEnd(now) {
 		// A kept connection goes on showing the certificate it was opened with.
 		// While one is near its end, the next check opens a new one, so a renewal
 		// is seen — a short-lived one too, or its old certificate would end up
