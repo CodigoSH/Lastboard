@@ -561,6 +561,9 @@ type overviewRow struct {
 	AvgMs24h   *int       `json:"avg_ms_24h"` // null without a successful check
 	// CertExpiresAt is when the certificate of an https address expires; null when none has been seen.
 	CertExpiresAt *time.Time `json:"cert_expires_at"`
+	// CertShortLived is a certificate renewed every few days (see certShortLife):
+	// nearing its end is how it always is, so only its expiry is worth a look.
+	CertShortLived bool `json:"cert_short_lived,omitempty"`
 }
 
 // GetOverview returns a 24h status summary for every monitored bookmark the user
@@ -630,8 +633,9 @@ func (h *MonitorHandler) GetOverview(w http.ResponseWriter, r *http.Request) {
 		if w, ok := windows[it.ID]; ok {
 			row.Uptime7d, row.Uptime30d, row.AvgMs24h = w.Uptime7d, w.Uptime30d, w.AvgMs24h
 		}
-		if at, ok := certFor(certs, it); ok {
-			row.CertExpiresAt = &at
+		if c, ok := certFor(certs, it); ok {
+			at := c.expires
+			row.CertExpiresAt, row.CertShortLived = &at, c.shortLived()
 		}
 		if row.Status == "down" {
 			// An outage's own start, however long ago: the same figure the
@@ -710,8 +714,8 @@ func isGatewayError(status int) bool {
 
 // requestStatus makes one request of a check and returns the status it got. The
 // body is not read: the status is all a check asks. cert, when given, receives
-// when the certificate of the address expires.
-func requestStatus(ctx context.Context, method, rawUrl string, cert *time.Time) (int, error) {
+// the certificate of the address.
+func requestStatus(ctx context.Context, method, rawUrl string, cert *seenCert) (int, error) {
 	req, err := http.NewRequestWithContext(ctx, method, rawUrl, nil)
 	if err != nil {
 		return 0, err
@@ -722,8 +726,8 @@ func requestStatus(ctx context.Context, method, rawUrl string, cert *time.Time) 
 	}
 	resp.Body.Close()
 	if cert != nil {
-		if at := certExpiry(resp); !at.IsZero() {
-			*cert = at
+		if seen := certSeenIn(resp); !seen.expires.IsZero() {
+			*cert = seen
 		}
 	}
 	return resp.StatusCode, nil
@@ -749,9 +753,9 @@ func probeTimed(ctx context.Context, rawUrl string) (bool, *int, int, string) {
 	return probeWithCert(ctx, rawUrl, nil)
 }
 
-// probeWithCert is probeTimed noting, in cert when it is given, when the
-// certificate it was shown expires.
-func probeWithCert(ctx context.Context, rawUrl string, cert *time.Time) (bool, *int, int, string) {
+// probeWithCert is probeTimed noting, in cert when it is given, the
+// certificate it was shown.
+func probeWithCert(ctx context.Context, rawUrl string, cert *seenCert) (bool, *int, int, string) {
 	return probeCheck(ctx, rawUrl, checkOptions{}, cert)
 }
 
@@ -760,7 +764,7 @@ func probeWithCert(ctx context.Context, rawUrl string, cert *time.Time) (bool, *
 // for an answer, and asks with GET before giving up on HEAD. With a list of
 // accepted codes, an answer outside it is down: the port is not looked at, since
 // the service did answer.
-func probeCheck(ctx context.Context, rawUrl string, o checkOptions, cert *time.Time) (bool, *int, int, string) {
+func probeCheck(ctx context.Context, rawUrl string, o checkOptions, cert *seenCert) (bool, *int, int, string) {
 	u, err := url.Parse(rawUrl)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
 		return false, nil, 0, ""

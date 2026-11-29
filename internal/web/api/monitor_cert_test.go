@@ -24,12 +24,12 @@ import (
 func TestACheckReadsWhenTheCertificateExpires(t *testing.T) {
 	secure := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	defer secure.Close()
-	var expires time.Time
-	if up, _, _, _ := probeWithCert(context.Background(), secure.URL, &expires); !up {
+	var seen seenCert
+	if up, _, _, _ := probeWithCert(context.Background(), secure.URL, &seen); !up {
 		t.Fatal("the secure server should be up")
 	}
-	if !expires.Equal(secure.Certificate().NotAfter) {
-		t.Errorf("expiry = %v, want the certificate's %v", expires, secure.Certificate().NotAfter)
+	if !seen.expires.Equal(secure.Certificate().NotAfter) || !seen.issued.Equal(secure.Certificate().NotBefore) {
+		t.Errorf("seen %v to %v, want the certificate's %v to %v", seen.issued, seen.expires, secure.Certificate().NotBefore, secure.Certificate().NotAfter)
 	}
 }
 
@@ -39,12 +39,62 @@ func TestTheCertificateIsNotThatOfARedirectTarget(t *testing.T) {
 	defer secure.Close()
 	plain := httptest.NewServer(http.RedirectHandler(secure.URL, http.StatusFound))
 	defer plain.Close()
-	var expires time.Time
-	if up, _, code, _ := probeWithCert(context.Background(), plain.URL, &expires); !up || code != http.StatusOK {
+	var seen seenCert
+	if up, _, code, _ := probeWithCert(context.Background(), plain.URL, &seen); !up || code != http.StatusOK {
 		t.Fatalf("the redirect was not followed: up=%v code=%d", up, code)
 	}
-	if !expires.IsZero() {
-		t.Errorf("a plain service was given the expiry %v of the address it redirects to", expires)
+	if !seen.expires.IsZero() {
+		t.Errorf("a plain service was given the expiry %v of the address it redirects to", seen.expires)
+	}
+}
+
+// A certificate renewed every few days always has less than two weeks left.
+// It is a service that is fine: nothing is said until one has expired.
+func TestAShortLivedCertificateIsWarnedAboutOnlyOnceExpired(t *testing.T) {
+	var calls atomic.Int32
+	hook := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { calls.Add(1) }))
+	defer hook.Close()
+	db, _ := setupTestDB(t)
+	db.SetMaxOpenConns(1)
+	store := NewMonitorStore(db)
+	id := seedItem(t, store)
+	m := &MonitorScheduler{store: store, alertState: map[int]*itemAlert{}}
+	cfg := notifyConfig{Enabled: true, Type: "webhook", URL: hook.URL, Catalog: alerttext.New(nil), Lang: "en"}
+	item := MonitoredItem{ID: id, UserID: ownerOf(t, store, id), Name: "Shop", URL: "https://a.example"}
+
+	// Six renewals of a seven-day certificate, each seen a few times.
+	start := time.Now().Add(-6 * 24 * time.Hour)
+	for i := range 6 {
+		issued := start.Add(time.Duration(i) * 12 * time.Hour)
+		for range 3 {
+			m.evalCert(context.Background(), item, seenCert{issued: issued, expires: issued.Add(7 * 24 * time.Hour)}, cfg)
+		}
+	}
+	time.Sleep(300 * time.Millisecond)
+	if n := calls.Load(); n != 0 {
+		t.Fatalf("a short-lived certificate that is renewed in time warned %d times, want none", n)
+	}
+	certs, err := store.Certs(item.UserID)
+	if c, ok := certFor(certs, item); err != nil || !ok || !c.shortLived() {
+		t.Errorf("the page is not told it is short-lived: %+v %v %v", c, ok, err)
+	}
+
+	// One that was not renewed and has run out is told of.
+	m.evalCert(context.Background(), item, seenCert{issued: start.Add(-7 * 24 * time.Hour), expires: time.Now().Add(-time.Minute)}, cfg)
+	for deadline := time.Now().Add(3 * time.Second); calls.Load() == 0 && time.Now().Before(deadline); {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if n := calls.Load(); n != 1 {
+		t.Errorf("an expired short-lived certificate warned %d times, want 1", n)
+	}
+
+	// The line is drawn at four weeks: a 30-day certificate is warned about early.
+	long := seenCert{issued: time.Now().Add(-25 * 24 * time.Hour), expires: time.Now().Add(5 * 24 * time.Hour)}
+	if long.shortLived() || long.stage(time.Now()) != certSoon {
+		t.Errorf("a 30-day certificate counts as short-lived")
+	}
+	if (seenCert{expires: time.Now().Add(time.Hour)}).stage(time.Now()) != certSoon {
+		t.Errorf("a certificate whose start was not read lost its warning")
 	}
 }
 
@@ -81,7 +131,7 @@ func TestEachCertificateWarningIsClaimedOnce(t *testing.T) {
 
 	save := func(address string, expires time.Time) {
 		t.Helper()
-		if err := store.SaveCert(id, address, expires); err != nil {
+		if err := store.SaveCert(id, address, seenCert{expires: expires}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -164,7 +214,7 @@ func TestTheCheckSendsTheCertificateWarningOnce(t *testing.T) {
 	expires := time.Now().Add(5*24*time.Hour - time.Hour)
 
 	for range 3 {
-		m.evalCert(context.Background(), item, expires, cfg)
+		m.evalCert(context.Background(), item, seenCert{expires: expires}, cfg)
 	}
 	select {
 	case body := <-got:
@@ -207,9 +257,10 @@ func TestARenewalIsSeenWhileTheOldCertificateIsNearItsEnd(t *testing.T) {
 	m := &MonitorScheduler{store: store, alertState: map[int]*itemAlert{}}
 	item := MonitoredItem{ID: id, UserID: ownerOf(t, store, id), Name: "Shop", URL: srv.URL}
 	check := func() time.Time {
-		var expires time.Time
-		probeWithCert(context.Background(), srv.URL, &expires)
-		m.evalCert(context.Background(), item, expires, notifyConfig{})
+		var seen seenCert
+		probeWithCert(context.Background(), srv.URL, &seen)
+		expires := seen.expires
+		m.evalCert(context.Background(), item, seen, notifyConfig{})
 		return expires
 	}
 	first := check()
@@ -245,7 +296,7 @@ func TestACertificateBelongsToItsAddress(t *testing.T) {
 	store := NewMonitorStore(db)
 	id := seedItem(t, store)
 	userID := ownerOf(t, store, id)
-	if err := store.SaveCert(id, "https://a.example", time.Now().Add(time.Hour)); err != nil {
+	if err := store.SaveCert(id, "https://a.example", seenCert{expires: time.Now().Add(time.Hour)}); err != nil {
 		t.Fatal(err)
 	}
 	shown := func(it MonitoredItem) bool {
@@ -266,7 +317,7 @@ func TestACertificateBelongsToItsAddress(t *testing.T) {
 		t.Error("a port check was given a certificate")
 	}
 	// The first check of the new address fails before any certificate is seen.
-	if err := store.SaveCert(id, "https://b.example", time.Time{}); err != nil {
+	if err := store.SaveCert(id, "https://b.example", seenCert{expires: time.Time{}}); err != nil {
 		t.Fatal(err)
 	}
 	if certs, _ := store.Certs(userID); len(certs) != 0 {
@@ -281,12 +332,12 @@ func TestAPortCheckForgetsTheCertificate(t *testing.T) {
 	store := NewMonitorStore(db)
 	id := seedItem(t, store)
 	userID := ownerOf(t, store, id)
-	if err := store.SaveCert(id, "https://a.example", time.Now().Add(time.Hour)); err != nil {
+	if err := store.SaveCert(id, "https://a.example", seenCert{expires: time.Now().Add(time.Hour)}); err != nil {
 		t.Fatal(err)
 	}
 	m := &MonitorScheduler{store: store, alertState: map[int]*itemAlert{}}
 	tcp, _ := checkOptionsOf(checkTCP, "")
-	m.evalCert(context.Background(), MonitoredItem{ID: id, UserID: userID, URL: "https://a.example", Check: tcp}, time.Time{}, notifyConfig{})
+	m.evalCert(context.Background(), MonitoredItem{ID: id, UserID: userID, URL: "https://a.example", Check: tcp}, seenCert{}, notifyConfig{})
 	if certs, err := store.Certs(userID); err != nil || len(certs) != 0 {
 		t.Errorf("after a port check: %v, %v; want nothing kept", certs, err)
 	}
@@ -342,7 +393,7 @@ func TestAWarningWithNoChannelIsNotSpent(t *testing.T) {
 	m := &MonitorScheduler{store: store, alertState: map[int]*itemAlert{}}
 	item := MonitoredItem{ID: id, UserID: ownerOf(t, store, id), Name: "Shop", URL: "https://a.example"}
 	expires := time.Now().Add(24 * time.Hour)
-	m.evalCert(context.Background(), item, expires, notifyConfig{})
+	m.evalCert(context.Background(), item, seenCert{expires: expires}, notifyConfig{})
 	if claimed, err := store.ClaimCertWarning(id, certSoon, expires); err != nil || !claimed {
 		t.Errorf("claimed=%v err=%v, want the warning still to be given", claimed, err)
 	}
@@ -368,7 +419,7 @@ func TestAWarningNoChannelTookIsTriedAgainLater(t *testing.T) {
 	cfg := notifyConfig{Enabled: true, Type: "webhook", URL: hook.URL, Catalog: alerttext.New(nil), Lang: "en"}
 	item := MonitoredItem{ID: id, UserID: ownerOf(t, store, id), Name: "Shop", URL: "https://a.example"}
 	expires := time.Now().Add(5 * 24 * time.Hour)
-	check := func() { m.evalCert(context.Background(), item, expires, cfg) }
+	check := func() { m.evalCert(context.Background(), item, seenCert{expires: expires}, cfg) }
 	waitFor := func(what string, done func() bool) {
 		t.Helper()
 		for deadline := time.Now().Add(5 * time.Second); !done(); time.Sleep(10 * time.Millisecond) {
@@ -442,15 +493,15 @@ func TestAHeldWarningDoesNotHoldBackAnother(t *testing.T) {
 		}
 	}
 	soon := time.Now().Add(5 * 24 * time.Hour)
-	m.evalCert(context.Background(), item, soon, cfg)
+	m.evalCert(context.Background(), item, seenCert{expires: soon}, cfg)
 	tried(1, "the first warning")
-	m.evalCert(context.Background(), item, time.Now().Add(-time.Minute), cfg)
+	m.evalCert(context.Background(), item, seenCert{expires: time.Now().Add(-time.Minute)}, cfg)
 	tried(2, "the certificate has expired")
-	m.evalCert(context.Background(), item, soon.Add(24*time.Hour), cfg)
+	m.evalCert(context.Background(), item, seenCert{expires: soon.Add(24*time.Hour)}, cfg)
 	tried(3, "another certificate")
 	moved := item
 	moved.URL = "https://b.example"
-	m.evalCert(context.Background(), moved, soon, cfg)
+	m.evalCert(context.Background(), moved, seenCert{expires: soon}, cfg)
 	tried(4, "the same date at another address")
 }
 
@@ -478,7 +529,7 @@ func TestAWarningOneChannelTookIsNotRepeated(t *testing.T) {
 	item := MonitoredItem{ID: id, UserID: ownerOf(t, store, id), Name: "Shop", URL: "https://a.example"}
 	expires := time.Now().Add(5 * 24 * time.Hour)
 	for range 3 {
-		m.evalCert(context.Background(), item, expires, cfg)
+		m.evalCert(context.Background(), item, seenCert{expires: expires}, cfg)
 		time.Sleep(300 * time.Millisecond)
 	}
 	if good.Load() != 1 || bad.Load() != 1 {

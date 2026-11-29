@@ -484,6 +484,9 @@ describe('certificates', () => {
         expect(certOf(row({ name: 'a', cert_expires_at: inDays(14) }), now)).toMatchObject({ state: 'soon', days: 14 });
         expect(certOf(row({ name: 'a', cert_expires_at: inDays(0.01) }), now)).toMatchObject({ state: 'soon', days: 1 });
         expect(certOf(row({ name: 'a', cert_expires_at: inDays(-1) }), now)).toMatchObject({ state: 'expired', days: 0 });
+        // Renewed every few days: never "soon", but still expired once it has.
+        expect(certOf(row({ name: 'a', cert_expires_at: inDays(2), cert_short_lived: true }), now)).toMatchObject({ state: 'fine', days: 2 });
+        expect(certOf(row({ name: 'a', cert_expires_at: inDays(-1), cert_short_lived: true }), now)).toMatchObject({ state: 'expired' });
     });
 
     test('a service with no certificate, or a date that cannot be read, has none', () => {

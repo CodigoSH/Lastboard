@@ -225,6 +225,7 @@ func initSchema(db *sql.DB) error {
 			item_id    INTEGER PRIMARY KEY,
 			address    TEXT NOT NULL,
 			expires_at INTEGER NOT NULL,
+			issued_at  INTEGER NOT NULL DEFAULT 0,
 			FOREIGN KEY(item_id) REFERENCES items(id) ON DELETE CASCADE
 		);`,
 		// What the owner has been told about certificates: one row for each warning
@@ -390,6 +391,13 @@ func migrateSchema(db *sql.DB) error {
 	if _, err := db.Exec(`ALTER TABLE monitor_checks ADD COLUMN failure TEXT NOT NULL DEFAULT ''`); err != nil &&
 		!strings.Contains(err.Error(), "duplicate column name") &&
 		!strings.Contains(err.Error(), "no such table: monitor_checks") {
+		return err
+	}
+	// When a certificate began, for a table a development build made before it
+	// was kept; 0 is "not known" and gives the ordinary warnings.
+	if _, err := db.Exec(`ALTER TABLE monitor_certs ADD COLUMN issued_at INTEGER NOT NULL DEFAULT 0`); err != nil &&
+		!strings.Contains(err.Error(), "duplicate column name") &&
+		!strings.Contains(err.Error(), "no such table: monitor_certs") {
 		return err
 	}
 

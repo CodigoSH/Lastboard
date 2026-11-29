@@ -26,6 +26,8 @@ export interface ServiceRow {
     /** Why the last check got no HTTP answer; '' when it got one. */
     failure: string;
     cert_expires_at: string | null;
+    /** A certificate renewed every few days: being near its end is how it always is. */
+    cert_short_lived: boolean;
     checked_at: string | null;
     down_since: string | null;
     uptime_7d: number;
@@ -76,6 +78,7 @@ export function readRow(raw: Partial<ServiceRow> & { item_id: number }): Service
         status_code: num(raw.status_code, 0),
         failure: str(raw.failure),
         cert_expires_at: typeof raw.cert_expires_at === 'string' ? raw.cert_expires_at : null,
+        cert_short_lived: raw.cert_short_lived === true,
         checked_at: typeof raw.checked_at === 'string' ? raw.checked_at : null,
         down_since: typeof raw.down_since === 'string' ? raw.down_since : null,
         uptime_7d: num(raw.uptime_7d, -1),
@@ -167,7 +170,8 @@ export function certOf(r: ServiceRow, nowMs = Date.now()): Cert | null {
     const left = at ? Date.parse(at) - nowMs : NaN;
     if (!at || !Number.isFinite(left)) return null;
     if (left <= 0) return { state: 'expired', days: 0, at };
-    return { state: left <= CERT_WARN_MS ? 'soon' : 'fine', days: Math.ceil(left / 86400000), at };
+    // A short-lived one is never "soon": it would be so at every renewal of a service that is fine.
+    return { state: left <= CERT_WARN_MS && !r.cert_short_lived ? 'soon' : 'fine', days: Math.ceil(left / 86400000), at };
 }
 
 export type AttentionKind = 'off' | 'down' | 'cert' | 'slow' | 'unstable' | 'none';
