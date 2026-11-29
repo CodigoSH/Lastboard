@@ -497,7 +497,7 @@ func TestAHeldWarningDoesNotHoldBackAnother(t *testing.T) {
 	tried(1, "the first warning")
 	m.evalCert(context.Background(), item, seenCert{expires: time.Now().Add(-time.Minute)}, cfg)
 	tried(2, "the certificate has expired")
-	m.evalCert(context.Background(), item, seenCert{expires: soon.Add(24*time.Hour)}, cfg)
+	m.evalCert(context.Background(), item, seenCert{expires: soon.Add(24 * time.Hour)}, cfg)
 	tried(3, "another certificate")
 	moved := item
 	moved.URL = "https://b.example"
