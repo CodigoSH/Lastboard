@@ -60,8 +60,12 @@ func (h *SystemHandler) FactoryReset(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, errLockedOut):
 		http.Error(w, "auth.too_many_attempts", http.StatusTooManyRequests)
 		return
-	case err != nil:
+	case errors.Is(err, errWrongPassword):
 		http.Error(w, "general.invalid_input", http.StatusUnauthorized)
+		return
+	case err != nil:
+		// A database that could not answer is not a wrong password.
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
 		return
 	}
 
@@ -813,6 +817,13 @@ func clearExistingData(tx *sql.Tx) error {
 		return &restoreError{http.StatusInternalServerError, "general.db_error"}
 	}
 	if _, err := tx.Exec("DELETE FROM users"); err != nil {
+		return &restoreError{http.StatusInternalServerError, "general.db_error"}
+	}
+	// The failures counted against an account go with it. The accounts come back
+	// with new ids, and a count left behind would land on whoever gets that id.
+	// The ones counted against an address stay: they are about who is asking.
+	if _, err := tx.Exec(`DELETE FROM login_attempts WHERE ip LIKE ? OR ip LIKE ?`,
+		accountKeyPrefix+"%", secondStepKeyPrefix+"%"); err != nil {
 		return &restoreError{http.StatusInternalServerError, "general.db_error"}
 	}
 	if _, err := tx.Exec("DELETE FROM icons"); err != nil {

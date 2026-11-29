@@ -406,8 +406,13 @@ func (h *UserHandler) requireAdminPassword(w http.ResponseWriter, r *http.Reques
 	case errors.Is(err, errLockedOut):
 		http.Error(w, "auth.too_many_attempts", http.StatusTooManyRequests)
 		return false
-	case err != nil:
+	case errors.Is(err, errWrongPassword):
 		http.Error(w, "error.admin_password_invalid", http.StatusUnauthorized)
+		return false
+	case err != nil:
+		// A database that could not answer is not a wrong password.
+		slog.Error("Failed to check the administrator's password", "error", err)
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
 		return false
 	}
 	return true

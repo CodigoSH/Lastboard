@@ -41,7 +41,7 @@ func TestOldFailuresStartOverWithoutLosingATry(t *testing.T) {
 	db.SetMaxOpenConns(1) // an in-memory database is one per connection
 	for round := range 20 {
 		key := "account:" + string(rune('a'+round))
-		seedAttempts(t, db, key, 3, 2*time.Minute)
+		seedAttempts(t, db, key, 3, 2*time.Hour)
 		const tries = 30
 		got := make([]int, tries)
 		var wg sync.WaitGroup
@@ -118,7 +118,7 @@ func TestAnEndedLockStartsOver(t *testing.T) {
 
 // A second-step code is six digits and whoever guesses it already has the
 // password: its failures are remembered for an hour, not a minute, and the wait
-// is longer. A password keeps the short ones.
+// is longer. A sign-in from an address keeps the short ones.
 func TestTheSecondStepRemembersLonger(t *testing.T) {
 	db, _ := setupTestDB(t)
 	db.SetMaxOpenConns(1)
@@ -140,8 +140,42 @@ func TestTheSecondStepRemembersLonger(t *testing.T) {
 	if n, err := countAttempt(db, secondStepAttemptKey(8)); err != nil || n != 1 {
 		t.Errorf("after more than an hour = %d (%v), want 1", n, err)
 	}
-	seedAttempts(t, db, accountAttemptKey(7), 4, 2*time.Minute)
-	if n, err := countAttempt(db, accountAttemptKey(7)); err != nil || n != 1 {
-		t.Errorf("a password after two minutes = %d (%v), want 1", n, err)
+	seedAttempts(t, db, "198.51.100.7", 4, 2*time.Minute)
+	if n, err := countAttempt(db, "198.51.100.7"); err != nil || n != 1 {
+		t.Errorf("a sign-in from an address after two minutes = %d (%v), want 1", n, err)
+	}
+}
+
+// An account's password asked again inside a session is guessed by whoever holds
+// the session. Its failures are remembered for an hour, so four a minute for ever
+// is not a way round the lock; an address's are still forgotten after a minute.
+func TestSlowGuessesAtAnAccountsPasswordStillLock(t *testing.T) {
+	db, _ := setupTestDB(t)
+	db.SetMaxOpenConns(1)
+	ctx := context.Background()
+
+	account := accountAttemptKey(7)
+	seedAttempts(t, db, account, 4, 50*time.Minute)
+	if _, err := countAttempt(db, account); err != nil {
+		t.Fatal(err)
+	}
+	if locked, err := attemptsLockedOut(ctx, db, account); err != nil || !locked {
+		t.Errorf("a fifth wrong password within the hour: locked=%v err=%v, want locked", locked, err)
+	}
+
+	seedAttempts(t, db, "192.0.2.9", 4, 2*time.Minute)
+	if _, err := countAttempt(db, "192.0.2.9"); err != nil {
+		t.Fatal(err)
+	}
+	if locked, err := attemptsLockedOut(ctx, db, "192.0.2.9"); err != nil || locked {
+		t.Errorf("an address's failures from two minutes ago: locked=%v err=%v, want them forgotten", locked, err)
+	}
+
+	// Pruning keeps an account's failures as long as they count.
+	pruneAttempts(db, time.Now())
+	var left int
+	db.QueryRow(`SELECT COUNT(*) FROM login_attempts WHERE ip = ?`, account).Scan(&left)
+	if left != 1 {
+		t.Errorf("pruning took away an account's lock that still holds")
 	}
 }

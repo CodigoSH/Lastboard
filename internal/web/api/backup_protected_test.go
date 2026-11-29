@@ -216,12 +216,30 @@ func TestARestoreAsksForTheAdministratorsPassword(t *testing.T) {
 	if kept != 1 {
 		t.Fatalf("a refused restore changed the data: %d items, want 1", kept)
 	}
+	// Failures counted against accounts go with the accounts; those against an
+	// address stay.
+	for _, key := range []string{"account:99", "second-step:99", "second-step:setup:99", "203.0.113.5"} {
+		if _, err := db.Exec(`INSERT INTO login_attempts (ip, count, first_seen) VALUES (?, 3, CURRENT_TIMESTAMP)`, key); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if code, msg := restoreBackup(t, server.URL, cookie, "password", file, ""); code != http.StatusOK {
 		t.Fatalf("restore with the password = %d %q", code, msg)
 	}
 	db.QueryRow(`SELECT COUNT(*) FROM items`).Scan(&kept)
 	if kept != 0 {
 		t.Errorf("the restore did not replace the data: %d items, want 0", kept)
+	}
+	var left []string
+	rows, _ := db.Query(`SELECT ip FROM login_attempts WHERE ip NOT LIKE '127.%' ORDER BY ip`)
+	for rows.Next() {
+		var k string
+		rows.Scan(&k)
+		left = append(left, k)
+	}
+	rows.Close()
+	if strings.Join(left, ",") != "203.0.113.5" {
+		t.Errorf("after a restore the counts are %v, want only the address's (this test's own sign-in address left aside)", left)
 	}
 }
 

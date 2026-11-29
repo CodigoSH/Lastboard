@@ -27,15 +27,30 @@ var (
 
 // accountAttemptKey is the limiter key of an account's password confirmations.
 // It cannot collide with an address: those never contain "account:".
-func accountAttemptKey(userID int) string { return fmt.Sprintf("account:%d", userID) }
+func accountAttemptKey(userID int) string { return fmt.Sprintf("%s%d", accountKeyPrefix, userID) }
+
+const (
+	accountKeyPrefix = "account:"
+	// accountWindow is how long an account's wrong passwords are remembered.
+	accountWindow = time.Hour
+)
 
 // attemptLimits is how long a key's failures are remembered and how long its
 // lockout lasts. A second-step code is only six digits and whoever is guessing
 // it already has the password: with a window of a minute, four codes a minute
 // could be tried for ever without once locking.
+//
+// An account's own password, asked again inside a session, is the same case:
+// whoever is guessing it already holds the session, and it is all that stands
+// before a backup, a restore or a new account. Its failures are remembered for
+// an hour too, so going slowly locks as well; the lockout stays the short one,
+// as a slip of the fingers costs no more than it did.
 func attemptLimits(key string) (window, lockout time.Duration) {
 	if strings.HasPrefix(key, secondStepKeyPrefix) {
 		return secondStepWindow, secondStepLockout
+	}
+	if strings.HasPrefix(key, accountKeyPrefix) {
+		return accountWindow, lockoutDuration
 	}
 	return attemptWindow, lockoutDuration
 }
