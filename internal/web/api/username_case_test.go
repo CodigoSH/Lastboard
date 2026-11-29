@@ -19,7 +19,7 @@ func TestUsernamesThatDifferOnlyByCaseAreRefused(t *testing.T) {
 	createUser(t, db.DB, "ana", "correcthorse", "user")
 	cookie := loginAndGetCookie(t, server, "boss", "correcthorse")
 	user := func(name string) string {
-		return fmt.Sprintf(`{"username":%q,"password":"another long one 42","profile":"standard"}`, name)
+		return fmt.Sprintf(`{"username":%q,"password":"another long one 42","admin_password":"correcthorse","profile":"standard"}`, name)
 	}
 
 	t.Run("creating", func(t *testing.T) {

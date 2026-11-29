@@ -146,7 +146,7 @@ func TestWidgetSecretsSurviveABackupAndRestore(t *testing.T) {
 	db.Exec(`INSERT INTO widget_secrets (item_id, name, value) VALUES (?, 'password', 'p-1'), (?, 'header.x-api-key', 'k-1')`, wid, wid)
 	cookie := loginAndGetCookie(t, server, "boss", "correcthorse")
 
-	req, _ := http.NewRequest("GET", server.URL+"/api/system/backup", nil)
+	req := backupRequest(server.URL, "correcthorse", "")
 	req.AddCookie(cookie)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {

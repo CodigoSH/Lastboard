@@ -393,6 +393,26 @@ func (h *UserHandler) confirmAdminPassword(r *http.Request, plain string) error 
 	return confirmAccountPassword(r.Context(), h.DB, userID, storedHash, plain)
 }
 
+// requireAdminPassword holds back what lets whoever does it into an account
+// that is not their own: deleting one, creating one, or giving one a new
+// password. An open session is not enough for those, so a stolen one cannot
+// make itself a way back in. It writes the refusal and reports whether to go on.
+func (h *UserHandler) requireAdminPassword(w http.ResponseWriter, r *http.Request, plain string) bool {
+	if plain == "" {
+		http.Error(w, "error.admin_password_required", http.StatusBadRequest)
+		return false
+	}
+	switch err := h.confirmAdminPassword(r, plain); {
+	case errors.Is(err, errLockedOut):
+		http.Error(w, "auth.too_many_attempts", http.StatusTooManyRequests)
+		return false
+	case err != nil:
+		http.Error(w, "error.admin_password_invalid", http.StatusUnauthorized)
+		return false
+	}
+	return true
+}
+
 func (h *UserHandler) GetUsers(w http.ResponseWriter, r *http.Request) {
 	if !isAdminUser(h.DB, r) {
 		http.Error(w, "auth.admin_only", http.StatusForbidden)
@@ -454,8 +474,9 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var input struct {
-		Username string `json:"username"`
-		Password string `json:"password"`
+		Username      string `json:"username"`
+		Password      string `json:"password"`
+		AdminPassword string `json:"admin_password"`
 		accessInput
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -481,6 +502,9 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := validatePassword(input.Password); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if !h.requireAdminPassword(w, r, input.AdminPassword) {
 		return
 	}
 
@@ -565,6 +589,8 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		ID       int    `json:"id"`
 		Username string `json:"username"`
 		Password string `json:"password"` // Optional: if empty, don't change
+		// Asked for only with a new password (see requireAdminPassword).
+		AdminPassword string `json:"admin_password"`
 		// Optional too: permissions and label change only when they are sent.
 		accessInput
 	}
@@ -611,6 +637,9 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	if input.Password != "" {
 		if err := validatePassword(input.Password); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if !h.requireAdminPassword(w, r, input.AdminPassword) {
 			return
 		}
 		hashedPassword, hashErr := password.Hash(input.Password)
@@ -692,17 +721,7 @@ func (h *UserHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Admin password is always required to confirm destructive action
-	if adminPassword == "" {
-		http.Error(w, "error.admin_password_required", http.StatusBadRequest)
-		return
-	}
-	switch err := h.confirmAdminPassword(r, adminPassword); {
-	case errors.Is(err, errLockedOut):
-		http.Error(w, "auth.too_many_attempts", http.StatusTooManyRequests)
-		return
-	case err != nil:
-		http.Error(w, "error.admin_password_invalid", http.StatusUnauthorized)
+	if !h.requireAdminPassword(w, r, adminPassword) {
 		return
 	}
 

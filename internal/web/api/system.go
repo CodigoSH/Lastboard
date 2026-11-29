@@ -308,24 +308,38 @@ type BackupItem struct {
 	MobileOrder *int `json:"mobile_order,omitempty"`
 }
 
-// GET /api/system/backup — the plain file.
+// GET /api/system/backup — how a browser from before the backup password asked.
 //
-// Kept beside the POST because a browser that has not reloaded since the
-// update still asks this way, and answering it with the file it always got is
-// the tolerant thing.
+// It no longer gets the file: a GET carries no password, and a backup holds
+// every account's password hash and every service's key. That tab only has to
+// be reloaded.
 func (h *SystemHandler) DownloadBackup(w http.ResponseWriter, r *http.Request) {
-	h.serveBackup(w, r, "")
+	http.Error(w, "general.invalid_input", http.StatusBadRequest)
 }
 
-// POST /api/system/backup — with an optional password to protect the file. The
-// password travels in the body: a URL would put it in the access log.
+// POST /api/system/backup — with an optional password to protect the file, and
+// the administrator's own password, always: an open session alone must not be
+// enough to carry every secret on the server away. Both travel in the body: a
+// URL would put them in the access log.
 func (h *SystemHandler) DownloadProtectedBackup(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 4*1024)
 	var input struct {
-		Password string `json:"password"`
+		Password        string `json:"password"`
+		CurrentPassword string `json:"current_password"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
+		return
+	}
+	if !isAdminUser(h.DB, r) {
+		http.Error(w, "auth.admin_only", http.StatusForbidden)
+		return
+	}
+	if input.CurrentPassword == "" {
+		http.Error(w, "general.invalid_input", http.StatusBadRequest)
+		return
+	}
+	if !confirmOwnPassword(w, r, h.DB, input.CurrentPassword) {
 		return
 	}
 	// A backup carries every secret on the server, so the password that closes it is

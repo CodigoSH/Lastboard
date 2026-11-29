@@ -46,7 +46,7 @@ func setupTwoFactorServer(t *testing.T) (*httptest.Server, *database.DB) {
 	mux.Handle("POST /api/2fa/disable", protect(http.HandlerFunc(tf.Disable)))
 	mux.Handle("POST /api/2fa/recovery-codes", protect(http.HandlerFunc(tf.RecoveryCodes)))
 	mux.Handle("POST /api/users/2fa/remove", protect(http.HandlerFunc(tf.RemoveForUser)))
-	mux.Handle("GET /api/system/backup", protect(http.HandlerFunc(system.DownloadBackup)))
+	mux.Handle("POST /api/system/backup", protect(http.HandlerFunc(system.DownloadProtectedBackup)))
 	mux.Handle("POST /api/system/restore", protect(http.HandlerFunc(system.RestoreBackup)))
 	server := httptest.NewServer(mux)
 	t.Cleanup(func() {
@@ -377,7 +377,7 @@ func TestTheSecondStepTravelsInTheBackup(t *testing.T) {
 	if code, _ := codeStep(t, server.URL, passwordStep(t, server.URL, "boss", "bosspass123"), codes[0]); code != http.StatusOK {
 		t.Fatal("the recovery code did not sign in")
 	}
-	file := downloadBackup(t, server.URL, admin.sessionCookie, "GET", "")
+	file := downloadBackup(t, server.URL, admin.sessionCookie, "bosspass123", "")
 	if strings.Contains(string(file), codes[1]) {
 		t.Fatal("the backup carries a recovery code itself, not its hash")
 	}

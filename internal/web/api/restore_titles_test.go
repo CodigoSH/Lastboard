@@ -26,7 +26,7 @@ func restoreWithVersion(t *testing.T, version string) map[string]any {
 	}
 	cookie := loginAndGetCookie(t, server, "titles", "password")
 
-	req, _ := http.NewRequest("GET", server.URL+"/api/system/backup", nil)
+	req := backupRequest(server.URL, "password", "")
 	req.AddCookie(cookie)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {

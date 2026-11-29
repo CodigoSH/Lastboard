@@ -35,6 +35,7 @@ func setupSystemServer(t *testing.T) (*httptest.Server, *database.DB, func()) {
 
 	mux.Handle("POST /api/login", http.HandlerFunc(authHandler.Login))
 	mux.Handle("GET /api/system/backup", protect(http.HandlerFunc(systemHandler.DownloadBackup)))
+	mux.Handle("POST /api/system/backup", protect(http.HandlerFunc(systemHandler.DownloadProtectedBackup)))
 	mux.Handle("POST /api/system/reset", protect(http.HandlerFunc(systemHandler.FactoryReset)))
 
 	server := httptest.NewServer(mux)
@@ -125,7 +126,7 @@ func TestDownloadBackup_AdminGetsJSON(t *testing.T) {
 	createUser(t, db.DB, "admin", "password", "admin")
 	s := doLogin(t, server.URL, "admin", "password")
 
-	req, _ := http.NewRequest("GET", server.URL+"/api/system/backup", nil)
+	req, _ := http.NewRequest("POST", server.URL+"/api/system/backup", strings.NewReader(`{"current_password":"password"}`))
 	s.attach(req)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -153,7 +154,8 @@ func TestDownloadBackup_NonAdminForbidden(t *testing.T) {
 	createUser(t, db.DB, "bob", "password", "user")
 	s := doLogin(t, server.URL, "bob", "password")
 
-	req, _ := http.NewRequest("GET", server.URL+"/api/system/backup", nil)
+	// With its own right password: not being the administrator is the refusal.
+	req, _ := http.NewRequest("POST", server.URL+"/api/system/backup", strings.NewReader(`{"current_password":"password"}`))
 	s.attach(req)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {

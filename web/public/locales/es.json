@@ -1276,5 +1276,7 @@
   "error.invalid_check_options": "Códigos aceptados: números del 100 al 599 o rangos, separados por comas",
   "passkey.add_message": "Introduce tu contraseña para añadir una passkey.",
   "two_factor.turn_on_message": "Introduce tu contraseña para activar la verificación en dos pasos.",
-  "backup.restore_account_message": "Introduce tu contraseña para restaurar la copia de seguridad."
+  "backup.restore_account_message": "Introduce tu contraseña para restaurar la copia de seguridad.",
+  "backup.download_account_message": "Introduce tu contraseña para descargar la copia de seguridad.",
+  "users.admin_password_message": "Introduce tu contraseña para añadir un usuario o cambiar la contraseña de un usuario."
 }

@@ -84,7 +84,8 @@ they would be on a public service.
   account of one's own is no way to keep guessing another's. Lockouts that have ended are
   cleaned up at the next sign-in, by their real time, so a change of the clocks cannot end one
   early. The places that ask for the password
-  again — changing it, deleting an account, resetting the instance — are held to the same
+  again — changing it, adding an account or giving one a new password, deleting an account,
+  downloading or restoring a backup, resetting the instance — are held to the same
   lockout **per account**, so a stolen session cookie cannot be turned into a way to guess it.
 - **One administrator per instance** — the account the Setup Wizard creates. Every account added
   afterwards is a Member and cannot be promoted, so there is no path from a Member session to

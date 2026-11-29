@@ -230,7 +230,7 @@ func TestCreateUser_Success(t *testing.T) {
 	createUser(t, db.DB, "admin", "password", "admin")
 	s := doLogin(t, server.URL, "admin", "password")
 
-	body := `{"username":"newbie","password":"securepass","role":"user"}`
+	body := `{"username":"newbie","password":"securepass","admin_password":"password","role":"user"}`
 	req, _ := http.NewRequest("POST", server.URL+"/api/users", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	s.attach(req)
@@ -258,7 +258,7 @@ func TestCreateUser_DuplicateUsername(t *testing.T) {
 	createUser(t, db.DB, "existing", "password", "user")
 	s := doLogin(t, server.URL, "admin", "password")
 
-	body := `{"username":"existing","password":"securepass","role":"user"}`
+	body := `{"username":"existing","password":"securepass","admin_password":"password","role":"user"}`
 	req, _ := http.NewRequest("POST", server.URL+"/api/users", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	s.attach(req)
@@ -280,7 +280,7 @@ func TestCreateUser_InvalidUsername(t *testing.T) {
 	createUser(t, db.DB, "admin", "password", "admin")
 	s := doLogin(t, server.URL, "admin", "password")
 
-	body := `{"username":"x","password":"securepass","role":"user"}`
+	body := `{"username":"x","password":"securepass","admin_password":"password","role":"user"}`
 	req, _ := http.NewRequest("POST", server.URL+"/api/users", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	s.attach(req)
@@ -303,7 +303,7 @@ func TestCreateUser_NonAdminForbidden(t *testing.T) {
 	createUser(t, db.DB, "bob", "password", "user")
 	s := doLogin(t, server.URL, "bob", "password")
 
-	body := `{"username":"hax","password":"securepass","role":"user"}`
+	body := `{"username":"hax","password":"securepass","admin_password":"password","role":"user"}`
 	req, _ := http.NewRequest("POST", server.URL+"/api/users", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	s.attach(req)
@@ -568,5 +568,50 @@ func TestChangingThePasswordSendsOneInstructionAboutTheSession(t *testing.T) {
 	r2.Body.Close()
 	if r2.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("the old session still works after the password changed: %d", r2.StatusCode)
+	}
+}
+
+// Creating an account, or giving one a new password, lets whoever does it sign
+// in as that account. An open session is not enough for either: a stolen one
+// could make itself a way back in. Renaming an account or changing what it may
+// do gives nobody a password, so those still go through without one.
+func TestAWayIntoAnotherAccountAsksForTheAdministratorsPassword(t *testing.T) {
+	server, db, cleanup := setupFullServer(t)
+	defer cleanup()
+	createUser(t, db.DB, "boss", "correcthorse", "admin")
+	createUser(t, db.DB, "ana", "anas own pass", "user")
+	cookie := loginAndGetCookie(t, server, "boss", "correcthorse")
+	ana := userID(t, db.DB, "ana")
+
+	create := func(admin string) int {
+		code, _ := secretReq(t, "POST", server.URL+"/api/users", cookie,
+			fmt.Sprintf(`{"username":"intruder","password":"a long new one 42","admin_password":%q}`, admin))
+		return code
+	}
+	setPassword := func(admin string) int {
+		code, _ := secretReq(t, "PUT", server.URL+"/api/users", cookie,
+			fmt.Sprintf(`{"id":%d,"username":"ana","password":"taken over 4242","admin_password":%q}`, ana, admin))
+		return code
+	}
+	for admin, want := range map[string]int{"": http.StatusBadRequest, "not it": http.StatusUnauthorized} {
+		if got := create(admin); got != want {
+			t.Errorf("creating with administrator password %q = %d, want %d", admin, got, want)
+		}
+		if got := setPassword(admin); got != want {
+			t.Errorf("a new password with administrator password %q = %d, want %d", admin, got, want)
+		}
+	}
+	var made int
+	db.DB.QueryRow(`SELECT COUNT(*) FROM users WHERE username = 'intruder'`).Scan(&made)
+	if made != 0 {
+		t.Fatal("a refused request created the account")
+	}
+	loginAndGetCookie(t, server, "ana", "anas own pass") // her password is still hers
+
+	if code, body := secretReq(t, "PUT", server.URL+"/api/users", cookie, fmt.Sprintf(`{"id":%d,"username":"ana-renamed"}`, ana)); code != http.StatusOK {
+		t.Errorf("renaming without the administrator password = %d %s, want 200", code, body)
+	}
+	if got := create("correcthorse"); got != http.StatusCreated {
+		t.Errorf("creating with the administrator password = %d, want 201", got)
 	}
 }

@@ -95,7 +95,7 @@ func TestRestoringBackupsFromBeforeAndAfter(t *testing.T) {
 	cookie := loginAndGetCookie(t, server, "boss", "correcthorse")
 
 	db.Exec(`INSERT INTO user_settings (user_id, key, value) VALUES (1, 'proxmox_hosts', ?), (2, 'monitoring_notify_url', 'https://hooks.example/guest'), (2, 'monitoring_notify_token', 'guest-tok')`, testProxmoxHosts)
-	req, _ := http.NewRequest("GET", server.URL+"/api/system/backup", nil)
+	req := backupRequest(server.URL, "correcthorse", "")
 	req.AddCookie(cookie)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {

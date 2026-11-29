@@ -57,7 +57,7 @@ func setupPasskeyServer(t *testing.T) (*httptest.Server, *database.DB) {
 	mux.Handle("DELETE /api/passkeys/{id}", protect(http.HandlerFunc(pk.Delete)))
 	mux.Handle("POST /api/2fa/setup", protect(http.HandlerFunc(tf.Setup)))
 	mux.Handle("POST /api/2fa/enable", protect(http.HandlerFunc(tf.Enable)))
-	mux.Handle("GET /api/system/backup", protect(http.HandlerFunc(system.DownloadBackup)))
+	mux.Handle("POST /api/system/backup", protect(http.HandlerFunc(system.DownloadProtectedBackup)))
 	mux.Handle("POST /api/system/restore", protect(http.HandlerFunc(system.RestoreBackup)))
 	server := httptest.NewServer(mux)
 	t.Cleanup(func() {
@@ -353,7 +353,7 @@ func TestPasskeysTravelInTheBackup(t *testing.T) {
 	if code, body := addPasskey(t, server.URL, admin, k, pkBoth, pkOrigin, pkHost); code != http.StatusCreated {
 		t.Fatalf("adding = %d %s", code, body)
 	}
-	file := downloadBackup(t, server.URL, admin.sessionCookie, "GET", "")
+	file := downloadBackup(t, server.URL, admin.sessionCookie, "bosspass123", "")
 	db.DB.Exec(`UPDATE user_passkey_handles SET handle = x'00'`)
 	if code, body := restoreBackup(t, server.URL, admin.sessionCookie, "bosspass123", file, ""); code != http.StatusOK {
 		t.Fatalf("restore = %d %s", code, body)

@@ -1276,5 +1276,7 @@
   "error.invalid_check_options": "接受的状态码：100 到 599 的数字或范围，用逗号分隔",
   "passkey.add_message": "输入你的密码以添加通行密钥。",
   "two_factor.turn_on_message": "输入你的密码以开启两步登录。",
-  "backup.restore_account_message": "输入你的密码以恢复备份。"
+  "backup.restore_account_message": "输入你的密码以恢复备份。",
+  "backup.download_account_message": "输入你的密码以下载备份。",
+  "users.admin_password_message": "输入你的密码以添加用户或更改用户的密码。"
 }

@@ -1276,5 +1276,7 @@
   "error.invalid_check_options": "Accepted codes: numbers from 100 to 599 or ranges, separated by commas",
   "passkey.add_message": "Enter your password to add a passkey.",
   "two_factor.turn_on_message": "Enter your password to turn on two-step sign-in.",
-  "backup.restore_account_message": "Enter your password to restore the backup."
+  "backup.restore_account_message": "Enter your password to restore the backup.",
+  "backup.download_account_message": "Enter your password to download the backup.",
+  "users.admin_password_message": "Enter your password to add a user or set a user's password."
 }

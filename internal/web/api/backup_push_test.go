@@ -36,7 +36,7 @@ func TestABackupCarriesNeitherPushSubscriptionsNorTheSigningKey(t *testing.T) {
 	}
 	cookie := loginAndGetCookie(t, server, "adminPush", "password")
 
-	file := downloadBackup(t, server.URL, cookie, "GET", "")
+	file := downloadBackup(t, server.URL, cookie, "password", "")
 	for _, secret := range []string{"ENDPOINT-MUST-NOT-LEAVE", "P256DH-MUST-NOT-LEAVE", "AUTH-MUST-NOT-LEAVE", "PRIVATE-MUST-NOT-LEAVE", "PUBLIC-MUST-NOT-LEAVE", "push_subscriptions", "push_vapid"} {
 		if strings.Contains(string(file), secret) {
 			t.Errorf("the backup contains %q", secret)

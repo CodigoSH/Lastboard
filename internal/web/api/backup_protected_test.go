@@ -10,12 +10,21 @@ import (
 	"testing"
 )
 
-func downloadBackup(t *testing.T, serverURL string, cookie *http.Cookie, method, body string) []byte {
-	t.Helper()
-	req, _ := http.NewRequest(method, serverURL+"/api/system/backup", strings.NewReader(body))
-	req.AddCookie(cookie)
+// backupRequest is how the page asks for a backup: a POST carrying the
+// administrator's own password, and the one that closes the file (empty for
+// the plain file). The caller adds the session cookie.
+func backupRequest(serverURL, account, filePassword string) *http.Request {
+	body, _ := json.Marshal(map[string]string{"current_password": account, "password": filePassword})
+	req, _ := http.NewRequest(http.MethodPost, serverURL+"/api/system/backup", bytes.NewReader(body))
 	req.AddCookie(&http.Cookie{Name: "csrf_token", Value: "test-csrf-token"})
 	req.Header.Set("X-CSRF-Token", "test-csrf-token")
+	return req
+}
+
+func downloadBackup(t *testing.T, serverURL string, cookie *http.Cookie, account, filePassword string) []byte {
+	t.Helper()
+	req := backupRequest(serverURL, account, filePassword)
+	req.AddCookie(cookie)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
@@ -23,7 +32,7 @@ func downloadBackup(t *testing.T, serverURL string, cookie *http.Cookie, method,
 	defer resp.Body.Close()
 	out, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("%s backup: %d %s", method, resp.StatusCode, out)
+		t.Fatalf("backup: %d %s", resp.StatusCode, out)
 	}
 	return out
 }
@@ -73,7 +82,7 @@ func TestProtectedBackupRoundTrip(t *testing.T) {
 	db.Exec(`INSERT OR REPLACE INTO user_settings (user_id, key, value) VALUES (1, 'monitoring_notify_token', 'ntfy-secret-555'), (1, 'monitoring_interval_sec', '45')`)
 	cookie := loginAndGetCookie(t, server, "adminProtected", "password")
 
-	sealed := downloadBackup(t, server.URL, cookie, "POST", `{"password":"hunter2 hunter2"}`)
+	sealed := downloadBackup(t, server.URL, cookie, "password", "hunter2 hunter2")
 	for _, leak := range []string{"adminProtected", "sonarr-key-777", "tok-123", "ntfy-secret-555"} {
 		if bytes.Contains(sealed, []byte(leak)) {
 			t.Fatalf("the protected file contains %q in the clear", leak)
@@ -119,9 +128,8 @@ func TestProtectedBackupRoundTrip(t *testing.T) {
 	}
 }
 
-// Without a password the file is what it always was, so a browser that has not
-// reloaded since the update still gets a working backup — now with the Proxmox
-// hosts in it.
+// Without a password to close it the file is the plain backup, with the
+// Proxmox hosts in it.
 func TestPlainBackupStillWorksAndCarriesProxmox(t *testing.T) {
 	server, db, cleanup := setupTestServer(t)
 	defer cleanup()
@@ -130,24 +138,59 @@ func TestPlainBackupStillWorksAndCarriesProxmox(t *testing.T) {
 	db.Exec(`INSERT OR REPLACE INTO system_settings (key, value) VALUES ('proxmox_hosts', ?)`, testProxmoxHosts)
 	cookie := loginAndGetCookie(t, server, "adminPlain", "password")
 
-	for name, file := range map[string][]byte{
-		"GET":         downloadBackup(t, server.URL, cookie, "GET", ""),
-		"POST, empty": downloadBackup(t, server.URL, cookie, "POST", `{"password":""}`),
-	} {
-		var parsed struct {
-			Encrypted bool              `json:"encrypted"`
-			Users     []any             `json:"users"`
-			Settings  map[string]string `json:"settings"`
+	file := downloadBackup(t, server.URL, cookie, "password", "")
+	var parsed struct {
+		Encrypted bool              `json:"encrypted"`
+		Users     []any             `json:"users"`
+		Settings  map[string]string `json:"settings"`
+	}
+	if err := json.Unmarshal(file, &parsed); err != nil {
+		t.Fatal(err)
+	}
+	if parsed.Encrypted || len(parsed.Users) != 1 {
+		t.Errorf("not a plain backup (encrypted=%v users=%d)", parsed.Encrypted, len(parsed.Users))
+	}
+	if parsed.Settings["proxmox_hosts"] != testProxmoxHosts {
+		t.Error("Proxmox hosts missing from the backup")
+	}
+}
+
+// A backup carries every account's password hash and every service's key, so an
+// open session is not enough to take one away: it asks for the administrator's
+// password, a wrong one counts toward the lockout, and the old way of asking —
+// a GET, which carries no password — gets no file at all.
+func TestADownloadAsksForTheAdministratorsPassword(t *testing.T) {
+	server, db, cleanup := setupTestServer(t)
+	defer cleanup()
+	createUser(t, db, "adminTake", "password", "admin")
+	cookie := loginAndGetCookie(t, server, "adminTake", "password")
+
+	send := func(req *http.Request) (int, string) {
+		t.Helper()
+		req.AddCookie(cookie)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
 		}
-		if err := json.Unmarshal(file, &parsed); err != nil {
-			t.Fatalf("%s: %v", name, err)
+		defer resp.Body.Close()
+		out, _ := io.ReadAll(resp.Body)
+		return resp.StatusCode, string(out)
+	}
+	get, _ := http.NewRequest(http.MethodGet, server.URL+"/api/system/backup", nil)
+	if code, body := send(get); code != http.StatusBadRequest || strings.Contains(body, "users") {
+		t.Errorf("GET = %d %q, want 400 and no file", code, body)
+	}
+	if code, body := send(backupRequest(server.URL, "", "")); code != http.StatusBadRequest || strings.Contains(body, "users") {
+		t.Errorf("no account password = %d %q, want 400 and no file", code, body)
+	}
+	for i := 0; i < 5; i++ {
+		if code, body := send(backupRequest(server.URL, "not it", "")); code != http.StatusUnauthorized || strings.Contains(body, "users") {
+			t.Fatalf("a wrong account password = %d %q, want 401 and no file", code, body)
 		}
-		if parsed.Encrypted || len(parsed.Users) != 1 {
-			t.Errorf("%s: not a plain backup (encrypted=%v users=%d)", name, parsed.Encrypted, len(parsed.Users))
-		}
-		if parsed.Settings["proxmox_hosts"] != testProxmoxHosts {
-			t.Errorf("%s: Proxmox hosts missing from the backup", name)
-		}
+	}
+	// Five wrong ones lock the account: the right one waits too.
+	if code, _ := send(backupRequest(server.URL, "password", "")); code != http.StatusTooManyRequests {
+		t.Errorf("the right password after five wrong ones = %d, want 429", code)
 	}
 }
 
@@ -160,7 +203,7 @@ func TestARestoreAsksForTheAdministratorsPassword(t *testing.T) {
 	defer cleanup()
 	createUser(t, db, "adminAsk", "password", "admin")
 	cookie := loginAndGetCookie(t, server, "adminAsk", "password")
-	file := downloadBackup(t, server.URL, cookie, "GET", "")
+	file := downloadBackup(t, server.URL, cookie, "password", "")
 	db.Exec(`INSERT INTO items (user_id, type, x, y, w, h, content) VALUES (1, 'bookmark', 0, 0, 1, 1, '{"label":"after the backup"}')`)
 
 	for account, want := range map[string]int{"": http.StatusBadRequest, "not it": http.StatusUnauthorized} {
@@ -191,7 +234,7 @@ func TestRestoreIgnoresSettingsItDoesNotCarry(t *testing.T) {
 	createUser(t, db, "adminScope", "password", "admin")
 	cookie := loginAndGetCookie(t, server, "adminScope", "password")
 
-	file := downloadBackup(t, server.URL, cookie, "GET", "")
+	file := downloadBackup(t, server.URL, cookie, "password", "")
 	var doc map[string]any
 	json.Unmarshal(file, &doc)
 	doc["settings"] = map[string]string{"proxmox_icons": `{}`, "session_secret": "attacker-chosen"}
@@ -217,7 +260,7 @@ func TestABackupPasswordHasAMinimumLength(t *testing.T) {
 	cookie := loginAndGetCookie(t, server, "boss", "correcthorse")
 
 	for pw, want := range map[string]int{"123": 400, "1234567": 400, "12345678": 200, "ñandú ñandú": 200, "": 200} {
-		code, _ := secretReq(t, "POST", server.URL+"/api/system/backup", cookie, `{"password":"`+pw+`"}`)
+		code, _ := secretReq(t, "POST", server.URL+"/api/system/backup", cookie, `{"current_password":"correcthorse","password":"`+pw+`"}`)
 		if code != want {
 			t.Errorf("password %q: got %d, want %d", pw, code, want)
 		}

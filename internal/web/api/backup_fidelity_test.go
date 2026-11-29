@@ -48,7 +48,7 @@ func TestAPhoneOrderSurvivesABackupAndRestore(t *testing.T) {
 		(1, 'bookmark', 3, 1, 1, 1, '{"label":"first-on-phone"}', 0)`)
 	cookie := loginAndGetCookie(t, server, "boss", "correcthorse")
 
-	req, _ := http.NewRequest("GET", server.URL+"/api/system/backup", nil)
+	req := backupRequest(server.URL, "correcthorse", "")
 	req.AddCookie(cookie)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -92,7 +92,7 @@ func TestARoleIsStoredInLowerCaseWhateverTheFileSays(t *testing.T) {
 	createUser(t, db, "boss", "correcthorse", "admin")
 	cookie := loginAndGetCookie(t, server, "boss", "correcthorse")
 
-	req, _ := http.NewRequest("GET", server.URL+"/api/system/backup", nil)
+	req := backupRequest(server.URL, "correcthorse", "")
 	req.AddCookie(cookie)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -130,7 +130,7 @@ func TestABackupNeverSkipsARowItCannotRead(t *testing.T) {
 		(1, 'bookmark', 'not-a-number', 1, 1, 1, '{"label":"unreadable"}')`)
 	cookie := loginAndGetCookie(t, server, "boss", "correcthorse")
 
-	req, _ := http.NewRequest("GET", server.URL+"/api/system/backup", nil)
+	req := backupRequest(server.URL, "correcthorse", "")
 	req.AddCookie(cookie)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -153,7 +153,7 @@ func TestARestoredBackgroundThatCouldLeaveItsCSSValueIsDropped(t *testing.T) {
 	createUser(t, db, "boss", "correcthorse", "admin")
 	cookie := loginAndGetCookie(t, server, "boss", "correcthorse")
 
-	req, _ := http.NewRequest("GET", server.URL+"/api/system/backup", nil)
+	req := backupRequest(server.URL, "correcthorse", "")
 	req.AddCookie(cookie)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {

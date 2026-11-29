@@ -32,7 +32,7 @@ import {
 import { channelTitle, typeLabel } from './notifyChannels.template';
 import { newProxmoxHostIds, proxmoxPayload } from './proxmoxPayload';
 import {
-    DEFAULT_PROFILE, PROFILES, createBody, grantsFrom, profileOf, setBool, setLevel, updateBody,
+    DEFAULT_PROFILE, PROFILES, createBody, grantsFrom, needsAdminPassword, profileOf, setBool, setLevel, updateBody,
     type BoolKey, type Grants, type LevelKey, type ProfileName,
 } from '../../../services/accountAccess';
 import { userProfilesTemplate, userPermsTemplate, userSummaryTemplate } from './userDialog.template';
@@ -2012,18 +2012,30 @@ class SettingsContent extends HTMLElement {
             return;
         }
 
+        // Creating an account or giving one a new password asks for the
+        // administrator's own: whoever does either can sign in as that account.
+        let adminPassword = '';
+        if (needsAdminPassword(id !== null, form)) {
+            const typed = await this.askPassword(i18n.t(id === null ? 'action.add_user' : 'general.save'), i18n.t('users.admin_password_message'));
+            if (!typed) return;
+            adminPassword = typed;
+        }
+
         try {
             if (id === null) {
-                await userService.createUser(createBody(form));
+                await userService.createUser(createBody(form, adminPassword));
                 if (window.notifier) window.notifier.show(i18n.t('notifier.user_created'));
             } else {
-                await userService.adminUpdateUser(updateBody(id, form));
+                await userService.adminUpdateUser(updateBody(id, form, adminPassword));
                 if (window.notifier) window.notifier.show(i18n.t('notifier.user_updated'));
             }
             this.userEl<HTMLDialogElement>('user-modal').close();
             this.fetchUsers();
         } catch (e) {
-            if (window.notifier) window.notifier.show(i18n.t(id === null ? 'notifier.user_create_error' : 'notifier.user_update_error'), 'error');
+            // A refused password says so; the form stays open to try again.
+            const reason = (e as Error | null)?.message || '';
+            const named = ['error.admin_password_invalid', 'error.admin_password_required', 'auth.too_many_attempts'].includes(reason);
+            if (window.notifier) window.notifier.show(i18n.t(named ? reason : (id === null ? 'notifier.user_create_error' : 'notifier.user_update_error')), 'error');
         }
     }
 
@@ -2231,8 +2243,13 @@ class SettingsContent extends HTMLElement {
         const password: string | null = await modal.prompt();
         if (password === null) return;
 
+        // A backup holds every account's password hash and every service's key,
+        // so the server wants the administrator's own password for one.
+        const account = await this.askPassword(i18n.t('action.download_backup'), i18n.t('backup.download_account_message'));
+        if (!account) return;
+
         try {
-            const { blob, filename } = await apiService.postForFile('/api/system/backup', { password });
+            const { blob, filename } = await apiService.postForFile('/api/system/backup', { password, current_password: account });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
@@ -2243,7 +2260,9 @@ class SettingsContent extends HTMLElement {
             setTimeout(() => URL.revokeObjectURL(url), 10_000);
         } catch (e) {
             console.error('Backup error', e);
-            if (window.notifier) window.notifier.show(i18n.t('general.error'), 'error');
+            const reason = (e as Error | null)?.message || '';
+            const named = ['error.current_password_incorrect', 'auth.too_many_attempts', 'error.password_min_length'].includes(reason);
+            if (window.notifier) window.notifier.show(i18n.t(named ? reason : 'general.error'), 'error');
         }
     }
 

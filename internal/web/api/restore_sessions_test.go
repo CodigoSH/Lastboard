@@ -43,7 +43,7 @@ func TestARestoreEndsEverySessionAndLeavesTheSigningSecretAlone(t *testing.T) {
 		t.Fatalf("a session minted before ids existed should work before the restore, got %d", got)
 	}
 
-	req, _ := http.NewRequest("GET", server.URL+"/api/system/backup", nil)
+	req := backupRequest(server.URL, "correcthorse", "")
 	req.AddCookie(current)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {

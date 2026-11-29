@@ -103,7 +103,7 @@ func TestRestoringAnOldBackupMovesAPIWidgetCredentials(t *testing.T) {
 	db.Exec(`INSERT INTO items (user_id, type, x, y, w, h, content) VALUES (1, 'widget', 0, 0, 1, 1, ?)`, old)
 	cookie := loginAndGetCookie(t, server, "boss", "correcthorse")
 
-	req, _ := http.NewRequest("GET", server.URL+"/api/system/backup", nil)
+	req := backupRequest(server.URL, "correcthorse", "")
 	req.AddCookie(cookie)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {

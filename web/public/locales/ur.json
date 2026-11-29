@@ -1276,5 +1276,7 @@
   "error.invalid_check_options": "قابلِ قبول کوڈز: 100 سے 599 تک کے اعداد یا رینجز، کوما سے الگ",
   "passkey.add_message": "پاس کی شامل کرنے کے لیے اپنا پاس ورڈ درج کریں۔",
   "two_factor.turn_on_message": "دو مرحلہ سائن اِن آن کرنے کے لیے اپنا پاس ورڈ درج کریں۔",
-  "backup.restore_account_message": "بیک اپ بحال کرنے کے لیے اپنا پاس ورڈ درج کریں۔"
+  "backup.restore_account_message": "بیک اپ بحال کرنے کے لیے اپنا پاس ورڈ درج کریں۔",
+  "backup.download_account_message": "بیک اپ ڈاؤن لوڈ کرنے کے لیے اپنا پاس ورڈ درج کریں۔",
+  "users.admin_password_message": "صارف شامل کرنے یا کسی صارف کا پاس ورڈ بدلنے کے لیے اپنا پاس ورڈ درج کریں۔"
 }

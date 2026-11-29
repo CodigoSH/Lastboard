@@ -1276,5 +1276,7 @@
   "error.invalid_check_options": "Geaccepteerde codes: getallen van 100 tot 599 of reeksen, gescheiden door komma’s",
   "passkey.add_message": "Voer je wachtwoord in om een passkey toe te voegen.",
   "two_factor.turn_on_message": "Voer je wachtwoord in om inloggen in twee stappen in te schakelen.",
-  "backup.restore_account_message": "Voer je wachtwoord in om de back-up terug te zetten."
+  "backup.restore_account_message": "Voer je wachtwoord in om de back-up terug te zetten.",
+  "backup.download_account_message": "Voer je wachtwoord in om de back-up te downloaden.",
+  "users.admin_password_message": "Voer je wachtwoord in om een gebruiker toe te voegen of het wachtwoord van een gebruiker te wijzigen."
 }

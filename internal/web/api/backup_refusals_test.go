@@ -20,7 +20,7 @@ func TestARestoreRefusesAFileItCannotUseAndKeepsTheData(t *testing.T) {
 		t.Fatal(err)
 	}
 	cookie := loginAndGetCookie(t, server, "keeper", "password")
-	good := downloadBackup(t, server.URL, cookie, "GET", "")
+	good := downloadBackup(t, server.URL, cookie, "password", "")
 
 	with := func(change func(map[string]any)) []byte {
 		m := map[string]any{}
@@ -83,7 +83,7 @@ func TestABackupOfTheSameVersionIsNotNewer(t *testing.T) {
 	defer cleanup()
 	createUser(t, db, "keeper", "password", "admin")
 	cookie := loginAndGetCookie(t, server, "keeper", "password")
-	good := downloadBackup(t, server.URL, cookie, "GET", "")
+	good := downloadBackup(t, server.URL, cookie, "password", "")
 	var m map[string]any
 	if err := json.Unmarshal(good, &m); err != nil {
 		t.Fatal(err)

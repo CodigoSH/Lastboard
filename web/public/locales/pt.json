@@ -1276,5 +1276,7 @@
   "error.invalid_check_options": "Códigos aceites: números de 100 a 599 ou intervalos, separados por vírgulas",
   "passkey.add_message": "Digite sua senha para adicionar uma passkey.",
   "two_factor.turn_on_message": "Digite sua senha para ativar a verificação em duas etapas.",
-  "backup.restore_account_message": "Digite sua senha para restaurar o backup."
+  "backup.restore_account_message": "Digite sua senha para restaurar o backup.",
+  "backup.download_account_message": "Digite sua senha para baixar o backup.",
+  "users.admin_password_message": "Digite sua senha para adicionar um usuário ou mudar a senha de um usuário."
 }

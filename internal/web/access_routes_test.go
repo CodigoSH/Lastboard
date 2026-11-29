@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"git.codigosh.com/CodigoSH/Lastboard/internal/core/access"
+	"git.codigosh.com/CodigoSH/Lastboard/internal/platform/password"
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/util"
 )
 
@@ -231,6 +232,14 @@ func meOf(t *testing.T, as func(method, path, body string) *httptest.ResponseRec
 func TestTheAdministratorChoosesWhatAnAccountMayDo(t *testing.T) {
 	srv := newTestServer(t, true)
 	admin := adminOf(t, srv)
+	// Creating an account asks for the administrator's own password.
+	hash, err := password.Hash("Probe-Owner-1234")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := srv.DB.Exec(`UPDATE users SET password = ? WHERE username = 'probe'`, string(hash)); err != nil {
+		t.Fatal(err)
+	}
 
 	create := func(body string) int {
 		t.Helper()
@@ -240,9 +249,9 @@ func TestTheAdministratorChoosesWhatAnAccountMayDo(t *testing.T) {
 		}
 		return w.Code
 	}
-	create(`{"username":"screen","password":"Wall-Screen-1234","profile":"viewer","label":"Living room"}`)
-	create(`{"username":"kid","password":"Kid-Account-1234"}`)
-	create(`{"username":"odd","password":"Odd-Account-1234","grants":{"board_edit":true,"docker":7}}`)
+	create(`{"username":"screen","password":"Wall-Screen-1234","admin_password":"Probe-Owner-1234","profile":"viewer","label":"Living room"}`)
+	create(`{"username":"kid","password":"Kid-Account-1234","admin_password":"Probe-Owner-1234"}`)
+	create(`{"username":"odd","password":"Odd-Account-1234","admin_password":"Probe-Owner-1234","grants":{"board_edit":true,"docker":7}}`)
 
 	screen := asAccount(srv, idOf(t, srv, "screen"))
 	if p, l := meOf(t, screen); p != "viewer" || l != "Living room" {

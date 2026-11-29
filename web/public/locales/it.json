@@ -1276,5 +1276,7 @@
   "error.invalid_check_options": "Codici accettati: numeri da 100 a 599 o intervalli, separati da virgole",
   "passkey.add_message": "Inserisci la tua password per aggiungere una passkey.",
   "two_factor.turn_on_message": "Inserisci la tua password per attivare l'accesso in due passaggi.",
-  "backup.restore_account_message": "Inserisci la tua password per ripristinare il backup."
+  "backup.restore_account_message": "Inserisci la tua password per ripristinare il backup.",
+  "backup.download_account_message": "Inserisci la tua password per scaricare il backup.",
+  "users.admin_password_message": "Inserisci la tua password per aggiungere un utente o cambiare la password di un utente."
 }

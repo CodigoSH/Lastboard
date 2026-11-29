@@ -196,12 +196,12 @@ func TestEditingAccountsFromTheAdminPanel(t *testing.T) {
 	}
 
 	// What the panel does for real still works.
-	if code, _ := putJSONAs(t, boss, url, fmt.Sprintf(`{"id":%d,"username":"robert","password":"a-new-passphrase"}`, bobID)); code != http.StatusOK {
+	if code, _ := putJSONAs(t, boss, url, fmt.Sprintf(`{"id":%d,"username":"robert","password":"a-new-passphrase","admin_password":"correcthorse"}`, bobID)); code != http.StatusOK {
 		t.Errorf("editing another account answered %d, want 200", code)
 	}
 
 	// Creating an account with a name that is taken says so, too.
-	if code := postJSONAs(t, boss, url, `{"username":"robert","password":"another-passphrase"}`); code != http.StatusConflict {
+	if code := postJSONAs(t, boss, url, `{"username":"robert","password":"another-passphrase","admin_password":"correcthorse"}`); code != http.StatusConflict {
 		t.Errorf("creating a duplicate answered %d, want 409", code)
 	}
 }

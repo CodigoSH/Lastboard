@@ -19,7 +19,7 @@ Both live in the same **Settings → Data** panel:
 
 Saves or restores **everything** — every user, every dashboard, all settings, and your stored icons — as a single snapshot.
 
-- **Backup** — download a complete copy of your instance.
+- **Backup** — download a complete copy of your instance. It asks for your own password: the file holds every account's password hash and every service's key, so an open session alone is not enough to take it away.
 - **Restore** — upload a backup to bring an instance back to that exact state. It asks for your own password first: a restore puts back every account and every way of signing in, so an open session alone is not enough for it.
 
 ### What is inside, and protecting it

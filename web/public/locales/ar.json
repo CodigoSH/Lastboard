@@ -1276,5 +1276,7 @@
   "error.invalid_check_options": "الرموز المقبولة: أعداد من 100 إلى 599 أو نطاقات، تفصل بينها فواصل",
   "passkey.add_message": "أدخل كلمة المرور لإضافة مفتاح مرور.",
   "two_factor.turn_on_message": "أدخل كلمة المرور لتفعيل تسجيل الدخول بخطوتين.",
-  "backup.restore_account_message": "أدخل كلمة المرور لاستعادة النسخة الاحتياطية."
+  "backup.restore_account_message": "أدخل كلمة المرور لاستعادة النسخة الاحتياطية.",
+  "backup.download_account_message": "أدخل كلمة المرور لتنزيل النسخة الاحتياطية.",
+  "users.admin_password_message": "أدخل كلمة المرور لإضافة مستخدم أو تغيير كلمة مرور مستخدم."
 }

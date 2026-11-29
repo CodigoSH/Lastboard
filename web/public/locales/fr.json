@@ -1276,5 +1276,7 @@
   "error.invalid_check_options": "Codes acceptés : nombres de 100 à 599 ou plages, séparés par des virgules",
   "passkey.add_message": "Saisissez votre mot de passe pour ajouter une passkey.",
   "two_factor.turn_on_message": "Saisissez votre mot de passe pour activer la connexion en deux étapes.",
-  "backup.restore_account_message": "Saisissez votre mot de passe pour restaurer la sauvegarde."
+  "backup.restore_account_message": "Saisissez votre mot de passe pour restaurer la sauvegarde.",
+  "backup.download_account_message": "Saisissez votre mot de passe pour télécharger la sauvegarde.",
+  "users.admin_password_message": "Saisissez votre mot de passe pour ajouter un utilisateur ou changer le mot de passe d'un utilisateur."
 }

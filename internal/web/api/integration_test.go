@@ -234,7 +234,7 @@ func TestBackupAndRestore(t *testing.T) {
 	cookie := loginAndGetCookie(t, server, "adminBackup", "password")
 
 	// Get Backup
-	req, _ := http.NewRequest("GET", server.URL+"/api/system/backup", nil)
+	req := backupRequest(server.URL, "password", "")
 	req.AddCookie(cookie)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -331,7 +331,7 @@ func TestRestoreBackup_DashboardsAndParents(t *testing.T) {
 	cookie := loginAndGetCookie(t, server, "adminBackup", "password")
 
 	// Download the backup (real serialization, including owners/dashboards/parent_id).
-	req, _ := http.NewRequest("GET", server.URL+"/api/system/backup", nil)
+	req := backupRequest(server.URL, "password", "")
 	req.AddCookie(cookie)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
