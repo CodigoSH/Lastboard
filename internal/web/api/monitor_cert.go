@@ -38,6 +38,10 @@ type certHoldKey struct {
 	expires     int64
 }
 
+func holdKeyFor(it MonitoredItem, stage int, expires time.Time) certHoldKey {
+	return certHoldKey{item: it.ID, stage: stage, address: it.URL, expires: expires.Unix()}
+}
+
 // certShortLife is the longest a certificate may live and still count as one
 // that is renewed on its own, all the time: a home CA's (Caddy's internal one
 // lasts hours) or a short ACME profile's. Such a certificate always has less
@@ -157,10 +161,14 @@ func (s *MonitorStore) ClaimCertWarning(itemID, stage int, expires time.Time) (b
 	return n == 1, err
 }
 
-// ReleaseCertWarning takes back a claim whose warning reached nobody.
-func (s *MonitorStore) ReleaseCertWarning(itemID, stage int, expires time.Time) error {
-	_, err := s.DB.Exec(`DELETE FROM monitor_cert_told WHERE item_id = ? AND stage = ? AND expires_at = ?`,
-		itemID, stage, expires.Unix())
+// ReleaseCertWarning takes back a claim whose warning reached nobody, for the
+// address it was about. If the bookmark has moved since, what was told about
+// the old address is gone already, and a row with the same date is the new
+// address's own warning: it stays.
+func (s *MonitorStore) ReleaseCertWarning(itemID, stage int, expires time.Time, address string) error {
+	_, err := s.DB.Exec(`DELETE FROM monitor_cert_told WHERE item_id = ? AND stage = ? AND expires_at = ?
+		AND EXISTS (SELECT 1 FROM monitor_certs c WHERE c.item_id = ? AND c.address = ?)`,
+		itemID, stage, expires.Unix(), itemID, address)
 	return err
 }
 
@@ -229,7 +237,7 @@ func (m *MonitorScheduler) evalCert(ctx context.Context, it MonitoredItem, seen 
 	if stage == certFine {
 		return
 	}
-	waiting := certHoldKey{item: it.ID, stage: stage, address: it.URL, expires: expires.Unix()}
+	waiting := holdKeyFor(it, stage, expires)
 	if until, held := m.certHold.Load(waiting); held && now.Before(until.(time.Time)) {
 		return
 	}
@@ -251,8 +259,17 @@ func (m *MonitorScheduler) evalCert(ctx context.Context, it MonitoredItem, seen 
 			return
 		}
 		// Held before it is given back, so no check can take it in between.
-		m.certHold.Store(waiting, time.Now().Add(certRetryAfter))
-		if err := m.store.ReleaseCertWarning(it.ID, stage, expires); err != nil {
+		now := time.Now()
+		// What waited and has had its hour is forgotten, so certificates
+		// that come and go do not pile up here.
+		m.certHold.Range(func(k, until any) bool {
+			if !now.Before(until.(time.Time)) {
+				m.certHold.Delete(k)
+			}
+			return true
+		})
+		m.certHold.Store(waiting, now.Add(certRetryAfter))
+		if err := m.store.ReleaseCertWarning(it.ID, stage, expires, address); err != nil {
 			failed("taking the warning back", err)
 		}
 	}()

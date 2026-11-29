@@ -174,11 +174,21 @@ func TestEachCertificateWarningIsClaimedOnce(t *testing.T) {
 
 	// Taking back a warning that reached nobody takes back that one only: what
 	// was told before stays told.
-	if err := store.ReleaseCertWarning(id, certSoon, sooner); err != nil {
+	if err := store.ReleaseCertWarning(id, certSoon, sooner, "https://a.example"); err != nil {
 		t.Fatal(err)
 	}
 	claim(certSoon, other, false, "one told before, after another was taken back")
 	claim(certSoon, sooner, true, "the one that was taken back")
+
+	// A warning about the old address, taken back after the bookmark moved to a
+	// new one with a certificate of the same date, leaves the new one's alone.
+	save("https://moved.example", sooner)
+	claim(certSoon, sooner, true, "the same date at the new address")
+	if err := store.ReleaseCertWarning(id, certSoon, sooner, "https://a.example"); err != nil {
+		t.Fatal(err)
+	}
+	claim(certSoon, sooner, false, "the new address's warning, after the old one's was taken back")
+	save("https://a.example", sooner)
 
 	// Another address is another certificate, whatever its date; both stages.
 	save("https://b.example", soon)
@@ -503,6 +513,45 @@ func TestAHeldWarningDoesNotHoldBackAnother(t *testing.T) {
 	moved.URL = "https://b.example"
 	m.evalCert(context.Background(), moved, seenCert{expires: soon}, cfg)
 	tried(4, "the same date at another address")
+
+	// The same certificate, now expired, while its "soon" warning waits: the
+	// wait is that warning's alone. (The clock cannot be moved, so the wait is
+	// planted for a certificate that has already ended.)
+	ended := time.Now().Add(-time.Hour)
+	m.certHold.Store(holdKeyFor(moved, certSoon, ended), time.Now().Add(time.Hour))
+	m.evalCert(context.Background(), moved, seenCert{expires: ended}, cfg)
+	tried(5, "the same certificate having expired")
+
+	// What has waited its hour is forgotten the next time one is held.
+	m.certHold.Store(certHoldKey{item: id, address: "https://gone.example"}, time.Now().Add(-time.Second))
+	m.evalCert(context.Background(), moved, seenCert{expires: soon.Add(48 * time.Hour)}, cfg)
+	tried(6, "yet another certificate")
+	if _, kept := m.certHold.Load(certHoldKey{item: id, address: "https://gone.example"}); kept {
+		t.Error("a wait that had ended was kept")
+	}
+}
+
+// What was told about a bookmark's certificates goes with the bookmark.
+func TestWhatWasToldGoesWithTheBookmark(t *testing.T) {
+	db, _ := setupTestDB(t)
+	db.SetMaxOpenConns(1)
+	store := NewMonitorStore(db)
+	id := seedItem(t, store)
+	expires := time.Now().Add(24 * time.Hour)
+	if err := store.SaveCert(id, "https://a.example", seenCert{expires: expires}); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := store.ClaimCertWarning(id, certSoon, expires); !ok || err != nil {
+		t.Fatalf("claim %v %v", ok, err)
+	}
+	if _, err := db.Exec(`DELETE FROM items WHERE id = ?`, id); err != nil {
+		t.Fatal(err)
+	}
+	var left int
+	db.QueryRow(`SELECT (SELECT COUNT(*) FROM monitor_certs) + (SELECT COUNT(*) FROM monitor_cert_told)`).Scan(&left)
+	if left != 0 {
+		t.Errorf("%d certificate rows outlived their bookmark", left)
+	}
 }
 
 // One channel that takes the warning is enough: it was given, and the channel
