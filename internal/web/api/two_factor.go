@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -505,6 +506,9 @@ func (h *TwoFactorHandler) RemoveForUser(w http.ResponseWriter, r *http.Request)
 		http.Error(w, "general.db_error", http.StatusInternalServerError)
 		return
 	}
+	// Taking another account's second step off is the way back when its phone is
+	// lost, and it is left written down.
+	slog.Info("two-factor sign-in removed by an administrator", "account", input.ID, "by", middleware.GetUserIDFromContext(r))
 	w.WriteHeader(http.StatusNoContent)
 }
 
