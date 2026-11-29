@@ -814,7 +814,8 @@ func (h *DashboardHandler) CheckHealth(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "error.missing_url", http.StatusBadRequest)
 		return
 	}
-	status := probeURLWith(r.Context(), rawUrl, h.optionsByURL(middleware.GetUserIDFromContext(r))[rawUrl])
+	// The same path as the board's dots, so the two cannot come to differ.
+	status := h.statuses(r.Context(), middleware.GetUserIDFromContext(r), []string{rawUrl})[rawUrl]
 	code := http.StatusOK
 	if status == "down" {
 		code = http.StatusServiceUnavailable
