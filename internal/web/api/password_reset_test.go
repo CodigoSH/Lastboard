@@ -92,7 +92,7 @@ func TestResetPasswordClearsTheAccountsLockoutOnly(t *testing.T) {
 	var id int
 	db.DB.QueryRow(`SELECT id FROM users WHERE username = 'boss'`).Scan(&id)
 	until := time.Now().Add(5 * time.Minute)
-	for _, key := range []string{fmt.Sprintf("account:%d", id), "203.0.113.7"} {
+	for _, key := range []string{fmt.Sprintf("account:%d", id), fmt.Sprintf("second-step:%d", id), "203.0.113.7"} {
 		if _, err := db.DB.Exec(`INSERT INTO login_attempts (ip, count, first_seen, locked_until) VALUES (?, 5, ?, ?)`, key, time.Now(), until); err != nil {
 			t.Fatal(err)
 		}
@@ -103,9 +103,11 @@ func TestResetPasswordClearsTheAccountsLockoutOnly(t *testing.T) {
 	}
 
 	var rows int
-	db.DB.QueryRow(`SELECT COUNT(*) FROM login_attempts WHERE ip = ?`, fmt.Sprintf("account:%d", id)).Scan(&rows)
-	if rows != 0 {
-		t.Error("the account's lockout survived the reset")
+	for _, key := range []string{fmt.Sprintf("account:%d", id), fmt.Sprintf("second-step:%d", id)} {
+		db.DB.QueryRow(`SELECT COUNT(*) FROM login_attempts WHERE ip = ?`, key).Scan(&rows)
+		if rows != 0 {
+			t.Errorf("the account's own wait %s survived the reset", key)
+		}
 	}
 	db.DB.QueryRow(`SELECT COUNT(*) FROM login_attempts WHERE ip = '203.0.113.7'`).Scan(&rows)
 	if rows != 1 {

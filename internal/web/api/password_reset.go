@@ -67,7 +67,10 @@ func ResetPassword(ctx context.Context, db *sql.DB, username, plain string) erro
 		hash, userID); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM login_attempts WHERE ip = ?`, accountAttemptKey(userID)); err != nil {
+	// The account's own waits, the one for its second-step codes too: whoever
+	// kept it locked had the old password, and the owner should not wait for them.
+	if _, err := tx.ExecContext(ctx, `DELETE FROM login_attempts WHERE ip IN (?, ?)`,
+		accountAttemptKey(userID), secondStepAttemptKey(userID)); err != nil {
 		return err
 	}
 	return tx.Commit()

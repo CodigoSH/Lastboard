@@ -83,7 +83,9 @@ func challengeHash(token string) string {
 
 // newLoginChallenge records a sign-in that has passed the password, and returns
 // what the browser presents with the code.
-func newLoginChallenge(ctx context.Context, db *sql.DB, userID int, remember bool) (string, error) {
+// generation is the account's password generation when the password was checked:
+// a change of password, or closing the other sessions, ends the challenge too.
+func newLoginChallenge(ctx context.Context, db *sql.DB, userID, generation int, remember bool) (string, error) {
 	raw := make([]byte, 32)
 	if _, err := rand.Read(raw); err != nil {
 		return "", err
@@ -97,8 +99,8 @@ func newLoginChallenge(ctx context.Context, db *sql.DB, userID int, remember boo
 	if remember {
 		rem = 1
 	}
-	_, err := db.ExecContext(ctx, `INSERT INTO login_challenges (token_hash, user_id, expires_at, remember) VALUES (?, ?, ?, ?)`,
-		challengeHash(token), userID, now.Add(challengeLifetime).Unix(), rem)
+	_, err := db.ExecContext(ctx, `INSERT INTO login_challenges (token_hash, user_id, expires_at, remember, generation) VALUES (?, ?, ?, ?, ?)`,
+		challengeHash(token), userID, now.Add(challengeLifetime).Unix(), rem, generation)
 	return token, err
 }
 
@@ -177,10 +179,13 @@ func (h *AuthHandler) LoginSecondStep(w http.ResponseWriter, r *http.Request) {
 	var (
 		userID, remember int
 		expiresAt        int64
+		current          bool
 	)
-	err := h.DB.QueryRowContext(r.Context(), `SELECT user_id, remember, expires_at FROM login_challenges WHERE token_hash = ?`, hash).
-		Scan(&userID, &remember, &expiresAt)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && time.Now().Unix() > expiresAt) {
+	// A challenge whose password has changed since is as gone as a used one.
+	err := h.DB.QueryRowContext(r.Context(), `SELECT c.user_id, c.remember, c.expires_at, c.generation = u.password_version
+		FROM login_challenges c JOIN users u ON u.id = c.user_id WHERE c.token_hash = ?`, hash).
+		Scan(&userID, &remember, &expiresAt, &current)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && (time.Now().Unix() > expiresAt || !current)) {
 		// Gone, used, or out of time: the browser starts again from the password.
 		http.Error(w, "auth.challenge_expired", http.StatusUnauthorized)
 		return
@@ -231,8 +236,10 @@ func (h *AuthHandler) LoginSecondStep(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// A challenge is good for one sign-in.
-	res, err := h.DB.ExecContext(r.Context(), `DELETE FROM login_challenges WHERE token_hash = ?`, hash)
+	// A challenge is good for one sign-in, and only under the password it was
+	// given for: checked again here, in the statement that spends it.
+	res, err := h.DB.ExecContext(r.Context(), `DELETE FROM login_challenges WHERE token_hash = ?
+		AND generation = (SELECT password_version FROM users WHERE id = login_challenges.user_id)`, hash)
 	if err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
 		return
@@ -496,6 +503,12 @@ func removeTwoFactor(ctx context.Context, db *sql.DB, userID int) error {
 		if _, err := tx.ExecContext(ctx, q, userID); err != nil {
 			return err
 		}
+	}
+	// With no second step there are no codes to wait for, and the next one
+	// starts with a clean count.
+	if _, err := tx.ExecContext(ctx, `DELETE FROM login_attempts WHERE ip IN (?, ?)`,
+		secondStepAttemptKey(userID), secondStepSetupKey(userID)); err != nil {
+		return err
 	}
 	return tx.Commit()
 }

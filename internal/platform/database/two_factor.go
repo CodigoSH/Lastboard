@@ -3,6 +3,7 @@ package database
 import (
 	"database/sql"
 	"fmt"
+	"strings"
 )
 
 // The second step of signing in.
@@ -40,6 +41,7 @@ CREATE TABLE IF NOT EXISTS login_challenges (
 	expires_at INTEGER NOT NULL,
 	remember   INTEGER NOT NULL DEFAULT 0,
 	attempts   INTEGER NOT NULL DEFAULT 0,
+	generation INTEGER NOT NULL DEFAULT 0,
 	FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
 );`
 
@@ -48,6 +50,13 @@ CREATE TABLE IF NOT EXISTS login_challenges (
 func migrateTwoFactor(db *sql.DB) error {
 	if _, err := db.Exec(twoFactorTables); err != nil {
 		return fmt.Errorf("two-factor (tables): %w", err)
+	}
+	// The password generation a sign-in waiting for its code was given under.
+	// A challenge from before this column reads 0 and, unless the account never
+	// changed its password, is turned away: it lasts five minutes at most.
+	if _, err := db.Exec(`ALTER TABLE login_challenges ADD COLUMN generation INTEGER NOT NULL DEFAULT 0`); err != nil &&
+		!strings.Contains(err.Error(), "duplicate column name") {
+		return fmt.Errorf("two-factor (challenge generation): %w", err)
 	}
 	return nil
 }

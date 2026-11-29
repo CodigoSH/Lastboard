@@ -120,6 +120,28 @@ func TestTheRightPasswordAfterFourMistakesStillAsksForTheCode(t *testing.T) {
 	}
 }
 
+// A sign-in waiting for its code belongs to the password it was given for.
+// Changing the password, or closing the account's other sessions, ends it: a
+// right code no longer completes it.
+func TestAChangeOfPasswordEndsASignInWaitingForItsCode(t *testing.T) {
+	server, db := setupTwoFactorServer(t)
+	createUser(t, db.DB, "ana", "anapass123", "user")
+	secret, _ := turnOn(t, doLogin(t, server.URL, "ana", "anapass123"), server.URL)
+	challenge := passwordStep(t, server.URL, "ana", "anapass123")
+	if _, err := db.Exec(`UPDATE users SET password_version = password_version + 1 WHERE username = 'ana'`); err != nil {
+		t.Fatal(err)
+	}
+	if code, s := codeStep(t, server.URL, challenge, totp.Code(secret, time.Now().Add(totp.Period))); code != http.StatusUnauthorized || s != nil {
+		t.Errorf("a code for a sign-in begun before the change = %d (session %v), want 401 and none", code, s != nil)
+	}
+	// And a sign-in begun after it still works, with the same code: the refused
+	// one was turned away before the code was looked at.
+	again := passwordStep(t, server.URL, "ana", "anapass123")
+	if code, s := codeStep(t, server.URL, again, totp.Code(secret, time.Now().Add(totp.Period))); code != http.StatusOK || s == nil {
+		t.Errorf("a sign-in begun after the change = %d, want a session", code)
+	}
+}
+
 // Signing into one's own account does not wipe the address's count: whoever has
 // an account could otherwise guess somebody else's password four at a time,
 // for ever, with a sign-in of their own in between.

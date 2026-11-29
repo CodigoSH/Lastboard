@@ -115,7 +115,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if enabled {
-		challenge, err := newLoginChallenge(r.Context(), h.DB, userID, input.RememberMe)
+		challenge, err := newLoginChallenge(r.Context(), h.DB, userID, passwordVersion, input.RememberMe)
 		if err != nil {
 			http.Error(w, "general.internal_error", http.StatusInternalServerError)
 			return
