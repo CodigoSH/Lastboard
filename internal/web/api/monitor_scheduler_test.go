@@ -289,6 +289,7 @@ func TestATickReadsNoBookmarksWhenNobodyMonitorsInTheBackground(t *testing.T) {
 	for i := 0; i < 5; i++ {
 		sched.tick(now.Add(time.Duration(i)*time.Hour), last)
 	}
+	sched.cycles.Wait()
 	if len(read) != 0 {
 		t.Fatalf("bookmarks were read for accounts %v although nobody monitors in the background", read)
 	}
@@ -315,6 +316,7 @@ func TestATickProbesOnlyTheAccountsInBackgroundModeWhenTheirIntervalPasses(t *te
 		t.Fatalf("probed before the interval passed: %v", read)
 	}
 	sched.tick(t0.Add(61*time.Second), last)
+	sched.cycles.Wait()
 	if len(read) != 1 || read[0] != 1 {
 		t.Fatalf("read bookmarks of %v, want only account 1", read)
 	}
@@ -410,4 +412,83 @@ func modeOrFail(t *testing.T, m *MonitorScheduler, uid int) string {
 		t.Fatalf("reading the mode of %d: %v", uid, err)
 	}
 	return mode
+}
+
+// An account whose cycle is stuck (services that do not answer) holds back no
+// other account, and is not started a second time while it is still going.
+func TestASlowAccountHoldsBackNoOther(t *testing.T) {
+	db, _ := setupTestDB(t)
+	db.SetMaxOpenConns(1) // every connection to :memory: is a database of its own
+	db.Exec(`INSERT INTO users (id, username, password, role) VALUES (1, 'a', 'p', 'admin'), (2, 'b', 'p', 'user')`)
+	grant(t, db, 2, access.Homelab())
+	db.Exec(`INSERT INTO user_settings (user_id, key, value) VALUES
+		(1, 'monitoring_mode', 'background'), (1, 'monitoring_interval_sec', '60'),
+		(2, 'monitoring_mode', 'background'), (2, 'monitoring_interval_sec', '60')`)
+	sched := NewMonitorScheduler(db)
+	stuck := make(chan struct{})
+	var mu sync.Mutex
+	reads := map[int]int{}
+	sched.itemsFor = func(uid int) ([]MonitoredItem, error) {
+		mu.Lock()
+		reads[uid]++
+		mu.Unlock()
+		if uid == 1 {
+			<-stuck
+		}
+		return nil, nil
+	}
+	last := map[int]time.Time{}
+	t0 := time.Now()
+	sched.tick(t0, last)
+	// On its own: if cycles ran one after another, the tick would never come
+	// back, and the test must fail rather than hang.
+	ticked := make(chan struct{})
+	go func() {
+		defer close(ticked)
+		sched.tick(t0.Add(61*time.Second), last)
+	}()
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		mu.Lock()
+		b := reads[2]
+		mu.Unlock()
+		if b == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			close(stuck)
+			<-ticked
+			t.Fatal("account 2 waited for account 1's stuck cycle")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	<-ticked
+	sched.tick(t0.Add(122*time.Second), last) // account 1 is still going
+	close(stuck)
+	sched.cycles.Wait()
+	mu.Lock()
+	defer mu.Unlock()
+	if reads[1] != 1 {
+		t.Errorf("a cycle still going was started again: account 1 read %d times", reads[1])
+	}
+}
+
+// Stopping waits for alerts already on their way, so one a channel took is
+// noted as told before the database closes.
+func TestStoppingWaitsForTheAlertsOnTheirWay(t *testing.T) {
+	db, _ := setupTestDB(t)
+	sched := NewMonitorScheduler(db)
+	var done atomic.Bool
+	sched.sends.Add(1)
+	go func() {
+		time.Sleep(100 * time.Millisecond)
+		done.Store(true)
+		sched.sends.Done()
+	}()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	sched.Run(ctx)
+	if !done.Load() {
+		t.Error("Run returned while an alert was still on its way")
+	}
 }

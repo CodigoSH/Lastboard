@@ -32,8 +32,15 @@ type MonitorScheduler struct {
 	// quiet holds the accounts whose outages were dropped because they are not
 	// watched, so that is done once and not every tick. Under alertMu.
 	quiet map[int]bool
-	// sends counts the alerts on their way, so a test can wait for them.
-	sends sync.WaitGroup
+	// running holds the accounts whose cycle is still going, so a slow one is
+	// not started twice. Under alertMu.
+	running map[int]bool
+	// cycles counts the accounts' cycles under way, and sends the alerts on their
+	// way: shutting down waits for both, and so can a test.
+	cycles sync.WaitGroup
+	sends  sync.WaitGroup
+	// base is what the cycles run under: cancelled when the scheduler stops.
+	base context.Context
 
 	// itemsFor lists one account's bookmarks that have a status check. It is a
 	// field so a test can see which accounts are read.
@@ -60,7 +67,12 @@ func NewMonitorScheduler(db *sql.DB) *MonitorScheduler {
 
 // Run launches the probe loop and the daily prune. It is meant to be started in
 // its own goroutine at startup and runs until ctx is cancelled.
+//
+// When it stops it waits for the cycles under way and for the alerts already
+// sent: an alert a channel took and that was not yet noted as told would
+// otherwise be sent again after the restart.
 func (m *MonitorScheduler) Run(ctx context.Context) {
+	m.base = ctx
 	var wg sync.WaitGroup
 	wg.Add(1)
 	go func() {
@@ -70,6 +82,8 @@ func (m *MonitorScheduler) Run(ctx context.Context) {
 
 	m.probeLoop(ctx)
 	wg.Wait()
+	m.cycles.Wait()
+	m.sends.Wait()
 }
 
 // monitorTick is how often the loop looks at whose turn it is. Intervals are
@@ -117,8 +131,43 @@ func (m *MonitorScheduler) tick(now time.Time, last map[int]time.Time) {
 			continue
 		}
 		last[uid] = now
-		m.runCycleFor(uid)
+		m.startCycle(uid)
 	}
+}
+
+// startCycle runs one account's cycle on its own, so an account with many
+// services that do not answer holds back no other account's checks and alerts.
+// An account whose last cycle is still going is left for its next turn.
+func (m *MonitorScheduler) startCycle(userID int) {
+	m.alertMu.Lock()
+	if m.running == nil {
+		m.running = map[int]bool{}
+	}
+	if m.running[userID] {
+		m.alertMu.Unlock()
+		return
+	}
+	m.running[userID] = true
+	m.alertMu.Unlock()
+	m.cycles.Add(1)
+	go func() {
+		defer m.cycles.Done()
+		defer func() {
+			m.alertMu.Lock()
+			delete(m.running, userID)
+			m.alertMu.Unlock()
+		}()
+		m.runCycleFor(userID)
+	}()
+}
+
+// runCtx is what a cycle runs under: the scheduler's, or, outside Run (a
+// test), one that never ends.
+func (m *MonitorScheduler) runCtx() context.Context {
+	if m.base != nil {
+		return m.base
+	}
+	return context.Background()
 }
 
 // userIDs lists every account.
@@ -186,7 +235,7 @@ func (m *MonitorScheduler) runCycleFor(userID int) {
 	// The checks run with the owner's permissions, though no request of theirs
 	// is behind them: an account that may not monitor is not monitored, and one
 	// that may only reach the internet is refused the local network here too.
-	acct, err := LoadAccount(context.Background(), m.store.DB, userID)
+	acct, err := LoadAccount(m.runCtx(), m.store.DB, userID)
 	if err != nil {
 		slog.Error("monitor: reading permissions failed", "user", userID, "error", err)
 		return
@@ -209,7 +258,7 @@ func (m *MonitorScheduler) runCycleFor(userID int) {
 	if err := m.store.ForgetUnwatched(userID, watched); err != nil {
 		slog.Error("monitor: dropping what was told of bookmarks no longer watched", "user", userID, "error", err)
 	}
-	m.probe(acct.Context(context.Background()), items, acct.Allows(access.WatchAlerts))
+	m.probe(acct.Context(m.runCtx()), items, acct.Allows(access.WatchAlerts))
 }
 
 // probe checks one account's items in ctx, which carries what that account may
