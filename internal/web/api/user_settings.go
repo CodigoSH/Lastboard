@@ -111,13 +111,15 @@ func MigrateUserSettings(db *sql.DB) error {
 		if _, has := us.Get(admin, guard); has {
 			return nil
 		}
-		any := false
+		// Read before the transaction begins: what is read through the pool
+		// while it holds a connection would wait for another one.
+		values := map[string]string{}
 		for _, k := range keys {
-			if legacy(k) != "" {
-				any = true
+			if v := legacy(k); v != "" {
+				values[k] = v
 			}
 		}
-		if !any {
+		if len(values) == 0 {
 			return nil
 		}
 		tx, err := db.Begin()
@@ -125,7 +127,7 @@ func MigrateUserSettings(db *sql.DB) error {
 			return err
 		}
 		for _, k := range keys {
-			if v := legacy(k); v != "" {
+			if v, has := values[k]; has {
 				if _, err := tx.Exec(`INSERT INTO user_settings (user_id, key, value) VALUES (?, ?, ?)
 					ON CONFLICT (user_id, key) DO NOTHING`, admin, k, v); err != nil {
 					tx.Rollback()
@@ -143,5 +145,8 @@ func MigrateUserSettings(db *sql.DB) error {
 	if err := move(monitoringChannelKeys, keyMonType); err != nil {
 		return err
 	}
-	return move([]string{proxmoxHostsKey, proxmoxIconsKey}, proxmoxHostsKey)
+	if err := move([]string{proxmoxHostsKey, proxmoxIconsKey}, proxmoxHostsKey); err != nil {
+		return err
+	}
+	return migrateUpdateNotice(us, admin)
 }
