@@ -129,7 +129,9 @@ func proxmoxDoCtx(ctx context.Context, cfg proxmoxConfig, method, path string, o
 		return fmt.Errorf("proxmox.bad_token")
 	case res.StatusCode == http.StatusForbidden:
 		return fmt.Errorf("proxmox.forbidden")
-	case res.StatusCode >= 400:
+	// A redirect not followed (to another host, or one that would have dropped
+	// a POST's body) did not do what was asked either.
+	case res.StatusCode >= 300:
 		return fmt.Errorf("proxmox.connection_error")
 	}
 

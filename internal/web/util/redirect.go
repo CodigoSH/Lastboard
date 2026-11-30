@@ -26,11 +26,16 @@ const maxRedirects = 5
 // address was plain http. Anywhere else, and past maxRedirects, the client stops
 // and returns the redirect itself, so the caller sees a 3xx rather than an answer
 // from somewhere it was never pointed at.
+//
+// Nor is a redirect followed when it changes the method. On a 301, 302 or 303 Go
+// turns a POST into a GET without its body, so an alert or a power action would
+// reach the new address empty, the GET would answer 200, and the caller would
+// take it as done. A 307 or 308 keeps method and body and is followed as before.
 func KeepToOrigin(req *http.Request, via []*http.Request) error {
 	if len(via) == 0 {
 		return nil
 	}
-	if len(via) >= maxRedirects || !SameOrigin(via[0].URL, req.URL) {
+	if len(via) >= maxRedirects || req.Method != via[0].Method || !SameOrigin(via[0].URL, req.URL) {
 		return http.ErrUseLastResponse
 	}
 	return nil

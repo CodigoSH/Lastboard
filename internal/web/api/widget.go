@@ -140,7 +140,9 @@ func serveAPIFetch(w http.ResponseWriter, r *http.Request, input apiFetchInput) 
 	}
 
 	writeJSON(w, map[string]any{
-		"ok":          resp.StatusCode < 400,
+		// A redirect that was not followed is no answer either: the widget shows
+		// its code instead of empty values.
+		"ok":          resp.StatusCode < 300,
 		"status_code": resp.StatusCode,
 		"values":      values,
 	})
