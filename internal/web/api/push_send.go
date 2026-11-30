@@ -311,7 +311,7 @@ func (s *PushSender) sendOne(ctx context.Context, sub pushSubscription, payload 
 
 	resp, err := s.Client.Do(req)
 	if err != nil {
-		slog.Warn("push: a push service could not be reached", "subscription", sub.ID, "error", err)
+		slog.Warn("push: a push service could not be reached", "subscription", sub.ID, "error", withoutAddress(err))
 		return pushFailed
 	}
 	defer resp.Body.Close()

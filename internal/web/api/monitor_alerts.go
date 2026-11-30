@@ -174,7 +174,7 @@ func (m *MonitorScheduler) deliver(ctx context.Context, it MonitoredItem, t noti
 		err := sendNotice(ctx, t, notice)
 		recordChannelResult(NewUserSettings(m.store.DB), it.UserID, t.Channel, err)
 		if err != nil {
-			slog.Error("monitor: alert failed, it will be sent again", "item", it.ID, "channel", t.Channel, "error", err)
+			slog.Error("monitor: alert failed, it will be sent again", "item", it.ID, "channel", t.Channel, "error", withoutAddress(err))
 			return
 		}
 		if err := taken(); err != nil {

@@ -12,6 +12,7 @@ import (
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/util"
 	"mime"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -197,6 +198,17 @@ func sendNotice(ctx context.Context, cfg notifyConfig, n Notice) error {
 	default:
 		return fmt.Errorf("unknown notify type %q", cfg.Type)
 	}
+}
+
+// withoutAddress is a send's error fit to be written down: a transport error
+// names the whole address it was sending to, and a webhook's path or query, a
+// Gotify server's or a push endpoint is a credential. What went wrong is kept.
+func withoutAddress(err error) error {
+	var urlErr *url.Error
+	if errors.As(err, &urlErr) {
+		return fmt.Errorf("%s: %w", urlErr.Op, urlErr.Err)
+	}
+	return err
 }
 
 // sendPush tells the account's subscribed browsers. A tag per service makes a recovery replace the
