@@ -137,13 +137,7 @@ func spendSecondStep(ctx context.Context, db *sql.DB, hash string, userID int, c
 // app moves the account's last accepted period forward, a recovery code is
 // marked used. Both are single statements that only succeed once, so two
 // requests carrying the same code cannot both sign in.
-// queryExecer is what acceptSecondStep needs: the database, or a transaction.
-type queryExecer interface {
-	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
-	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
-}
-
-func acceptSecondStep(ctx context.Context, db queryExecer, userID int, code string) error {
+func acceptSecondStep(ctx context.Context, db *sql.Tx, userID int, code string) error {
 	if totp.LooksLikeTOTP(code) {
 		var (
 			encoded  string

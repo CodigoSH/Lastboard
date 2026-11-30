@@ -50,7 +50,7 @@ they would be on a public service.
   address, through the sign-in's own count, and the account, through a stricter count of its
   own: **five wrong codes within an hour** and no code is looked at for **15 minutes**. Six
   digits can be guessed by someone patient who already has the password, so these failures are
-  remembered far longer than a mistyped password. The authenticator secret
+  remembered far longer than a password mistyped at the sign-in page. The authenticator secret
   is kept in the database like every other secret (and travels in the backup); recovery codes are
   kept only as hashes. A member who loses the phone and the codes is helped by the administrator;
   the administrator's own way back is `lastboard 2fa reset <username>` on the machine itself. A forgotten password has the same way

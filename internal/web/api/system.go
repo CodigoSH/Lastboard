@@ -335,10 +335,6 @@ func (h *SystemHandler) DownloadProtectedBackup(w http.ResponseWriter, r *http.R
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
 		return
 	}
-	if !isAdminUser(h.DB, r) {
-		http.Error(w, "auth.admin_only", http.StatusForbidden)
-		return
-	}
 	if input.CurrentPassword == "" {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
 		return

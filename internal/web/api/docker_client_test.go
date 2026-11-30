@@ -374,6 +374,12 @@ func TestAskingTheSameDaemonReusesItsConnection(t *testing.T) {
 // with is part of its address, and a client reused across them would send one
 // host's token to the other.
 func TestDifferentDaemonsDoNotShareAClient(t *testing.T) {
+	// From an empty cache: another test may have left it one short of its bound,
+	// and the bound being reached between a and a2 would make a2 a new client.
+	dockerClientsMu.Lock()
+	dockerClients = map[string]dockerEndpoint{}
+	dockerClientsMu.Unlock()
+
 	a, _, err := newDockerClient("agent://one.example:9?token=A")
 	if err != nil {
 		t.Fatal(err)
