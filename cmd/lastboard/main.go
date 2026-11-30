@@ -122,15 +122,8 @@ func main() {
 		port = "8080"
 	}
 
-	server := &http.Server{
-		Addr: ":" + port,
-		// Recover is outermost so it also covers the middleware below it.
-		Handler: middleware.Recover(middleware.LimitBody(srv)),
-		// ReadTimeout/WriteTimeout/IdleTimeout intentionally unset:
-		// the /ws WebSocket needs a long-lived connection. ReadHeaderTimeout
-		// still protects against slow-loris attacks on regular HTTP routes.
-		ReadHeaderTimeout: 5 * time.Second,
-	}
+	// Recover is outermost so it also covers the middleware below it.
+	server := newHTTPServer(":"+port, middleware.Recover(middleware.LimitBody(srv)))
 
 	// After an update the port comes already open from the process this one replaced, with whatever arrived in
 	// between waiting in its queue (see internal/web/api/restart.go). Otherwise it is opened here.
@@ -194,6 +187,25 @@ func main() {
 	}
 
 	slog.Info("server stopped")
+}
+
+// newHTTPServer is the server and how long it waits for a client.
+//
+// ReadTimeout and WriteTimeout stay unset: they would cover a whole request and
+// its whole answer, and an update reports its steps for as long as it takes. A
+// request's body has a wait of its own (middleware.LimitBody). Without
+// IdleTimeout, and with ReadTimeout unset, a connection nobody is using was
+// never closed. It is longer than a reverse proxy usually keeps an idle
+// connection of its own, so that the proxy closes first and never sends a
+// request on one this end is closing. Neither reaches the /ws WebSocket, which
+// takes its connection over from the server.
+func newHTTPServer(addr string, handler http.Handler) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           handler,
+		ReadHeaderTimeout: 5 * time.Second,
+		IdleTimeout:       3 * time.Minute,
+	}
 }
 
 func usage() {

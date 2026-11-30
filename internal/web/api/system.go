@@ -576,7 +576,9 @@ func (h *SystemHandler) RestoreBackup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// The upload is held to what a download may be, plus the form around it.
+	// The upload is held to what a download may be, plus the form around it, and
+	// has the time a file that size takes on a slow link.
+	middleware.AllowSlowUpload(w)
 	r.Body = http.MaxBytesReader(w, r.Body, int64(maxBackupBytes)+1<<20)
 	var overLimit *http.MaxBytesError
 	if err := r.ParseMultipartForm(32 << 20); errors.As(err, &overLimit) {

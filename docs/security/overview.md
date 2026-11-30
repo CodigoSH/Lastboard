@@ -179,6 +179,11 @@ See [Headers](headers.md) for HSTS in detail.
   individual handlers declare their own, much tighter, ceilings on top — the smaller of the two
   wins. Without the global cap, a handler that forgets would read whatever a caller cares to
   keep sending.
+- **Waiting has a ceiling too**: a client has 5 seconds to send the headers of a request and
+  2 minutes to send the whole of its body, with or without a session, and a connection nobody is
+  using is closed after 3 minutes. Restoring a backup and importing a file get 15 minutes for the
+  upload, once the server knows who is asking. The telemetry WebSocket stays open, and an answer
+  that takes long, such as an update reporting its steps, is not cut.
 - **`TRUST_PROXY`**: Lastboard ignores `X-Forwarded-For` unless you say a proxy is in front. A
   proxy *appends* to that header rather than replacing it, so Lastboard reads the entry **your**
   proxy added — the rightmost — and not the one the caller sent. Reading the left-hand entry

@@ -239,6 +239,7 @@ func (h *ImportExportHandler) ImportParse(w http.ResponseWriter, r *http.Request
 	// at all. A Homepage or Dashy configuration is a text file, far under this.
 	// The ceiling is for a native export, which carries its icons inside it as
 	// data: URIs: a hundred of them run past what a text file ever needs.
+	middleware.AllowSlowUpload(w)
 	r.Body = http.MaxBytesReader(w, r.Body, maxImportBytes+1<<20)
 	if err := r.ParseMultipartForm(2 << 20); err != nil { // 2 MiB in memory
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
