@@ -152,6 +152,49 @@ TRUST_PROXY=false
 # How many proxies a request passes through: asked only when there is one.
 TRUST_PROXY_HOPS=1
 
+# Copy the database before swapping the binary. The moment somebody wants a
+# copy is after it is too late to take one, and a new version may migrate
+# the schema on its first start.
+#
+# The service is stopped first on purpose: copying a live SQLite file can
+# catch it mid-write, and a backup nobody can open is worse than an honest
+# absence. It is about to be restarted anyway.
+copy_database() {
+    local db="$DATA_DIR/$BINARY_NAME.db"
+    local was_active=no
+    [ -f "$db" ] || return 0
+    if systemctl is-active --quiet lastboard; then
+        was_active=yes
+    fi
+    # Stopped even when it is not active: one waiting to be restarted would start
+    # half way through the copy. With no service there is nothing to stop.
+    if [ -f "$SERVICE_FILE" ] && ! systemctl stop lastboard &>/dev/null; then
+        echo -e "${RED}  Could not stop the service, so the database cannot be copied safely. Aborting.${NC}"
+        [ "$was_active" = yes ] && systemctl start lastboard &>/dev/null
+        return 1
+    fi
+    BACKUP="$db.backup-$(date +%Y%m%d-%H%M%S)"
+    # A stop that was not clean leaves the last writes in the log beside the
+    # database: without it the copy would be missing them, or be empty.
+    if ! cp "$db" "$BACKUP" || { [ -f "$db-wal" ] && ! cp "$db-wal" "$BACKUP-wal"; }; then
+        echo -e "${RED}  Could not copy the database. Aborting.${NC}"
+        rm -f "$BACKUP" "$BACKUP-wal"
+        [ "$was_active" = yes ] && systemctl start lastboard &>/dev/null
+        return 1
+    fi
+    chown lastboard:lastboard "$BACKUP" 2>/dev/null || true
+    if [ -f "$BACKUP-wal" ]; then
+        chown lastboard:lastboard "$BACKUP-wal" 2>/dev/null || true
+    fi
+    success_msg "Database copied to $(basename "$BACKUP")"
+    # Keep the three most recent and drop the rest. An upgrade every few
+    # weeks would otherwise leave a copy of the database in the data
+    # directory for ever, and the old ones are the least useful. A copy and
+    # its log count, and go, as one.
+    ls -1t "$db.backup-"* 2>/dev/null | grep -vE -- '-(wal|shm)$' \
+        | tail -n +4 | while read -r OLD; do rm -f "$OLD" "$OLD-wal" "$OLD-shm"; done
+}
+
 # --- Existing Installation Checks ---
 
 if [ -f "$SERVICE_FILE" ]; then
@@ -408,33 +451,9 @@ if [ -f "lastboard" ]; then
         exit 1
     fi
 
-    # Copy the database before swapping the binary. The moment somebody wants a
-    # copy is after it is too late to take one, and a new version may migrate
-    # the schema on its first start.
-    #
-    # The service is stopped first on purpose: copying a live SQLite file can
-    # catch it mid-write, and a backup nobody can open is worse than an honest
-    # absence. It is about to be restarted anyway.
-    STOPPED_FOR_BACKUP=0
-    if [ -f "$DATA_DIR/$BINARY_NAME.db" ]; then
-        if systemctl is-active --quiet lastboard; then
-            systemctl stop lastboard &>/dev/null && STOPPED_FOR_BACKUP=1
-        fi
-        BACKUP="$DATA_DIR/$BINARY_NAME.db.backup-$(date +%Y%m%d-%H%M%S)"
-        if cp "$DATA_DIR/$BINARY_NAME.db" "$BACKUP"; then
-            chown lastboard:lastboard "$BACKUP" 2>/dev/null || true
-            success_msg "Database copied to $(basename "$BACKUP")"
-            # Keep the three most recent and drop the rest. An upgrade every few
-            # weeks would otherwise leave a copy of the database in the data
-            # directory for ever, and the old ones are the least useful.
-            ls -1t "$DATA_DIR/$BINARY_NAME.db.backup-"* 2>/dev/null \
-                | tail -n +4 | while read -r OLD; do rm -f "$OLD"; done
-        else
-            echo -e "${RED}  Could not copy the database. Aborting.${NC}"
-            [ "$STOPPED_FOR_BACKUP" = "1" ] && systemctl start lastboard &>/dev/null
-            rm -f lastboard
-            exit 1
-        fi
+    if ! copy_database; then
+        rm -f lastboard
+        exit 1
     fi
 
     mv lastboard "$INSTALL_DIR/$BINARY_NAME"

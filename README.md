@@ -51,7 +51,7 @@ It is **one static Go binary** and **one SQLite file**. No database server, no R
 | | |
 | :--- | :--- |
 | **Shape** | Single static binary (`linux/amd64`, `linux/arm64`) or Docker image |
-| **Storage** | One SQLite file — `cp lastboard.db` is a complete backup |
+| **Storage** | One SQLite file, with a full backup from the browser |
 | **Setup** | A browser wizard. Zero configuration files |
 | **Languages** | 20, hand-translated, with full RTL support |
 | **License** | Apache-2.0 |

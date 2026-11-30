@@ -209,7 +209,11 @@ func TestTheInstallerIsSafeToRunOnSomebodyElsesMachine(t *testing.T) {
 
 	// A new version may migrate the schema on first start. The moment somebody
 	// wants a copy is after it is too late to take one.
-	if !strings.Contains(script, ".db.backup-") {
+	// What the copy keeps is tested by running it (internal/arch); what is checked
+	// here is that it is run before the swap, and that its failure stops the script.
+	call := strings.Index(script, "if ! copy_database; then")
+	swap := strings.Index(script, `mv lastboard "$INSTALL_DIR/$BINARY_NAME"`)
+	if call < 0 || swap < call || !strings.Contains(script[call:swap], "exit 1") {
 		t.Error("install.sh no longer copies the database before swapping the binary.")
 	}
 

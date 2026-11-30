@@ -186,7 +186,8 @@ shows it beside the services it runs.
 
 ## Your data stays yours
 
-- **One SQLite file** holds everything. `cp lastboard.db` is a complete backup.
+- **One SQLite file** holds everything. To copy it by hand, stop the server first, and take
+  `lastboard.db-wal` with it if that file is still there; while the server runs, use the backup below.
 - **Full backup and restore** from the browser: every user, every dashboard, every setting and
   **every stored icon**, as one file.
 - **Export your dashboards as open, documented YAML** — readable, editable, version-controllable.

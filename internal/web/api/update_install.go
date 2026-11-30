@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -174,7 +175,7 @@ func checkDatabaseCopy(path string) error {
 // and removes the rest (all of them on a reset). Only files named as copies are looked at.
 func pruneDatabaseCopies(dbFile string, keep int) {
 	matches, err := filepath.Glob(dbFile + dbBackupPrefix + "*")
-	if err != nil || len(matches) <= keep {
+	if err != nil {
 		return
 	}
 	type dbCopy struct {
@@ -183,16 +184,30 @@ func pruneDatabaseCopies(dbFile string, keep int) {
 	}
 	var found []dbCopy
 	for _, m := range matches {
+		// A log kept beside a copy is part of that copy.
+		if base, ok := logOf(m); ok && slices.Contains(matches, base) {
+			continue
+		}
 		if info, err := os.Lstat(m); err == nil && info.Mode().IsRegular() {
 			found = append(found, dbCopy{m, info.ModTime()})
 		}
 	}
 	sort.Slice(found, func(i, j int) bool { return found[i].at.After(found[j].at) })
 	for _, f := range found[min(keep, len(found)):] {
-		if err := os.Remove(f.path); err != nil {
-			slog.Warn("Could not remove a copy of the database", "copy", f.path, "error", err)
+		for _, path := range []string{f.path, f.path + "-wal", f.path + "-shm"} {
+			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+				slog.Warn("Could not remove a copy of the database", "copy", path, "error", err)
+			}
 		}
 	}
+}
+
+// logOf says which database a file SQLite keeps beside one belongs to.
+func logOf(path string) (string, bool) {
+	if base, ok := strings.CutSuffix(path, "-wal"); ok {
+		return base, true
+	}
+	return strings.CutSuffix(path, "-shm")
 }
 
 // copyFile copies src to dst with its permissions, and makes sure the bytes are on disk.

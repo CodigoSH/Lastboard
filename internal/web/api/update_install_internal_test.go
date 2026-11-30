@@ -280,3 +280,40 @@ func TestAResetLeavesNoCopyOfTheDatabase(t *testing.T) {
 		t.Errorf("left after the reset: %s\nwant: %s", got, want)
 	}
 }
+
+// The install script leaves a copy's log beside it. A copy and its log are one
+// copy: counted apart, fewer databases would be kept than promised, and a copy
+// could stay without the log that holds its last writes.
+func TestACopyAndItsLogAreKeptOrRemovedTogether(t *testing.T) {
+	dir := t.TempDir()
+	dbFile := filepath.Join(dir, "lastboard.db")
+	write := func(name string, age time.Duration) {
+		p := dbFile + ".backup-" + name
+		if err := os.WriteFile(p, []byte(name), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		at := time.Now().Add(-age)
+		if err := os.Chtimes(p, at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i, name := range []string{"d", "c", "b", "a"} { // d is the newest
+		write(name, time.Duration(i+1)*time.Hour)
+		write(name+"-wal", time.Duration(i+1)*time.Hour)
+		write(name+"-shm", time.Duration(i+1)*time.Hour)
+	}
+
+	pruneDatabaseCopies(dbFile, 3)
+
+	matches, err := filepath.Glob(dbFile + ".backup-*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, m := range matches {
+		got = append(got, strings.TrimPrefix(m, dbFile+".backup-"))
+	}
+	if want := "b b-shm b-wal c c-shm c-wal d d-shm d-wal"; strings.Join(got, " ") != want {
+		t.Errorf("kept: %s\nwant: %s", strings.Join(got, " "), want)
+	}
+}
