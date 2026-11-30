@@ -370,3 +370,65 @@ func TestTheLegacyDatabaseIsRenamedAsTheServiceAccount(t *testing.T) {
 		t.Errorf("lastboard.db was overwritten: %q", b)
 	}
 }
+
+// What is downloaded is checked and then run as root. In the folder the
+// installer was started from, whoever else can write there could change it in
+// between, and files with those names would be overwritten. So it works in a
+// folder of its own, which only root can write to. Beside the installation and
+// not in /tmp, which some servers mount so that nothing on it can be run.
+func TestTheInstallerWorksInAFolderOfItsOwn(t *testing.T) {
+	for name, then := range map[string]string{"finished": "true", "failed half way": "false"} {
+		t.Run(name, func(t *testing.T) {
+			r := newInstallerRun(t)
+			parent := t.TempDir()
+			r.env = []string{"INSTALL_DIR=" + filepath.Join(parent, "lastboard"), "TMPDIR=" + t.TempDir()}
+
+			ok, out := r.run("enter_work_dir", `from=$PWD
+enter_work_dir
+echo "in=[$PWD] mode=[$(stat -c %a .)] left=[$from]"
+printf '#!/bin/sh\necho it runs\n' > downloaded; chmod +x downloaded; ./downloaded
+`+then)
+
+			if ok != (then == "true") {
+				t.Fatalf("ok=%v: %s", ok, out)
+			}
+			m := regexp.MustCompile(`in=\[(.*)\] mode=\[(.*)\] left=\[(.*)\]`).FindStringSubmatch(out)
+			if m == nil || !strings.Contains(out, "it runs") {
+				t.Fatalf("output: %s", out)
+			}
+			if filepath.Dir(m[1]) != parent || m[1] == m[3] || !strings.HasPrefix(filepath.Base(m[1]), "lastboard.install-") {
+				t.Errorf("it works in %q, from %q", m[1], m[3])
+			}
+			if m[2] != "700" {
+				t.Errorf("its mode is %s", m[2])
+			}
+			if left, _ := os.ReadDir(parent); len(left) != 0 {
+				t.Errorf("left behind: %v", left)
+			}
+		})
+	}
+}
+
+// If that folder cannot be made, nothing is downloaded where the script stands.
+func TestTheInstallerStopsWithoutAFolderOfItsOwn(t *testing.T) {
+	r := newInstallerRun(t)
+	r.env = []string{"INSTALL_DIR=" + filepath.Join(r.bin, "no-such-folder", "lastboard")}
+
+	ok, out := r.run("enter_work_dir", "enter_work_dir\necho went on")
+
+	if ok || strings.Contains(out, "went on") {
+		t.Errorf("ok=%v: %s", ok, out)
+	}
+}
+
+func TestTheInstallerDownloadsOnlyOnceItIsInThatFolder(t *testing.T) {
+	script := readRepo(t, "install.sh")
+	enter := strings.Index(script, "\nenter_work_dir\n")
+	download := strings.Index(script, "curl -fL -s -o ")
+	if enter < 0 || download < enter {
+		t.Fatal("install.sh downloads before it is in a folder of its own")
+	}
+	if regexp.MustCompile(`(?m)^\s*cd `).MatchString(script[enter:]) {
+		t.Error("install.sh leaves its own folder after entering it")
+	}
+}

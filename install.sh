@@ -184,6 +184,17 @@ rename_legacy_database() {
     fi
 }
 
+# What is downloaded is checked and then run as root, so it is kept in a folder
+# only root can write to: in the one this was run from, whoever else writes there
+# could change it in between, and files with those names would be overwritten.
+# Beside the installation and not in /tmp, which some servers mount so that
+# nothing on it can be run. It goes when the script ends, however it ends.
+enter_work_dir() {
+    WORK_DIR=$(mktemp -d "$INSTALL_DIR.install-XXXXXX")
+    trap 'rm -rf -- "$WORK_DIR"' EXIT
+    cd "$WORK_DIR"
+}
+
 # Copy the database before swapping the binary. The moment somebody wants a
 # copy is after it is too late to take one, and a new version may migrate
 # the schema on its first start.
@@ -357,6 +368,8 @@ else
     status_msg "Installing $RELEASE_CHANNEL: $RELEASE_TAG"
 fi
 
+enter_work_dir
+
 status_msg "Downloading..."
 BASE_URL="https://git.codigosh.com/CodigoSH/Lastboard/releases/download/$RELEASE_TAG"
 ARCHIVE_NAME="lastboard-linux-$ARCH_TAG.tar.gz"
@@ -367,14 +380,12 @@ CHECKSUM_URL="$BASE_URL/checksums.txt"
 if ! curl -fL -s -o lastboard.tar.gz "$URL"; then
     echo -e "${RED}  Download failed.${NC}"
     echo -e "${GRAY}  Please check your internet connection or if the release exists.${NC}"
-    rm -f lastboard.tar.gz
     exit 1
 fi
 
 status_msg "Verifying checksum..."
 if ! curl -fL -s -o checksums.txt "$CHECKSUM_URL"; then
     echo -e "${RED}  Failed to download checksums.txt. Aborting for security.${NC}"
-    rm -f lastboard.tar.gz
     exit 1
 fi
 
@@ -389,19 +400,16 @@ status_msg "Verifying signature..."
 if ! curl -fL -s -o checksums.txt.sig "$CHECKSUM_URL.sig"; then
     echo -e "${RED}  This release has no signature. Aborting.${NC}"
     echo -e "${GRAY}  Installing something nobody signed is not worth the convenience.${NC}"
-    rm -f lastboard.tar.gz checksums.txt checksums.txt.sig
     exit 1
 fi
 
 if [ ${#RELEASE_KEYS[@]} -eq 0 ]; then
     echo -e "${RED}  This installer has no release keys, so it cannot verify anything.${NC}"
-    rm -f lastboard.tar.gz checksums.txt checksums.txt.sig
     exit 1
 fi
 
 if ! command -v openssl >/dev/null; then
     echo -e "${RED}  openssl is required to check the release signature.${NC}"
-    rm -f lastboard.tar.gz checksums.txt checksums.txt.sig
     exit 1
 fi
 
@@ -412,13 +420,11 @@ OPENSSL_MAJOR=$(openssl version 2>/dev/null | sed -nE 's/^OpenSSL ([0-9]+).*/\1/
 if [ -z "$OPENSSL_MAJOR" ] || [ "$OPENSSL_MAJOR" -lt 3 ]; then
     echo -e "${RED}  openssl 3.0 or newer is required to verify an ed25519 signature.${NC}"
     echo -e "${GRAY}  This machine has: $(openssl version 2>&1 | head -1)${NC}"
-    rm -f lastboard.tar.gz checksums.txt checksums.txt.sig
     exit 1
 fi
 
 base64 -d < checksums.txt.sig > signature.bin 2>/dev/null || {
     echo -e "${RED}  The signature is not valid base64. Aborting.${NC}"
-    rm -f lastboard.tar.gz checksums.txt checksums.txt.sig signature.bin
     exit 1
 }
 
@@ -435,12 +441,10 @@ for key in "${RELEASE_KEYS[@]}"; do
         break
     fi
 done
-rm -f checksums.txt.sig signature.bin key.der key.pem
 
 if [ "$VERIFIED" != true ]; then
     echo -e "${RED}  The signature does not match any key this installer knows.${NC}"
     echo -e "${GRAY}  Do not run what you just downloaded.${NC}"
-    rm -f lastboard.tar.gz checksums.txt
     exit 1
 fi
 success_msg "Signature verified."
@@ -448,21 +452,17 @@ success_msg "Signature verified."
 EXPECTED_HASH=$(grep "$ARCHIVE_NAME" checksums.txt | awk '{print $1}')
 if [ -z "$EXPECTED_HASH" ]; then
     echo -e "${RED}  Archive not found in checksums.txt. Aborting.${NC}"
-    rm -f lastboard.tar.gz checksums.txt
     exit 1
 fi
 
 ACTUAL_HASH=$(sha256sum lastboard.tar.gz | awk '{print $1}')
 if [ "$EXPECTED_HASH" != "$ACTUAL_HASH" ]; then
     echo -e "${RED}  Checksum mismatch! Download may be tampered. Aborting.${NC}"
-    rm -f lastboard.tar.gz checksums.txt
     exit 1
 fi
-rm -f checksums.txt
 success_msg "Checksum verified."
 
 tar -xzf lastboard.tar.gz
-rm lastboard.tar.gz
 
 if [ -f "lastboard" ]; then
     chmod +x lastboard
@@ -474,12 +474,10 @@ if [ -f "lastboard" ]; then
     if ! ./lastboard --version >/dev/null 2>&1; then
         echo -e "${RED}  The downloaded binary does not run on this machine. Aborting.${NC}"
         echo    "  Whatever was installed before has not been touched."
-        rm -f lastboard
         exit 1
     fi
 
     if ! copy_database; then
-        rm -f lastboard
         exit 1
     fi
 

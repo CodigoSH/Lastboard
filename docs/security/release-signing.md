@@ -98,6 +98,10 @@ needs **OpenSSL 3.0 or newer** on the machine — older versions cannot verify
 Ed25519 from the command line at all, and the installer says so rather than
 failing on an unknown option.
 
+What it downloads is checked, tried and installed from a temporary folder that only
+root can write to, created beside the installation (`/opt/lastboard.install-…`) and
+removed when the script ends. The folder you run the command from is left as it was.
+
 To verify a release by hand, convert the public key to PEM and use OpenSSL 3.0 or
 newer (`-rawin` does not exist before it):
 
