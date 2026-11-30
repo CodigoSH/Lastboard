@@ -7,8 +7,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 
+	"git.codigosh.com/CodigoSH/Lastboard/internal/core/access"
 	"git.codigosh.com/CodigoSH/Lastboard/internal/platform/database"
 )
 
@@ -26,6 +30,18 @@ var tinyGIF = []byte{
 // the test would blame the code. A temp file is also what production actually
 // uses.
 //
+// giveAccess stores a member's permissions, as every member has them.
+func giveAccess(t *testing.T, db *sql.DB, userID int, grants access.Grants) {
+	t.Helper()
+	blob, err := json.Marshal(grants)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT OR REPLACE INTO user_access (user_id, grants) VALUES (?, ?)`, userID, string(blob)); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // Two owners, because items carry a foreign key to their user and because one
 // of the things worth proving is that tidying your board leaves the other one
 // alone.
@@ -38,11 +54,15 @@ func iconTestDB(t *testing.T) *sql.DB {
 	db := wrapper.DB
 	t.Cleanup(func() { _ = db.Close() })
 	for _, name := range []string{"alice", "bob"} {
-		if _, err := db.Exec(
+		res, err := db.Exec(
 			`INSERT INTO users (username, password, role) VALUES (?, 'x', 'user')`, name,
-		); err != nil {
+		)
+		if err != nil {
 			t.Fatalf("seed user %s: %v", name, err)
 		}
+		// What a member of a household has: the test servers are on this machine.
+		id, _ := res.LastInsertId()
+		giveAccess(t, db, int(id), access.Homelab())
 	}
 	return db
 }
@@ -294,5 +314,76 @@ func TestLocalizeIcons_DoesNotOverwriteAnIconChosenMeanwhile(t *testing.T) {
 	LocalizeIcons(context.Background(), db, NewIconHandler(db), nil)
 	if icon := readContent(t, db, id)["icon"]; icon != "🚀" {
 		t.Errorf("icon = %v, want the one chosen meanwhile", icon)
+	}
+}
+
+// The pass at startup runs with nobody asking, so each bookmark's icon is
+// fetched as its owner could fetch it: only with permission to fetch icons, and
+// from the local network only for an account that reaches it.
+func TestTheStartupPassFetchesEachIconAsItsOwnerCould(t *testing.T) {
+	var mu sync.Mutex
+	asked := map[string]bool{}
+	lan := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		asked[strings.Trim(r.URL.Path, "/")] = true
+		mu.Unlock()
+		w.Write(tinyGIF)
+	}))
+	defer lan.Close()
+
+	db := iconTestDB(t)
+	accounts := []struct {
+		name, role string
+		grants     *access.Grants // nil: no row, which opens nothing
+		fetched    bool
+	}{
+		{"the-administrator", "admin", nil, true},
+		{"reaches-the-lan", "user", &access.Grants{IconsInternet: true, NetworkLocal: true}, true},
+		{"internet-only", "user", &access.Grants{IconsInternet: true}, false},
+		{"may-not-fetch", "user", &access.Grants{NetworkLocal: true}, false},
+		{"no-permissions-row", "user", nil, false},
+	}
+	items := map[string]int{}
+	for _, a := range accounts {
+		res, err := db.Exec(`INSERT INTO users (username, password, role) VALUES (?, 'x', ?)`, a.name, a.role)
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, _ := res.LastInsertId()
+		if a.grants != nil {
+			giveAccess(t, db, int(id), *a.grants)
+		}
+		items[a.name] = insertItem(t, db, int(id), `{"icon":"`+lan.URL+`/`+a.name+`"}`)
+	}
+
+	RunIconMigration(context.Background(), db)
+
+	for _, a := range accounts {
+		if asked[a.name] != a.fetched {
+			t.Errorf("%s: fetched = %v, want %v", a.name, asked[a.name], a.fetched)
+		}
+		if icon := readContent(t, db, items[a.name])["icon"].(string); strings.HasPrefix(icon, "/api/icons/") != a.fetched {
+			t.Errorf("%s: icon is now %q", a.name, icon)
+		}
+	}
+}
+
+func TestAnIconWhoseOwnersPermissionsCannotBeReadIsNotFetched(t *testing.T) {
+	var hits atomic.Int64
+	lan := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		w.Write(tinyGIF)
+	}))
+	defer lan.Close()
+	db := iconTestDB(t)
+	insertItem(t, db, 1, `{"icon":"`+lan.URL+`/a"}`)
+	if _, err := db.Exec(`ALTER TABLE user_access RENAME TO user_access_gone`); err != nil {
+		t.Fatal(err)
+	}
+
+	done, failed := LocalizeIcons(context.Background(), db, NewIconHandler(db), nil)
+
+	if hits.Load() != 0 || done != 0 || failed != 1 {
+		t.Errorf("requests=%d stored=%d failed=%d, want 0, 0 and 1", hits.Load(), done, failed)
 	}
 }

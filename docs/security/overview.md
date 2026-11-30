@@ -191,7 +191,8 @@ See [Headers](headers.md) for HSTS in detail.
   from your own database from then on. Loading your dashboard therefore reports nothing to a
   CDN — neither your address nor, by way of the icons requested, which services you run. Boards
   built before this existed are brought in when the server starts, so this holds after an
-  upgrade too rather than only for bookmarks made since. Stored icons are served with
+  upgrade too rather than only for bookmarks made since; each is fetched within what the
+  bookmark's owner is allowed. Stored icons are served with
   `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox` and
   `nosniff`, so an SVG opened directly can't execute anything. See
   [Where icons are stored](../getting-started/bookmarks.md#where-icons-are-stored).

@@ -1,12 +1,14 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"encoding/xml"
 	"errors"
 	"fmt"
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/util"
@@ -110,15 +112,32 @@ func normalizeIconType(declared string, data []byte) (string, error) {
 	return "", errIconType
 }
 
-// looksLikeSVG reports whether the bytes open an SVG document, skipping any
-// XML declaration, byte-order mark, comments or leading whitespace.
+// looksLikeSVG reports whether the bytes are a document whose root element is
+// <svg>, after any byte-order mark, XML declaration, doctype, comments and
+// blank space. Finding "<svg" near the top is not enough: a web page that draws
+// its own logo has it too, and a sign-in page answered in an icon's place would
+// be kept as the picture.
 func looksLikeSVG(data []byte) bool {
-	head := data
-	if len(head) > 1024 {
-		head = head[:1024]
+	// Only what comes up to the root matters, and that is ASCII; a byte that is
+	// not UTF-8, in a file declared as another encoding, must not end the read.
+	text := bytes.TrimPrefix(bytes.ToValidUTF8(data, []byte("?")), []byte("\ufeff"))
+	d := xml.NewDecoder(bytes.NewReader(text))
+	d.Strict = false // editors declare entities in a doctype and use them in the root
+	d.CharsetReader = func(_ string, r io.Reader) (io.Reader, error) { return r, nil }
+	for {
+		token, err := d.RawToken()
+		if err != nil {
+			return false
+		}
+		switch t := token.(type) {
+		case xml.StartElement:
+			return strings.EqualFold(t.Name.Local, "svg")
+		case xml.CharData:
+			if len(bytes.TrimSpace(t)) > 0 {
+				return false
+			}
+		}
 	}
-	s := strings.ToLower(strings.TrimPrefix(string(head), "\ufeff"))
-	return strings.Contains(s, "<svg")
 }
 
 // decodeDataURI reads a `data:<mime>;base64,<payload>` icon.

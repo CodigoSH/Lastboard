@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"strings"
 	"sync"
+
+	"git.codigosh.com/CodigoSH/Lastboard/internal/core/access"
 )
 
 // Bringing icons home on boards that predate local storage.
@@ -37,6 +39,7 @@ const iconMigrationConcurrency = 4
 // pendingIcon is one bookmark that still points somewhere else.
 type pendingIcon struct {
 	itemID int
+	owner  int
 	src    string
 }
 
@@ -66,7 +69,7 @@ func isRemoteIcon(v any) (string, bool) {
 // whoever pressed it — same routine, so the two can't drift apart, and nobody
 // needs permission to tidy their own bookmarks.
 func findPendingIcons(db *sql.DB, owner *int) ([]pendingIcon, error) {
-	query := `SELECT id, content FROM items WHERE content LIKE '%"icon"%'`
+	query := `SELECT id, user_id, content FROM items WHERE content LIKE '%"icon"%'`
 	args := []any{}
 	if owner != nil {
 		query += ` AND user_id = ?`
@@ -82,10 +85,10 @@ func findPendingIcons(db *sql.DB, owner *int) ([]pendingIcon, error) {
 	var out []pendingIcon
 	for rows.Next() {
 		var (
-			id  int
-			raw string
+			id, user int
+			raw      string
 		)
-		if err := rows.Scan(&id, &raw); err != nil {
+		if err := rows.Scan(&id, &user, &raw); err != nil {
 			return nil, err
 		}
 		var content map[string]any
@@ -96,7 +99,7 @@ func findPendingIcons(db *sql.DB, owner *int) ([]pendingIcon, error) {
 		if !ok {
 			continue
 		}
-		out = append(out, pendingIcon{itemID: id, src: src})
+		out = append(out, pendingIcon{itemID: id, owner: user, src: src})
 	}
 	return out, rows.Err()
 }
@@ -135,8 +138,17 @@ func CountPendingIcons(db *sql.DB, owner *int) (IconCounts, error) {
 	return IconCounts{Pending: len(pending), Local: local}, nil
 }
 
+// iconOwner is what fetching one account's icons may do.
+type iconOwner struct {
+	account Account
+	err     error
+}
+
 // LocalizeIcons fetches every icon that is still remote and points its
-// bookmark at the stored copy. It returns how many were brought in and how
+// bookmark at the stored copy. Each is fetched as its owner could fetch it,
+// since the pass at startup has no request to say who is asking: not at all
+// without permission to fetch icons, and from the local network only for an
+// account that reaches it. It returns how many were brought in and how
 // many could not be.
 //
 // The same routine backs the automatic pass at startup and the button in
@@ -161,14 +173,33 @@ func LocalizeIcons(ctx context.Context, db *sql.DB, h *IconHandler, owner *int) 
 		gate = make(chan struct{}, iconMigrationConcurrency)
 	)
 
+	owners := map[int]iconOwner{}
 	for _, p := range pending {
 		// Stop starting new work once we are shutting down. Whatever is already
 		// in flight finishes its own write, so no bookmark is left half-stored.
 		if ctx.Err() != nil {
 			break
 		}
+		o, known := owners[p.owner]
+		if !known {
+			o.account, o.err = LoadAccount(ctx, db, p.owner)
+			if o.err != nil {
+				slog.Error("Icon migration: could not read an account's permissions", "user", p.owner, "error", o.err)
+			}
+			owners[p.owner] = o
+		}
+		if o.err != nil {
+			mu.Lock()
+			failed++
+			mu.Unlock()
+			continue
+		}
+		// Not a failure: the address stays as it was, which is all this account may have.
+		if !o.account.Allows(access.IconsInternet) {
+			continue
+		}
 		wg.Add(1)
-		go func(p pendingIcon) {
+		go func(p pendingIcon, ctx context.Context) {
 			defer wg.Done()
 			gate <- struct{}{}
 			defer func() { <-gate }()
@@ -216,7 +247,7 @@ func LocalizeIcons(ctx context.Context, db *sql.DB, h *IconHandler, owner *int) 
 			mu.Lock()
 			done++
 			mu.Unlock()
-		}(p)
+		}(p, o.account.Context(ctx))
 	}
 	wg.Wait()
 

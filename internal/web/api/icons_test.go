@@ -27,13 +27,26 @@ func onePixelPNG(t *testing.T) []byte {
 
 func TestLooksLikeSVG(t *testing.T) {
 	cases := map[string]bool{
-		`<svg xmlns="http://www.w3.org/2000/svg"></svg>`:                 true,
-		`<?xml version="1.0"?>` + "\n" + `<svg viewBox="0 0 1 1"></svg>`: true,
-		"\ufeff" + `<svg></svg>`:                                         true,
-		`   <!-- a comment -->` + "\n\t" + `<SVG></SVG>`:                 true,
-		`<html><body>no</body></html>`:                                   false,
-		`{"json":true}`:                                                  false,
-		``:                                                               false,
+		`<svg xmlns="http://www.w3.org/2000/svg"></svg>`:                         true,
+		`<?xml version="1.0"?>` + "\n" + `<svg viewBox="0 0 1 1"></svg>`:         true,
+		"\ufeff" + `<svg></svg>`:                                                 true,
+		`   <!-- a comment -->` + "\n\t" + `<SVG></SVG>`:                         true,
+		"<!--" + strings.Repeat("made with an editor ", 80) + "-->\n<svg></svg>": true,
+		// What Illustrator writes: entities declared in the doctype and used by the root.
+		`<?xml version="1.0" encoding="utf-8"?>` + "\n" + `<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" [` +
+			"\n\t" + `<!ENTITY ns_svg "http://www.w3.org/2000/svg">` + "\n]>\n" + `<svg xmlns="&ns_svg;"></svg>`: true,
+		`<svg:svg xmlns:svg="http://www.w3.org/2000/svg"/>`:                                       true,
+		"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><!-- caf\xe9 --><svg title=\"caf\xe9\"/>": true,
+		// A page that draws its own logo is a page, not a picture.
+		`<!DOCTYPE html><html><body><svg></svg></body></html>`: false,
+		`<html lang="en"><head></head><svg></svg></html>`:      false,
+		`Sign in first. <svg></svg>`:                           false,
+		`{"icon":"<svg></svg>"}`:                               false,
+		`<!-- <svg> --><html></html>`:                          false,
+		`<svgfoo></svgfoo>`:                                    false,
+		`<html><body>no</body></html>`:                         false,
+		`{"json":true}`:                                        false,
+		``:                                                     false,
 	}
 	for input, want := range cases {
 		if got := looksLikeSVG([]byte(input)); got != want {
@@ -392,6 +405,18 @@ func TestFetchIconLimits(t *testing.T) {
 
 		if _, _, err := h.fetchIcon(context.Background(), srv.URL); !errors.Is(err, errIconType) {
 			t.Fatalf("an HTML page was accepted, want errIconType (got %v)", err)
+		}
+	})
+
+	t.Run("refuses a sign-in page with a drawing in it", func(t *testing.T) {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/html")
+			w.Write([]byte(`<!doctype html><html><head><title>Sign in</title></head><body><svg viewBox="0 0 1 1"></svg></body></html>`))
+		}))
+		defer srv.Close()
+
+		if _, _, err := h.fetchIcon(context.Background(), srv.URL); !errors.Is(err, errIconType) {
+			t.Fatalf("a sign-in page was accepted, want errIconType (got %v)", err)
 		}
 	})
 
