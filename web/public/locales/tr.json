@@ -114,6 +114,8 @@
   "docker.action_success": "İşlem başarıyla tamamlandı",
   "docker.add_new_host": "Yeni Host Ekle",
   "docker.admin_only": "Bu tür bir Docker / Podman ana makinesini yalnızca yönetici kullanabilir. Bunun yerine bir Lastboard Agent'ı jetonuyla bağlayın.",
+  "docker.token_required": "Bir Lastboard Agent jetonunu gerektirir. Jetonu Belirteç alanına yazın.",
+  "docker.not_agent": "Bu adres bir Lastboard Agent gibi yanıt vermiyor.",
   "docker.configure_hint": "Başlamak için Ayarlar → Docker / Podman bölümüne bir host ekleyin",
   "docker.engine": "Motor",
   "docker.socket_path": "Soket yolu",

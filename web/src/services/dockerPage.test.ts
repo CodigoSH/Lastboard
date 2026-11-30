@@ -91,7 +91,7 @@ describe('logDate', () => {
 
 describe('errors', () => {
     test('the keys the server names pass through', () => {
-        for (const k of ['docker.unauthorized', 'docker.not_found', 'docker.agent_too_old', 'docker.admin_only', 'docker.connection_error']) {
+        for (const k of ['docker.unauthorized', 'docker.not_found', 'docker.agent_too_old', 'docker.admin_only', 'docker.token_required', 'docker.not_agent', 'docker.connection_error']) {
             expect(dockerErrorKey(k)).toBe(k);
             expect(dockerErrorKey(` ${k}\n`)).toBe(k);
         }

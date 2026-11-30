@@ -29,6 +29,8 @@ func TestDockerHostAddress(t *testing.T) {
 func TestJudgeHostSaysWhyAHostMayNotBeSaved(t *testing.T) {
 	sock := "/run/podman/podman.sock"
 	nas := dockerHost{Type: dockerTCP, URL: "10.0.0.5:2375"}
+	keyed := dockerHost{Type: dockerAgent, URL: "10.0.0.5:9876", Token: "t"}
+	bare := dockerHost{Type: dockerAgent, URL: "10.0.0.5:9876"}
 	cases := []struct {
 		name  string
 		in    dockerHostInput
@@ -37,7 +39,14 @@ func TestJudgeHostSaysWhyAHostMayNotBeSaved(t *testing.T) {
 		known bool
 		want  string // "" = may be saved
 	}{
-		{"an agent, from a member", dockerHostInput{Type: "agent", URL: "10.0.0.5:9876"}, false, dockerHost{}, false, ""},
+		{"an agent, from a member", dockerHostInput{Type: "agent", URL: "10.0.0.5:9876", Token: "t"}, false, dockerHost{}, false, ""},
+		{"a member's agent without a token", dockerHostInput{Type: "agent", URL: "10.0.0.5:9876", Token: " "}, false, dockerHost{}, false, "docker.token_required"},
+		{"the administrator's agent without one", dockerHostInput{Type: "agent", URL: "10.0.0.5:9876"}, true, dockerHost{}, false, ""},
+		{"a member leaving the stored token as it is", dockerHostInput{Type: "agent", URL: "10.0.0.5:9876"}, false, keyed, true, ""},
+		{"a member emptying the token", dockerHostInput{Type: "agent", URL: "10.0.0.5:9876", ClearToken: true}, false, keyed, true, "docker.token_required"},
+		{"a member keeping a tokenless agent as it was", dockerHostInput{Type: "agent", URL: "10.0.0.5:9876"}, false, bare, true, ""},
+		{"a member pointing a tokenless agent elsewhere", dockerHostInput{Type: "agent", URL: "10.0.0.6:2375"}, false, bare, true, "docker.token_required"},
+		{"a member turning its TCP host into a tokenless agent", dockerHostInput{Type: "agent", URL: "10.0.0.5:2375"}, false, nas, true, "docker.token_required"},
 		{"an unknown kind", dockerHostInput{Type: "ssh", URL: "x"}, true, dockerHost{}, false, "general.invalid_input"},
 		{"Podman on a network port", dockerHostInput{Type: "tcp", URL: "10.0.0.5:2375", Engine: "podman"}, true, dockerHost{}, false, "general.invalid_input"},
 		{"Docker on a network port", dockerHostInput{Type: "tcp", URL: "10.0.0.5:2375"}, true, dockerHost{}, false, ""},

@@ -114,6 +114,8 @@
   "docker.action_success": "اكتمل الإجراء بنجاح",
   "docker.add_new_host": "إضافة مضيف جديد",
   "docker.admin_only": "يمكن للمسؤول فقط استخدام هذا النوع من مضيفات Docker / Podman. اربط بدلًا من ذلك Lastboard Agent برمزه المميز.",
+  "docker.token_required": "يحتاج Lastboard Agent إلى رمزه المميز. اكتبه في حقل Token.",
+  "docker.not_agent": "لا يستجيب هذا العنوان بوصفه Lastboard Agent.",
   "docker.configure_hint": "أضف مضيفًا من الإعدادات ← Docker / Podman للبدء",
   "docker.engine": "المحرّك",
   "docker.socket_path": "مسار المقبس",

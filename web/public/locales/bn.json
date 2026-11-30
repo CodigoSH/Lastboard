@@ -114,6 +114,8 @@
   "docker.action_success": "অ্যাকশন সফলভাবে সম্পন্ন হয়েছে",
   "docker.add_new_host": "নতুন হোস্ট যোগ করুন",
   "docker.admin_only": "এই ধরনের Docker / Podman হোস্ট শুধু প্রশাসক ব্যবহার করতে পারেন। এর বদলে একটি Lastboard Agent তার টোকেনসহ সংযুক্ত করুন।",
+  "docker.token_required": "Lastboard Agent-এর জন্য তার টোকেন দরকার। Token ঘরে সেটি লিখুন।",
+  "docker.not_agent": "এই ঠিকানা Lastboard Agent হিসেবে সাড়া দেয় না।",
   "docker.configure_hint": "শুরু করতে সেটিংস → Docker / Podman-এ একটি হোস্ট যোগ করুন",
   "docker.engine": "ইঞ্জিন",
   "docker.socket_path": "সকেটের পথ",

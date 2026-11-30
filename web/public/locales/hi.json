@@ -114,6 +114,8 @@
   "docker.action_success": "कार्रवाई सफलतापूर्वक पूरी हुई",
   "docker.add_new_host": "नया होस्ट जोड़ें",
   "docker.admin_only": "इस प्रकार के Docker / Podman होस्ट का उपयोग केवल व्यवस्थापक कर सकता है। इसके बजाय Lastboard Agent को उसके टोकन के साथ जोड़ें।",
+  "docker.token_required": "Lastboard Agent को उसका टोकन चाहिए। उसे टोकन वाले खाने में लिखें।",
+  "docker.not_agent": "यह पता Lastboard Agent की तरह जवाब नहीं देता।",
   "docker.configure_hint": "शुरू करने के लिए सेटिंग्स → Docker / Podman में एक होस्ट जोड़ें",
   "docker.engine": "इंजन",
   "docker.socket_path": "सॉकेट का पथ",

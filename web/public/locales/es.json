@@ -114,6 +114,8 @@
   "docker.action_success": "Acción completada con éxito",
   "docker.add_new_host": "Añadir servidor",
   "docker.admin_only": "Solo el administrador puede usar este tipo de servidor de Docker / Podman. Conecta en su lugar un Lastboard Agent con su token.",
+  "docker.token_required": "Un Lastboard Agent necesita su token. Escríbelo en el campo Token.",
+  "docker.not_agent": "Esta dirección no responde como un Lastboard Agent.",
   "docker.configure_hint": "Añade un servidor en Configuración → Docker / Podman para empezar",
   "docker.engine": "Motor",
   "docker.socket_path": "Ruta del socket",

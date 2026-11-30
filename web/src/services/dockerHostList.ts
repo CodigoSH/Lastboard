@@ -45,8 +45,22 @@ export interface AccountDockerHost {
     engine?: DockerEngine;
     enabled: boolean;
     has_token: boolean;
-    /** False for a host this account may not reach; it can only be renamed, switched off or removed. */
+    /** False for a host this account may not reach: one of the administrator's kinds, or an agent saved without a token. */
     usable: boolean;
+}
+
+/**
+ * Whether the editor may not change how a host is reached, only rename it, switch
+ * it off or remove it: one of a kind that is the administrator's. An agent that
+ * cannot be used only lacks its token, and the editor is where it is typed.
+ */
+export function isLockedHost(h: Pick<AccountDockerHost, 'type' | 'usable'>): boolean {
+    return !h.usable && h.type !== 'agent';
+}
+
+/** What keeps this account from a host that is not usable, as the i18n key to show. */
+export function unusableKey(h: Pick<AccountDockerHost, 'type'>): 'docker.admin_only' | 'docker.token_required' {
+    return h.type === 'agent' ? 'docker.token_required' : 'docker.admin_only';
 }
 
 export interface DockerSettings {

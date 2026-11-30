@@ -36,7 +36,7 @@ import {
     type BoolKey, type Grants, type LevelKey, type ProfileName,
 } from '../../../services/accountAccess';
 import { userProfilesTemplate, userPermsTemplate, userSummaryTemplate } from './userDialog.template';
-import { connectionKinds, DEFAULT_SOCKET, fetchDockerSettings, saveDockerSettings, startingKind, type AccountDockerHost, type DockerEngine, type DockerHostEdit, type DockerHostType } from '../../../services/dockerHosts';
+import { connectionKinds, DEFAULT_SOCKET, fetchDockerSettings, isLockedHost, saveDockerSettings, startingKind, type AccountDockerHost, type DockerEngine, type DockerHostEdit, type DockerHostType } from '../../../services/dockerHosts';
 import { agentIsOld, fetchAgentVersion, fetchContainers, fetchEngine, hostErrorKey } from '../../../services/dockerShared';
 import { isEnter } from '../../../services/imeKeys';
 import css from './SettingsContent.css' with { type: 'text' };
@@ -1296,7 +1296,7 @@ class SettingsContent extends HTMLElement {
         const enabled = root.getElementById('docker-enabled') as HTMLInputElement | null;
         if (enabled) enabled.checked = h ? h.enabled : true;
 
-        const locked = !!h && !h.usable;
+        const locked = !!h && isLockedHost(h);
         const show = (id: string, on: boolean) => {
             const el = root.getElementById(id) as HTMLElement | null;
             if (el) el.style.display = on ? '' : 'none';
@@ -1385,7 +1385,7 @@ class SettingsContent extends HTMLElement {
 
         const index = Number(val('docker-edit-index'));
         const existing = index >= 0 ? this.docker.hosts[index] : undefined;
-        const locked = !!existing && !existing.usable;
+        const locked = !!existing && isLockedHost(existing);
         const type = locked ? existing!.type : ((root.getElementById('docker-type') as any)?.value || 'agent');
         const engine: DockerEngine = locked ? (existing!.engine ?? 'docker') : currentEngine(root.getElementById('docker-engine'));
         // A local host's address is the socket it reads; empty is the engine's usual one.

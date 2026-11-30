@@ -114,6 +114,8 @@
   "docker.action_success": "Aktion erfolgreich abgeschlossen",
   "docker.add_new_host": "Neuen Host hinzufügen",
   "docker.admin_only": "Nur der Administrator kann diese Art von Docker-/Podman-Host verwenden. Verbinde stattdessen einen Lastboard Agent mit seinem Token.",
+  "docker.token_required": "Ein Lastboard Agent braucht sein Token. Gib es in das Feld „Token“ ein.",
+  "docker.not_agent": "Diese Adresse antwortet nicht wie ein Lastboard Agent.",
   "docker.configure_hint": "Füge unter Einstellungen → Docker / Podman einen Host hinzu, um zu beginnen",
   "docker.engine": "Engine",
   "docker.socket_path": "Socket-Pfad",

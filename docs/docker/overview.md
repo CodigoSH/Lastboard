@@ -115,6 +115,8 @@ The row says why, and the same words show on the Docker / Podman page:
 | *The connection was refused* | Nothing listens there: the engine or the agent is stopped, or the port is wrong. |
 | *The host did not answer in time* | The address is wrong, or a firewall drops the connection. |
 | *Token rejected* | The agent answered and refused the token. |
+| *A Lastboard Agent needs its token* | A member's agent has no token. Edit the host and type it. |
+| *This address does not answer as a Lastboard Agent* | On a member's account, whatever is at the address is not an agent. Point it at the agent's own address and port. |
 
 ![A Docker agent host with its token saved](../assets/w-p-docker-host.png)
 
@@ -124,11 +126,12 @@ There is no `?token=` to type: the token has its own field, which appears only f
 
 - **The administrator** can use every type.
 - **A member** connects to Docker or Podman through a **Lastboard Agent**, with the agent's token. The local socket, Remote TCP and Remote TLS reach Docker by being the server, without any credential, so they are the administrator's: a member's account doesn't offer them. To let someone see the server's own containers, run an agent on it and give them its token.
+- **For a member, an agent has to be one.** The token is required, and before each use Lastboard asks the address for the agent's `/health`: a Docker or Podman port declared as an agent does not answer it, and gets nothing else. A reverse proxy in front of an agent has to pass `/health` through along with the rest. This check tells an agent apart from an engine; it cannot vouch for a server somebody else controls, so give local network access only to accounts you trust, and never leave an engine's port open without protection.
 - Whether a member has Docker at all, and whether it may start and stop containers, is one of the permissions the administrator sets for that account.
 
 ### Coming from an earlier version
 
-Hosts used to be set up inside each widget. The first time the new version starts, they move to the account that owns the widget: the same host configured in two widgets becomes one host, agent tokens come with it, and what each widget had set on its containers — hidden, names, addresses, order — follows the host. A widget that showed every host keeps showing every host. A member who had the server's own socket in a widget keeps it in the list, marked as one only the administrator can use.
+Hosts used to be set up inside each widget. The first time the new version starts, they move to the account that owns the widget: the same host configured in two widgets becomes one host, agent tokens come with it, and what each widget had set on its containers — hidden, names, addresses, order — follows the host. A widget that showed every host keeps showing every host. A member who had the server's own socket in a widget keeps it in the list, marked as one only the administrator can use. A member's agent saved without a token stays in the list too, and is used again once its token is typed.
 
 ## The Docker page
 

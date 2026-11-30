@@ -114,6 +114,8 @@
   "docker.action_success": "تراکنش با موفقیت انجام شد",
   "docker.add_new_host": "افزودن میزبان جدید",
   "docker.admin_only": "فقط مدیر می‌تواند از این نوع میزبان Docker / Podman استفاده کند. به جای آن یک Lastboard Agent را با توکنش وصل کنید.",
+  "docker.token_required": "Lastboard Agent به توکن خود نیاز دارد. آن را در کادر «توکن» وارد کنید.",
+  "docker.not_agent": "این نشانی مانند یک Lastboard Agent پاسخ نمی‌دهد.",
   "docker.configure_hint": "برای شروع، در تنظیمات ← Docker / Podman یک میزبان اضافه کنید",
   "docker.engine": "موتور",
   "docker.socket_path": "مسیر سوکت",

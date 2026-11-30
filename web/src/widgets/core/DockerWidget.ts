@@ -15,7 +15,7 @@ import { fetchDockerSettings, hostsForWidget } from '../../services/dockerHosts'
 import { fetchHostSize, type ContainerStats } from '../../services/dockerPage';
 import { chosenDockerIcon } from '../../services/dockerIcons';
 import { dockerLinkFor, loadDockerLinks } from '../../services/dockerLinks';
-import { dockerEntries, dockerShell, type WHost, type WSize } from '../../services/dockerWidget';
+import { answeredWith, dockerEntries, dockerShell, type WHost, type WSize } from '../../services/dockerWidget';
 import { resolveIconUrl } from '../../services/iconUrl';
 import { eventBus, EVENTS } from '../../services/EventBus';
 import { whenVisible } from '../../services/whenVisible';
@@ -397,7 +397,11 @@ class DockerWidget extends HTMLElement {
         let state: string | undefined;
         if (!hasHosts) state = `${t('docker.no_hosts_configured')} ${t('docker.configure_hint')}`;
         else if (this._loading) state = t('general.loading');
-        else if (nothingYet) state = t(this._byHost.every(s => s.errorKey === 'docker.unauthorized') ? 'docker.unauthorized' : 'docker.connection_error');
+        else if (nothingYet) {
+            // One reason is named when every host gave the same one.
+            const reason = answeredWith(this._byHost[0].errorKey);
+            state = t(reason && this._byHost.every(s => s.errorKey === reason) ? reason : 'docker.connection_error');
+        }
 
         // What each host's running containers use, as a share of the host; unknown where the host did not say how big it is.
         const use: Record<string, { cpu: number | null; mem: number | null }> = {};

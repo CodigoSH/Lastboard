@@ -101,6 +101,8 @@ describe('a refused token', () => {
         expect(hostErrorKey(new DockerHostError('docker.unauthorized'))).toBe('docker.unauthorized');
         expect(hostErrorKey(new DockerHostError('docker.connection_error'))).toBe('docker.connection_error');
         expect(hostErrorKey(new DockerHostError(''))).toBe('docker.connection_error');
+        expect(hostErrorKey(new DockerHostError('docker.not_agent'))).toBe('docker.not_agent');
+        expect(hostErrorKey(new DockerHostError('docker.token_required'))).toBe('docker.token_required');
         expect(hostErrorKey(new DockerHostError('something.else'))).toBe('docker.connection_error');
         expect(hostErrorKey(new TypeError('Failed to fetch'))).toBe('docker.connection_error');
     });

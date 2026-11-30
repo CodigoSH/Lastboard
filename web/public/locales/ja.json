@@ -114,6 +114,8 @@
   "docker.action_success": "アクションが正常に完了しました",
   "docker.add_new_host": "新しいホストを追加",
   "docker.admin_only": "この種類のDocker / Podmanホストは管理者だけが使用できます。代わりにLastboard Agentをトークン付きで接続してください。",
+  "docker.token_required": "Lastboard Agentにはトークンが必要です。「トークン」欄に入力してください。",
+  "docker.not_agent": "このアドレスはLastboard Agentとして応答しません。",
   "docker.configure_hint": "「設定」→「Docker / Podman」でホストを追加して開始してください",
   "docker.engine": "エンジン",
   "docker.socket_path": "ソケットのパス",

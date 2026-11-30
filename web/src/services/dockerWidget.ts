@@ -106,6 +106,11 @@ function rowOf(e: Entry, i: DockerWidgetInput, on: Metric[], showHost: boolean):
     };
 }
 
+/** The reason to show for a host that did answer, where "not responding" would be false. */
+export function answeredWith(errorKey: string | undefined): string | undefined {
+    return errorKey === 'docker.unauthorized' || errorKey === 'docker.not_agent' ? errorKey : undefined;
+}
+
 export function dockerShell(i: DockerWidgetInput): ShellSpec {
     if (i.state !== undefined) return { summary: [], rows: [], foot: '', state: i.state };
     const on = (['cpu', 'mem'] as const).filter(m => i.metrics[m]);
@@ -119,7 +124,7 @@ export function dockerShell(i: DockerWidgetInput): ShellSpec {
     for (const h of silent) {
         rows.push({
             sel: '', face: '', name: h.host.name, tone: 'bad', metrics: [],
-            note: i.t(h.errorKey === 'docker.unauthorized' ? 'docker.unauthorized' : 'docker.host_unreachable'),
+            note: i.t(answeredWith(h.errorKey) ?? 'docker.host_unreachable'),
         });
     }
 

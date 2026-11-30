@@ -1,8 +1,24 @@
 import { describe, expect, test } from 'bun:test';
-import { connectionKinds, dockerSettingsPayload, hostIdsToStore, startingKind, hostsForWidget, newUsableHostIds, type AccountDockerHost } from './dockerHostList';
+import { connectionKinds, dockerSettingsPayload, hostIdsToStore, startingKind, hostsForWidget, newUsableHostIds, isLockedHost, unusableKey, type AccountDockerHost } from './dockerHostList';
 
 const host = (over: Partial<AccountDockerHost> = {}): AccountDockerHost => ({
     id: 'a', name: 'A', type: 'agent', url: 'nas:9091', enabled: true, has_token: true, usable: true, ...over,
+});
+
+describe('a host this account may not use', () => {
+    test('one of the administrator\'s kinds cannot be changed, and says whose it is', () => {
+        const h = host({ type: 'tcp', usable: false });
+        expect(isLockedHost(h)).toBe(true);
+        expect(unusableKey(h)).toBe('docker.admin_only');
+    });
+    test('an agent without its token can be edited, which is where the token is typed, and asks for it', () => {
+        const h = host({ type: 'agent', usable: false, has_token: false });
+        expect(isLockedHost(h)).toBe(false);
+        expect(unusableKey(h)).toBe('docker.token_required');
+    });
+    test('a usable host is never locked', () => {
+        expect(isLockedHost(host({ type: 'tcp' }))).toBe(false);
+    });
 });
 
 describe('hostsForWidget', () => {

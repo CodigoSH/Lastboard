@@ -74,6 +74,9 @@ describe('the Docker widget says', () => {
         const spec = dockerShell(input([hostRows([], { failed: true, everLoaded: false, errorKey: 'docker.unauthorized' })]));
         expect(spec.rows).toHaveLength(1);
         expect(spec.rows[0].note).toBe('[docker.unauthorized]');
+        // What is there is not an agent: it answered, so "not responding" would be false.
+        const other = dockerShell(input([hostRows([], { failed: true, everLoaded: false, errorKey: 'docker.not_agent' })]));
+        expect(other.rows[0].note).toBe('[docker.not_agent]');
         const c = ctr({ Name: '/a' });
         const quiet = dockerShell(input([hostRows([c], { failed: true })]));
         expect(quiet.rows[0].note).toBe('[docker.host_unreachable]');

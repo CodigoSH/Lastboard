@@ -19,6 +19,11 @@ func fakeAgent(t *testing.T, token string) (addr string, started func() []string
 	var mu sync.Mutex
 	var starts []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Public, as on every release of the agent; everything else asks for the token.
+		if r.URL.Path == "/health" {
+			_, _ = w.Write([]byte(`{"status":"ok"}`))
+			return
+		}
 		if r.Header.Get("Authorization") != "Bearer "+token {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return

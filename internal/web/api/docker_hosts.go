@@ -29,7 +29,9 @@ import (
  * only by presenting a credential for it. An agent is reached with its token; a
  * local socket, or a daemon listening on TCP with nothing in front of it, is
  * reached by being the server — and the server's position is the
- * administrator's, not a member's to borrow.
+ * administrator's, not a member's to borrow. Calling such a daemon an agent
+ * changes nothing: it would take any token, so what answers at a member's agent
+ * is asked whether it is one each time it is used.
  * ------------------------------------------------------------------------ */
 
 const dockerHostsKey = "docker_hosts"
@@ -184,9 +186,18 @@ func (s dockerScope) saveHosts(list []dockerHost) error {
 	return NewUserSettings(s.DB).Set(s.uid, dockerHostsKey, string(blob))
 }
 
-// usable reports whether this account may reach this host.
+// usable reports whether this account may reach this host: for a member, an
+// agent with its token.
 func (s dockerScope) usable(e dockerHost) bool {
-	return s.admin || !needsAdmin(e.Type)
+	return s.admin || (!needsAdmin(e.Type) && e.Token != "")
+}
+
+// whyNotUsable names what keeps an account from a host that is not usable.
+func whyNotUsable(e dockerHost) string {
+	if needsAdmin(e.Type) {
+		return "docker.admin_only"
+	}
+	return "docker.token_required"
 }
 
 // resolveError is why a host named by a request cannot be used.
@@ -207,7 +218,7 @@ func (s dockerScope) resolve(id string) (dockerHost, *resolveError) {
 			return dockerHost{}, &resolveError{http.StatusNotFound, "docker.unknown_host"}
 		}
 		if !s.usable(e) {
-			return dockerHost{}, &resolveError{http.StatusForbidden, "docker.admin_only"}
+			return dockerHost{}, &resolveError{http.StatusForbidden, whyNotUsable(e)}
 		}
 		return e, nil
 	}
@@ -242,7 +253,8 @@ type dockerSettingsHost struct {
 	HasToken bool `json:"has_token"`
 	// Usable is false for a host this account may not reach: one a member
 	// brought over from before hosts belonged to the account, of a kind that is
-	// the administrator's. It is kept, not deleted, and says so.
+	// the administrator's, or an agent it saved without a token. It is kept, not
+	// deleted, and says so.
 	Usable bool `json:"usable"`
 }
 
@@ -295,6 +307,11 @@ func judgeHost(in dockerHostInput, admin bool, old dockerHost, known bool) *reso
 	// it was, but not add one or point one elsewhere.
 	case !admin && needsAdmin(kind) && !(known && old.Type == kind && old.URL == address):
 		return &resolveError{http.StatusForbidden, "docker.admin_only"}
+	// A member's agent has a token. One saved without it, before it was asked
+	// for, may stay as it was, so that the list holding it can still be saved.
+	case !admin && kind == dockerAgent && hostFromInput(in, "", old, known).Token == "" &&
+		!(known && old.Type == kind && old.URL == address && old.Token == ""):
+		return &resolveError{http.StatusBadRequest, "docker.token_required"}
 	// Who may is settled before what was typed is judged: a member is told it
 	// may not, not that its path is wrong.
 	case kind == dockerLocal && address != "" && !validSocketPath(address):

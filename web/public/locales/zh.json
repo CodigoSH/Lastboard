@@ -114,6 +114,8 @@
   "docker.action_success": "操作成功完成",
   "docker.add_new_host": "添加新主机",
   "docker.admin_only": "只有管理员可以使用这种类型的 Docker / Podman 主机。请改为用令牌连接 Lastboard Agent。",
+  "docker.token_required": "Lastboard Agent 需要它的令牌。请在“令牌”栏中填写。",
+  "docker.not_agent": "此地址的响应不是 Lastboard Agent。",
   "docker.configure_hint": "在“设置 → Docker / Podman”中添加主机即可开始使用",
   "docker.engine": "引擎",
   "docker.socket_path": "套接字路径",

@@ -8,7 +8,7 @@ import { unixToDate } from '../../../services/pushSupport';
 import { hasPush, type NotifyChannel } from '../../../services/notifyChannelList';
 import { channelsCardHtml, channelModalHtml } from './notifyChannels.template';
 import { ALERT_TEXT_FIELDS, ALERT_MARKERS } from './alertTexts';
-import type { AccountDockerHost } from '../../../services/dockerHostList';
+import { unusableKey, type AccountDockerHost } from '../../../services/dockerHostList';
 import { roleOrLabel } from '../../../services/accountAccess';
 import { userDialogTemplate, MAX_LABEL } from './userDialog.template';
 import { formatSecret, CODE_MAX_LENGTH } from '../../../services/twoFactor';
@@ -888,7 +888,7 @@ const dockerRow = (h: AccountDockerHost, i: number, status: DockerRowStatus | un
         : !h.enabled ? 'off'
             : status?.state === 'ok' ? 'up'
                 : status?.state === 'error' ? 'bad' : 'idle';
-    const note = !h.usable ? i18n.t('docker.admin_only')
+    const note = !h.usable ? i18n.t(unusableKey(h))
         : !h.enabled ? i18n.t('settings.docker_off')
             : status?.state === 'ok'
                 ? i18n.t('settings.docker_connected', { containers: String(status.containers ?? 0) })

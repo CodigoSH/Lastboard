@@ -55,6 +55,8 @@ const KNOWN_KEYS = new Set([
     'docker.not_found',
     'docker.agent_too_old',
     'docker.admin_only',
+    'docker.token_required',
+    'docker.not_agent',
     'general.invalid_input',
 ]);
 

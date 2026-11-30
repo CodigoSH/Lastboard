@@ -114,6 +114,8 @@
   "docker.action_success": "Tindakan berhasil diselesaikan",
   "docker.add_new_host": "Tambah Host Baru",
   "docker.admin_only": "Hanya administrator yang dapat memakai jenis host Docker / Podman ini. Hubungkan Lastboard Agent dengan tokennya sebagai gantinya.",
+  "docker.token_required": "Lastboard Agent memerlukan tokennya. Ketik token tersebut di kolom Token.",
+  "docker.not_agent": "Alamat ini tidak menjawab sebagai Lastboard Agent.",
   "docker.configure_hint": "Tambahkan host di Pengaturan → Docker / Podman untuk memulai",
   "docker.engine": "Mesin",
   "docker.socket_path": "Jalur socket",

@@ -114,6 +114,8 @@
   "docker.action_success": "Η ενέργεια ολοκληρώθηκε με επιτυχία",
   "docker.add_new_host": "Προσθήκη νέου Host",
   "docker.admin_only": "Μόνο ο διαχειριστής μπορεί να χρησιμοποιήσει αυτό το είδος κεντρικού υπολογιστή Docker / Podman. Συνδέστε αντ' αυτού ένα Lastboard Agent με το token του.",
+  "docker.token_required": "Ένα Lastboard Agent χρειάζεται το token του. Πληκτρολογήστε το στο πεδίο Token.",
+  "docker.not_agent": "Αυτή η διεύθυνση δεν απαντά ως Lastboard Agent.",
   "docker.configure_hint": "Προσθέστε έναν host στις Ρυθμίσεις → Docker / Podman για να ξεκινήσετε",
   "docker.engine": "Μηχανή",
   "docker.socket_path": "Διαδρομή του socket",

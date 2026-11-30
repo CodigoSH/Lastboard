@@ -628,6 +628,35 @@ func ContainerAction(ctx context.Context, hostURL, containerID, action string) e
 	}
 }
 
+var errNotAgent = errors.New("docker: what answers is not a Lastboard Agent")
+
+// checkAgent asks what answers at an agent's address for the public /health
+// every release of the agent has, and nothing a Docker or Podman engine answers.
+// It sends no request the agent would write down as refused. A server error is
+// not an answer about what is there: a proxy gives one when the agent is down.
+func checkAgent(ctx context.Context, hostURL string) error {
+	client, base, err := newDockerClient(hostURL)
+	if err != nil {
+		return fmt.Errorf("docker: build client: %w", err)
+	}
+	resp, err := dockerGet(ctx, client, base+"/health")
+	if err != nil {
+		return fmt.Errorf("docker: GET /health: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= http.StatusInternalServerError {
+		return fmt.Errorf("docker: GET /health returned %d", resp.StatusCode)
+	}
+	var health struct {
+		Status string `json:"status"`
+	}
+	if resp.StatusCode != http.StatusOK ||
+		json.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&health) != nil || health.Status != "ok" {
+		return errNotAgent
+	}
+	return nil
+}
+
 // maxAgentVersion bounds what an agent may report as its version. It is text
 // another machine writes and this one shows; anything longer is not a version.
 const maxAgentVersion = 32

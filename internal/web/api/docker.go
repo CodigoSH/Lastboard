@@ -24,12 +24,25 @@ type dockerQuery struct {
 	IDs    []string `json:"ids"`
 }
 
-// hostOf resolves the host a request names, or answers why it cannot be used.
+// hostOf resolves the host a request names and is about to reach, or answers why
+// it cannot be used. A member reaches only agents, so for a member what answers
+// there is first asked whether it is one.
 func (h *DockerHandler) hostOf(w http.ResponseWriter, r *http.Request, id string) (dockerHost, bool) {
-	e, err := h.forAccount(r).resolve(id)
-	if err != nil {
-		http.Error(w, err.key, err.status)
+	s := h.forAccount(r)
+	e, bad := s.resolve(id)
+	if bad != nil {
+		http.Error(w, bad.key, bad.status)
 		return dockerHost{}, false
+	}
+	if !s.admin {
+		if err := checkAgent(r.Context(), e.address()); err != nil {
+			key := connectionKey(err)
+			if errors.Is(err, errNotAgent) {
+				key = "docker.not_agent"
+			}
+			http.Error(w, key, http.StatusBadGateway)
+			return dockerHost{}, false
+		}
 	}
 	return e, true
 }
@@ -276,13 +289,14 @@ func (h *DockerHandler) Action(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	e, ok := h.hostOf(w, r, input.HostID)
+	// From here on not cancelled with the request, which only carries what the
+	// account may reach: an order half given because a tab was closed helps nobody.
+	order := r.WithContext(context.WithoutCancel(r.Context()))
+	e, ok := h.hostOf(w, order, input.HostID)
 	if !ok {
 		return
 	}
-	// Not cancelled with the request, which only carries what the account may
-	// reach here: an order half given because a tab was closed helps nobody.
-	if err := ContainerAction(context.WithoutCancel(r.Context()), e.address(), input.ID, input.Action); err != nil {
+	if err := ContainerAction(order.Context(), e.address(), input.ID, input.Action); err != nil {
 		if errors.Is(err, errDockerUnauthorized) {
 			http.Error(w, "docker.unauthorized", http.StatusBadGateway)
 			return
