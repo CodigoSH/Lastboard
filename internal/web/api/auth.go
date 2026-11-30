@@ -37,12 +37,12 @@ func NewAuthHandler(db *sql.DB, secret []byte) *AuthHandler {
 }
 
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
-	ip := util.ClientIP(r)
+	from := util.ClientKey(r)
 
 	// Keeps the table lean: what has run out goes (see pruneAttempts).
 	pruneNowAndThen(h.DB, time.Now())
 
-	locked, err := attemptsLockedOut(r.Context(), h.DB, ip)
+	locked, err := attemptsLockedOut(r.Context(), h.DB, from)
 	if err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
 		return
@@ -66,7 +66,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 
 	// The try is reserved before anything is verified (see countAttempt): every
 	// failure below is then already counted, and a success gives it back.
-	tries, err := countAttempt(h.DB, ip)
+	tries, err := countAttempt(h.DB, from)
 	if err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
 		return
@@ -102,7 +102,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 
 	// The password was right, so its try was no failure, whatever happens next.
 	// Given back here, where no later error can leave it counted.
-	releaseAttempt(h.DB, ip)
+	releaseAttempt(h.DB, from)
 
 	h.upgradeHash(r, input.Username, input.Password, storedHash)
 

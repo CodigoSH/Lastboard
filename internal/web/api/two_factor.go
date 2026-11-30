@@ -182,8 +182,8 @@ func acceptSecondStep(ctx context.Context, db *sql.Tx, userID int, code string) 
 // LoginSecondStep completes a sign-in that passed the password: the challenge
 // and a code. It answers like the sign-in does when it succeeds.
 func (h *AuthHandler) LoginSecondStep(w http.ResponseWriter, r *http.Request) {
-	ip := util.ClientIP(r)
-	if locked, err := attemptsLockedOut(r.Context(), h.DB, ip); err != nil {
+	from := util.ClientKey(r)
+	if locked, err := attemptsLockedOut(r.Context(), h.DB, from); err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
 		return
 	} else if locked {
@@ -252,7 +252,7 @@ func (h *AuthHandler) LoginSecondStep(w http.ResponseWriter, r *http.Request) {
 
 	switch err := spendSecondStep(r.Context(), h.DB, hash, userID, input.Code); {
 	case errors.Is(err, errCodeRejected):
-		recordFailedAttempt(h.DB, ip)
+		recordFailedAttempt(h.DB, from)
 		// The challenge is gone after its last try, so a guessed password buys a
 		// handful of tries, not an afternoon.
 		_, _ = h.DB.ExecContext(r.Context(), `DELETE FROM login_challenges WHERE token_hash = ? AND attempts >= ?`, hash, challengeAttempts)

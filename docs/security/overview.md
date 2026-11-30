@@ -79,7 +79,8 @@ they would be on a public service.
 - **The session cookie** is `HttpOnly`, `SameSite=Lax`, and `Secure` whenever the request
   arrives over HTTPS (directly or through a proxy that says so).
 - **Login lockout**: after **5 failed attempts within a minute** that client is locked out for
-  **5 minutes**, and attempts that arrive together are each counted, so a burst gets no more
+  **5 minutes** — an IPv4 address, or for IPv6 its whole **/64**, since a connection is handed at
+  least that many addresses to choose from — and attempts that arrive together are each counted, so a burst gets no more
   tries than one at a time. A successful sign-in does not wipe the address's failures, so an
   account of one's own is no way to keep guessing another's. A lockout that has ended does not
   start over from nothing: for one more window after it, a single failure locks again, so

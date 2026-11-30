@@ -3,13 +3,39 @@ package util
 import (
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"strconv"
 	"strings"
 )
 
+// ClientKey is what failed sign-ins are counted against: the address ClientIP
+// gives, except that an IPv6 one counts as its /64. That is the least a
+// connection is handed, and any address in it may be used, so counted one by one
+// there would be no end of fresh tries. Those who share a /64, as the devices of
+// one home do, share the count, as they share one IPv4 address from outside.
+//
+// The request rate limiter stays on ClientIP: it is in front of everything a
+// signed-in page asks for, and a home would then have to share that.
+func ClientKey(r *http.Request) string {
+	ip := ClientIP(r)
+	addr, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
+	}
+	addr = addr.Unmap()
+	if addr.Is4() {
+		return addr.String()
+	}
+	network, err := addr.Prefix(64)
+	if err != nil {
+		return ip
+	}
+	return network.String()
+}
+
 // ClientIP returns the address a request should be attributed to, for the
-// login lockout and the rate limiter.
+// login lockout (see ClientKey), the rate limiter and the log.
 //
 // Behind a proxy the peer address is the proxy's, identical for everyone, so
 // X-Forwarded-For is read instead — but only the part of it we have grounds to

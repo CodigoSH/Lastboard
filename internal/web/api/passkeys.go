@@ -400,8 +400,8 @@ func (h *AuthHandler) PasskeyLoginBegin(w http.ResponseWriter, r *http.Request) 
 
 // PasskeyLoginFinish checks the passkey's signature and signs its account in.
 func (h *AuthHandler) PasskeyLoginFinish(w http.ResponseWriter, r *http.Request) {
-	ip := util.ClientIP(r)
-	if locked, err := attemptsLockedOut(r.Context(), h.DB, ip); err != nil {
+	from := util.ClientKey(r)
+	if locked, err := attemptsLockedOut(r.Context(), h.DB, from); err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
 		return
 	} else if locked {
@@ -436,8 +436,8 @@ func (h *AuthHandler) PasskeyLoginFinish(w http.ResponseWriter, r *http.Request)
 
 	// Every way this can fail looks the same from outside, and counts.
 	refuse := func(why error) {
-		log.Printf("passkey: sign-in refused from %s: %v", ip, why)
-		recordFailedAttempt(h.DB, ip)
+		log.Printf("passkey: sign-in refused from %s: %v", util.ClientIP(r), why)
+		recordFailedAttempt(h.DB, from)
 		http.Error(w, "passkey.refused", http.StatusUnauthorized)
 	}
 

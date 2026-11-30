@@ -15,6 +15,8 @@ See [Configuration → PUID / PGID](../getting-started/configuration.md#puid--pg
 
 Behind a reverse proxy without `TRUST_PROXY`, every visitor appears to come from the proxy's IP, so they share one rate-limit and lockout bucket.
 
+Over IPv6 the sign-in lockout counts a whole **/64**, which usually means every device of one home network: after five wrong passwords from one of them, signing in from the others waits too. Sessions already open carry on.
+
 A setting spelled in a way Lastboard cannot read falls back to its default, so
 `TRUST_PROXY=True` — with a capital letter — means the same as not setting it at
 all. Lastboard says so at startup: look for `configuration ignored` in the log,

@@ -3,10 +3,17 @@ package api
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"golang.org/x/crypto/bcrypt"
 )
 
 func seedAttempts(t *testing.T, db *sql.DB, key string, count int, since time.Duration) {
@@ -279,5 +286,95 @@ func TestPruningRunsAtMostOnceAMinute(t *testing.T) {
 	pruneNowAndThen(db, now.Add(61*time.Second))
 	if left("192.0.2.11") {
 		t.Error("a sign-in a minute later did not prune")
+	}
+}
+
+// Five tries, then wait: also for whoever has more addresses than tries. The
+// lock holds at every way of signing in, and the next network over is not
+// held by it.
+func TestChangingAddressWithinAnIPv6NetworkGetsNoMoreTries(t *testing.T) {
+	db, secret := setupTestDB(t)
+	h := NewAuthHandler(db, secret)
+	try := func(handler http.HandlerFunc, from, body string) int {
+		r := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
+		r.RemoteAddr = "[" + from + "]:40000"
+		w := httptest.NewRecorder()
+		handler(w, r)
+		return w.Code
+	}
+	wrong := `{"username":"nobody","password":"wrong"}`
+
+	for i := 1; i <= maxLoginAttempts; i++ {
+		if code := try(h.Login, fmt.Sprintf("2001:db8:1:2::%x", i), wrong); code != http.StatusUnauthorized {
+			t.Fatalf("try %d = %d, want 401", i, code)
+		}
+	}
+
+	for name, handler := range map[string]http.HandlerFunc{
+		"password": h.Login, "second step": h.LoginSecondStep, "passkey": h.PasskeyLoginFinish,
+	} {
+		if code := try(handler, "2001:db8:1:2:ffff::1", wrong); code != http.StatusTooManyRequests {
+			t.Errorf("%s from another address of the same network = %d, want 429", name, code)
+		}
+		if code := try(handler, "2001:db8:1:3::1", wrong); code == http.StatusTooManyRequests {
+			t.Errorf("%s from the next network is locked too", name)
+		}
+	}
+}
+
+// Every way of signing in counts against the same /64, and gives back there the
+// try a right password had reserved.
+func TestEachWayOfSigningInCountsAgainstTheIPv6Network(t *testing.T) {
+	db, secret := setupTestDB(t)
+	h := NewAuthHandler(db, secret)
+	hash, err := bcrypt.GenerateFromPassword([]byte("right"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := db.Exec(`INSERT INTO users (username, password, role) VALUES ('ana', ?, 'user'), ('bea', ?, 'user')`, hash, hash)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bea, _ := res.LastInsertId()
+	if _, err := db.Exec(`INSERT INTO user_totp (user_id, secret, enabled, last_step, created_at) VALUES (?, 'JBSWY3DPEHPK3PXP', 1, 0, 0)`, bea); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO login_challenges (token_hash, user_id, expires_at, generation)
+		SELECT ?, id, ?, password_version FROM users WHERE id = ?`, challengeHash("c"), time.Now().Add(time.Hour).Unix(), bea); err != nil {
+		t.Fatal(err)
+	}
+	last := 0
+	try := func(handler http.HandlerFunc, body string) int {
+		last++
+		r := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
+		r.RemoteAddr = fmt.Sprintf("[2001:db8:5:5::%x]:40000", last)
+		r.Host = "localhost" // where passkeys work over plain http
+		w := httptest.NewRecorder()
+		handler(w, r)
+		return w.Code
+	}
+	counted := func() (n int) {
+		err := db.QueryRow(`SELECT count FROM login_attempts WHERE ip = '2001:db8:5:5::/64'`).Scan(&n)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			t.Fatal(err)
+		}
+		return n
+	}
+
+	for i := range maxLoginAttempts + 2 {
+		if code := try(h.Login, `{"username":"ana","password":"right"}`); code != http.StatusOK {
+			t.Fatalf("right password, time %d = %d, want 200", i+1, code)
+		}
+	}
+	if n := counted(); n != 0 {
+		t.Errorf("right passwords left %d tries counted", n)
+	}
+
+	if code := try(h.LoginSecondStep, `{"challenge":"c","code":"000000x"}`); code != http.StatusUnauthorized || counted() != 1 {
+		t.Errorf("a wrong code = %d, counted %d, want 401 and 1", code, counted())
+	}
+	passkey := `{"credentialId":"YWJj","clientDataJSON":"YWJj","authenticatorData":"YWJj","signature":"YWJj"}`
+	if code := try(h.PasskeyLoginFinish, passkey); code != http.StatusUnauthorized || counted() != 2 {
+		t.Errorf("a refused passkey = %d, counted %d, want 401 and 2", code, counted())
 	}
 }
