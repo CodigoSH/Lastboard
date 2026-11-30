@@ -49,7 +49,6 @@ func setupTestServer(t *testing.T) (*httptest.Server, *sql.DB, func()) {
 
 	// Routes
 	mux.Handle("POST /api/login", http.HandlerFunc(authHandler.Login))
-	mux.Handle("GET /api/system/backup", protect(http.HandlerFunc(systemHandler.DownloadBackup)))
 	mux.Handle("POST /api/system/backup", protect(http.HandlerFunc(systemHandler.DownloadProtectedBackup)))
 	mux.Handle("POST /api/system/restore", protect(http.HandlerFunc(systemHandler.RestoreBackup)))
 	mux.Handle("POST /api/system/reset", protect(http.HandlerFunc(systemHandler.FactoryReset)))

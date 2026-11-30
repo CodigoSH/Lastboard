@@ -203,15 +203,16 @@ func (h *AuthHandler) LoginSecondStep(w http.ResponseWriter, r *http.Request) {
 
 	hash := challengeHash(input.Challenge)
 	var (
-		userID, remember int
-		expiresAt        int64
-		current          bool
+		userID, remember, attempts int
+		expiresAt                  int64
+		current                    bool
 	)
-	// A challenge whose password has changed since is as gone as a used one.
-	err := h.DB.QueryRowContext(r.Context(), `SELECT c.user_id, c.remember, c.expires_at, c.generation = u.password_version
+	// A challenge whose password has changed since, or with no tries left, is as
+	// gone as a used one; told before the account's own count is touched.
+	err := h.DB.QueryRowContext(r.Context(), `SELECT c.user_id, c.remember, c.expires_at, c.generation = u.password_version, c.attempts
 		FROM login_challenges c JOIN users u ON u.id = c.user_id WHERE c.token_hash = ?`, hash).
-		Scan(&userID, &remember, &expiresAt, &current)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && (time.Now().Unix() > expiresAt || !current)) {
+		Scan(&userID, &remember, &expiresAt, &current, &attempts)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && (time.Now().Unix() > expiresAt || !current || attempts >= challengeAttempts)) {
 		// Gone, used, or out of time: the browser starts again from the password.
 		http.Error(w, "auth.challenge_expired", http.StatusUnauthorized)
 		return
@@ -329,7 +330,7 @@ func (h *TwoFactorHandler) Setup(w http.ResponseWriter, r *http.Request) {
 	// With only an open session, somebody could turn the second step on with a
 	// secret of their own and shut the owner out. Enable needs a code from this
 	// secret, so asking here covers both.
-	if pw, ok := readCurrentPassword(w, r); !ok || !confirmOwnPassword(w, r, h.DB, pw) {
+	if pw, ok := readCurrentPassword(w, r); !ok || !confirmOwnPassword(w, r, h.DB, pw, wrongCurrentPassword) {
 		return
 	}
 	secret, err := totp.NewSecret()
@@ -430,13 +431,11 @@ func (h *TwoFactorHandler) Enable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	used, ok := totp.Verify(secret, input.Code, time.Now(), 0)
-	if ok {
-		clearAttempts(h.DB, key)
-	}
 	if !ok {
 		http.Error(w, "auth.invalid_code", http.StatusBadRequest)
 		return
 	}
+	clearAttempts(h.DB, key)
 
 	tx, err := h.DB.BeginTx(r.Context(), nil)
 	if err != nil {
@@ -467,24 +466,23 @@ func (h *TwoFactorHandler) Enable(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"recovery_codes": codes})
 }
 
+// wrongCurrentPassword is what most places that ask again answer to a wrong one.
+const wrongCurrentPassword = "error.current_password_incorrect"
+
 // confirmOwnPassword asks for the password of the account signed in, held to the
-// per-account lockout like every other place that asks again. It writes the
-// refusal itself and reports whether to go on.
-func confirmOwnPassword(w http.ResponseWriter, r *http.Request, db *sql.DB, plain string) bool {
-	userID := middleware.GetUserIDFromContext(r)
-	var stored string
-	if err := db.QueryRowContext(r.Context(), `SELECT password FROM users WHERE id = ?`, userID).Scan(&stored); err != nil {
-		http.Error(w, "general.db_error", http.StatusInternalServerError)
-		return false
-	}
-	switch err := confirmAccountPassword(r.Context(), db, userID, stored, plain); {
+// per-account lockout, for every place that asks again. It writes the refusal
+// itself, a wrong password with the text named, and reports whether to go on.
+func confirmOwnPassword(w http.ResponseWriter, r *http.Request, db *sql.DB, plain, wrongKey string) bool {
+	switch err := confirmAccountPassword(r.Context(), db, middleware.GetUserIDFromContext(r), plain); {
 	case errors.Is(err, errLockedOut):
 		http.Error(w, "auth.too_many_attempts", http.StatusTooManyRequests)
 		return false
 	case errors.Is(err, errWrongPassword):
-		http.Error(w, "error.current_password_incorrect", http.StatusUnauthorized)
+		http.Error(w, wrongKey, http.StatusUnauthorized)
 		return false
 	case err != nil:
+		// A database that could not answer is not a wrong password.
+		slog.Error("Failed to check a password", "error", err)
 		http.Error(w, "general.db_error", http.StatusInternalServerError)
 		return false
 	}
@@ -532,7 +530,7 @@ func removeTwoFactor(ctx context.Context, db *sql.DB, userID int) error {
 // Disable turns the account's second step off, with its password.
 func (h *TwoFactorHandler) Disable(w http.ResponseWriter, r *http.Request) {
 	pw, ok := readCurrentPassword(w, r)
-	if !ok || !confirmOwnPassword(w, r, h.DB, pw) {
+	if !ok || !confirmOwnPassword(w, r, h.DB, pw, wrongCurrentPassword) {
 		return
 	}
 	if err := removeTwoFactor(r.Context(), h.DB, middleware.GetUserIDFromContext(r)); err != nil {
@@ -545,7 +543,7 @@ func (h *TwoFactorHandler) Disable(w http.ResponseWriter, r *http.Request) {
 // RecoveryCodes draws a new set in place of the old one, with the password.
 func (h *TwoFactorHandler) RecoveryCodes(w http.ResponseWriter, r *http.Request) {
 	pw, ok := readCurrentPassword(w, r)
-	if !ok || !confirmOwnPassword(w, r, h.DB, pw) {
+	if !ok || !confirmOwnPassword(w, r, h.DB, pw, wrongCurrentPassword) {
 		return
 	}
 	userID := middleware.GetUserIDFromContext(r)

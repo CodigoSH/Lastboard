@@ -3,6 +3,9 @@ package api
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -75,5 +78,32 @@ func TestACodeIsSpentOnlyWithItsChallenge(t *testing.T) {
 	}
 	if unused() || exists("now") {
 		t.Errorf("after a sign-in the code is unused=%v and the challenge is there=%v, want both spent", unused(), exists("now"))
+	}
+}
+
+// A challenge whose tries have run out is gone before the account's own count is
+// touched: whoever sends it again spends nothing of the account's five.
+func TestAChallengeWithNoTriesLeftCostsTheAccountNothing(t *testing.T) {
+	db, secret := setupTestDB(t)
+	db.SetMaxOpenConns(1)
+	res, err := db.Exec(`INSERT INTO users (username, password, role) VALUES ('ana', 'x', 'user')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := res.LastInsertId()
+	if _, err := db.Exec(`INSERT INTO login_challenges (token_hash, user_id, expires_at, attempts) VALUES (?, ?, ?, ?)`,
+		challengeHash("spent"), id, time.Now().Add(5*time.Minute).Unix(), challengeAttempts); err != nil {
+		t.Fatal(err)
+	}
+	h := NewAuthHandler(db, secret)
+	w := httptest.NewRecorder()
+	h.LoginSecondStep(w, httptest.NewRequest(http.MethodPost, "/api/login/2fa", strings.NewReader(`{"challenge":"spent","code":"123456"}`)))
+	if w.Code != http.StatusUnauthorized || !strings.Contains(w.Body.String(), "auth.challenge_expired") {
+		t.Fatalf("a challenge with no tries left = %d %q, want 401 auth.challenge_expired", w.Code, w.Body.String())
+	}
+	var counted int
+	db.QueryRow(`SELECT COUNT(*) FROM login_attempts WHERE ip = ?`, secondStepAttemptKey(int(id))).Scan(&counted)
+	if counted != 0 {
+		t.Error("the account's count was spent on a challenge that had no tries left")
 	}
 }

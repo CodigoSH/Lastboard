@@ -49,23 +49,7 @@ func (h *SystemHandler) FactoryReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var storedHash string
-	if err := h.DB.QueryRowContext(r.Context(), "SELECT password FROM users WHERE id=?", userID).Scan(&storedHash); err != nil {
-		slog.Error("Database error", "error", err)
-		http.Error(w, "general.db_error", http.StatusInternalServerError)
-		return
-	}
-
-	switch err := confirmAccountPassword(r.Context(), h.DB, userID, storedHash, input.Password); {
-	case errors.Is(err, errLockedOut):
-		http.Error(w, "auth.too_many_attempts", http.StatusTooManyRequests)
-		return
-	case errors.Is(err, errWrongPassword):
-		http.Error(w, "general.invalid_input", http.StatusUnauthorized)
-		return
-	case err != nil:
-		// A database that could not answer is not a wrong password.
-		http.Error(w, "general.db_error", http.StatusInternalServerError)
+	if !confirmOwnPassword(w, r, h.DB, input.Password, "general.invalid_input") {
 		return
 	}
 
@@ -312,15 +296,6 @@ type BackupItem struct {
 	MobileOrder *int `json:"mobile_order,omitempty"`
 }
 
-// GET /api/system/backup — how a browser from before the backup password asked.
-//
-// It no longer gets the file: a GET carries no password, and a backup holds
-// every account's password hash and every service's key. That tab only has to
-// be reloaded.
-func (h *SystemHandler) DownloadBackup(w http.ResponseWriter, r *http.Request) {
-	http.Error(w, "general.invalid_input", http.StatusBadRequest)
-}
-
 // POST /api/system/backup — with an optional password to protect the file, and
 // the administrator's own password, always: an open session alone must not be
 // enough to carry every secret on the server away. Both travel in the body: a
@@ -339,7 +314,7 @@ func (h *SystemHandler) DownloadProtectedBackup(w http.ResponseWriter, r *http.R
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
 		return
 	}
-	if !confirmOwnPassword(w, r, h.DB, input.CurrentPassword) {
+	if !confirmOwnPassword(w, r, h.DB, input.CurrentPassword, wrongCurrentPassword) {
 		return
 	}
 	// A backup carries every secret on the server, so the password that closes it is
@@ -590,14 +565,15 @@ func (h *SystemHandler) RestoreBackup(w http.ResponseWriter, r *http.Request) {
 
 	// A restore puts back every account, password, second step and passkey the
 	// file names, so an open session is not enough: a stolen one could write
-	// its own way in. The administrator's own password, before the file is
-	// looked at. ("password", below, is the one that opens a protected file.)
+	// its own way in. The administrator's own password, before anything in the
+	// file is read or written. (Reading the form receives the upload, within the
+	// limit above. "password", below, is the one that opens a protected file.)
 	account := r.FormValue("current_password")
 	if account == "" {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
 		return
 	}
-	if !confirmOwnPassword(w, r, h.DB, account) {
+	if !confirmOwnPassword(w, r, h.DB, account, wrongCurrentPassword) {
 		return
 	}
 

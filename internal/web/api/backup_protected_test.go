@@ -177,8 +177,8 @@ func TestADownloadAsksForTheAdministratorsPassword(t *testing.T) {
 		return resp.StatusCode, string(out)
 	}
 	get, _ := http.NewRequest(http.MethodGet, server.URL+"/api/system/backup", nil)
-	if code, body := send(get); code != http.StatusBadRequest || strings.Contains(body, "users") {
-		t.Errorf("GET = %d %q, want 400 and no file", code, body)
+	if code, body := send(get); code == http.StatusOK || strings.Contains(body, "users") {
+		t.Errorf("GET = %d %q, want a refusal and no file", code, body)
 	}
 	if code, body := send(backupRequest(server.URL, "", "")); code != http.StatusBadRequest || strings.Contains(body, "users") {
 		t.Errorf("no account password = %d %q, want 400 and no file", code, body)

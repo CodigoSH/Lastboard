@@ -84,7 +84,7 @@ func TestAMemberIsRefusedWhatItWasNotGiven(t *testing.T) {
 		{http.MethodPost, "/api/docker/logs", `{"host_id":"x","id":"a"}`},
 		{http.MethodGet, "/api/export/native", ``},
 		{http.MethodGet, "/api/users", ``},
-		{http.MethodGet, "/api/system/backup", ``},
+		{http.MethodPost, "/api/system/backup", `{}`},
 	} {
 		if w := viewer(c.method, c.path, c.body); w.Code != http.StatusForbidden {
 			t.Errorf("a Viewer: %s %s = %d, want 403", c.method, c.path, w.Code)
@@ -106,6 +106,11 @@ func TestAMemberIsRefusedWhatItWasNotGiven(t *testing.T) {
 	}
 	if w := admin(http.MethodGet, "/api/me", ""); !strings.Contains(w.Body.String(), `"profile":"admin"`) {
 		t.Errorf("/api/me should tell the administrator it is one: %s", w.Body.String())
+	}
+	// A backup is asked for with a POST that carries the password. The old GET,
+	// which carried none, is no route: not a file, and not the page either.
+	if w := admin(http.MethodGet, "/api/system/backup", ""); w.Code != http.StatusNotFound || strings.Contains(w.Body.String(), "users") {
+		t.Errorf("GET /api/system/backup as the administrator = %d, want 404 and no file", w.Code)
 	}
 }
 

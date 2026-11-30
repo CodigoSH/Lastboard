@@ -462,7 +462,6 @@ func (s *Server) routes() {
 
 	// System API
 	systemHandler := api.NewSystemHandler(s.DB)
-	s.Router.Handle("GET /api/system/backup", protect(need(access.Admin, systemHandler.DownloadBackup)))
 	s.Router.Handle("GET /api/system/attention", protect(need(access.Admin, s.handleAttention)))
 	s.Router.Handle("GET /api/system/details", protect(need(access.Admin, s.handleServerDetails)))
 	s.Router.Handle("POST /api/system/backup", protect(need(access.Admin, systemHandler.DownloadProtectedBackup)))

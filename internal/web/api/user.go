@@ -319,27 +319,7 @@ func (h *UserHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var storedHash string
-	err := h.DB.QueryRowContext(r.Context(), "SELECT password FROM users WHERE username=?", username).Scan(&storedHash)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			http.Error(w, "error.not_found", http.StatusNotFound)
-			return
-		}
-		slog.Error("ChangePassword: failed to load user", "username", username, "error", err)
-		http.Error(w, "general.db_error", http.StatusInternalServerError)
-		return
-	}
-
-	switch err := confirmAccountPassword(r.Context(), h.DB, middleware.GetUserIDFromContext(r), storedHash, input.CurrentPassword); {
-	case errors.Is(err, errLockedOut):
-		http.Error(w, "auth.too_many_attempts", http.StatusTooManyRequests)
-		return
-	case errors.Is(err, errWrongPassword):
-		http.Error(w, "error.current_password_incorrect", http.StatusUnauthorized)
-		return
-	case err != nil:
-		http.Error(w, "general.db_error", http.StatusInternalServerError)
+	if !confirmOwnPassword(w, r, h.DB, input.CurrentPassword, wrongCurrentPassword) {
 		return
 	}
 
@@ -382,17 +362,6 @@ func (h *UserHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 
 // Admin Endpoints
 
-// confirmAdminPassword asks the signed-in account for its password again before
-// something it cannot take back, counting failures against the account.
-func (h *UserHandler) confirmAdminPassword(r *http.Request, plain string) error {
-	userID := middleware.GetUserIDFromContext(r)
-	var storedHash string
-	if err := h.DB.QueryRowContext(r.Context(), "SELECT password FROM users WHERE id = ?", userID).Scan(&storedHash); err != nil {
-		return err
-	}
-	return confirmAccountPassword(r.Context(), h.DB, userID, storedHash, plain)
-}
-
 // requireAdminPassword holds back what lets whoever does it into an account
 // that is not their own: deleting one, creating one, or giving one a new
 // password. An open session is not enough for those, so a stolen one cannot
@@ -402,20 +371,7 @@ func (h *UserHandler) requireAdminPassword(w http.ResponseWriter, r *http.Reques
 		http.Error(w, "error.admin_password_required", http.StatusBadRequest)
 		return false
 	}
-	switch err := h.confirmAdminPassword(r, plain); {
-	case errors.Is(err, errLockedOut):
-		http.Error(w, "auth.too_many_attempts", http.StatusTooManyRequests)
-		return false
-	case errors.Is(err, errWrongPassword):
-		http.Error(w, "error.admin_password_invalid", http.StatusUnauthorized)
-		return false
-	case err != nil:
-		// A database that could not answer is not a wrong password.
-		slog.Error("Failed to check the administrator's password", "error", err)
-		http.Error(w, "general.db_error", http.StatusInternalServerError)
-		return false
-	}
-	return true
+	return confirmOwnPassword(w, r, h.DB, plain, "error.admin_password_invalid")
 }
 
 func (h *UserHandler) GetUsers(w http.ResponseWriter, r *http.Request) {

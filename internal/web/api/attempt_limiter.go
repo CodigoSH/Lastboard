@@ -8,6 +8,7 @@ import (
 	"log"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"git.codigosh.com/CodigoSH/Lastboard/internal/platform/password"
@@ -192,6 +193,20 @@ func pruneAttempts(db *sql.DB, now time.Time) {
 	}
 }
 
+// lastPruned is when pruneNowAndThen last pruned, in Unix seconds.
+var lastPruned atomic.Int64
+
+// pruneNowAndThen prunes at most once a minute. Pruning reads every row under
+// attemptCounting, and a sign-in that did it each time made a flood of them slow
+// every other one; nothing runs out faster than a minute anyway.
+func pruneNowAndThen(db *sql.DB, now time.Time) {
+	last := lastPruned.Load()
+	if now.Unix()-last < 60 || !lastPruned.CompareAndSwap(last, now.Unix()) {
+		return
+	}
+	pruneAttempts(db, now)
+}
+
 // clearAttempts forgets the failures of a key after a success.
 func clearAttempts(db *sql.DB, key string) {
 	if _, err := db.Exec("DELETE FROM login_attempts WHERE ip = ?", key); err != nil {
@@ -203,7 +218,11 @@ func clearAttempts(db *sql.DB, key string) {
 // counting failures against it. It returns errLockedOut while the account is
 // locked (without looking at the password: a locked account answers the same
 // whatever is guessed) and errWrongPassword when it does not match.
-func confirmAccountPassword(ctx context.Context, db *sql.DB, userID int, storedHash, plain string) error {
+func confirmAccountPassword(ctx context.Context, db *sql.DB, userID int, plain string) error {
+	var storedHash string
+	if err := db.QueryRowContext(ctx, `SELECT password FROM users WHERE id = ?`, userID).Scan(&storedHash); err != nil {
+		return err
+	}
 	key := accountAttemptKey(userID)
 	locked, err := attemptsLockedOut(ctx, db, key)
 	if err != nil {

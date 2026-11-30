@@ -40,7 +40,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	ip := util.ClientIP(r)
 
 	// Keeps the table lean: what has run out goes (see pruneAttempts).
-	pruneAttempts(h.DB, time.Now())
+	pruneNowAndThen(h.DB, time.Now())
 
 	locked, err := attemptsLockedOut(r.Context(), h.DB, ip)
 	if err != nil {

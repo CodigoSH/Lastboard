@@ -247,3 +247,37 @@ func TestAfterALockoutOneMoreFailureLocksAgain(t *testing.T) {
 		t.Errorf("a try two hours after the lockout = %d (%v), want 1", n, err)
 	}
 }
+
+// A sign-in prunes at most once a minute: pruning reads every row, and doing it
+// on each one let a flood of sign-ins slow all the others.
+func TestPruningRunsAtMostOnceAMinute(t *testing.T) {
+	db, _ := setupTestDB(t)
+	db.SetMaxOpenConns(1)
+	lastPruned.Store(0)
+	t.Cleanup(func() { lastPruned.Store(0) })
+	stale := func(key string) {
+		t.Helper()
+		seedAttempts(t, db, key, 1, 2*time.Minute)
+	}
+	left := func(key string) bool {
+		t.Helper()
+		var n int
+		db.QueryRow(`SELECT COUNT(*) FROM login_attempts WHERE ip = ?`, key).Scan(&n)
+		return n == 1
+	}
+	now := time.Now()
+	stale("192.0.2.10")
+	pruneNowAndThen(db, now)
+	if left("192.0.2.10") {
+		t.Fatal("the first sign-in did not prune")
+	}
+	stale("192.0.2.11")
+	pruneNowAndThen(db, now.Add(10*time.Second))
+	if !left("192.0.2.11") {
+		t.Error("a sign-in ten seconds later pruned again")
+	}
+	pruneNowAndThen(db, now.Add(61*time.Second))
+	if left("192.0.2.11") {
+		t.Error("a sign-in a minute later did not prune")
+	}
+}

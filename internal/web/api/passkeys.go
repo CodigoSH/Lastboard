@@ -208,7 +208,7 @@ func (h *PasskeyHandler) RegisterBegin(w http.ResponseWriter, r *http.Request) {
 	// An open session is not enough to add a way of signing in: a passkey asks
 	// for no password afterwards, and outlives a change of it. Asked here, where
 	// the challenge that RegisterFinish needs is handed out.
-	if pw, ok := readCurrentPassword(w, r); !ok || !confirmOwnPassword(w, r, h.DB, pw) {
+	if pw, ok := readCurrentPassword(w, r); !ok || !confirmOwnPassword(w, r, h.DB, pw, wrongCurrentPassword) {
 		return
 	}
 	userID := middleware.GetUserIDFromContext(r)
@@ -344,7 +344,7 @@ func (h *PasskeyHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	pw, ok := readCurrentPassword(w, r)
-	if !ok || !confirmOwnPassword(w, r, h.DB, pw) {
+	if !ok || !confirmOwnPassword(w, r, h.DB, pw, wrongCurrentPassword) {
 		return
 	}
 	res, err := h.DB.ExecContext(r.Context(), `DELETE FROM user_passkeys WHERE id = ? AND user_id = ?`,
