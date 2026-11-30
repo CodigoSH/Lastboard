@@ -1117,8 +1117,16 @@ func restoreItems(tx *sql.Tx, backup BackupData, ownerMap map[string]int, fallba
 			continue
 		}
 		if _, err := tx.Exec("UPDATE items SET parent_id = ? WHERE id = ?", newParent, newID); err != nil {
-			slog.Warn("Restore: failed to set parent_id", "item_id", newID, "error", err)
+			// A board with an item outside its section is not the one that was
+			// backed up: the restore fails whole rather than half done.
+			slog.Error("Restore: failed to put an item in its section", "item_id", newID, "error", err)
+			return &restoreError{http.StatusInternalServerError, "general.db_error"}
 		}
+	}
+
+	if err := restoreWidgetReferences(tx, backup, oldToNewID); err != nil {
+		slog.Error("Restore: failed to point widgets at the restored items", "error", err)
+		return &restoreError{http.StatusInternalServerError, "general.db_error"}
 	}
 
 	// Pass 3: what widgets keep secret, onto the new ids. One whose widget is
@@ -1134,6 +1142,62 @@ func restoreItems(tx *sql.Tx, backup BackupData, ownerMap map[string]int, fallba
 		}
 	}
 	return nil
+}
+
+// restoreWidgetReferences points what widgets name by id at the restored items:
+// the services a monitoring widget shows, and their order. One naming a service
+// that is not in the file keeps naming none (as a negative number), since an
+// empty selection means every service.
+func restoreWidgetReferences(tx *sql.Tx, backup BackupData, oldToNewID map[int]int64) error {
+	for _, i := range backup.Items {
+		newID, ok := oldToNewID[i.ID]
+		if !ok || i.Type != "widget" || i.Content == nil {
+			continue
+		}
+		var content map[string]json.RawMessage
+		var kind string
+		if json.Unmarshal([]byte(*i.Content), &content) != nil ||
+			json.Unmarshal(content["widgetId"], &kind) != nil || kind != "monitor" {
+			continue
+		}
+		changed := false
+		for _, key := range []string{"items", "itemOrder"} {
+			var ids []int
+			if json.Unmarshal(content[key], &ids) != nil || len(ids) == 0 {
+				continue
+			}
+			for n, old := range ids {
+				if to, found := oldToNewID[old]; found {
+					ids[n] = int(to)
+				} else {
+					ids[n] = -abs(old)
+				}
+			}
+			raw, err := json.Marshal(ids)
+			if err != nil {
+				return err
+			}
+			content[key], changed = raw, true
+		}
+		if !changed {
+			continue
+		}
+		raw, err := json.Marshal(content)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`UPDATE items SET content = ? WHERE id = ?`, string(raw), newID); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func abs(n int) int {
+	if n < 0 {
+		return -n
+	}
+	return n
 }
 
 // Helpers
