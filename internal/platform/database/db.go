@@ -89,11 +89,18 @@ func InitDB(dsn string) (*DB, error) {
 	if !strings.HasPrefix(dsn, "file:") {
 		dsn = "file:" + dsn
 	}
+	// _txlock=immediate makes every transaction take the write lock when it
+	// begins, waiting for it like any other write. A deferred one that has read
+	// and then finds that another connection committed meanwhile is refused at
+	// once, whatever busy_timeout says. Every transaction here writes, so none
+	// loses by it; reads outside a transaction do not wait. While one is open, a
+	// write made outside it waits for it to end, so inside a transaction only the
+	// transaction writes.
+	sep := "?"
 	if strings.Contains(dsn, "?") {
-		dsn += "&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"
-	} else {
-		dsn += "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"
+		sep = "&"
 	}
+	dsn += sep + "_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate"
 
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
