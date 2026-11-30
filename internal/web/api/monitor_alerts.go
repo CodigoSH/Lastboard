@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"log/slog"
 	"time"
 )
@@ -32,6 +33,10 @@ type itemAlert struct {
 	user  int       // the account that owns the bookmark, so one account's cycle only prunes its own
 	fails int       // checks in a row that failed
 	since time.Time // when the first of them did
+	// back is when the service was first seen up again. A recovery reports the
+	// outage up to here, not up to when it is sent: a retry of it, minutes later,
+	// does not make the outage longer. After a restart it is the first check.
+	back time.Time
 	// retry holds, for an alert sent to a channel and not yet taken, when it may
 	// be sent again. It also keeps a send still on its way from being doubled.
 	retry map[string]time.Time
@@ -58,19 +63,31 @@ func (m *MonitorScheduler) evalAlert(ctx context.Context, it MonitoredItem, up b
 // not heard: an outage once the checks in a row that failed reach the account's
 // threshold, and a recovery to those told of it. code is what a failing check
 // got back, which an outage alert reports.
+//
+// What a channel was told counts only while it is still about the same thing:
+// the bookmark at the same address, the channel at the same destination. Told
+// about another address, or to another destination, it is dropped without a
+// recovery, and the channel hears of what is going on now. Once the service is
+// up, what was told to a channel that no longer gets alerts is dropped too: it
+// will not hear of the recovery, so it must not be left waiting for it, or the
+// next outage would find it "told" and be kept from it.
 func (m *MonitorScheduler) evalAlertCode(ctx context.Context, it MonitoredItem, up bool, code int, cfg notifyConfig) {
 	targets := cfg.targets()
+	now := time.Now()
 	m.alertMu.Lock()
 	st := m.stateOf(it)
 	if up {
+		if st.fails > 0 || st.back.IsZero() {
+			st.back = now
+		}
 		st.fails, st.since = 0, time.Time{}
 	} else {
 		if st.fails == 0 {
-			st.since = time.Now()
+			st.since = now
 		}
 		st.fails++
 	}
-	fails, since := st.fails, st.since
+	fails, since, back := st.fails, st.since, st.back
 	down := !up && fails >= cfg.FailThreshold
 	// A wait belongs to the news that failed: once the service is the other way
 	// round, the next news of this kind is new and goes at once.
@@ -83,7 +100,7 @@ func (m *MonitorScheduler) evalAlertCode(ctx context.Context, it MonitoredItem, 
 	}
 	m.alertMu.Unlock()
 
-	if len(targets) == 0 || (!up && !down) {
+	if !up && !down {
 		return
 	}
 	told, err := m.store.Told(it.ID, toldDown)
@@ -91,24 +108,50 @@ func (m *MonitorScheduler) evalAlertCode(ctx context.Context, it MonitoredItem, 
 		slog.Error("monitor: reading what was told", "item", it.ID, "error", err)
 		return
 	}
+	current := make(map[string]notifyConfig, len(targets))
+	for _, t := range targets {
+		current[t.Channel] = t
+	}
+	for channel, news := range told {
+		t, targeted := current[channel]
+		stale := news.address != it.URL || (targeted && news.dest != destOf(t))
+		if stale || (up && !targeted) {
+			if err := m.store.ForgetTold(it.ID, channel, toldDown); err != nil {
+				slog.Error("monitor: dropping what no longer holds", "item", it.ID, "channel", channel, "error", err)
+				return
+			}
+			delete(told, channel)
+		}
+	}
+	if len(targets) == 0 {
+		return
+	}
 	name := it.Name
 	if name == "" {
 		name = it.URL
 	}
 	for _, t := range targets {
-		outageBegan, knows := told[t.Channel]
+		news, knows := told[t.Channel]
 		switch {
 		case down && !knows:
 			m.deliver(ctx, it, t, t.Channel+"|"+toldDown, cfg.outageNotice(name, fails, code), func() error {
-				return m.store.MarkTold(it.ID, t.Channel, toldDown, since)
+				return m.store.MarkTold(it.ID, t.Channel, toldDown, since, it.URL, destOf(t))
 			})
 		case up && knows:
-			m.deliver(ctx, it, t, t.Channel+"|up", cfg.recoveryNotice(name, time.Since(outageBegan)), func() error {
+			lasted := back.Sub(news.since)
+			if lasted < 0 {
+				lasted = 0
+			}
+			m.deliver(ctx, it, t, t.Channel+"|up", cfg.recoveryNotice(name, lasted), func() error {
 				return m.store.ForgetTold(it.ID, t.Channel, toldDown)
 			})
 		}
 	}
 }
+
+// destOf is where a channel sends: its kind and its address. The same channel
+// pointed somewhere else is, for what it was told, another channel.
+func destOf(t notifyConfig) string { return t.Type + "|" + t.URL }
 
 // deliver sends one notice about a bookmark to one channel, unless it was sent
 // less than alertRetryAfter ago and has not been taken. taken records that it
@@ -144,35 +187,70 @@ func (m *MonitorScheduler) deliver(ctx context.Context, it MonitoredItem, t noti
 	}()
 }
 
-// Told is which channels have been told what about a bookmark, and for an
-// outage when it began (nothing to read in it for a certificate warning).
-func (s *MonitorStore) Told(itemID int, what string) (map[string]time.Time, error) {
-	rows, err := s.DB.Query(`SELECT channel, since FROM monitor_told WHERE item_id = ? AND what = ?`, itemID, what)
+// toldNews is what a channel was told about a bookmark: for an outage, when it
+// began; and the bookmark's address and the channel's destination at the time.
+type toldNews struct {
+	since   time.Time
+	address string
+	dest    string
+}
+
+// Told is which channels have been told what about a bookmark.
+func (s *MonitorStore) Told(itemID int, what string) (map[string]toldNews, error) {
+	rows, err := s.DB.Query(`SELECT channel, since, address, dest FROM monitor_told WHERE item_id = ? AND what = ?`, itemID, what)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	out := map[string]time.Time{}
+	out := map[string]toldNews{}
 	for rows.Next() {
 		var channel string
 		var since int64
-		if err := rows.Scan(&channel, &since); err != nil {
+		var news toldNews
+		if err := rows.Scan(&channel, &since, &news.address, &news.dest); err != nil {
 			return nil, err
 		}
-		out[channel] = time.Unix(since, 0)
+		news.since = time.Unix(since, 0)
+		out[channel] = news
 	}
 	return out, rows.Err()
 }
 
-// MarkTold records that a channel took the news.
-func (s *MonitorStore) MarkTold(itemID int, channel, what string, since time.Time) error {
-	_, err := s.DB.Exec(`INSERT INTO monitor_told (item_id, channel, what, since) VALUES (?, ?, ?, ?)
-		ON CONFLICT DO NOTHING`, itemID, channel, what, unixOrZero(since))
+// MarkTold records that a channel took the news, and what it was about.
+func (s *MonitorStore) MarkTold(itemID int, channel, what string, since time.Time, address, dest string) error {
+	_, err := s.DB.Exec(`INSERT INTO monitor_told (item_id, channel, what, since, address, dest) VALUES (?, ?, ?, ?, ?, ?)
+		ON CONFLICT DO NOTHING`, itemID, channel, what, unixOrZero(since), address, dest)
 	return err
 }
 
 // ForgetTold drops what a channel was told, once it has been told it is over.
 func (s *MonitorStore) ForgetTold(itemID int, channel, what string) error {
 	_, err := s.DB.Exec(`DELETE FROM monitor_told WHERE item_id = ? AND channel = ? AND what = ?`, itemID, channel, what)
+	return err
+}
+
+// ForgetUnwatched drops the outages told about an account's bookmarks that are
+// no longer watched, given those that are. Watched again later, such a bookmark
+// is told of as it is then, not recovered from an outage of weeks ago.
+func (s *MonitorStore) ForgetUnwatched(userID int, watched []int) error {
+	if watched == nil {
+		watched = []int{}
+	}
+	ids, err := json.Marshal(watched)
+	if err != nil {
+		return err
+	}
+	_, err = s.DB.Exec(`DELETE FROM monitor_told WHERE what = ?
+		AND item_id IN (SELECT id FROM items WHERE user_id = ?)
+		AND item_id NOT IN (SELECT value FROM json_each(?))`, toldDown, userID, string(ids))
+	return err
+}
+
+// ForgetOutages drops every outage told about an account's bookmarks: the
+// account stopped being watched, and when it is again it hears of what is down
+// then.
+func (s *MonitorStore) ForgetOutages(userID int) error {
+	_, err := s.DB.Exec(`DELETE FROM monitor_told WHERE what = ?
+		AND item_id IN (SELECT id FROM items WHERE user_id = ?)`, toldDown, userID)
 	return err
 }

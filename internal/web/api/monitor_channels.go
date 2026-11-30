@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"strings"
@@ -107,6 +108,7 @@ func channelsOf(store *UserSettings, uid int) []notifyChannel {
 	if raw, has := store.Get(uid, keyMonChannels); has {
 		var out []notifyChannel
 		if err := json.Unmarshal([]byte(raw), &out); err != nil {
+			slog.Error("monitor: the list of channels could not be read", "user", uid, "error", err)
 			return nil
 		}
 		return out

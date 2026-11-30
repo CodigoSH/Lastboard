@@ -143,7 +143,7 @@ func TestEachCertificateWarningIsToldOnce(t *testing.T) {
 		if _, knows := told["c"]; err != nil || knows == want {
 			t.Errorf("%s: still to be told=%v err=%v, want %v", when, !knows, err, want)
 		}
-		if err := store.MarkTold(id, "c", certWarning(stage, expires), time.Time{}); err != nil {
+		if err := store.MarkTold(id, "c", certWarning(stage, expires), time.Time{}, "", ""); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -464,7 +464,7 @@ func TestWhatWasToldGoesWithTheBookmark(t *testing.T) {
 	if err := store.SaveCert(id, "https://a.example", seenCert{expires: expires}); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.MarkTold(id, "c", certWarning(certSoon, expires), time.Time{}); err != nil {
+	if err := store.MarkTold(id, "c", certWarning(certSoon, expires), time.Time{}, "", ""); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec(`DELETE FROM items WHERE id = ?`, id); err != nil {

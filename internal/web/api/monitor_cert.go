@@ -249,7 +249,7 @@ func (m *MonitorScheduler) evalCert(ctx context.Context, it MonitoredItem, seen 
 			continue
 		}
 		m.deliver(ctx, it, t, t.Channel+"|"+what, notice, func() error {
-			return m.store.MarkTold(it.ID, t.Channel, what, time.Time{})
+			return m.store.MarkTold(it.ID, t.Channel, what, time.Time{}, it.URL, destOf(t))
 		})
 	}
 }

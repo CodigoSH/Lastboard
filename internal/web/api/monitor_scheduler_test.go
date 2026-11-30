@@ -113,7 +113,7 @@ func TestSchedulerSettingsDefaults(t *testing.T) {
 	sched := NewMonitorScheduler(db)
 
 	// Unset → safe defaults: mode "tab" (idle), interval the 5-min default.
-	if got := sched.mode(1); got != "tab" {
+	if got := modeOrFail(t, sched, 1); got != "tab" {
 		t.Errorf("default mode should be tab, got %q", got)
 	}
 	if got := sched.intervalSec(1); got != monitorDefaultIntervalSec {
@@ -131,7 +131,7 @@ func TestSchedulerSettingsDefaults(t *testing.T) {
 	}
 
 	db.Exec(`INSERT OR REPLACE INTO system_settings (key, value) VALUES ('monitoring_mode', 'background')`)
-	if got := sched.mode(1); got != "background" {
+	if got := modeOrFail(t, sched, 1); got != "background" {
 		t.Errorf("mode should read back as background, got %q", got)
 	}
 }
@@ -186,16 +186,16 @@ func TestMonitoringSettingsAreEachAccountsOwn(t *testing.T) {
 	sched := NewMonitorScheduler(db)
 
 	db.Exec(`INSERT INTO system_settings (key, value) VALUES ('monitoring_mode', 'background'), ('monitoring_interval_sec', '120')`)
-	if sched.mode(1) != "background" || sched.intervalSec(2) != 120 {
+	if modeOrFail(t, sched, 1) != "background" || sched.intervalSec(2) != 120 {
 		t.Fatal("an account that chose nothing did not start from the server's setting")
 	}
 
 	db.Exec(`INSERT INTO user_settings (user_id, key, value) VALUES (1, 'monitoring_mode', 'off'), (1, 'monitoring_interval_sec', '45')`)
-	if sched.mode(1) != "off" || sched.intervalSec(1) != 45 {
-		t.Errorf("an account's own choice was not used: %s %d", sched.mode(1), sched.intervalSec(1))
+	if modeOrFail(t, sched, 1) != "off" || sched.intervalSec(1) != 45 {
+		t.Errorf("an account's own choice was not used: %s %d", modeOrFail(t, sched, 1), sched.intervalSec(1))
 	}
-	if sched.mode(2) != "background" || sched.intervalSec(2) != 120 {
-		t.Errorf("one account's choice reached another: %s %d", sched.mode(2), sched.intervalSec(2))
+	if modeOrFail(t, sched, 2) != "background" || sched.intervalSec(2) != 120 {
+		t.Errorf("one account's choice reached another: %s %d", modeOrFail(t, sched, 2), sched.intervalSec(2))
 	}
 	// The alert channel has no starting point to inherit.
 	db.Exec(`INSERT INTO system_settings (key, value) VALUES ('monitoring_notify_url', 'http://leftover')`)
@@ -224,12 +224,18 @@ func TestAlertsGoToTheChannelOfTheAccountThatOwnsTheBookmark(t *testing.T) {
 	}
 	chA, chB := channel("a"), channel("b")
 
-	dead := httptest.NewServer(http.NotFoundHandler())
-	deadURL := dead.URL
-	dead.Close()
+	// One service for both, failing until it is brought back: the bookmarks keep
+	// their address, as they do when a real service recovers.
+	var alive atomic.Bool
+	svc := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !alive.Load() {
+			w.WriteHeader(http.StatusBadGateway) // a proxy with nothing behind it
+		}
+	}))
+	defer svc.Close()
 	for uid, label := range map[int]string{1: "svc-of-a", 2: "svc-of-b"} {
 		db.Exec(`INSERT INTO items (user_id, type, x, y, w, h, content) VALUES (?, 'bookmark', 0, 0, 1, 1, ?)`,
-			uid, `{"statusCheck":true,"url":"`+deadURL+`","label":"`+label+`"}`)
+			uid, `{"statusCheck":true,"url":"`+svc.URL+`","label":"`+label+`"}`)
 	}
 	for uid, ch := range map[int]string{1: chA.URL, 2: chB.URL} {
 		db.Exec(`INSERT INTO user_settings (user_id, key, value) VALUES (?, 'monitoring_alerts_enabled', '1'), (?, 'monitoring_notify_type', 'ntfy'), (?, 'monitoring_notify_url', ?), (?, 'monitoring_fail_threshold', '1')`,
@@ -241,11 +247,7 @@ func TestAlertsGoToTheChannelOfTheAccountThatOwnsTheBookmark(t *testing.T) {
 	// services are back, of the recovery.
 	sched.RunCycle()
 	sched.sends.Wait()
-	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
-	defer up.Close()
-	for uid, label := range map[int]string{1: "svc-of-a", 2: "svc-of-b"} {
-		db.Exec(`UPDATE items SET content = ? WHERE user_id = ?`, `{"statusCheck":true,"url":"`+up.URL+`","label":"`+label+`"}`, uid)
-	}
+	alive.Store(true)
 	sched.RunCycle()
 
 	deadline := time.Now().Add(3 * time.Second)
@@ -398,4 +400,14 @@ func TestTheMonitorRunsWithItsOwnersPermissions(t *testing.T) {
 			t.Errorf("%s: the local server was reached = %v, want %v", c.name, reached, c.reach)
 		}
 	}
+}
+
+// modeOrFail is the account's mode, failing the test when it cannot be read.
+func modeOrFail(t *testing.T, m *MonitorScheduler, uid int) string {
+	t.Helper()
+	mode, err := m.modeOf(uid)
+	if err != nil {
+		t.Fatalf("reading the mode of %d: %v", uid, err)
+	}
+	return mode
 }

@@ -2,6 +2,7 @@ package api
 
 import (
 	"database/sql"
+	"errors"
 	"log/slog"
 	"strings"
 )
@@ -13,12 +14,28 @@ type UserSettings struct{ DB *sql.DB }
 
 func NewUserSettings(db *sql.DB) *UserSettings { return &UserSettings{DB: db} }
 
+// Get is a setting, and whether the account has it. A setting that could not
+// be read is logged and reads as absent; whoever must not mistake the one for
+// the other asks Lookup.
 func (s *UserSettings) Get(userID int, key string) (string, bool) {
-	var v string
-	if err := s.DB.QueryRow(`SELECT value FROM user_settings WHERE user_id = ? AND key = ?`, userID, key).Scan(&v); err != nil {
-		return "", false
+	v, found, err := s.Lookup(userID, key)
+	if err != nil {
+		slog.Error("settings: could not read a setting", "user", userID, "key", key, "error", err)
 	}
-	return v, true
+	return v, found
+}
+
+// Lookup is Get that tells a setting the account does not have apart from one
+// that could not be read: the first is an answer, the second is not.
+func (s *UserSettings) Lookup(userID int, key string) (value string, found bool, err error) {
+	err = s.DB.QueryRow(`SELECT value FROM user_settings WHERE user_id = ? AND key = ?`, userID, key).Scan(&value)
+	switch {
+	case err == nil:
+		return value, true, nil
+	case errors.Is(err, sql.ErrNoRows):
+		return "", false, nil
+	}
+	return "", false, err
 }
 
 // SetMany stores several settings as one change: either every one is written or

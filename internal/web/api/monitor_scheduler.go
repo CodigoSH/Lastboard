@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"git.codigosh.com/CodigoSH/Lastboard/internal/core/access"
 	"git.codigosh.com/CodigoSH/Lastboard/internal/core/alerttext"
 	"log/slog"
@@ -28,6 +29,9 @@ type MonitorScheduler struct {
 	store      *MonitorStore
 	alertMu    sync.Mutex
 	alertState map[int]*itemAlert
+	// quiet holds the accounts whose outages were dropped because they are not
+	// watched, so that is done once and not every tick. Under alertMu.
+	quiet map[int]bool
 	// sends counts the alerts on their way, so a test can wait for them.
 	sends sync.WaitGroup
 
@@ -51,7 +55,7 @@ func (m *MonitorScheduler) WithCatalog(c *alerttext.Catalog) *MonitorScheduler {
 // NewMonitorScheduler builds a scheduler over the given database handle.
 func NewMonitorScheduler(db *sql.DB) *MonitorScheduler {
 	store := NewMonitorStore(db)
-	return &MonitorScheduler{store: store, alertState: map[int]*itemAlert{}, itemsFor: store.MonitoredItemsForUser, push: NewPushSender(db)}
+	return &MonitorScheduler{store: store, alertState: map[int]*itemAlert{}, quiet: map[int]bool{}, itemsFor: store.MonitoredItemsForUser, push: NewPushSender(db)}
 }
 
 // Run launches the probe loop and the daily prune. It is meant to be started in
@@ -93,8 +97,15 @@ func (m *MonitorScheduler) probeLoop(ctx context.Context) {
 // background monitoring on.
 func (m *MonitorScheduler) tick(now time.Time, last map[int]time.Time) {
 	for _, uid := range m.userIDs() {
-		if m.mode(uid) != "background" {
+		mode, err := m.modeOf(uid)
+		if err != nil {
+			// Not knowing is not "off": nothing is dropped and nothing is probed.
+			slog.Error("monitor: reading the monitoring mode failed", "user", uid, "error", err)
+			continue
+		}
+		if mode != "background" {
 			delete(last, uid)
+			m.quieten(uid)
 			continue
 		}
 		since, seen := last[uid]
@@ -181,6 +192,7 @@ func (m *MonitorScheduler) runCycleFor(userID int) {
 		return
 	}
 	if !acct.Allows(access.WatchMonitor) {
+		m.quieten(userID)
 		return
 	}
 	items, err := m.itemsFor(userID)
@@ -188,7 +200,15 @@ func (m *MonitorScheduler) runCycleFor(userID int) {
 		slog.Error("monitor: listing items failed", "user", userID, "error", err)
 		return
 	}
+	m.awaken(userID)
 	m.forgetStaleAlerts(userID, items)
+	watched := make([]int, len(items))
+	for i, it := range items {
+		watched[i] = it.ID
+	}
+	if err := m.store.ForgetUnwatched(userID, watched); err != nil {
+		slog.Error("monitor: dropping what was told of bookmarks no longer watched", "user", userID, "error", err)
+	}
 	m.probe(acct.Context(context.Background()), items, acct.Allows(access.WatchAlerts))
 }
 
@@ -285,13 +305,57 @@ func (m *MonitorScheduler) forgetStaleAlerts(userID int, items []MonitoredItem) 
 	}
 }
 
-// mode returns an account's monitoring mode, defaulting to "tab" (today's
-// frontend-orchestrated behavior) when it has none.
-func (m *MonitorScheduler) mode(userID int) string {
-	if s := m.setting(userID, keyMonMode); s != "" {
-		return s
+// modeOf returns an account's monitoring mode, defaulting to "tab" (today's
+// frontend-orchestrated behavior) when it has none, and an error when it could
+// not be read: a mode not known must not be taken for one that is off.
+func (m *MonitorScheduler) modeOf(userID int) (string, error) {
+	v, found, err := NewUserSettings(m.store.DB).Lookup(userID, keyMonMode)
+	if err != nil {
+		return "", err
 	}
-	return "tab"
+	if !found {
+		var global sql.NullString
+		err := m.store.DB.QueryRow(`SELECT value FROM system_settings WHERE key = ?`, keyMonMode).Scan(&global)
+		switch {
+		case err == nil:
+			v = global.String
+		case !errors.Is(err, sql.ErrNoRows):
+			return "", err
+		}
+	}
+	if v == "" {
+		return "tab", nil
+	}
+	return v, nil
+}
+
+// quieten drops, once, the outages told about an account that is no longer
+// watched: it will not hear of their recoveries, and when it is watched again it
+// is told of what is down then. A failure leaves it to be tried on the next tick.
+func (m *MonitorScheduler) quieten(userID int) {
+	m.alertMu.Lock()
+	if m.quiet == nil {
+		m.quiet = map[int]bool{}
+	}
+	done := m.quiet[userID]
+	m.quiet[userID] = true
+	m.alertMu.Unlock()
+	if done {
+		return
+	}
+	if err := m.store.ForgetOutages(userID); err != nil {
+		slog.Error("monitor: dropping what was told of an account no longer watched", "user", userID, "error", err)
+		m.alertMu.Lock()
+		delete(m.quiet, userID)
+		m.alertMu.Unlock()
+	}
+}
+
+// awaken marks an account as watched again, so leaving it later quietens it.
+func (m *MonitorScheduler) awaken(userID int) {
+	m.alertMu.Lock()
+	delete(m.quiet, userID)
+	m.alertMu.Unlock()
 }
 
 // intervalSec returns an account's probe interval in seconds, clamped to a sane

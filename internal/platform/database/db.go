@@ -238,12 +238,16 @@ func initSchema(db *sql.DB) error {
 			FOREIGN KEY(item_id) REFERENCES items(id) ON DELETE CASCADE
 		);`,
 		// What each alert channel has been told about a bookmark, once it took it:
-		// "down" (with when the outage began) or a certificate warning.
+		// "down" (with when the outage began) or a certificate warning. address is
+		// the bookmark's and dest the channel's when it was told: news told about
+		// another address, or to another destination, is not news this one has.
 		`CREATE TABLE IF NOT EXISTS monitor_told (
 			item_id INTEGER NOT NULL,
 			channel TEXT NOT NULL,
 			what    TEXT NOT NULL,
 			since   INTEGER NOT NULL DEFAULT 0,
+			address TEXT NOT NULL DEFAULT '',
+			dest    TEXT NOT NULL DEFAULT '',
 			PRIMARY KEY (item_id, what, channel),
 			FOREIGN KEY(item_id) REFERENCES items(id) ON DELETE CASCADE
 		) WITHOUT ROWID;`,
@@ -409,6 +413,16 @@ func migrateSchema(db *sql.DB) error {
 		!strings.Contains(err.Error(), "duplicate column name") &&
 		!strings.Contains(err.Error(), "no such table: monitor_certs") {
 		return err
+	}
+
+	// What a told row was about, for a table a development build made before it
+	// was kept; '' matches nothing, so such a row is dropped and not trusted.
+	for _, col := range []string{"address", "dest"} {
+		if _, err := db.Exec(`ALTER TABLE monitor_told ADD COLUMN ` + col + ` TEXT NOT NULL DEFAULT ''`); err != nil &&
+			!strings.Contains(err.Error(), "duplicate column name") &&
+			!strings.Contains(err.Error(), "no such table: monitor_told") {
+			return err
+		}
 	}
 
 	// idx_items_user_id is created here (not in initSchema) so it runs only after

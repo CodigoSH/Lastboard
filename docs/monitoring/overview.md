@@ -187,10 +187,13 @@ A channel that carries new versions says so on its row, under the last delivery,
 An alert counts as given **only once the channel takes it**, and Lastboard keeps what each channel has been told. That gives these rules:
 
 - **An outage** goes out when a service has failed as many checks in a row as **Failures before an alert** says, also when it was already down the first time it was checked: a service you have just added, or monitoring you have just turned on.
-- **A channel that does not take it** is sent it again every five minutes or so, for as long as the service stays down. Its line in **Notifications** says its last alert failed. Each channel is on its own: the ones that took it are not sent it again.
+- **A channel that does not take it** is sent it again on the next check at least five minutes after the last try (with a longer check interval, on every check), for as long as the service stays down. Its line in **Notifications** says its last alert failed. Each channel is on its own: the ones that took it are not sent it again.
 - **A restart** repeats nothing and loses nothing: what was told is kept, and what was not is sent once the failures add up again.
 - **A channel turned on while a service is down** is told of that outage.
-- **A recovery** goes to the channels that were told of the outage, and says how long it lasted (for a channel first told after a restart, counted from the first failed check seen since then); it is sent again too if the channel does not take it. A service that comes back before its outage could be delivered to a channel sends that channel neither: the outage is still in the history.
+- **A recovery** goes to the channels that were told of the outage, and says how long it lasted, up to the check that found the service back (after a restart, the first check since then); it is sent again too if the channel does not take it. A service that comes back before its outage could be delivered to a channel sends that channel neither: the outage is still in the history.
+- **What a channel was told is about one address and one destination.** If you point the bookmark at another address, or the channel somewhere else, while the service is down, no recovery is sent about the old one: the channel hears of how things are now.
+- **A channel turned off before the service comes back** is not sent the recovery later, and the next outage reaches it as a new one once it is back on.
+- **A bookmark whose check you turn off, or an account taken out of 24/7 monitoring** (or one that loses permission to monitor), forgets its outages: watched again, it is told of what is down then, not of a recovery weeks later.
 
 **Lastboard cannot tell you that it is down itself**, or that its machine or its network is. If that matters, have something outside that machine ask for `/api/health`, which answers without signing in.
 

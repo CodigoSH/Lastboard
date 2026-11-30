@@ -220,7 +220,7 @@ func TestARecoveryAfterARestartSaysHowLongTheOutageLasted(t *testing.T) {
 	}
 	it := MonitoredItem{ID: 3, UserID: f.uid, Name: "Old", URL: "http://o"}
 	cfg := f.sched.notifyCfg(f.uid)
-	if err := f.sched.store.MarkTold(it.ID, cfg.Channel, toldDown, time.Now().Add(-3*time.Hour)); err != nil {
+	if err := f.sched.store.MarkTold(it.ID, cfg.Channel, toldDown, time.Now().Add(-3*time.Hour), it.URL, destOf(cfg)); err != nil {
 		t.Fatal(err)
 	}
 	f.recover(it) // a scheduler that has seen nothing of this outage
