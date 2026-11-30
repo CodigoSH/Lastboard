@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -108,6 +109,10 @@ func (h *ImportExportHandler) ExportNative(w http.ResponseWriter, r *http.Reques
 		dashboards = append(dashboards, d)
 	}
 	dashRows.Close()
+	if dashRows.Err() != nil {
+		http.Error(w, "general.internal_error", http.StatusInternalServerError)
+		return
+	}
 
 	// Items: resolve section titles first, then emit bookmarks with their group.
 	itemRows, err := h.DB.QueryContext(r.Context(),
@@ -143,6 +148,10 @@ func (h *ImportExportHandler) ExportNative(w http.ResponseWriter, r *http.Reques
 		items = append(items, it)
 	}
 	itemRows.Close()
+	if itemRows.Err() != nil {
+		http.Error(w, "general.internal_error", http.StatusInternalServerError)
+		return
+	}
 
 	out := NativeConfig{Version: 1}
 	nd := make([]NativeDashboard, len(dashboards))
@@ -172,7 +181,10 @@ func (h *ImportExportHandler) ExportNative(w http.ResponseWriter, r *http.Reques
 		})
 	}
 	out.Dashboards = nd
-	out.Icons = h.exportIcons(r, nd)
+	if out.Icons, err = h.exportIcons(r, nd); err != nil {
+		http.Error(w, "general.internal_error", http.StatusInternalServerError)
+		return
+	}
 
 	blob, err := yaml.Marshal(out)
 	if err != nil {
@@ -190,8 +202,9 @@ const storedIconPrefix = "/api/icons/"
 
 // exportIcons reads the stored images the exported bookmarks use, so the file
 // can be opened somewhere that has none of them. A reference whose image is
-// gone is left out and simply names nothing there either.
-func (h *ImportExportHandler) exportIcons(r *http.Request, dashboards []NativeDashboard) map[string]string {
+// gone is left out and simply names nothing there either. One that is there and
+// cannot be read is an error: the file would pass for complete without it.
+func (h *ImportExportHandler) exportIcons(r *http.Request, dashboards []NativeDashboard) (map[string]string, error) {
 	out := map[string]string{}
 	for _, d := range dashboards {
 		for _, it := range d.Items {
@@ -202,16 +215,19 @@ func (h *ImportExportHandler) exportIcons(r *http.Request, dashboards []NativeDa
 			var data []byte
 			err := h.DB.QueryRowContext(r.Context(),
 				`SELECT mime, data FROM icons WHERE hash = ?`, strings.TrimPrefix(it.Icon, storedIconPrefix)).Scan(&mime, &data)
-			if err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
 				continue
+			}
+			if err != nil {
+				return nil, err
 			}
 			out[it.Icon] = "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(data)
 		}
 	}
 	if len(out) == 0 {
-		return nil
+		return nil, nil
 	}
-	return out
+	return out, nil
 }
 
 // ImportParse parses an uploaded competitor/native file into a NativeConfig and

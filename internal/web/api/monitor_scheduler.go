@@ -181,9 +181,15 @@ func (m *MonitorScheduler) userIDs() []int {
 	var out []int
 	for rows.Next() {
 		var id int
-		if err := rows.Scan(&id); err == nil {
-			out = append(out, id)
+		if err := rows.Scan(&id); err != nil {
+			slog.Error("monitor: listing accounts failed", "error", err)
+			continue
 		}
+		out = append(out, id)
+	}
+	// The accounts read before a break are still checked.
+	if err := rows.Err(); err != nil {
+		slog.Error("monitor: listing accounts failed", "error", err)
 	}
 	return out
 }

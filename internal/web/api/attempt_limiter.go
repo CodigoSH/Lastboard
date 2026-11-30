@@ -186,6 +186,10 @@ func pruneAttempts(db *sql.DB, now time.Time) {
 		}
 	}
 	rows.Close()
+	// What was read before a break is still right to prune.
+	if err := rows.Err(); err != nil {
+		log.Printf("rate-limit: failed to read attempts to prune: %v", err)
+	}
 	for _, key := range done {
 		if _, err := db.Exec("DELETE FROM login_attempts WHERE ip = ?", key); err != nil {
 			log.Printf("rate-limit: failed to prune attempts for %s: %v", key, err)

@@ -194,6 +194,10 @@ func (h *PasskeyHandler) List(w http.ResponseWriter, r *http.Request) {
 		}
 		list = append(list, p)
 	}
+	if rows.Err() != nil {
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	}
 	_, _, unavailable := relyingParty(r)
 	writeJSON(w, map[string]any{"available": unavailable == nil, "passkeys": list})
 }
@@ -236,6 +240,10 @@ func (h *PasskeyHandler) RegisterBegin(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	rows.Close()
+	if rows.Err() != nil {
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	}
 
 	name := middleware.GetUserFromContext(r)
 	writeJSON(w, map[string]any{
