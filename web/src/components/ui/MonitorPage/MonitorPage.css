@@ -58,7 +58,8 @@
 
 
 /* Outages as a table: service, cause, when, how long, and whether it still is. */
-.tbl--out .tr { grid-template-columns: 22px minmax(90px, 1fr) minmax(0, 1.3fr) 118px 180px 76px; text-align: start; }
+/* The cause keeps room for a long word, and "how long", short as a rule, gives way first. */
+.tbl--out .tr { grid-template-columns: 22px minmax(90px, 1fr) minmax(120px, 1.3fr) 118px minmax(64px, 180px) 76px; text-align: start; }
 .tbl--out-p .tr { grid-template-columns: 14px minmax(0, 1fr) 104px 168px; }
 .tbl--out .tr > .cell { white-space: nowrap; }
 /* The cause is a sentence and is read whole: cut short, a touch screen had no way to the rest of it. */
