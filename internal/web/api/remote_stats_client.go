@@ -2,8 +2,6 @@ package api
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -53,8 +51,8 @@ var (
 
 const remoteMaxBody = 2 * 1024 * 1024
 
-// A reading is kept for a few seconds per server and credential, so a board
-// open in three tabs, or two widgets on one server, ask it once.
+// A reading is kept for a few seconds, so a board open in three tabs, or two
+// widgets on one server, ask it once.
 const remoteCacheTTL = 3 * time.Second
 
 type remoteCacheEntry struct {
@@ -63,16 +61,21 @@ type remoteCacheEntry struct {
 	err   error
 }
 
+// remoteAsk is all that makes one reading another's. What is kept answers
+// without asking the server, so it holds everything that goes into the request,
+// and the reach it is made with: an account that may only reach the internet is
+// answered neither with a reading of the local network nor, the other way
+// round, is anybody else answered with its refusal.
+type remoteAsk struct {
+	config       remoteConfig
+	secret       string
+	internetOnly bool
+}
+
 var (
 	remoteCacheMu sync.Mutex
-	remoteCache   = map[string]remoteCacheEntry{}
+	remoteCache   = map[remoteAsk]remoteCacheEntry{}
 )
-
-func remoteCacheKey(c remoteConfig, secret string) string {
-	sum := sha256.Sum256([]byte(secret))
-	b, _ := json.Marshal(c)
-	return hex.EncodeToString(sum[:8]) + "|" + string(b)
-}
 
 // readRemote returns the numbers for one configured server. secret is the
 // widget's stored password (Glances) or header value (custom).
@@ -81,7 +84,7 @@ func readRemote(ctx context.Context, c remoteConfig, secret string) (RemoteStats
 	if err != nil {
 		return RemoteStats{}, err
 	}
-	key := remoteCacheKey(c, secret)
+	key := remoteAsk{c, secret, util.IsInternetOnly(ctx)}
 	remoteCacheMu.Lock()
 	if e, ok := remoteCache[key]; ok && time.Since(e.at) < remoteCacheTTL {
 		remoteCacheMu.Unlock()
@@ -103,7 +106,7 @@ func readRemote(ctx context.Context, c remoteConfig, secret string) (RemoteStats
 
 	remoteCacheMu.Lock()
 	if len(remoteCache) > 256 {
-		remoteCache = map[string]remoteCacheEntry{}
+		remoteCache = map[remoteAsk]remoteCacheEntry{}
 	}
 	remoteCache[key] = remoteCacheEntry{at: time.Now(), stats: stats, err: err}
 	remoteCacheMu.Unlock()

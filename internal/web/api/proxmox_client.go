@@ -332,6 +332,14 @@ func fetchCaps(ctx context.Context, cfg proxmoxConfig) (proxmoxCaps, error) {
 // The buttons that act (power) still ask afresh.
 const proxmoxCapsTTL = 5 * time.Minute
 
+// capsAsk is whose permissions were read and how. What is kept answers without
+// asking the host, so it holds the whole configuration (another secret, or a
+// certificate that has to be valid, is another question) and the reach.
+type capsAsk struct {
+	config       proxmoxConfig
+	internetOnly bool
+}
+
 type cachedCapsEntry struct {
 	caps proxmoxCaps
 	at   time.Time
@@ -339,11 +347,11 @@ type cachedCapsEntry struct {
 
 var (
 	proxmoxCapsMu    sync.Mutex
-	proxmoxCapsCache = map[string]cachedCapsEntry{}
+	proxmoxCapsCache = map[capsAsk]cachedCapsEntry{}
 )
 
 func cachedCaps(ctx context.Context, cfg proxmoxConfig) (proxmoxCaps, error) {
-	key := cfg.URL + "|" + cfg.TokenID
+	key := capsAsk{cfg, util.IsInternetOnly(ctx)}
 	proxmoxCapsMu.Lock()
 	if e, ok := proxmoxCapsCache[key]; ok && time.Since(e.at) < proxmoxCapsTTL {
 		proxmoxCapsMu.Unlock()
@@ -356,7 +364,7 @@ func cachedCaps(ctx context.Context, cfg proxmoxConfig) (proxmoxCaps, error) {
 	}
 	proxmoxCapsMu.Lock()
 	if len(proxmoxCapsCache) >= 64 {
-		proxmoxCapsCache = map[string]cachedCapsEntry{}
+		proxmoxCapsCache = map[capsAsk]cachedCapsEntry{}
 	}
 	proxmoxCapsCache[key] = cachedCapsEntry{caps: caps, at: time.Now()}
 	proxmoxCapsMu.Unlock()

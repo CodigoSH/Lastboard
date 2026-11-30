@@ -14,6 +14,6 @@ func ProxmoxBudgetsForTest(host, node time.Duration) (restore func()) {
 // ForgetProxmoxCapsForTest empties what is kept of what tokens may do, so a test starts from nothing.
 func ForgetProxmoxCapsForTest() {
 	proxmoxCapsMu.Lock()
-	proxmoxCapsCache = map[string]cachedCapsEntry{}
+	proxmoxCapsCache = map[capsAsk]cachedCapsEntry{}
 	proxmoxCapsMu.Unlock()
 }
