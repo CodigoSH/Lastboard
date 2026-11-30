@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -151,7 +152,7 @@ func diskPath(hostURL string) string {
 }
 
 // DiskUsage reads how much disk the host at hostURL's Docker uses.
-func DiskUsage(hostURL string) (DockerDisk, error) {
+func DiskUsage(ctx context.Context, hostURL string) (DockerDisk, error) {
 	client, base, err := newDockerClient(hostURL)
 	if err != nil {
 		return DockerDisk{}, fmt.Errorf("docker: build client: %w", err)
@@ -160,7 +161,7 @@ func DiskUsage(hostURL string) (DockerDisk, error) {
 	// time to measure a large host.
 	slow := *client
 	slow.Timeout = dockerDiskWait
-	resp, err := slow.Get(base + diskPath(hostURL))
+	resp, err := dockerGet(ctx, &slow, base+diskPath(hostURL))
 	if err != nil {
 		return DockerDisk{}, fmt.Errorf("docker: GET system/df: %w", err)
 	}
@@ -189,7 +190,7 @@ func (h *DockerHandler) DiskUsage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	d, err := DiskUsage(e.address())
+	d, err := DiskUsage(r.Context(), e.address())
 	if errors.Is(err, errAgentTooOld) {
 		d, err = DockerDisk{}, nil
 	}

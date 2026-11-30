@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -33,7 +34,7 @@ func TestDiskUsageAsksTheEngineForTheRecords(t *testing.T) {
 		_, _ = w.Write([]byte(modernDFSample))
 	}))
 	defer srv.Close()
-	d, err := DiskUsage(srv.URL)
+	d, err := DiskUsage(context.Background(), srv.URL)
 	if err != nil {
 		t.Fatal(err)
 	}

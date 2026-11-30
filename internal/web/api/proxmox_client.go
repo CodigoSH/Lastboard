@@ -82,34 +82,35 @@ var (
 	proxmoxClientLax    = &http.Client{Timeout: proxmoxTimeout, Transport: proxmoxTransport(true), CheckRedirect: util.KeepToOrigin}
 )
 
-func proxmoxTransport(skipVerify bool) *http.Transport {
-	tr := &http.Transport{
-		MaxIdleConns:        32,
-		MaxIdleConnsPerHost: 4,
-		IdleConnTimeout:     30 * time.Second,
-		DialContext:         util.NewDialer(5*time.Second, 30*time.Second).DialContext,
-	}
-	if skipVerify {
-		tr.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} // #nosec G402 — see above
-	}
-	return tr
+// Each keeps apart the connections of the accounts that may only reach the
+// internet (see util.ByReach).
+func proxmoxTransport(skipVerify bool) http.RoundTripper {
+	return util.ByReach(func() *http.Transport {
+		tr := &http.Transport{
+			MaxIdleConns:        32,
+			MaxIdleConnsPerHost: 4,
+			IdleConnTimeout:     30 * time.Second,
+			DialContext:         util.NewDialer(5*time.Second, 30*time.Second).DialContext,
+		}
+		if skipVerify {
+			tr.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} // #nosec G402 — see above
+		}
+		return tr
+	})
 }
 
 // proxmoxDo performs one API call and decodes the `data` envelope every
 // Proxmox endpoint wraps its answer in.
 //
+// ctx carries what the account asking may reach, and gives up for it: a host that
+// does not answer costs the time its caller was willing to give it, not the full
+// ten seconds of the client.
+//
 // The status code is read before the body is parsed. A 401 and a 403 mean very
 // different things to whoever configured this — the token is wrong, versus the
 // token is right and lacks a privilege — and collapsing both into "could not
 // parse JSON" is how a probe stops being able to explain itself.
-func proxmoxDo(cfg proxmoxConfig, method, path string, out any) error {
-	return proxmoxDoCtx(context.Background(), cfg, method, path, out)
-}
-
-// proxmoxDoCtx is proxmoxDo that gives up when its context does: a host that does
-// not answer costs the time its caller was willing to give it, not the full ten
-// seconds of the client.
-func proxmoxDoCtx(ctx context.Context, cfg proxmoxConfig, method, path string, out any) error {
+func proxmoxDo(ctx context.Context, cfg proxmoxConfig, method, path string, out any) error {
 	base := strings.TrimRight(cfg.URL, "/")
 	req, err := http.NewRequestWithContext(ctx, method, base+"/api2/json"+path, nil)
 	if err != nil {
@@ -318,13 +319,9 @@ type proxmoxCaps struct {
 
 // fetchCaps reads /access/permissions and looks at what the token holds on the
 // root path, which is where a sane setup grants it.
-func fetchCaps(cfg proxmoxConfig) (proxmoxCaps, error) {
-	return fetchCapsCtx(context.Background(), cfg)
-}
-
-func fetchCapsCtx(ctx context.Context, cfg proxmoxConfig) (proxmoxCaps, error) {
+func fetchCaps(ctx context.Context, cfg proxmoxConfig) (proxmoxCaps, error) {
 	var perms map[string]map[string]int
-	if err := proxmoxDoCtx(ctx, cfg, http.MethodGet, "/access/permissions", &perms); err != nil {
+	if err := proxmoxDo(ctx, cfg, http.MethodGet, "/access/permissions", &perms); err != nil {
 		return proxmoxCaps{}, err
 	}
 	return capsFrom(perms), nil
@@ -353,7 +350,7 @@ func cachedCaps(ctx context.Context, cfg proxmoxConfig) (proxmoxCaps, error) {
 		return e.caps, nil
 	}
 	proxmoxCapsMu.Unlock()
-	caps, err := fetchCapsCtx(ctx, cfg)
+	caps, err := fetchCaps(ctx, cfg)
 	if err != nil {
 		return caps, err
 	}

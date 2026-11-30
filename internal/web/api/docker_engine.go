@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -22,12 +23,12 @@ const maxEngineVersion = 40
 // EngineOf asks the host at hostURL which engine it runs. Podman names itself in
 // the components its version answer lists; an agent says it for the engine
 // behind it, in the two words it lets out.
-func EngineOf(hostURL string) (DockerEngineInfo, error) {
+func EngineOf(ctx context.Context, hostURL string) (DockerEngineInfo, error) {
 	client, base, err := newDockerClient(hostURL)
 	if err != nil {
 		return DockerEngineInfo{}, fmt.Errorf("docker: build client: %w", err)
 	}
-	resp, err := client.Get(base + "/version")
+	resp, err := dockerGet(ctx, client, base+"/version")
 	if err != nil {
 		return DockerEngineInfo{}, fmt.Errorf("docker: GET version: %w", err)
 	}
@@ -91,7 +92,7 @@ func (h *DockerHandler) EngineFor(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	info, err := EngineOf(e.address())
+	info, err := EngineOf(r.Context(), e.address())
 	if err != nil {
 		writeReadError(w, err)
 		return

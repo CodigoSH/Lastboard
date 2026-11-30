@@ -114,7 +114,7 @@ func (h *ProxmoxHandler) GetTasks(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var raw []pxTask
-	if err := proxmoxDo(configOf(host), http.MethodGet, "/nodes/"+url.PathEscape(node)+"/tasks?"+params.Encode(), &raw); err != nil {
+	if err := proxmoxDo(r.Context(), configOf(host), http.MethodGet, "/nodes/"+url.PathEscape(node)+"/tasks?"+params.Encode(), &raw); err != nil {
 		http.Error(w, err.Error(), http.StatusBadGateway)
 		return
 	}
@@ -160,7 +160,7 @@ func (h *ProxmoxHandler) GetTaskLog(w http.ResponseWriter, r *http.Request) {
 	base := "/nodes/" + url.PathEscape(node) + "/tasks/" + url.PathEscape(upid)
 
 	var raw []pxLogLine
-	if err := proxmoxDo(cfg, http.MethodGet, base+"/log?start=0&limit="+strconv.Itoa(proxmoxTaskLogLines), &raw); err != nil {
+	if err := proxmoxDo(r.Context(), cfg, http.MethodGet, base+"/log?start=0&limit="+strconv.Itoa(proxmoxTaskLogLines), &raw); err != nil {
 		http.Error(w, err.Error(), http.StatusBadGateway)
 		return
 	}
@@ -178,7 +178,7 @@ func (h *ProxmoxHandler) GetTaskLog(w http.ResponseWriter, r *http.Request) {
 	var status struct {
 		Status string `json:"status"` // running | stopped
 	}
-	running := proxmoxDo(cfg, http.MethodGet, base+"/status", &status) == nil && status.Status == "running"
+	running := proxmoxDo(r.Context(), cfg, http.MethodGet, base+"/status", &status) == nil && status.Status == "running"
 
 	writeJSON(w, map[string]any{
 		"lines":     lines,
@@ -226,7 +226,7 @@ func (h *ProxmoxHandler) GetNodeJournal(w http.ResponseWriter, r *http.Request) 
 	}
 
 	var raw []string
-	err := proxmoxDo(configOf(host), http.MethodGet, "/nodes/"+url.PathEscape(node)+"/journal?lastentries="+strconv.Itoa(n), &raw)
+	err := proxmoxDo(r.Context(), configOf(host), http.MethodGet, "/nodes/"+url.PathEscape(node)+"/journal?lastentries="+strconv.Itoa(n), &raw)
 	if err != nil {
 		if err.Error() == "proxmox.forbidden" {
 			http.Error(w, "proxmox.no_syslog_permission", http.StatusForbidden)

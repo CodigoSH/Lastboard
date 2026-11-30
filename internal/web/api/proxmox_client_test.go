@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"net"
 	"net/http"
@@ -25,7 +26,7 @@ func TestTheTokenHeaderHasTheShapeProxmoxExpects(t *testing.T) {
 	var out struct {
 		Version string `json:"version"`
 	}
-	if err := proxmoxDo(cfg, http.MethodGet, "/version", &out); err != nil {
+	if err := proxmoxDo(context.Background(), cfg, http.MethodGet, "/version", &out); err != nil {
 		t.Fatalf("call failed: %v", err)
 	}
 
@@ -54,7 +55,7 @@ func TestTheStatusCodeSurvivesAsAnError(t *testing.T) {
 			http.Error(w, "nope", tc.status)
 		}))
 		cfg := proxmoxConfig{URL: srv.URL, TokenID: "a@pve!b", Secret: "c"}
-		err := proxmoxDo(cfg, http.MethodGet, "/version", nil)
+		err := proxmoxDo(context.Background(), cfg, http.MethodGet, "/version", nil)
 		srv.Close()
 
 		if err == nil || err.Error() != tc.want {
@@ -261,7 +262,7 @@ func TestAHugeResponseIsCapped(t *testing.T) {
 
 	cfg := proxmoxConfig{URL: srv.URL, TokenID: "a@pve!b", Secret: "c"}
 	var out string
-	err := proxmoxDo(cfg, http.MethodGet, "/version", &out)
+	err := proxmoxDo(context.Background(), cfg, http.MethodGet, "/version", &out)
 	if err == nil {
 		t.Fatal("a 12MB body was accepted; the cap is not being applied")
 	}
@@ -288,7 +289,7 @@ func TestAskingProxmoxAgainReusesTheConnection(t *testing.T) {
 	cfg := proxmoxConfig{URL: srv.URL, TokenID: "u@pam!t", Secret: "s", Insecure: true}
 	for i := 0; i < 10; i++ {
 		var out []pxResource
-		if err := proxmoxDo(cfg, http.MethodGet, "/cluster/resources", &out); err != nil {
+		if err := proxmoxDo(context.Background(), cfg, http.MethodGet, "/cluster/resources", &out); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -308,10 +309,15 @@ func TestTheCertificateChoiceNeverSharesAClient(t *testing.T) {
 	if strict != newProxmoxClient(proxmoxConfig{URL: "https://other:8006"}) {
 		t.Fatal("two hosts that check the certificate do not share one")
 	}
-	if tr := strict.Transport.(*http.Transport); tr.TLSClientConfig != nil && tr.TLSClientConfig.InsecureSkipVerify {
+	selfSigned := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {}))
+	defer selfSigned.Close()
+	if resp, err := strict.Get(selfSigned.URL); err == nil {
+		resp.Body.Close()
 		t.Fatal("the strict client skips verification")
 	}
-	if tr := lax.Transport.(*http.Transport); tr.TLSClientConfig == nil || !tr.TLSClientConfig.InsecureSkipVerify {
-		t.Fatal("the lax client verifies")
+	resp, err := lax.Get(selfSigned.URL)
+	if err != nil {
+		t.Fatalf("the lax client verifies: %v", err)
 	}
+	resp.Body.Close()
 }

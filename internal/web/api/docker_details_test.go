@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -52,7 +53,7 @@ func TestContainerDetailsKeepWhatThePageShowsAndNoValues(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	d, err := ContainerDetails(srv.URL, "db")
+	d, err := ContainerDetails(context.Background(), srv.URL, "db")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,17 +97,17 @@ func TestAnOldAgentIsToldApartFromAMissingContainer(t *testing.T) {
 	agent := func(srv *httptest.Server) string {
 		return "agent://" + strings.TrimPrefix(srv.URL, "http://") + "?token=t"
 	}
-	if _, err := ContainerDetails(agent(old), "x"); !errors.Is(err, errAgentTooOld) {
+	if _, err := ContainerDetails(context.Background(), agent(old), "x"); !errors.Is(err, errAgentTooOld) {
 		t.Errorf("an old agent's details = %v, want errAgentTooOld", err)
 	}
-	if _, err := ContainerLogs(agent(old), "x", 0, time.Time{}); !errors.Is(err, errAgentTooOld) {
+	if _, err := ContainerLogs(context.Background(), agent(old), "x", 0, time.Time{}); !errors.Is(err, errAgentTooOld) {
 		t.Errorf("an old agent's logs = %v, want errAgentTooOld", err)
 	}
-	if _, err := ContainerDetails(agent(missing), "x"); !errors.Is(err, errNoSuchContainer) {
+	if _, err := ContainerDetails(context.Background(), agent(missing), "x"); !errors.Is(err, errNoSuchContainer) {
 		t.Errorf("a missing container through an agent = %v, want errNoSuchContainer", err)
 	}
 	// A daemon's own 404 is never "the agent is old", whatever it is written in.
-	if _, err := ContainerDetails(old.URL, "x"); !errors.Is(err, errNoSuchContainer) {
+	if _, err := ContainerDetails(context.Background(), old.URL, "x"); !errors.Is(err, errNoSuchContainer) {
 		t.Errorf("a missing container on a TCP daemon = %v, want errNoSuchContainer", err)
 	}
 }
@@ -119,9 +120,9 @@ func TestLogsAreAskedAsABoundedBatch(t *testing.T) {
 	defer srv.Close()
 
 	after := time.Date(2026, 10, 26, 17, 0, 5, 500, time.UTC)
-	ContainerLogs(srv.URL, "db", 0, time.Time{})
-	ContainerLogs(srv.URL, "db", 50000, time.Time{})
-	ContainerLogs(srv.URL, "db", 20, after)
+	ContainerLogs(context.Background(), srv.URL, "db", 0, time.Time{})
+	ContainerLogs(context.Background(), srv.URL, "db", 50000, time.Time{})
+	ContainerLogs(context.Background(), srv.URL, "db", 20, after)
 	want := []string{
 		"stderr=1&stdout=1&tail=100&timestamps=1",
 		"stderr=1&stdout=1&tail=1000&timestamps=1",
@@ -235,7 +236,7 @@ func TestHostSizeReadsTheProcessorsAndTheMemory(t *testing.T) {
 		w.Write([]byte(`{"NCPU": 8, "MemTotal": 16777216000, "Name": "prod"}`))
 	}))
 	defer srv.Close()
-	got, err := HostSize(srv.URL)
+	got, err := HostSize(context.Background(), srv.URL)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -255,7 +256,7 @@ func TestHostSizeCarriesTheRealCoresOnlyWhenTheyAreSane(t *testing.T) {
 		{`{"NCPU": 4, "MemTotal": 1, "PhysicalCores": -2}`, 0},
 	} {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(c.body)) }))
-		got, err := HostSize(srv.URL)
+		got, err := HostSize(context.Background(), srv.URL)
 		srv.Close()
 		if err != nil || got.PhysicalCores != c.want {
 			t.Errorf("%s: PhysicalCores = %d, %v; want %d", c.body, got.PhysicalCores, err, c.want)
@@ -269,7 +270,7 @@ func TestHostSizeFromAHostThatSaysNothingIsZero(t *testing.T) {
 		w.Write([]byte(`{"NCPU": -1, "MemTotal": -5}`))
 	}))
 	defer srv.Close()
-	got, err := HostSize(srv.URL)
+	got, err := HostSize(context.Background(), srv.URL)
 	if err != nil || got != (DockerHostSize{}) {
 		t.Errorf("HostSize = %+v, %v; want zeros and no error", got, err)
 	}
@@ -280,7 +281,7 @@ func TestAnOldAgentHasNoHostSize(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(http.NotFound))
 	defer srv.Close()
 	agent := "agent://" + strings.TrimPrefix(srv.URL, "http://")
-	if _, err := HostSize(agent); !errors.Is(err, errAgentTooOld) {
+	if _, err := HostSize(context.Background(), agent); !errors.Is(err, errAgentTooOld) {
 		t.Errorf("err = %v, want errAgentTooOld", err)
 	}
 }

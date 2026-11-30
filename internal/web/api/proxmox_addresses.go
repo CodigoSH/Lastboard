@@ -225,14 +225,14 @@ func (h *ProxmoxHandler) Addresses(w http.ResponseWriter, r *http.Request) {
 			var addr string
 			if g.Kind == "lxc" {
 				var ifs []pxLXCIface
-				if proxmoxDoCtx(one, cfg, http.MethodGet, path, &ifs) == nil {
+				if proxmoxDo(one, cfg, http.MethodGet, path, &ifs) == nil {
 					addr = addressFromLXC(ifs)
 				}
 			} else {
 				var reply struct {
 					Result []pxAgentIface `json:"result"`
 				}
-				if proxmoxDoCtx(one, cfg, http.MethodGet, path, &reply) == nil {
+				if proxmoxDo(one, cfg, http.MethodGet, path, &reply) == nil {
 					addr = addressFromAgent(reply.Result)
 				}
 			}
@@ -241,7 +241,7 @@ func (h *ProxmoxHandler) Addresses(w http.ResponseWriter, r *http.Request) {
 				Description string `json:"description"`
 			}
 			var noted string
-			if proxmoxDoCtx(one, cfg, http.MethodGet, proxmoxConfigPath(g.Node, g.Kind, g.VMID), &conf) == nil {
+			if proxmoxDo(one, cfg, http.MethodGet, proxmoxConfigPath(g.Node, g.Kind, g.VMID), &conf) == nil {
 				noted = urlFromNotes(conf.Description)
 			}
 			key := fmt.Sprintf("%s|%d", g.Node, g.VMID)

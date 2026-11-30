@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"net/http"
@@ -89,7 +90,7 @@ func TestTheFirstRoundReadsEveryContainerTwiceAtOnce(t *testing.T) {
 	const n = 64
 
 	start := time.Now()
-	got, err := GetContainersStats(d.srv.URL, ids(n))
+	got, err := GetContainersStats(context.Background(), d.srv.URL, ids(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +132,7 @@ func TestTheNextRoundStartsFromTheReadingBefore(t *testing.T) {
 	list := ids(10)
 	// The first round has to wait its gap; make it short just for that round.
 	statsSecondGap = 20 * time.Millisecond
-	if _, err := GetContainersStats(d.srv.URL, list); err != nil {
+	if _, err := GetContainersStats(context.Background(), d.srv.URL, list); err != nil {
 		t.Fatal(err)
 	}
 	before := d.total.Load()
@@ -139,7 +140,7 @@ func TestTheNextRoundStartsFromTheReadingBefore(t *testing.T) {
 	statsSecondGap = 400 * time.Millisecond
 
 	start := time.Now()
-	got, err := GetContainersStats(d.srv.URL, list)
+	got, err := GetContainersStats(context.Background(), d.srv.URL, list)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +173,7 @@ func TestWhoeverAsksAtTheSameTimeSharesTheRound(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			r, err := GetContainersStats(d.srv.URL, list)
+			r, err := GetContainersStats(context.Background(), d.srv.URL, list)
 			if err != nil {
 				t.Error(err)
 			}
@@ -191,7 +192,7 @@ func TestWhoeverAsksAtTheSameTimeSharesTheRound(t *testing.T) {
 	}
 	// And a subset, a moment later, is answered from what was read.
 	before := d.total.Load()
-	if sub, _ := GetContainersStats(d.srv.URL, list[:5]); len(sub) != 5 || d.total.Load() != before {
+	if sub, _ := GetContainersStats(context.Background(), d.srv.URL, list[:5]); len(sub) != 5 || d.total.Load() != before {
 		t.Errorf("a subset of a fresh round asked the daemon again (%d new readings, %d containers)", d.total.Load()-before, len(sub))
 	}
 }
@@ -200,10 +201,10 @@ func TestWhoeverAsksAtTheSameTimeSharesTheRound(t *testing.T) {
 func TestAnotherHostIsReadOnItsOwn(t *testing.T) {
 	quick(t, 10*time.Millisecond, time.Second)
 	a, b := newQuickDaemon(t), newQuickDaemon(t)
-	if _, err := GetContainersStats(a.srv.URL, ids(3)); err != nil {
+	if _, err := GetContainersStats(context.Background(), a.srv.URL, ids(3)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := GetContainersStats(b.srv.URL, ids(3)); err != nil {
+	if _, err := GetContainersStats(context.Background(), b.srv.URL, ids(3)); err != nil {
 		t.Fatal(err)
 	}
 	if b.total.Load() != 6 {
@@ -225,7 +226,7 @@ func TestADaemonThatAnswersTheOldWayIsReadOnce(t *testing.T) {
 	defer srv.Close()
 
 	start := time.Now()
-	got, err := GetContainersStats(srv.URL, ids(4))
+	got, err := GetContainersStats(context.Background(), srv.URL, ids(4))
 	if err != nil {
 		t.Fatal(err)
 	}

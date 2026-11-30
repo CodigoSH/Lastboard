@@ -1,11 +1,14 @@
 package api
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/url"
 	"sync"
 	"time"
+
+	"git.codigosh.com/CodigoSH/Lastboard/internal/web/util"
 )
 
 /*
@@ -66,17 +69,24 @@ var (
 	statsHosts   = map[string]*hostStats{}
 )
 
-func statsOf(hostURL string) *hostStats {
+func statsOf(ctx context.Context, hostURL string) *hostStats {
+	// What is kept answers without asking the host, so it is kept apart too: an
+	// account that may only reach the internet is not answered with a reading made
+	// for one that may reach the local network.
+	key := hostURL
+	if util.IsInternetOnly(ctx) {
+		key = "internet-only " + hostURL
+	}
 	statsHostsMu.Lock()
 	defer statsHostsMu.Unlock()
-	if hs, ok := statsHosts[hostURL]; ok {
+	if hs, ok := statsHosts[key]; ok {
 		return hs
 	}
 	if len(statsHosts) >= maxStatsHosts {
 		statsHosts = map[string]*hostStats{}
 	}
 	hs := &hostStats{samples: map[string]cpuSample{}, out: map[string]DockerStats{}, outAt: map[string]time.Time{}}
-	statsHosts[hostURL] = hs
+	statsHosts[key] = hs
 	return hs
 }
 
@@ -130,13 +140,13 @@ func cpuPercent(r reading, prev cpuSample, hasPrev bool) (pct float64, ok bool) 
 //
 // Containers that fail are left out of the map rather than failing the batch: one
 // container the daemon won't report on shouldn't cost you the other thirty.
-func GetContainersStats(hostURL string, ids []string) (map[string]DockerStats, error) {
+func GetContainersStats(ctx context.Context, hostURL string, ids []string) (map[string]DockerStats, error) {
 	client, base, err := newDockerClient(hostURL)
 	if err != nil {
 		return nil, fmt.Errorf("docker: build client: %w", err)
 	}
 
-	hs := statsOf(hostURL)
+	hs := statsOf(ctx, hostURL)
 	hs.mu.Lock()
 	defer hs.mu.Unlock()
 
@@ -154,7 +164,7 @@ func GetContainersStats(hostURL string, ids []string) (map[string]DockerStats, e
 		return out, nil
 	}
 
-	first := readAll(client, base, need)
+	first := readAll(ctx, client, base, need)
 	final := make(map[string]reading, len(first))
 	result := make(map[string]float64, len(first))
 	var waiting []string
@@ -170,7 +180,7 @@ func GetContainersStats(hostURL string, ids []string) (map[string]DockerStats, e
 	// Those with nothing to compare with are read again a second on, all at once.
 	if len(waiting) > 0 {
 		time.Sleep(statsSecondGap)
-		second := readAll(client, base, waiting)
+		second := readAll(ctx, client, base, waiting)
 		for _, id := range waiting {
 			if r, ok := second[id]; ok {
 				pct, _ := cpuPercent(r, first[id].sample(), true)
@@ -206,7 +216,7 @@ func GetContainersStats(hostURL string, ids []string) (map[string]DockerStats, e
 }
 
 // readAll asks the daemon about each container, statsParallelism at a time.
-func readAll(client *http.Client, base string, ids []string) map[string]reading {
+func readAll(ctx context.Context, client *http.Client, base string, ids []string) map[string]reading {
 	var (
 		mu   sync.Mutex
 		wg   sync.WaitGroup
@@ -219,7 +229,7 @@ func readAll(client *http.Client, base string, ids []string) map[string]reading 
 			defer wg.Done()
 			gate <- struct{}{}
 			defer func() { <-gate }()
-			s, err := readStats(client, base, id)
+			s, err := readStats(ctx, client, base, id)
 			if err != nil {
 				return
 			}
@@ -240,9 +250,9 @@ const statsParallelism = 16
 // readStats performs one stats read with an already-built client. The id comes
 // from the browser: escaped, it is one segment of the path and cannot turn the rest
 // of it into a query or climb out of /containers/.
-func readStats(client *http.Client, base, containerID string) (dockerAPIStats, error) {
+func readStats(ctx context.Context, client *http.Client, base, containerID string) (dockerAPIStats, error) {
 	target := fmt.Sprintf("%s/containers/%s/stats?stream=false&one-shot=true", base, url.PathEscape(containerID))
-	resp, err := client.Get(target)
+	resp, err := dockerGet(ctx, client, target)
 	if err != nil {
 		return dockerAPIStats{}, fmt.Errorf("docker: GET stats: %w", err)
 	}

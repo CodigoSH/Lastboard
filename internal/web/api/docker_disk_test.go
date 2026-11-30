@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -98,7 +99,7 @@ func TestDiskUsageReadsTheAnswerOfTheHost(t *testing.T) {
 		w.Write([]byte(sampleDF))
 	}))
 	defer srv.Close()
-	d, err := DiskUsage(srv.URL)
+	d, err := DiskUsage(context.Background(), srv.URL)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +111,7 @@ func TestDiskUsageReadsTheAnswerOfTheHost(t *testing.T) {
 func TestAnOldAgentHasNoDiskUsage(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(http.NotFound))
 	defer srv.Close()
-	if _, err := DiskUsage("agent://" + strings.TrimPrefix(srv.URL, "http://")); !errors.Is(err, errAgentTooOld) {
+	if _, err := DiskUsage(context.Background(), "agent://"+strings.TrimPrefix(srv.URL, "http://")); !errors.Is(err, errAgentTooOld) {
 		t.Errorf("err = %v, want errAgentTooOld", err)
 	}
 }

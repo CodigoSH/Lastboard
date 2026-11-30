@@ -560,7 +560,7 @@ func (h *ProxmoxHandler) overviewOf(ctx context.Context, e proxmoxHost, icons ma
 	}()
 
 	var rows []pxResource
-	if err := proxmoxDoCtx(ctx, cfg, http.MethodGet, "/cluster/resources", &rows); err != nil {
+	if err := proxmoxDo(ctx, cfg, http.MethodGet, "/cluster/resources", &rows); err != nil {
 		res.Error = err.Error()
 		res.Nodes = []proxmoxNode{}
 		res.Guests = []proxmoxGuest{}
@@ -652,7 +652,7 @@ func (h *ProxmoxHandler) overviewOf(ctx context.Context, e proxmoxHost, icons ma
 			sctx, cancel := context.WithTimeout(ctx, proxmoxNodeBudget)
 			defer cancel()
 			var st pxNodeStatus
-			if err := proxmoxDoCtx(sctx, cfg, http.MethodGet, "/nodes/"+name+"/status", &st); err == nil {
+			if err := proxmoxDo(sctx, cfg, http.MethodGet, "/nodes/"+name+"/status", &st); err == nil {
 				out.Nodes[i].Cores = st.CPUInfo.Cores
 				out.Nodes[i].LoadAvg = st.LoadAvg
 				if st.Uptime > 0 {
@@ -728,7 +728,7 @@ func (h *ProxmoxHandler) GetSeries(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var points []pxPoint
-	if err := proxmoxDo(cfg, http.MethodGet, path+"?timeframe="+frame+"&cf=AVERAGE", &points); err != nil {
+	if err := proxmoxDo(r.Context(), cfg, http.MethodGet, path+"?timeframe="+frame+"&cf=AVERAGE", &points); err != nil {
 		http.Error(w, err.Error(), http.StatusBadGateway)
 		return
 	}
@@ -829,7 +829,7 @@ func (h *ProxmoxHandler) GetCurve(w http.ResponseWriter, r *http.Request) {
 			ctx, cancel := context.WithTimeout(r.Context(), proxmoxHostBudget)
 			defer cancel()
 			var points []pxPoint
-			if err := proxmoxDoCtx(ctx, n.cfg, http.MethodGet, "/nodes/"+n.node+"/rrddata?timeframe="+frame+"&cf=AVERAGE", &points); err != nil {
+			if err := proxmoxDo(ctx, n.cfg, http.MethodGet, "/nodes/"+n.node+"/rrddata?timeframe="+frame+"&cf=AVERAGE", &points); err != nil {
 				return
 			}
 			cpu, mem := seriesOf(points, false)
@@ -890,12 +890,15 @@ func (h *ProxmoxHandler) Power(w http.ResponseWriter, r *http.Request) {
 	// Asked of the host rather than assumed: a token without VM.PowerMgmt
 	// answers 403 to the action itself, and saying so plainly beats relaying a
 	// bare gateway error.
-	if caps, err := fetchCaps(cfg); err == nil && !caps.PowerMgmt {
+	// Not cancelled with the request, which only carries what the account may
+	// reach here: an order half given because a tab was closed helps nobody.
+	ctx := context.WithoutCancel(r.Context())
+	if caps, err := fetchCaps(ctx, cfg); err == nil && !caps.PowerMgmt {
 		http.Error(w, "proxmox.no_power_permission", http.StatusForbidden)
 		return
 	}
 
-	if err := proxmoxDo(cfg, http.MethodPost, path, nil); err != nil {
+	if err := proxmoxDo(ctx, cfg, http.MethodPost, path, nil); err != nil {
 		http.Error(w, err.Error(), http.StatusBadGateway)
 		return
 	}

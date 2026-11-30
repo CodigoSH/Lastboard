@@ -1,7 +1,10 @@
 package api
 
 import (
+	"context"
+	"errors"
 	"fmt"
+	"git.codigosh.com/CodigoSH/Lastboard/internal/web/util"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -45,7 +48,7 @@ func TestListContainers_ParsesMockAPI(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	containers, err := ListContainers(srv.URL)
+	containers, err := ListContainers(context.Background(), srv.URL)
 	if err != nil {
 		t.Fatalf("ListContainers: %v", err)
 	}
@@ -121,7 +124,7 @@ func TestListContainers_ReadsUrlLabel(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	containers, err := ListContainers(srv.URL)
+	containers, err := ListContainers(context.Background(), srv.URL)
 	if err != nil {
 		t.Fatalf("ListContainers: %v", err)
 	}
@@ -146,7 +149,7 @@ func TestGetContainersStats_ComputesPercentages(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	all, err := GetContainersStats(srv.URL, []string{"abc"})
+	all, err := GetContainersStats(context.Background(), srv.URL, []string{"abc"})
 	if err != nil {
 		t.Fatalf("GetContainersStats: %v", err)
 	}
@@ -197,7 +200,7 @@ func TestGetContainersStats_KeepsGoodReadingsWhenOneFails(t *testing.T) {
 	defer srv.Close()
 
 	ids := []string{"a", "b", "broken", "c", "d", "e"}
-	all, err := GetContainersStats(srv.URL, ids)
+	all, err := GetContainersStats(context.Background(), srv.URL, ids)
 	if err != nil {
 		t.Fatalf("GetContainersStats: %v", err)
 	}
@@ -249,7 +252,7 @@ func TestGetContainersStats_RespectsParallelismCap(t *testing.T) {
 	for i := range ids {
 		ids[i] = fmt.Sprintf("c%d", i)
 	}
-	if _, err := GetContainersStats(srv.URL, ids); err != nil {
+	if _, err := GetContainersStats(context.Background(), srv.URL, ids); err != nil {
 		t.Fatalf("GetContainersStats: %v", err)
 	}
 	if peak > statsParallelism {
@@ -262,7 +265,7 @@ func TestListContainers_ErrorStatus(t *testing.T) {
 		w.WriteHeader(http.StatusInternalServerError)
 	}))
 	defer srv.Close()
-	if _, err := ListContainers(srv.URL); err == nil {
+	if _, err := ListContainers(context.Background(), srv.URL); err == nil {
 		t.Fatal("expected error on non-200 Docker response")
 	}
 }
@@ -340,7 +343,7 @@ func TestAskingTheSameDaemonReusesItsConnection(t *testing.T) {
 		srv.Start()
 		defer srv.Close()
 		for i := 0; i < 20; i++ {
-			if _, err := ListContainers(srv.URL); err != nil {
+			if _, err := ListContainers(context.Background(), srv.URL); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -360,7 +363,7 @@ func TestAskingTheSameDaemonReusesItsConnection(t *testing.T) {
 		go srv.Serve(ln)
 		defer srv.Close()
 		for i := 0; i < 20; i++ {
-			if _, err := ListContainers("unix://" + sock); err != nil {
+			if _, err := ListContainers(context.Background(), "unix://"+sock); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -424,7 +427,7 @@ func TestAContainerIDStaysOneSegmentOfThePath(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	if err := ContainerAction(srv.URL, "x/../../volumes/prune?", "stop"); err != nil {
+	if err := ContainerAction(context.Background(), srv.URL, "x/../../volumes/prune?", "stop"); err != nil {
 		t.Fatalf("action: %v", err)
 	}
 	want := "/containers/x%2F..%2F..%2Fvolumes%2Fprune%3F/stop"
@@ -433,7 +436,7 @@ func TestAContainerIDStaysOneSegmentOfThePath(t *testing.T) {
 	}
 
 	// And the stats request, which takes the ids from the same place.
-	if _, err := GetContainersStats(srv.URL, []string{"x/../y?"}); err != nil {
+	if _, err := GetContainersStats(context.Background(), srv.URL, []string{"x/../y?"}); err != nil {
 		t.Fatalf("stats: %v", err)
 	}
 	if want := "/containers/x%2F..%2Fy%3F/stats?stream=false&one-shot=true"; gotURI != want {
@@ -441,7 +444,7 @@ func TestAContainerIDStaysOneSegmentOfThePath(t *testing.T) {
 	}
 
 	// A plain id is untouched.
-	if err := ContainerAction(srv.URL, "abcdef123456", "restart"); err != nil {
+	if err := ContainerAction(context.Background(), srv.URL, "abcdef123456", "restart"); err != nil {
 		t.Fatal(err)
 	}
 	if gotURI != "/containers/abcdef123456/restart" {
@@ -495,7 +498,7 @@ func TestListContainers_CarriesHealthExitCodeAndProject(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	list, err := ListContainers(srv.URL)
+	list, err := ListContainers(context.Background(), srv.URL)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -592,7 +595,7 @@ func TestListContainers_CarriesWhereAPortIsPublishedAndHowTheNetworkIs(t *testin
 	}))
 	defer srv.Close()
 
-	containers, err := ListContainers(srv.URL)
+	containers, err := ListContainers(context.Background(), srv.URL)
 	if err != nil {
 		t.Fatalf("ListContainers: %v", err)
 	}
@@ -646,7 +649,7 @@ func TestListContainers_CarriesWhatTheContainerSaysAboutItself(t *testing.T) {
 			"Labels":{"lastboard.name":"Jellyfin","homepage.icon":"jellyfin","lastboard.group":"Media","traefik.enable":"true"}}]`))
 	}))
 	defer srv.Close()
-	containers, err := ListContainers(srv.URL)
+	containers, err := ListContainers(context.Background(), srv.URL)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -669,7 +672,7 @@ func TestAPodsInfraContainerIsNotListed(t *testing.T) {
 			{"Id":"cccccccccccccccc","Names":["/my-infra"],"Image":"nginx:alpine","State":"running","Status":"Up 3 seconds"}]`))
 	}))
 	defer srv.Close()
-	containers, err := ListContainers(srv.URL)
+	containers, err := ListContainers(context.Background(), srv.URL)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -704,5 +707,27 @@ func TestHealthOfReadsPodmansField(t *testing.T) {
 		if got := healthOf(tc.c); got != tc.want {
 			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
 		}
+	}
+}
+
+// A socket is this machine. A connection to it opened for the administrator is
+// kept, and must not carry a request made for an account that may not reach it.
+func TestAKeptConnectionToASocketServesNoInternetOnlyRequest(t *testing.T) {
+	socket := filepath.Join(t.TempDir(), "d.sock")
+	listener, err := net.Listen("unix", socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := &httptest.Server{Listener: listener, Config: &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`[]`))
+	})}}
+	srv.Start()
+	defer srv.Close()
+
+	if _, err := ListContainers(context.Background(), "unix://"+socket); err != nil {
+		t.Fatalf("the socket does not answer: %v", err)
+	}
+	if _, err := ListContainers(util.InternetOnly(context.Background()), "unix://"+socket); !errors.Is(err, util.ErrLocalAddress) {
+		t.Errorf("an internet-only request was answered by the socket: %v", err)
 	}
 }

@@ -2,6 +2,7 @@ package api
 
 import (
 	"bufio"
+	"context"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -174,12 +175,12 @@ func readError(hostURL, what string, resp *http.Response) error {
 }
 
 // ContainerDetails reads one container's details from the host at hostURL.
-func ContainerDetails(hostURL, ref string) (DockerDetails, error) {
+func ContainerDetails(ctx context.Context, hostURL, ref string) (DockerDetails, error) {
 	client, base, err := newDockerClient(hostURL)
 	if err != nil {
 		return DockerDetails{}, fmt.Errorf("docker: build client: %w", err)
 	}
-	resp, err := client.Get(fmt.Sprintf("%s/containers/%s/json", base, url.PathEscape(ref)))
+	resp, err := dockerGet(ctx, client, fmt.Sprintf("%s/containers/%s/json", base, url.PathEscape(ref)))
 	if err != nil {
 		return DockerDetails{}, fmt.Errorf("docker: GET details: %w", err)
 	}
@@ -269,7 +270,7 @@ type DockerLogs struct {
 
 // ContainerLogs reads the last lines of one container's log. After, when set,
 // is the time of the last line the page already has: only later lines come back.
-func ContainerLogs(hostURL, ref string, tail int, after time.Time) (DockerLogs, error) {
+func ContainerLogs(ctx context.Context, hostURL, ref string, tail int, after time.Time) (DockerLogs, error) {
 	if tail <= 0 {
 		tail = defaultLogTail
 	}
@@ -289,7 +290,7 @@ func ContainerLogs(hostURL, ref string, tail int, after time.Time) (DockerLogs, 
 		// are dropped below by their exact time.
 		q.Set("since", strconv.FormatInt(after.Unix(), 10))
 	}
-	resp, err := client.Get(fmt.Sprintf("%s/containers/%s/logs?%s", base, url.PathEscape(ref), q.Encode()))
+	resp, err := dockerGet(ctx, client, fmt.Sprintf("%s/containers/%s/logs?%s", base, url.PathEscape(ref), q.Encode()))
 	if err != nil {
 		return DockerLogs{}, fmt.Errorf("docker: GET logs: %w", err)
 	}
@@ -461,12 +462,12 @@ type DockerHostSize struct {
 // HostSize reads how many processors and how much memory the host at hostURL
 // has. A Lastboard Agent from before the call existed is "not known", never an
 // error the page would have to explain: the figures are a refinement.
-func HostSize(hostURL string) (DockerHostSize, error) {
+func HostSize(ctx context.Context, hostURL string) (DockerHostSize, error) {
 	client, base, err := newDockerClient(hostURL)
 	if err != nil {
 		return DockerHostSize{}, fmt.Errorf("docker: build client: %w", err)
 	}
-	resp, err := client.Get(base + "/info")
+	resp, err := dockerGet(ctx, client, base+"/info")
 	if err != nil {
 		return DockerHostSize{}, fmt.Errorf("docker: GET info: %w", err)
 	}

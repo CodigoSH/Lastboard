@@ -194,13 +194,15 @@ func buildDockerClient(hostURL string) (*http.Client, string, error) {
 
 	// A Unix socket, wherever it lives.
 	unixClient := func(socket string) *http.Client {
-		transport := &http.Transport{
-			MaxIdleConnsPerHost: statsParallelism,
-			IdleConnTimeout:     dockerIdleTimeout,
-			DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-				return util.NewDialer(timeout, 0).DialContext(ctx, "unix", socket)
-			},
-		}
+		transport := util.ByReach(func() *http.Transport {
+			return &http.Transport{
+				MaxIdleConnsPerHost: statsParallelism,
+				IdleConnTimeout:     dockerIdleTimeout,
+				DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+					return util.NewDialer(timeout, 0).DialContext(ctx, "unix", socket)
+				},
+			}
+		})
 		return &http.Client{Transport: transport, Timeout: timeout, CheckRedirect: util.KeepToOrigin}
 	}
 
@@ -274,21 +276,34 @@ func buildDockerClient(hostURL string) (*http.Client, string, error) {
 }
 
 // pooledTransport builds a transport that will keep as many idle connections
-// to the daemon as we ask questions in parallel.
+// to the daemon as we ask questions in parallel, apart for the accounts that may
+// only reach the internet (see util.ByReach).
 //
 // The stock default keeps two. A batch of stats reads is the only place we
 // talk to one host many times at once, and with the default the other six
 // would dial and hang up on every pass — the pool exists precisely so they
 // don't.
-func pooledTransport(tlsCfg *tls.Config) *http.Transport {
-	return &http.Transport{
-		Proxy:               http.ProxyFromEnvironment,
-		TLSClientConfig:     tlsCfg,
-		MaxIdleConns:        statsParallelism * 2,
-		MaxIdleConnsPerHost: statsParallelism,
-		IdleConnTimeout:     dockerIdleTimeout,
-		DialContext:         util.NewDialer(10*time.Second, 30*time.Second).DialContext,
+func pooledTransport(tlsCfg *tls.Config) http.RoundTripper {
+	return util.ByReach(func() *http.Transport {
+		return &http.Transport{
+			Proxy:               http.ProxyFromEnvironment,
+			TLSClientConfig:     tlsCfg.Clone(),
+			MaxIdleConns:        statsParallelism * 2,
+			MaxIdleConnsPerHost: statsParallelism,
+			IdleConnTimeout:     dockerIdleTimeout,
+			DialContext:         util.NewDialer(10*time.Second, 30*time.Second).DialContext,
+		}
+	})
+}
+
+// dockerGet asks a daemon under ctx, which carries what the account asking may
+// reach: every call to a daemon goes through this or builds its request with it.
+func dockerGet(ctx context.Context, client *http.Client, target string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+	if err != nil {
+		return nil, err
 	}
+	return client.Do(req)
 }
 
 // ─── ListContainers ────────────────────────────────────────────────────────────
@@ -465,13 +480,13 @@ func isPodInfra(image, name string) bool {
 
 // ListContainers fetches all containers (running and stopped) from the Docker
 // Engine at hostURL and returns them as normalised DockerContainer values.
-func ListContainers(hostURL string) ([]DockerContainer, error) {
+func ListContainers(ctx context.Context, hostURL string) ([]DockerContainer, error) {
 	client, base, err := newDockerClient(hostURL)
 	if err != nil {
 		return nil, fmt.Errorf("docker: build client: %w", err)
 	}
 
-	resp, err := client.Get(base + "/containers/json?all=true")
+	resp, err := dockerGet(ctx, client, base+"/containers/json?all=true")
 	if err != nil {
 		return nil, fmt.Errorf("docker: GET /containers/json: %w", err)
 	}
@@ -575,7 +590,7 @@ type dockerAPIStats struct {
 // Accepted actions: "start", "stop", "restart".
 // HTTP 304 (Not Modified) is treated as success for start/stop actions
 // (Docker returns it when the container is already in the desired state).
-func ContainerAction(hostURL, containerID, action string) error {
+func ContainerAction(ctx context.Context, hostURL, containerID, action string) error {
 	switch action {
 	case "start", "stop", "restart":
 		// valid
@@ -589,7 +604,12 @@ func ContainerAction(hostURL, containerID, action string) error {
 	}
 
 	target := fmt.Sprintf("%s/containers/%s/%s", base, url.PathEscape(containerID), action)
-	resp, err := client.Post(target, "application/json", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, nil)
+	if err != nil {
+		return fmt.Errorf("docker: POST /%s: %w", action, err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := client.Do(req)
 	if err != nil {
 		return fmt.Errorf("docker: POST /%s: %w", action, err)
 	}
@@ -615,7 +635,7 @@ const maxAgentVersion = 32
 // AgentVersion asks a Lastboard Agent which release it is, on its public
 // /health endpoint. An agent from before v1.1.0 answers without a version, and
 // that comes back as "" with no error: it is reachable, just older.
-func AgentVersion(hostURL string) (string, error) {
+func AgentVersion(ctx context.Context, hostURL string) (string, error) {
 	if !strings.HasPrefix(hostURL, "agent://") {
 		return "", fmt.Errorf("docker: not an agent")
 	}
@@ -623,7 +643,7 @@ func AgentVersion(hostURL string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("docker: build client: %w", err)
 	}
-	resp, err := client.Get(base + "/health")
+	resp, err := dockerGet(ctx, client, base+"/health")
 	if err != nil {
 		return "", fmt.Errorf("docker: GET /health: %w", err)
 	}

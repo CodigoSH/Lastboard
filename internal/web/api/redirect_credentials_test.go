@@ -106,7 +106,7 @@ func TestAGotifyKeyDoesNotFollowARedirectElsewhere(t *testing.T) {
 func TestADockerAgentTokenDoesNotFollowARedirectElsewhere(t *testing.T) {
 	p := newRedirectPair(t)
 	host := strings.TrimPrefix(p.first.URL, "http://")
-	_, _ = ListContainers("agent://" + host + "?token=the-token")
+	_, _ = ListContainers(context.Background(), "agent://"+host+"?token=the-token")
 	p.leaked(t, "Docker agent")
 	// The token still reaches the agent it belongs to: without this the test
 	// above would pass for a client that never sent it at all.

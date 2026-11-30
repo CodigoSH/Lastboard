@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -50,7 +51,7 @@ func (h *DockerHandler) ListContainersFor(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if e, ok := h.hostOf(w, r, q.HostID); ok {
-		h.writeContainers(w, e.address())
+		h.writeContainers(r.Context(), w, e.address())
 	}
 }
 
@@ -67,7 +68,7 @@ func (h *DockerHandler) AgentVersionFor(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
-	v, err := AgentVersion(e.address())
+	v, err := AgentVersion(r.Context(), e.address())
 	if err != nil {
 		http.Error(w, connectionKey(err), http.StatusBadGateway)
 		return
@@ -76,8 +77,8 @@ func (h *DockerHandler) AgentVersionFor(w http.ResponseWriter, r *http.Request) 
 	json.NewEncoder(w).Encode(map[string]string{"version": v})
 }
 
-func (h *DockerHandler) writeContainers(w http.ResponseWriter, hostURL string) {
-	containers, err := ListContainers(hostURL)
+func (h *DockerHandler) writeContainers(ctx context.Context, w http.ResponseWriter, hostURL string) {
+	containers, err := ListContainers(ctx, hostURL)
 	if errors.Is(err, errDockerUnauthorized) {
 		http.Error(w, "docker.unauthorized", http.StatusBadGateway)
 		return
@@ -109,11 +110,11 @@ func (h *DockerHandler) StatsFor(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if e, ok := h.hostOf(w, r, q.HostID); ok {
-		h.writeStats(w, e.address(), q.IDs)
+		h.writeStats(r.Context(), w, e.address(), q.IDs)
 	}
 }
 
-func (h *DockerHandler) writeStats(w http.ResponseWriter, hostURL string, raw []string) {
+func (h *DockerHandler) writeStats(ctx context.Context, w http.ResponseWriter, hostURL string, raw []string) {
 	var ids []string
 	for _, id := range raw {
 		if id = strings.TrimSpace(id); id != "" {
@@ -130,7 +131,7 @@ func (h *DockerHandler) writeStats(w http.ResponseWriter, hostURL string, raw []
 		return
 	}
 
-	stats, err := GetContainersStats(hostURL, ids)
+	stats, err := GetContainersStats(ctx, hostURL, ids)
 	if err != nil {
 		http.Error(w, "docker.stats_error", http.StatusBadGateway)
 		return
@@ -183,7 +184,7 @@ func (h *DockerHandler) Detail(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	d, err := ContainerDetails(e.address(), q.ID)
+	d, err := ContainerDetails(r.Context(), e.address(), q.ID)
 	if err != nil {
 		writeReadError(w, err)
 		return
@@ -206,7 +207,7 @@ func (h *DockerHandler) HostSize(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	size, err := HostSize(e.address())
+	size, err := HostSize(r.Context(), e.address())
 	if errors.Is(err, errAgentTooOld) {
 		size, err = DockerHostSize{}, nil
 	}
@@ -233,7 +234,7 @@ func (h *DockerHandler) Logs(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
 		return
 	}
-	logs, err := ContainerLogs(e.address(), q.ID, q.Tail, after)
+	logs, err := ContainerLogs(r.Context(), e.address(), q.ID, q.Tail, after)
 	if err != nil {
 		writeReadError(w, err)
 		return
@@ -279,7 +280,9 @@ func (h *DockerHandler) Action(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := ContainerAction(e.address(), input.ID, input.Action); err != nil {
+	// Not cancelled with the request, which only carries what the account may
+	// reach here: an order half given because a tab was closed helps nobody.
+	if err := ContainerAction(context.WithoutCancel(r.Context()), e.address(), input.ID, input.Action); err != nil {
 		if errors.Is(err, errDockerUnauthorized) {
 			http.Error(w, "docker.unauthorized", http.StatusBadGateway)
 			return
