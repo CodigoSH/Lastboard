@@ -5,11 +5,13 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/netip"
 	"os"
 	"strings"
+	"sync/atomic"
 	"time"
 	"unicode"
 
@@ -95,9 +97,29 @@ func ProxyNamesAnAccount(db *sql.DB, p config.AuthProxy, r *http.Request) bool {
 	return ok
 }
 
+// lastSessionPrune is when the proxy's sign-ins last forgot old sessions, in Unix seconds.
+var lastSessionPrune atomic.Int64
+
+// pruneSessionsNowAndThen forgets the sessions that have run out, at most once a
+// minute. A sign-in with a password does it every time, but behind a proxy
+// there may never be one, and every request that arrives without a cookie opens
+// a session: the table only grew. Not on every one, since a program that keeps
+// no cookies makes a sign-in of each request. A failure is left in the log and
+// signs nobody out.
+func pruneSessionsNowAndThen(ctx context.Context, db *sql.DB) {
+	now, last := time.Now().Unix(), lastSessionPrune.Load()
+	if now-last < 60 || !lastSessionPrune.CompareAndSwap(last, now) {
+		return
+	}
+	if err := PruneSessions(ctx, db); err != nil {
+		slog.Warn("auth proxy: could not forget expired sessions", "error", err)
+	}
+}
+
 // startProxySession opens a stored session for the account the proxy named and
 // hands the browser its cookies, as a sign-in does.
 func startProxySession(w http.ResponseWriter, r *http.Request, db *sql.DB, secret []byte, s Session, generation int) (Session, error) {
+	pruneSessionsNowAndThen(r.Context(), db)
 	expiry := time.Now().Add(proxySessionLife)
 	token, id, err := CreateSession(r.Context(), db, secret, r, NewSession{UserID: s.ID, Generation: generation, Expiry: expiry})
 	if err != nil {
