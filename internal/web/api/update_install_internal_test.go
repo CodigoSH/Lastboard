@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"git.codigosh.com/CodigoSH/Lastboard/internal/version"
 )
 
 // fakeBinary writes a script that answers -version as a Lastboard binary of that version would (or not at all).
@@ -127,6 +129,58 @@ func TestABinaryThatDoesNotRunHereIsNotInstalled(t *testing.T) {
 				if exists(left) {
 					t.Errorf("%s was left behind", filepath.Base(left))
 				}
+			}
+			if copies, _ := filepath.Glob(filepath.Join(dir, "lastboard.db.backup-*")); len(copies) != 0 {
+				t.Errorf("the database was copied for an update that did not happen: %v", copies)
+			}
+		})
+	}
+}
+
+// An older release carries a good signature too, and installing one brings back whatever was fixed since. What is
+// asked is the binary itself, which answers with the version it was built as, wherever it was downloaded from.
+func TestOnlyANewerVersionIsInstalled(t *testing.T) {
+	was := version.Current
+	t.Cleanup(func() { version.Current = was })
+
+	cases := []struct {
+		installed, offered string
+		goes               bool
+	}{
+		{"v1.11.0", "v1.10.6", false},
+		{"v1.11.0", "v1.11.0", false},
+		{"v1.11.0", "v1.11.0-Beta.23", false},
+		{"v1.11.0-Beta.10", "v1.11.0-Beta.09", false},
+		{"v1.11.0-RC.01", "v1.11.0-Beta.23", false},
+		{"v1.11.0", "dev", false},
+		{"v1.11.0-Beta.09", "v1.11.0-Beta.10", true},
+		{"v1.11.0-Beta.23", "v1.11.0-RC.01", true},
+		{"v1.11.0-RC.01", "v1.11.0", true},
+		{"v1.11.0", "v1.11.1-Beta.01", true},
+	}
+	for _, c := range cases {
+		t.Run(c.offered+" over "+c.installed, func(t *testing.T) {
+			version.Current = c.installed
+			dir := t.TempDir()
+			current := filepath.Join(dir, "lastboard")
+			fakeBinary(t, current, "Lastboard "+c.installed+" (running)", 0)
+			extracted := filepath.Join(t.TempDir(), "new-binary")
+			fakeBinary(t, extracted, "Lastboard "+c.offered, 0)
+
+			h := &UpdateHandler{DB: walDatabase(t, dir)}
+			f := h.installBinary(extracted, current)
+
+			if c.goes {
+				if f != nil {
+					t.Fatalf("refused: %+v", f)
+				}
+				return
+			}
+			if f == nil || f.key != "notifier.update_not_newer" || f.detail != updateUnchanged {
+				t.Fatalf("got %+v, want it refused as not newer and nothing changed", f)
+			}
+			if !strings.Contains(read(t, current), "(running)") || exists(current+".new") || exists(current+".old") {
+				t.Error("the running binary was touched, or something was left behind")
 			}
 			if copies, _ := filepath.Glob(filepath.Join(dir, "lastboard.db.backup-*")); len(copies) != 0 {
 				t.Errorf("the database was copied for an update that did not happen: %v", copies)

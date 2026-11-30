@@ -768,6 +768,7 @@
   "notifier.update_install_failed": "Baixado, mas não foi possível instalar a nova versão. Verifique os logs do servidor.",
   "notifier.update_unchanged": "Nada foi alterado: a versão que você tinha continua instalada.",
   "notifier.update_binary_unusable": "A nova versão não pode ser executada neste servidor, por isso não foi instalada.",
+  "notifier.update_not_newer": "Essa versão não é mais recente do que a instalada, por isso não foi instalada.",
   "notifier.update_backup_failed": "Não foi possível copiar o banco de dados antes de atualizar, por isso a atualização parou. Verifique o espaço livre em disco.",
   "notifier.update_in_progress": "Já existe uma atualização em andamento. Aguarde até que termine.",
   "notifier.update_unprivileged": "Há uma versão nova, mas esta instalação não pode substituir o próprio programa. Se você a instalou a partir de uma imagem de contêiner (OCI), atualize a imagem.",

@@ -768,6 +768,7 @@
   "notifier.update_install_failed": "Heruntergeladen, aber die neue Version konnte nicht installiert werden. Prüfe die Serverprotokolle.",
   "notifier.update_unchanged": "Es wurde nichts geändert: Die bisherige Version ist weiterhin installiert.",
   "notifier.update_binary_unusable": "Die neue Version kann auf diesem Server nicht laufen und wurde daher nicht installiert.",
+  "notifier.update_not_newer": "Diese Version ist nicht neuer als die installierte und wurde daher nicht installiert.",
   "notifier.update_backup_failed": "Die Datenbank konnte vor dem Update nicht kopiert werden, daher wurde das Update abgebrochen. Prüfe den freien Speicherplatz.",
   "notifier.update_in_progress": "Ein Update läuft bereits. Warte, bis es abgeschlossen ist.",
   "notifier.update_unprivileged": "Eine neue Version ist verfügbar, aber diese Installation kann ihr eigenes Programm nicht ersetzen. Wenn du sie aus einem Container-Image (OCI) installiert hast, aktualisiere das Image.",

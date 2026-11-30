@@ -768,6 +768,7 @@
   "notifier.update_install_failed": "Téléchargée, mais la nouvelle version n'a pas pu être installée. Consultez les journaux du serveur.",
   "notifier.update_unchanged": "Rien n'a été modifié : la version que vous aviez est toujours installée.",
   "notifier.update_binary_unusable": "La nouvelle version ne peut pas s'exécuter sur ce serveur ; elle n'a donc pas été installée.",
+  "notifier.update_not_newer": "Cette version n'est pas plus récente que celle installée ; elle n'a donc pas été installée.",
   "notifier.update_backup_failed": "Impossible de copier la base de données avant la mise à jour ; elle a donc été interrompue. Vérifiez l'espace disque libre.",
   "notifier.update_in_progress": "Une mise à jour est déjà en cours. Attendez qu'elle se termine.",
   "notifier.update_unprivileged": "Une nouvelle version est disponible, mais cette installation ne peut pas remplacer son propre programme. Si vous l'avez installée depuis une image de conteneur (OCI), mettez à jour l'image.",

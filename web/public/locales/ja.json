@@ -768,6 +768,7 @@
   "notifier.update_install_failed": "ダウンロードしましたが、新しいバージョンをインストールできませんでした。サーバーのログを確認してください。",
   "notifier.update_unchanged": "何も変更されていません。これまでのバージョンがそのままインストールされています。",
   "notifier.update_binary_unusable": "新しいバージョンはこのサーバーで実行できないため、インストールされませんでした。",
+  "notifier.update_not_newer": "そのバージョンはインストール済みのものより新しくないため、インストールされませんでした。",
   "notifier.update_backup_failed": "更新前にデータベースをコピーできなかったため、更新を中止しました。ディスクの空き容量を確認してください。",
   "notifier.update_in_progress": "すでに更新を実行中です。完了するまでお待ちください。",
   "notifier.update_unprivileged": "新しいバージョンがありますが、このインストールは自身のプログラムを置き換えられません。コンテナイメージ（OCI）からインストールした場合は、イメージを更新してください。",

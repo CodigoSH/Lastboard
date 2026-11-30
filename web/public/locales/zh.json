@@ -768,6 +768,7 @@
   "notifier.update_install_failed": "已下载，但无法安装新版本。请查看服务器日志。",
   "notifier.update_unchanged": "未做任何更改：你原来的版本仍已安装。",
   "notifier.update_binary_unusable": "新版本无法在此服务器上运行，因此未安装。",
+  "notifier.update_not_newer": "该版本并不比已安装的版本新，因此未安装。",
   "notifier.update_backup_failed": "更新前无法复制数据库，因此更新已停止。请检查可用磁盘空间。",
   "notifier.update_in_progress": "已有更新正在进行。请等待其完成。",
   "notifier.update_unprivileged": "有新版本，但此安装无法替换自身的程序。如果你是从容器镜像（OCI）安装的，请更新镜像。",

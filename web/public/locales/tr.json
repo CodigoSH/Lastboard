@@ -768,6 +768,7 @@
   "notifier.update_install_failed": "İndirildi ancak yeni sürüm kurulamadı. Sunucu günlüklerini kontrol edin.",
   "notifier.update_unchanged": "Hiçbir şey değiştirilmedi: sahip olduğunuz sürüm hâlâ kurulu.",
   "notifier.update_binary_unusable": "Yeni sürüm bu sunucuda çalışamıyor, bu yüzden kurulmadı.",
+  "notifier.update_not_newer": "Bu sürüm kurulu olandan daha yeni değil, bu yüzden kurulmadı.",
   "notifier.update_backup_failed": "Güncellemeden önce veritabanı kopyalanamadı, bu yüzden güncelleme durduruldu. Boş disk alanını kontrol edin.",
   "notifier.update_in_progress": "Bir güncelleme zaten çalışıyor. Bitmesini bekleyin.",
   "notifier.update_unprivileged": "Yeni bir sürüm var, ancak bu kurulum kendi programını değiştiremez. Bir kapsayıcı imajından (OCI) kurduysanız imajı güncelleyin.",

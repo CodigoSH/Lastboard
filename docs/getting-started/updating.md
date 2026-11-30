@@ -57,7 +57,9 @@ When updating from the web interface:
    signature (`checksums.txt.sig`) — a missing or invalid signature aborts the
    update, so a tampered mirror cannot serve a forged binary.
 4. The new binary is run once on your server, to ask its version, before anything is touched.
-   One that cannot run there — built for another processor, or damaged — stops the update.
+   One that cannot run there — built for another processor, or damaged — stops the update, and
+   so does one that is not newer than the version you have: an older release is signed too, and
+   the web updater does not go back to it.
 5. The database is copied beside itself, as `lastboard.db.backup-<date>-<time>`, and the copy is
    opened and checked, and only the account the server runs as can read it. If it cannot be
    copied (most often, a full disk) the update stops. The three newest copies are kept, counting

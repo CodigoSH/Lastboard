@@ -768,6 +768,7 @@
   "notifier.update_install_failed": "Downloaded, but the new version couldn't be installed. Check the server logs.",
   "notifier.update_unchanged": "Nothing was changed: the version you had is still installed.",
   "notifier.update_binary_unusable": "The new version can't run on this server, so it wasn't installed.",
+  "notifier.update_not_newer": "That version isn't newer than the installed one, so it wasn't installed.",
   "notifier.update_backup_failed": "Couldn't copy the database before updating, so the update stopped. Check the free disk space.",
   "notifier.update_in_progress": "An update is already running. Wait for it to finish.",
   "notifier.update_unprivileged": "A new version is available, but this installation cannot replace its own program. If you installed it from a container image (OCI), update the image.",

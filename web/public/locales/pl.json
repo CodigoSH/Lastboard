@@ -768,6 +768,7 @@
   "notifier.update_install_failed": "Pobrano, ale nie udało się zainstalować nowej wersji. Sprawdź logi serwera.",
   "notifier.update_unchanged": "Nic nie zostało zmienione: poprzednia wersja jest nadal zainstalowana.",
   "notifier.update_binary_unusable": "Nowa wersja nie może działać na tym serwerze, więc nie została zainstalowana.",
+  "notifier.update_not_newer": "Ta wersja nie jest nowsza od zainstalowanej, więc nie została zainstalowana.",
   "notifier.update_backup_failed": "Nie udało się skopiować bazy danych przed aktualizacją, więc aktualizacja została przerwana. Sprawdź wolne miejsce na dysku.",
   "notifier.update_in_progress": "Aktualizacja już trwa. Poczekaj, aż się zakończy.",
   "notifier.update_unprivileged": "Jest nowa wersja, ale ta instalacja nie może zastąpić własnego programu. Jeśli zainstalowano ją z obrazu kontenera (OCI), zaktualizuj obraz.",

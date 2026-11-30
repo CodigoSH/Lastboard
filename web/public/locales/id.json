@@ -768,6 +768,7 @@
   "notifier.update_install_failed": "Terunduh, tetapi versi baru tidak dapat dipasang. Periksa log server.",
   "notifier.update_unchanged": "Tidak ada yang diubah: versi yang Anda miliki masih terpasang.",
   "notifier.update_binary_unusable": "Versi baru tidak dapat berjalan di server ini, jadi tidak dipasang.",
+  "notifier.update_not_newer": "Versi tersebut tidak lebih baru dari yang terpasang, jadi tidak dipasang.",
   "notifier.update_backup_failed": "Basis data tidak dapat disalin sebelum memperbarui, jadi pembaruan dihentikan. Periksa ruang disk yang kosong.",
   "notifier.update_in_progress": "Pembaruan sedang berjalan. Tunggu hingga selesai.",
   "notifier.update_unprivileged": "Ada versi baru, tetapi instalasi ini tidak dapat mengganti programnya sendiri. Jika Anda memasangnya dari image kontainer (OCI), perbarui image-nya.",

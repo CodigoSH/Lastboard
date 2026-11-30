@@ -13,6 +13,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"git.codigosh.com/CodigoSH/Lastboard/internal/version"
 )
 
 /* ---------------------------------------------------------------------------
@@ -25,7 +27,8 @@ import (
  *     final rename is atomic; and not in /tmp, which may forbid running files.
  *  2. It is made executable and run with -version. A binary that cannot start
  *     on this machine (another architecture, a damaged file) stops the update
- *     here, instead of being installed and failing at every restart after.
+ *     here, instead of being installed and failing at every restart after; so
+ *     does one that is not newer than the version running.
  *  3. The database is copied beside itself with VACUUM INTO and the copy is
  *     opened and checked. A version that changes the schema leaves the old one
  *     able to come back. Named as the install script names its copies, so the
@@ -63,10 +66,18 @@ func (h *UpdateHandler) installBinary(extracted, currentExe string) *installFail
 		slog.Error("Update failed: could not make the new binary executable", "staged", staged, "error", err)
 		return &installFailure{"notifier.update_install_failed", updateUnchanged}
 	}
-	if err := runsHere(staged); err != nil {
+	offered, err := runsHere(staged)
+	if err != nil {
 		discard()
 		slog.Error("Update failed: the new binary does not run on this machine", "error", err)
 		return &installFailure{"notifier.update_binary_unusable", updateUnchanged}
+	}
+	// An older release is signed too, and installing it would bring back what has been fixed since. The binary says
+	// which version it is, whatever the address it came from is called.
+	if !compareVersions(offered, version.Current) {
+		discard()
+		slog.Warn("Update refused: not newer than the installed version", "offered", clip(offered, 80), "installed", version.Current)
+		return &installFailure{"notifier.update_not_newer", updateUnchanged}
 	}
 	if h.DB != nil {
 		if err := backupDatabase(h.DB); err != nil {
@@ -94,18 +105,20 @@ func (h *UpdateHandler) installBinary(extracted, currentExe string) *installFail
 }
 
 // runsHere runs a binary with -version, which prints the product's name and version and exits before it opens
-// anything. Bounded, so a binary that hangs cannot hold the update.
-func runsHere(binary string) error {
+// anything, and returns that version. Bounded, so a binary that hangs cannot hold the update.
+func runsHere(binary string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, binary, "-version").Output()
 	if err != nil {
-		return fmt.Errorf("running it with -version: %w", err)
+		return "", fmt.Errorf("running it with -version: %w", err)
 	}
-	if answer := strings.TrimSpace(string(out)); !strings.HasPrefix(answer, "Lastboard ") {
-		return fmt.Errorf("it answered %q to -version", clip(answer, 80))
+	answer := strings.TrimSpace(string(out))
+	named, ok := strings.CutPrefix(answer, "Lastboard ")
+	if !ok {
+		return "", fmt.Errorf("it answered %q to -version", clip(answer, 80))
 	}
-	return nil
+	return named, nil
 }
 
 // dbBackupPrefix names a copy of the database taken before an update, followed by the local date and time: the
