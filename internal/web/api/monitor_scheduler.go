@@ -28,6 +28,8 @@ type MonitorScheduler struct {
 	store      *MonitorStore
 	alertMu    sync.Mutex
 	alertState map[int]*itemAlert
+	// sends counts the alerts on their way, so a test can wait for them.
+	sends sync.WaitGroup
 
 	// itemsFor lists one account's bookmarks that have a status check. It is a
 	// field so a test can see which accounts are read.
@@ -44,17 +46,6 @@ type MonitorScheduler struct {
 func (m *MonitorScheduler) WithCatalog(c *alerttext.Catalog) *MonitorScheduler {
 	m.texts = c
 	return m
-}
-
-// itemAlert tracks a monitor's alerting state between cycles: consecutive
-// failures and whether we currently consider it down (already alerted).
-type itemAlert struct {
-	user  int // the account that owns the bookmark, so one account's cycle only prunes its own
-	fails int
-	down  bool
-	// since is when the outage began, so the recovery can say how long it lasted. Zero when it is
-	// not known: a service that was already down when the server started.
-	since time.Time
 }
 
 // NewMonitorScheduler builds a scheduler over the given database handle.
@@ -275,7 +266,8 @@ func (m *MonitorScheduler) notifyCfg(userID int) notifyConfig {
 // forgetStaleAlerts drops the alert state of one account's monitors that no
 // longer exist, so a long-running instance does not accumulate an entry per
 // bookmark ever monitored. Other accounts' state is left to their own cycles.
-// Items that come back are re-seeded silently by evalAlert.
+// An item that comes back starts its count again; what was told of it is in
+// the database.
 func (m *MonitorScheduler) forgetStaleAlerts(userID int, items []MonitoredItem) {
 	live := make(map[int]struct{}, len(items))
 	for _, it := range items {
@@ -290,82 +282,6 @@ func (m *MonitorScheduler) forgetStaleAlerts(userID int, items []MonitoredItem) 
 		if _, ok := live[id]; !ok {
 			delete(m.alertState, id)
 		}
-	}
-}
-
-// evalAlert updates a monitor's alert state and fires a notification on a
-// down↔up transition. The first observation of an item seeds state silently so
-// a restart never re-alerts for services that were already down.
-func (m *MonitorScheduler) evalAlert(ctx context.Context, it MonitoredItem, up bool, cfg notifyConfig) {
-	m.evalAlertCode(ctx, it, up, 0, cfg)
-}
-
-// evalAlertCode is evalAlert knowing what the check got back, which an outage alert reports.
-func (m *MonitorScheduler) evalAlertCode(ctx context.Context, it MonitoredItem, up bool, code int, cfg notifyConfig) {
-	m.alertMu.Lock()
-	st := m.alertState[it.ID]
-	if st == nil {
-		st = &itemAlert{user: it.UserID, down: !up}
-		if !up {
-			st.fails = cfg.FailThreshold
-		}
-		m.alertState[it.ID] = st
-		m.alertMu.Unlock()
-		return
-	}
-
-	var recovered bool
-	var fire bool
-	var fails int
-	var downFor time.Duration
-	if up {
-		st.fails = 0
-		if st.down {
-			st.down = false
-			fire, recovered = true, true
-			if !st.since.IsZero() {
-				downFor = time.Since(st.since)
-			}
-			st.since = time.Time{}
-		}
-	} else {
-		st.fails++
-		if !st.down && st.fails >= cfg.FailThreshold {
-			st.down = true
-			st.since = time.Now()
-			fire = true
-		}
-	}
-	fails = st.fails
-	m.alertMu.Unlock()
-
-	targets := cfg.targets()
-	if !fire || len(targets) == 0 {
-		return
-	}
-	name := it.Name
-	if name == "" {
-		name = it.URL
-	}
-	notice := cfg.outageNotice(name, fails, code)
-	if recovered {
-		notice = cfg.recoveryNotice(name, downFor)
-	}
-	m.send(ctx, it, targets, notice)
-}
-
-// send takes a notice about one monitored service to the channels given.
-func (m *MonitorScheduler) send(ctx context.Context, it MonitoredItem, targets []notifyConfig, notice Notice) {
-	// Every channel that is on is told, each on its own: a slow or failing one does not hold back the rest, and
-	// what came of each is noted against it, so the list can say whether the last alert arrived.
-	for _, t := range targets {
-		go func() {
-			err := sendNotice(ctx, t, notice)
-			if err != nil {
-				slog.Error("monitor: alert failed", "item", it.ID, "channel", t.Channel, "error", err)
-			}
-			recordChannelResult(NewUserSettings(m.store.DB), it.UserID, t.Channel, err)
-		}()
 	}
 }
 

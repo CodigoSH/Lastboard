@@ -228,8 +228,8 @@ func initSchema(db *sql.DB) error {
 			issued_at  INTEGER NOT NULL DEFAULT 0,
 			FOREIGN KEY(item_id) REFERENCES items(id) ON DELETE CASCADE
 		);`,
-		// What the owner has been told about certificates: one row for each warning
-		// given (1 within two weeks, 2 expired) about the one that ends then.
+		// Certificate warnings as v1.11.1-Beta.01 kept them. No longer read: what
+		// each channel was told is in monitor_told.
 		`CREATE TABLE IF NOT EXISTS monitor_cert_told (
 			item_id    INTEGER NOT NULL,
 			stage      INTEGER NOT NULL,
@@ -237,6 +237,16 @@ func initSchema(db *sql.DB) error {
 			PRIMARY KEY (item_id, stage, expires_at),
 			FOREIGN KEY(item_id) REFERENCES items(id) ON DELETE CASCADE
 		);`,
+		// What each alert channel has been told about a bookmark, once it took it:
+		// "down" (with when the outage began) or a certificate warning.
+		`CREATE TABLE IF NOT EXISTS monitor_told (
+			item_id INTEGER NOT NULL,
+			channel TEXT NOT NULL,
+			what    TEXT NOT NULL,
+			since   INTEGER NOT NULL DEFAULT 0,
+			PRIMARY KEY (item_id, what, channel),
+			FOREIGN KEY(item_id) REFERENCES items(id) ON DELETE CASCADE
+		) WITHOUT ROWID;`,
 		// Append-only monitoring history. Keyed by item_id (the monitor IS the
 		// bookmark), so ON DELETE CASCADE prunes a bookmark's history with it.
 		// latency_ms is NULL when the check failed; status_code is 0 with no response.

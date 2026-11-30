@@ -7,6 +7,7 @@ import (
 	"git.codigosh.com/CodigoSH/Lastboard/internal/core/access"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -14,29 +15,20 @@ import (
 	"time"
 )
 
-func TestSchedulerAlertTransitions(t *testing.T) {
+func TestFailuresAreCountedInARow(t *testing.T) {
 	db, _ := setupTestDB(t)
 	db.SetMaxOpenConns(1)
 	sched := NewMonitorScheduler(db)
-	// Enabled:false → no outbound send; we only assert the state machine.
-	cfg := notifyConfig{Enabled: false, Type: "webhook", URL: "http://x", FailThreshold: 2}
+	cfg := notifyConfig{Enabled: false, FailThreshold: 2}
 	it := MonitoredItem{ID: 1, Name: "x", URL: "http://x"}
-
-	sched.evalAlert(context.Background(), it, true, cfg) // seed as up
-	if sched.alertState[1].down {
-		t.Fatal("seed up should not be down")
-	}
-	sched.evalAlert(context.Background(), it, false, cfg) // 1st fail (threshold 2)
-	if sched.alertState[1].down || sched.alertState[1].fails != 1 {
-		t.Fatalf("after 1 fail: fails=%d down=%v", sched.alertState[1].fails, sched.alertState[1].down)
-	}
-	sched.evalAlert(context.Background(), it, false, cfg) // 2nd fail → down
-	if !sched.alertState[1].down {
-		t.Fatal("should be down after reaching threshold")
-	}
-	sched.evalAlert(context.Background(), it, true, cfg) // recover
-	if sched.alertState[1].down || sched.alertState[1].fails != 0 {
-		t.Fatal("should recover on next up")
+	for i, step := range []struct {
+		up    bool
+		fails int
+	}{{true, 0}, {false, 1}, {false, 2}, {false, 3}, {true, 0}, {false, 1}} {
+		sched.evalAlert(context.Background(), it, step.up, cfg)
+		if got := sched.alertState[1].fails; got != step.fails {
+			t.Fatalf("step %d: %d failures in a row, want %d", i, got, step.fails)
+		}
 	}
 }
 
@@ -245,10 +237,10 @@ func TestAlertsGoToTheChannelOfTheAccountThatOwnsTheBookmark(t *testing.T) {
 	}
 
 	sched := NewMonitorScheduler(db)
-	// The first sight of a bookmark seeds its state silently, so both start down
-	// without a word. A recovery is the transition that can be observed without
-	// waiting for a flap: bring both services back and each owner hears of its own.
+	// Both are down at once: each owner hears of the outage, and then, once both
+	// services are back, of the recovery.
 	sched.RunCycle()
+	sched.sends.Wait()
 	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
 	defer up.Close()
 	for uid, label := range map[int]string{1: "svc-of-a", 2: "svc-of-b"} {
@@ -261,18 +253,18 @@ func TestAlertsGoToTheChannelOfTheAccountThatOwnsTheBookmark(t *testing.T) {
 		mu.Lock()
 		n := len(got["a"]) + len(got["b"])
 		mu.Unlock()
-		if n >= 2 {
+		if n >= 4 {
 			break
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	if len(got["a"]) != 1 || got["a"][0] != "svc-of-a is back up" {
-		t.Errorf("account a's channel got %v, want its own recovery and nothing of b's", got["a"])
-	}
-	if len(got["b"]) != 1 || got["b"][0] != "svc-of-b is back up" {
-		t.Errorf("account b's channel got %v, want its own recovery", got["b"])
+	for _, who := range []string{"a", "b"} {
+		want := []string{"svc-of-" + who + " is down", "svc-of-" + who + " is back up"}
+		if !slices.Equal(got[who], want) {
+			t.Errorf("account %s's channel got %v, want %v and nothing of the other's", who, got[who], want)
+		}
 	}
 }
 

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -13,8 +14,9 @@ import (
 Certificates of the monitored services. A check does not verify them (a home
 service with a certificate of its own is a normal one), so an expired one passed
 in silence. Each check notes when the certificate of an https address expires;
-the owner is told once when that is two weeks away or less and once when it has
-passed. It never counts as the service being down.
+each channel is told once when that is two weeks away or less and once when it
+has passed, by the same rule as every alert (see monitor_alerts.go). It never
+counts as the service being down.
 */
 
 // How far a certificate is from its end. A warning is about one of the last two.
@@ -135,7 +137,7 @@ func (s *MonitorStore) SaveCert(itemID int, address string, seen seenCert) error
 	}
 	defer tx.Rollback()
 	// First, while the row still says which address the telling was about.
-	if _, err := tx.Exec(`DELETE FROM monitor_cert_told WHERE item_id = ?
+	if _, err := tx.Exec(`DELETE FROM monitor_told WHERE item_id = ? AND what LIKE 'cert:%'
 		AND EXISTS (SELECT 1 FROM monitor_certs c WHERE c.item_id = ? AND c.address <> ?)`,
 		itemID, itemID, address); err != nil {
 		return err
@@ -155,20 +157,12 @@ func (s *MonitorStore) SaveCert(itemID int, address string, seen seenCert) error
 	return tx.Commit()
 }
 
-// ClaimCertWarning records that the owner is being told of a stage of the
-// certificate that ends then, and says whether this call is the one to tell: one
-// statement, so it is told once. Each certificate is told of by its own end. A
-// renewal is, in its time, also when it ends before the one it replaces; two
-// servers behind one address, seen in turn with certificates of their own, are
-// told of once each.
-func (s *MonitorStore) ClaimCertWarning(itemID, stage int, expires time.Time) (bool, error) {
-	res, err := s.DB.Exec(`INSERT INTO monitor_cert_told (item_id, stage, expires_at) VALUES (?, ?, ?)
-		ON CONFLICT DO NOTHING`, itemID, stage, expires.Unix())
-	if err != nil {
-		return false, err
-	}
-	n, err := res.RowsAffected()
-	return n == 1, err
+// certWarning is the "what" of one warning in monitor_told: its stage and the
+// end of the certificate it is about. A renewed certificate is another warning,
+// also when it ends before the one it replaces; two servers behind one address,
+// seen in turn with certificates of their own, are told of once each.
+func certWarning(stage int, expires time.Time) string {
+	return fmt.Sprintf("cert:%d:%d", stage, expires.Unix())
 }
 
 // Certs is what is known of each of an account's certificates, by item.
@@ -239,19 +233,23 @@ func (m *MonitorScheduler) evalCert(ctx context.Context, it MonitoredItem, seen 
 	if stage == certFine {
 		return
 	}
-	claimed, err := m.store.ClaimCertWarning(it.ID, stage, expires)
+	what := certWarning(stage, expires)
+	told, err := m.store.Told(it.ID, what)
 	if err != nil {
-		failed("marking the warning", err)
-		return
-	}
-	if !claimed {
+		failed("reading what was told", err)
 		return
 	}
 	name := it.Name
 	if name == "" {
 		name = it.URL
 	}
-	// Sent once, like any other alert: a channel that fails is noted against
-	// it, and the warning is not tried again.
-	m.send(ctx, it, targets, cfg.certNotice(name, certDaysLeft(expires, now), expires, stage == certExpired))
+	notice := cfg.certNotice(name, certDaysLeft(expires, now), expires, stage == certExpired)
+	for _, t := range targets {
+		if _, knows := told[t.Channel]; knows {
+			continue
+		}
+		m.deliver(ctx, it, t, t.Channel+"|"+what, notice, func() error {
+			return m.store.MarkTold(it.ID, t.Channel, what, time.Time{})
+		})
+	}
 }

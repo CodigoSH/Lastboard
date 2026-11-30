@@ -70,11 +70,9 @@ func TestAShortLivedCertificateIsWarnedAboutOnlyOnceExpired(t *testing.T) {
 			m.evalCert(context.Background(), item, seenCert{issued: issued, expires: issued.Add(7 * 24 * time.Hour)}, cfg)
 		}
 	}
-	// Only a recorded warning starts a send, and it is recorded before evalCert
-	// returns: none recorded is none sent, with nothing to wait for.
-	var told int
-	if err := db.QueryRow(`SELECT COUNT(*) FROM monitor_cert_told WHERE item_id = ?`, id).Scan(&told); err != nil || told != 0 || calls.Load() != 0 {
-		t.Fatalf("a short-lived certificate that is renewed in time: %d warnings recorded, %d sent (%v), want none", told, calls.Load(), err)
+	m.sends.Wait()
+	if n := calls.Load(); n != 0 {
+		t.Fatalf("a short-lived certificate that is renewed in time was warned about %d times, want none", n)
 	}
 	certs, err := store.Certs(item.UserID)
 	if c, ok := certFor(certs, item); err != nil || !ok || !c.shortLived() {
@@ -124,7 +122,7 @@ func TestCertificateStages(t *testing.T) {
 
 // One warning when it comes within two weeks, one when it expires, none again
 // after a restart, and it starts over when the certificate is renewed.
-func TestEachCertificateWarningIsClaimedOnce(t *testing.T) {
+func TestEachCertificateWarningIsToldOnce(t *testing.T) {
 	db, _ := setupTestDB(t)
 	db.SetMaxOpenConns(1)
 	store := NewMonitorStore(db)
@@ -137,11 +135,16 @@ func TestEachCertificateWarningIsClaimedOnce(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// claim says whether a channel still has this warning to hear, and if so
+	// notes that it took it.
 	claim := func(stage int, expires time.Time, want bool, when string) {
 		t.Helper()
-		got, err := store.ClaimCertWarning(id, stage, expires)
-		if err != nil || got != want {
-			t.Errorf("%s: claimed=%v err=%v, want %v", when, got, err, want)
+		told, err := store.Told(id, certWarning(stage, expires))
+		if _, knows := told["c"]; err != nil || knows == want {
+			t.Errorf("%s: still to be told=%v err=%v, want %v", when, !knows, err, want)
+		}
+		if err := store.MarkTold(id, "c", certWarning(stage, expires), time.Time{}); err != nil {
+			t.Fatal(err)
 		}
 	}
 	save("https://a.example", soon)
@@ -404,14 +407,15 @@ func TestAWarningWithNoChannelIsNotSpent(t *testing.T) {
 	item := MonitoredItem{ID: id, UserID: ownerOf(t, store, id), Name: "Shop", URL: "https://a.example"}
 	expires := time.Now().Add(24 * time.Hour)
 	m.evalCert(context.Background(), item, seenCert{expires: expires}, notifyConfig{})
-	if claimed, err := store.ClaimCertWarning(id, certSoon, expires); err != nil || !claimed {
-		t.Errorf("claimed=%v err=%v, want the warning still to be given", claimed, err)
+	m.sends.Wait()
+	if told, err := store.Told(id, certWarning(certSoon, expires)); err != nil || len(told) != 0 {
+		t.Errorf("told=%v err=%v, want the warning still to be given", told, err)
 	}
 }
 
-// A warning no channel took is not tried again, as with any other alert: the
-// failure is noted against the channel, and the warning stays given.
-func TestAWarningNoChannelTookIsNotRepeated(t *testing.T) {
+// A warning no channel took is not noted as told, and waits before it is sent
+// again, however many checks come meanwhile.
+func TestAWarningNoChannelTookWaitsBeforeItIsSentAgain(t *testing.T) {
 	var calls atomic.Int32
 	hook := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		calls.Add(1)
@@ -423,28 +427,30 @@ func TestAWarningNoChannelTookIsNotRepeated(t *testing.T) {
 	store := NewMonitorStore(db)
 	id := seedItem(t, store)
 	m := &MonitorScheduler{store: store, alertState: map[int]*itemAlert{}}
-	cfg := notifyConfig{Enabled: true, Type: "webhook", URL: hook.URL, Catalog: alerttext.New(nil), Lang: "en"}
+	cfg := notifyConfig{Enabled: true, Type: "webhook", URL: hook.URL, Channel: "c", Catalog: alerttext.New(nil), Lang: "en"}
 	item := MonitoredItem{ID: id, UserID: ownerOf(t, store, id), Name: "Shop", URL: "https://a.example"}
 	expires := time.Now().Add(5 * 24 * time.Hour)
-	for range 3 {
+	check := func() {
 		m.evalCert(context.Background(), item, seenCert{expires: expires}, cfg)
+		m.sends.Wait()
 	}
-	waitForCalls(t, &calls, 1)
-	// Only a claim starts a send, and the claim is made before evalCert returns:
-	// one warning recorded is one send, whatever is still on its way.
-	var told int
-	if err := db.QueryRow(`SELECT COUNT(*) FROM monitor_cert_told WHERE item_id = ?`, id).Scan(&told); err != nil || told != 1 {
-		t.Errorf("%d warnings are recorded as given (%v), want 1", told, err)
+	for range 3 {
+		check()
 	}
-}
-
-// waitForCalls waits, up to five seconds, for a hook to have been called n times.
-func waitForCalls(t *testing.T, calls *atomic.Int32, n int32) {
-	t.Helper()
-	for deadline := time.Now().Add(5 * time.Second); calls.Load() < n; time.Sleep(10 * time.Millisecond) {
-		if time.Now().After(deadline) {
-			t.Fatalf("the hook was called %d times, want %d", calls.Load(), n)
-		}
+	if n := calls.Load(); n != 1 {
+		t.Errorf("%d tries before the wait was over, want 1", n)
+	}
+	if told, err := store.Told(id, certWarning(certSoon, expires)); err != nil || len(told) != 0 {
+		t.Errorf("a refused warning is noted as told: %v %v", told, err)
+	}
+	wait := "c|" + certWarning(certSoon, expires)
+	if left := time.Until(m.alertState[id].retry[wait]); left < alertRetryAfter-time.Minute || left > alertRetryAfter {
+		t.Errorf("it waits %v, want %v", left, alertRetryAfter)
+	}
+	m.alertState[id].retry[wait] = time.Now().Add(-time.Second) // the wait is over
+	check()
+	if n := calls.Load(); n != 2 {
+		t.Errorf("%d tries after the wait, want 2", n)
 	}
 }
 
@@ -458,22 +464,22 @@ func TestWhatWasToldGoesWithTheBookmark(t *testing.T) {
 	if err := store.SaveCert(id, "https://a.example", seenCert{expires: expires}); err != nil {
 		t.Fatal(err)
 	}
-	if ok, err := store.ClaimCertWarning(id, certSoon, expires); !ok || err != nil {
-		t.Fatalf("claim %v %v", ok, err)
+	if err := store.MarkTold(id, "c", certWarning(certSoon, expires), time.Time{}); err != nil {
+		t.Fatal(err)
 	}
 	if _, err := db.Exec(`DELETE FROM items WHERE id = ?`, id); err != nil {
 		t.Fatal(err)
 	}
 	var left int
-	db.QueryRow(`SELECT (SELECT COUNT(*) FROM monitor_certs) + (SELECT COUNT(*) FROM monitor_cert_told)`).Scan(&left)
+	db.QueryRow(`SELECT (SELECT COUNT(*) FROM monitor_certs) + (SELECT COUNT(*) FROM monitor_told)`).Scan(&left)
 	if left != 0 {
 		t.Errorf("%d certificate rows outlived their bookmark", left)
 	}
 }
 
-// One channel that takes the warning is enough: it was given, and the channel
-// that failed does not bring it round again.
-func TestAWarningOneChannelTookIsNotRepeated(t *testing.T) {
+// Each channel is told on its own: the one that took the warning is not sent it
+// again, and the one that failed still has it to hear.
+func TestEachChannelHearsACertificateWarningOnItsOwn(t *testing.T) {
 	var good, bad atomic.Int32
 	works := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { good.Add(1) }))
 	defer works.Close()
@@ -487,21 +493,20 @@ func TestAWarningOneChannelTookIsNotRepeated(t *testing.T) {
 	store := NewMonitorStore(db)
 	id := seedItem(t, store)
 	m := &MonitorScheduler{store: store, alertState: map[int]*itemAlert{}}
-	channel := func(url string) notifyConfig {
-		return notifyConfig{Enabled: true, Type: "webhook", URL: url, Catalog: alerttext.New(nil), Lang: "en"}
+	channel := func(id, url string) notifyConfig {
+		return notifyConfig{Enabled: true, Type: "webhook", URL: url, Channel: id, Catalog: alerttext.New(nil), Lang: "en"}
 	}
-	cfg := channel(works.URL)
-	cfg.Others = []notifyConfig{channel(fails.URL)}
+	cfg := channel("good", works.URL)
+	cfg.Others = []notifyConfig{channel("bad", fails.URL)}
 	item := MonitoredItem{ID: id, UserID: ownerOf(t, store, id), Name: "Shop", URL: "https://a.example"}
 	expires := time.Now().Add(5 * 24 * time.Hour)
 	for range 3 {
 		m.evalCert(context.Background(), item, seenCert{expires: expires}, cfg)
+		m.sends.Wait()
+		clear(m.alertState[id].retry) // each check finds the wait over
 	}
-	waitForCalls(t, &good, 1)
-	waitForCalls(t, &bad, 1)
-	var told int
-	if err := db.QueryRow(`SELECT COUNT(*) FROM monitor_cert_told WHERE item_id = ?`, id).Scan(&told); err != nil || told != 1 {
-		t.Errorf("%d warnings are recorded as given (%v), want 1", told, err)
+	if good.Load() != 1 || bad.Load() != 3 {
+		t.Errorf("the working channel got %d and the failing one %d tries, want 1 and 3", good.Load(), bad.Load())
 	}
 }
 

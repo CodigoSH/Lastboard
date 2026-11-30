@@ -44,7 +44,7 @@ A check does not verify certificates, so a service with a certificate of its own
 - With **14 days or less** left, and once it has expired, the service is listed under what needs attention.
 - Your alert channels are told **once** when it comes within the 14 days and **once** when it has expired. Each certificate is told apart by when it ends: a renewed one is warned about when its own time comes, also if it ends before the one it replaced. If one address answers with different certificates in turn, you are told about each one once, not every time they swap.
 - A certificate that lasts **four weeks or less** — one a local CA such as Caddy's internal one hands out, renewed every few hours or days — always has less than 14 days left, so it gets no early warning and is not listed for it: you hear of it only if it expires, which means it was not renewed.
-- With no channel on, nothing is used up: turning one on later still sends the warning. A warning a channel fails to take is not sent again, as with any other alert; that channel's line in **Notifications** says its last alert failed.
+- The warning follows the same rules as every alert (see [When an alert is sent](#when-an-alert-is-sent)): each channel gets it once it takes it, a channel that fails is tried again, and one turned on later still hears of it.
 
 An expired certificate does **not** count as the service being down. The date is that of the address in the bookmark: if it redirects somewhere else, such as a sign-in page, the certificate of that other address is not the one noted.
 
@@ -182,9 +182,21 @@ The administrator can be told when a new version of Lastboard is out, through an
 
 A channel that carries new versions says so on its row, under the last delivery, so you can tell at a glance which ones do. The notice says which version is out, which one you run and where to update, in the language of the account. **Send test** sends a test alert, not this notice. The result of the last delivery to each channel includes it.
 
+### When an alert is sent
+
+An alert counts as given **only once the channel takes it**, and Lastboard keeps what each channel has been told. That gives these rules:
+
+- **An outage** goes out when a service has failed as many checks in a row as **Failures before an alert** says, also when it was already down the first time it was checked: a service you have just added, or monitoring you have just turned on.
+- **A channel that does not take it** is sent it again every five minutes or so, for as long as the service stays down. Its line in **Notifications** says its last alert failed. Each channel is on its own: the ones that took it are not sent it again.
+- **A restart** repeats nothing and loses nothing: what was told is kept, and what was not is sent once the failures add up again.
+- **A channel turned on while a service is down** is told of that outage.
+- **A recovery** goes to the channels that were told of the outage, and says how long it lasted (for a channel first told after a restart, counted from the first failed check seen since then); it is sent again too if the channel does not take it. A service that comes back before its outage could be delivered to a channel sends that channel neither: the outage is still in the history.
+
+**Lastboard cannot tell you that it is down itself**, or that its machine or its network is. If that matters, have something outside that machine ask for `/api/health`, which answers without signing in.
+
 ### Language and wording of alerts
 
-Every method says the same thing, and says it in **the language of the account that owns the service** (the one it chose under **Personalization → Language**), in all twenty languages Lastboard speaks. An outage names what failed and why — "No response", or the HTTP status the check got back — and how many checks in a row failed; a recovery says how long the service was down. After a restart Lastboard does not know when an outage began, so a recovery of a service that was already down then only says that it responds again.
+Every method says the same thing, and says it in **the language of the account that owns the service** (the one it chose under **Personalization → Language**), in all twenty languages Lastboard speaks. An outage names what failed and why — "No response", or the HTTP status the check got back — and how many checks in a row failed; a recovery says how long the service was down.
 
 You can write the wording yourself. Under **Advanced · alert messages**, a fold that starts closed in the **Alerts** card of **Settings → Notifications** (press its title to open it), there is a box for the title and the text of an outage and of a recovery. Each one that you leave empty keeps the translated default, which the box shows as its placeholder, and **Use the default texts** empties all four. What you write is used as you write it, in whatever language you choose, with these markers filled in:
 

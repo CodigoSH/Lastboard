@@ -88,9 +88,14 @@ func (f *textsFixture) next(t *testing.T, n int) recorded {
 
 // flap takes a service from up to down, the way the scheduler sees it.
 func (f *textsFixture) flap(it MonitoredItem, code int) {
+	// The bookmark exists, as a monitored one does: what a channel was told is
+	// kept against it.
+	_, _ = f.db.Exec(`INSERT OR IGNORE INTO items (id, user_id, type, x, y, w, h, content) VALUES (?, ?, 'bookmark', 0, 0, 1, 1, '{}')`, it.ID, f.uid)
 	cfg := f.sched.notifyCfg(f.uid)
-	f.sched.evalAlertCode(context.Background(), it, true, 0, cfg)     // first sight seeds silently
+	f.sched.evalAlertCode(context.Background(), it, true, 0, cfg)     // up: nothing to tell
 	f.sched.evalAlertCode(context.Background(), it, false, code, cfg) // down
+	// Delivered before the next check, as between two real ones.
+	f.sched.sends.Wait()
 }
 
 func (f *textsFixture) recover(it MonitoredItem) {
@@ -206,16 +211,22 @@ func TestTheTestNotificationSaysItIsATestInTheAccountsLanguage(t *testing.T) {
 	}
 }
 
-// A recovery after a restart does not know when the outage began.
-func TestARecoveryOfAServiceThatWasAlreadyDownAtStartDoesNotInventALength(t *testing.T) {
+// What was told keeps when the outage began, so a recovery after a restart
+// still says how long it lasted.
+func TestARecoveryAfterARestartSaysHowLongTheOutageLasted(t *testing.T) {
 	f := newTextsFixture(t, "en", "webhook")
+	if _, err := f.db.Exec(`INSERT INTO items (id, user_id, type, x, y, w, h, content) VALUES (3, ?, 'bookmark', 0, 0, 1, 1, '{}')`, f.uid); err != nil {
+		t.Fatal(err)
+	}
 	it := MonitoredItem{ID: 3, UserID: f.uid, Name: "Old", URL: "http://o"}
 	cfg := f.sched.notifyCfg(f.uid)
-	f.sched.evalAlertCode(context.Background(), it, false, 500, cfg) // first sight, already down: seeded silently
-	f.recover(it)
+	if err := f.sched.store.MarkTold(it.ID, cfg.Channel, toldDown, time.Now().Add(-3*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	f.recover(it) // a scheduler that has seen nothing of this outage
 	var m map[string]string
 	_ = json.Unmarshal([]byte(f.next(t, 1).Body), &m)
-	if m["message"] != "Responding normally again." {
-		t.Errorf("%v", m)
+	if !strings.Contains(m["message"], "3 h") {
+		t.Errorf("the recovery does not say the outage lasted three hours: %v", m)
 	}
 }
