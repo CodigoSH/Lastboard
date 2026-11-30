@@ -171,7 +171,7 @@ func checkDatabaseCopy(path string) error {
 }
 
 // pruneDatabaseCopies keeps the newest `keep` copies taken before updates, by this code or by the install script,
-// and removes the rest. Only files named as copies are looked at.
+// and removes the rest (all of them on a reset). Only files named as copies are looked at.
 func pruneDatabaseCopies(dbFile string, keep int) {
 	matches, err := filepath.Glob(dbFile + dbBackupPrefix + "*")
 	if err != nil || len(matches) <= keep {
@@ -190,7 +190,7 @@ func pruneDatabaseCopies(dbFile string, keep int) {
 	sort.Slice(found, func(i, j int) bool { return found[i].at.After(found[j].at) })
 	for _, f := range found[min(keep, len(found)):] {
 		if err := os.Remove(f.path); err != nil {
-			slog.Warn("Update: could not remove an old copy of the database", "copy", f.path, "error", err)
+			slog.Warn("Could not remove a copy of the database", "copy", f.path, "error", err)
 		}
 	}
 }

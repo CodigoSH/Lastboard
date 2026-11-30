@@ -239,3 +239,44 @@ func TestACopyWithDamagedPagesIsRefusedAndAWholeOneIsAccepted(t *testing.T) {
 		}
 	}
 }
+
+// A reset promises that all data is gone. Every copy of the database holds all
+// of it: every account, its password hash and every service's key.
+func TestAResetLeavesNoCopyOfTheDatabase(t *testing.T) {
+	dir := t.TempDir()
+	db := walDatabase(t, dir)
+	dbFile := filepath.Join(dir, "lastboard.db")
+	if err := backupDatabase(db); err != nil { // the name an update gives its copy
+		t.Fatal(err)
+	}
+	// More than the three an update keeps, as the install script may leave them.
+	for _, name := range []string{"v1", "v2", "v3", "v4", "20260101-000000-wal"} {
+		if err := os.WriteFile(dbFile+".backup-"+name, []byte("data"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"other.db", "other.db.backup-v1", "lastboard.db.mine"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("not ours"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := eraseDatabase(dbFile); err != nil {
+		t.Fatal(err)
+	}
+
+	left, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, e := range left {
+		names = append(names, e.Name())
+	}
+	if got, want := strings.Join(names, " "), "lastboard.db.mine other.db other.db.backup-v1"; got != want {
+		t.Errorf("left after the reset: %s\nwant: %s", got, want)
+	}
+}

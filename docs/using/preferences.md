@@ -129,7 +129,7 @@ It also says where your icons come from — how many of your bookmarks this serv
 
 ![Advanced](../assets/p-advanced.png)
 
-- **Reset System** — a safe-guarded "wipe everything" that asks for your password, erases all data and returns the instance to a fresh start (the Setup Wizard). This cannot be undone.
+- **Reset System** — a safe-guarded "wipe everything" that asks for your password, erases all data, including the copies of the database taken before updates, and returns the instance to a fresh start (the Setup Wizard). This cannot be undone.
 
 ## About
 

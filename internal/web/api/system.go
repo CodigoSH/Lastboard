@@ -72,16 +72,10 @@ func (h *SystemHandler) FactoryReset(w http.ResponseWriter, r *http.Request) {
 		if dbPath == "" {
 			dbPath = "./lastboard.db"
 		}
-		if err := os.Remove(dbPath); err != nil {
-			if !os.IsNotExist(err) {
-				slog.Error("Failed to delete database file", "error", err)
-				os.Exit(1)
-			}
+		if err := eraseDatabase(dbPath); err != nil {
+			slog.Error("Failed to delete database file", "error", err)
+			os.Exit(1)
 		}
-
-		// Ensure SQLite WAL files are also removed
-		os.Remove(dbPath + "-wal")
-		os.Remove(dbPath + "-shm")
 
 		// Self-Restart (Re-Exec)
 		binary, err := os.Executable()
@@ -95,6 +89,18 @@ func (h *SystemHandler) FactoryReset(w http.ResponseWriter, r *http.Request) {
 			os.Exit(1)
 		}
 	}()
+}
+
+// eraseDatabase deletes the database, what SQLite keeps beside it and the copies
+// taken before updates: each of those holds everything the database does.
+func eraseDatabase(dbPath string) error {
+	if err := os.Remove(dbPath); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	os.Remove(dbPath + "-wal")
+	os.Remove(dbPath + "-shm")
+	pruneDatabaseCopies(dbPath, 0)
+	return nil
 }
 
 type SystemHandler struct {
