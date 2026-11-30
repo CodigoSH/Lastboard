@@ -867,6 +867,7 @@
   "backup.password_required": "Este backup está protegido. Digite a senha dele.",
   "backup.wrong_password": "Senha incorreta, ou o arquivo está danificado.",
   "backup.newer_version": "Esta cópia vem de uma versão mais recente do Lastboard. Atualize primeiro este servidor e depois restaure-a.",
+  "backup.too_large": "Esta cópia de segurança tem mais de 64 MB, mais do que o Lastboard consegue restaurar. Avatares, logótipos e fundos mais pequenos reduzem o tamanho.",
   "backup.warn_plain": "Este backup contém as chaves de API dos seus serviços, o token do Proxmox, os tokens dos seus canais de notificação, os segredos da verificação em duas etapas e o hash da senha de cada conta, sem criptografia. Defina uma senha se ele for sair deste servidor.",
   "backup.warn_no_recovery": "Não há recuperação: um backup que não abre não é um backup. Guarde bem a senha.",
   "backup.password_label": "Senha do backup (opcional)",

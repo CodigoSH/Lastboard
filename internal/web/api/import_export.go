@@ -262,7 +262,7 @@ func (h *ImportExportHandler) ImportParse(w http.ResponseWriter, r *http.Request
 }
 
 // maxImportBytes bounds the file read for an import.
-const maxImportBytes = 32 << 20
+const maxImportBytes = middleware.MaxImportBytes
 
 var errUnknownFormat = fmt.Errorf("unknown import format")
 

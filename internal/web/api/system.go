@@ -530,27 +530,35 @@ func (h *SystemHandler) serveBackup(w http.ResponseWriter, r *http.Request, pass
 		return
 	}
 
+	file, err := json.Marshal(backup)
+	if err != nil {
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	}
+	if password != "" {
+		if file, err = sealBackup(file, password); err != nil {
+			slog.Error("Failed to seal backup", "error", err)
+			http.Error(w, "general.db_error", http.StatusInternalServerError)
+			return
+		}
+	}
+	// A backup that a restore would refuse is not handed out as if it would do.
+	if len(file) > maxBackupBytes {
+		slog.Error("Backup too large to be restored", "bytes", len(file), "limit", maxBackupBytes)
+		http.Error(w, backupTooLarge, http.StatusRequestEntityTooLarge)
+		return
+	}
+
 	name := fmt.Sprintf("lastboard-backup-%s.json", time.Now().Format("2006-01-02-1504"))
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", name))
-
-	if password == "" {
-		json.NewEncoder(w).Encode(backup)
-		return
-	}
-	plain, err := json.Marshal(backup)
-	if err != nil {
-		http.Error(w, "general.db_error", http.StatusInternalServerError)
-		return
-	}
-	sealed, err := sealBackup(plain, password)
-	if err != nil {
-		slog.Error("Failed to seal backup", "error", err)
-		http.Error(w, "general.db_error", http.StatusInternalServerError)
-		return
-	}
-	w.Write(sealed)
+	w.Write(file)
 }
+
+// maxBackupBytes is the largest backup downloaded or restored.
+var maxBackupBytes = middleware.MaxBackupBytes
+
+const backupTooLarge = "backup.too_large"
 
 // POST /api/system/restore
 func (h *SystemHandler) RestoreBackup(w http.ResponseWriter, r *http.Request) {
@@ -559,9 +567,13 @@ func (h *SystemHandler) RestoreBackup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Limit upload size. A protected file is the backup base64-encoded, a third
-	// larger, so the ceiling sits above the 10 MB a plain one is held to.
-	r.Body = http.MaxBytesReader(w, r.Body, 14*1024*1024)
+	// The upload is held to what a download may be, plus the form around it.
+	r.Body = http.MaxBytesReader(w, r.Body, int64(maxBackupBytes)+1<<20)
+	var overLimit *http.MaxBytesError
+	if err := r.ParseMultipartForm(32 << 20); errors.As(err, &overLimit) {
+		http.Error(w, backupTooLarge, http.StatusRequestEntityTooLarge)
+		return
+	}
 
 	// A restore puts back every account, password, second step and passkey the
 	// file names, so an open session is not enough: a stolen one could write
@@ -588,6 +600,10 @@ func (h *SystemHandler) RestoreBackup(w http.ResponseWriter, r *http.Request) {
 	raw, err := io.ReadAll(file)
 	if err != nil {
 		http.Error(w, "error.invalid_file", http.StatusBadRequest)
+		return
+	}
+	if len(raw) > maxBackupBytes {
+		http.Error(w, backupTooLarge, http.StatusRequestEntityTooLarge)
 		return
 	}
 	if isSealedBackup(raw) {

@@ -2268,7 +2268,8 @@ class SettingsContent extends HTMLElement {
         } catch (e) {
             console.error('Backup error', e);
             const reason = (e as Error | null)?.message || '';
-            const named = ['error.current_password_incorrect', 'auth.too_many_attempts', 'error.password_min_length'].includes(reason);
+            const named = ['error.current_password_incorrect', 'auth.too_many_attempts', 'error.password_min_length',
+                'backup.too_large'].includes(reason);
             if (window.notifier) window.notifier.show(i18n.t(named ? reason : 'general.error'), 'error');
         }
     }
@@ -2336,7 +2337,7 @@ class SettingsContent extends HTMLElement {
                 // A file the server refused for a reason it named says that
                 // reason; anything else is the general failure.
                 const reason = (e as Error).message;
-                const named = ['error.invalid_backup_format', 'backup.newer_version',
+                const named = ['error.invalid_backup_format', 'backup.newer_version', 'backup.too_large',
                     'error.current_password_incorrect', 'auth.too_many_attempts'].includes(reason);
                 if (window.notifier) window.notifier.show(i18n.t(named ? reason : 'notifier.restore_failed'), 'error');
                 return;

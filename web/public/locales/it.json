@@ -867,6 +867,7 @@
   "backup.password_required": "Questo backup è protetto. Inserisci la sua password.",
   "backup.wrong_password": "Password errata o file danneggiato.",
   "backup.newer_version": "Questo backup proviene da una versione più recente di Lastboard. Aggiorna prima questo server, poi ripristinalo.",
+  "backup.too_large": "Questo backup supera i 64 MB, più di quanto Lastboard possa ripristinare. Avatar, loghi e sfondi più leggeri lo riducono.",
   "backup.warn_plain": "Questo backup contiene le chiavi API dei tuoi servizi, il token di Proxmox, i token dei tuoi canali di notifica, i segreti dell'accesso in due passaggi e l'hash della password di ogni account, non cifrati. Imposta una password se deve uscire da questo server.",
   "backup.warn_no_recovery": "Non esiste alcun recupero: un backup che non si può aprire non è un backup. Conserva bene la password.",
   "backup.password_label": "Password del backup (facoltativa)",
