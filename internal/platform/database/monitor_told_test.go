@@ -9,7 +9,7 @@ import (
 )
 
 // A database a development build made has monitor_told without the columns
-// that say what a row was about: starting gives it them, and its rows read ''.
+// that say what a row was about: starting gives it them, and its rows read empty.
 func TestAToldTableWithoutItsColumnsGainsThem(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "old.db")
 	old, err := sql.Open("sqlite", path)
