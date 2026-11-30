@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { bookmarkContent, validCodes, type BookmarkContentInput } from './bookmarkContent';
+import { bookmarkContent, statusDot, validCodes, type BookmarkContentInput } from './bookmarkContent';
 
 /**
  * What the editor wrote before it used bookmarkContent, copied as it was. The
@@ -100,5 +100,19 @@ describe('how a bookmark is checked', () => {
         for (const bad of ['abc', '99', '600', '300-200', '200-', '200,,401', '200;401', '1e2', Array(21).fill('200').join(',')]) {
             expect(validCodes(bad)).toBe(false);
         }
+    });
+});
+
+describe('statusDot', () => {
+    test('an imported bookmark, with the check and no position, opens with its dot on', () => {
+        expect(statusDot({ statusCheck: true })).toEqual({ on: true, position: 'top-right' });
+    });
+    test('a saved position decides, as before', () => {
+        expect(statusDot({ statusCheck: true, statusPos: 'bottom-left' })).toEqual({ on: true, position: 'bottom-left' });
+        expect(statusDot({ statusCheck: false, statusPos: 'off' })).toEqual({ on: false, position: 'top-right' });
+        expect(statusDot({ statusCheck: true, statusPos: 'off' })).toEqual({ on: false, position: 'top-right' });
+    });
+    test('nothing said is no dot', () => {
+        expect(statusDot({})).toEqual({ on: false, position: 'top-right' });
     });
 });

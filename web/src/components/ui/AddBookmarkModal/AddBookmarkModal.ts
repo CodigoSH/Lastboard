@@ -10,7 +10,7 @@ import { safeImageSrc } from '../../../services/escape';
 import { iconForEdit, resolveIconUrl } from '../../../services/iconUrl';
 import { apiService } from '../../../services/apiService';
 import { materializeIcon } from '../../../services/iconStore';
-import { bookmarkContent, validCodes } from '../../../services/bookmarkContent';
+import { bookmarkContent, statusDot, validCodes } from '../../../services/bookmarkContent';
 import { accessAllows } from '../../../services/access';
 import { userStore } from '../../../store/userStore';
 import '../IconSelectionModal/IconSelectionModal'; // Import the new modal
@@ -748,13 +748,9 @@ class AddBookmarkModal extends HTMLElement {
         }
 
         // Status
-        if (content.statusPos && content.statusPos !== 'off') {
-            this.checkStatus = true;
-            this.statusPosition = content.statusPos;
-        } else {
-            this.checkStatus = false;
-            this.statusPosition = 'top-right';
-        }
+        const dot = statusDot(content);
+        this.checkStatus = dot.on;
+        this.statusPosition = dot.position;
 
         this.render();
         this.dialog?.showModal();

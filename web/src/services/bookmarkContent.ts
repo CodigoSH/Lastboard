@@ -31,6 +31,19 @@ export interface BookmarkContentInput {
     borderWidth?: number;
 }
 
+/**
+ * The status dot a bookmark has, as the editor shows it. The board draws it from
+ * statusCheck alone, and a bookmark can carry that without statusPos (an
+ * imported one does): reading it as off would make saving turn the dot off.
+ */
+export function statusDot(content: { statusCheck?: boolean; statusPos?: string }): { on: boolean; position: string } {
+    const pos = content.statusPos;
+    return {
+        on: pos ? pos !== 'off' : content.statusCheck === true,
+        position: pos && pos !== 'off' ? pos : 'top-right',
+    };
+}
+
 /** How many codes or ranges one bookmark may list: the server's own limit. */
 const MAX_CODE_ENTRIES = 20;
 
