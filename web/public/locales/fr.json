@@ -358,6 +358,7 @@
   "error.init_failed": "Lastboard n’a pas pu finir de se charger.",
   "error.invalid_id": "Cet identifiant ne fonctionne pas",
   "error.invalid_url": "URL invalide",
+  "error.secret_again": "L'adresse désigne désormais un autre serveur. Saisissez à nouveau le jeton ou le secret, ou videz le champ.",
   "error.label_required": "Un titre est requis",
   "error.missing_url": "URL manquante",
   "error.not_found": "Impossible de trouver cela",

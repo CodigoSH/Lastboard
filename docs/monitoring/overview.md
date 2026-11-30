@@ -136,7 +136,7 @@ Each channel is a row with its name (or its kind, if you gave it none), where it
 | **Type** | **Push notifications**, **ntfy**, **Gotify** or **Webhook**. It cannot be changed once the channel exists: another kind is another channel, with its own address and token. |
 | **Name** | Optional, up to 40 characters, to tell channels apart ("My phone"). |
 | **URL** | The ntfy topic URL, the Gotify server URL, or your webhook endpoint. Not used by Push notifications. |
-| **Token** | Optional. Bearer token for ntfy/webhook, or the app token for Gotify. Once saved it is never shown: the field holds dots, so you can tell one is there, and has no reveal option. Type a new token to replace it; empty the field to remove it. Not used by Push notifications. |
+| **Token** | Optional. Bearer token for ntfy/webhook, or the app token for Gotify. Once saved it is never shown: the field holds dots, so you can tell one is there, and has no reveal option. Type a new token to replace it; empty the field to remove it. Not used by Push notifications. It belongs to the server it was typed for: with the address on another server or port, both **Save** and the test ask for it again, or for the field to be emptied. |
 | **On** | Whether anything is sent to this channel. While it is off, nothing is. |
 | **Outages and recoveries** | Whether the alerts about your monitored services go to this channel. On by default, and on for every channel that existed before this switch. |
 | **New versions of Lastboard** | Whether this channel is told when a new version is out (see [New versions](#new-versions)). Off by default and off for every channel that existed before; it is offered only to the administrator, the only account that can update the server. |

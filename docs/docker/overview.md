@@ -120,7 +120,7 @@ The row says why, and the same words show on the Docker / Podman page:
 
 ![A Docker agent host with its token saved](../assets/w-p-docker-host.png)
 
-There is no `?token=` to type: the token has its own field, which appears only for the agent. It is a secret: once saved it shows as dots and is never shown again — type a new one to replace it, or empty the box to remove it. The token is kept on the Lastboard server with your account and never travels to your browser, and a dashboard export leaves it out; a full [backup](../using/import-export.md) does carry it, so give the backup a password if it will leave your server.
+There is no `?token=` to type: the token has its own field, which appears only for the agent. It is a secret: once saved it shows as dots and is never shown again — type a new one to replace it, or empty the box to remove it. It also belongs to the server it was typed for: change the address to another server or port and Lastboard asks for the token again instead of sending it there. The token is kept on the Lastboard server with your account and never travels to your browser, and a dashboard export leaves it out; a full [backup](../using/import-export.md) does carry it, so give the backup a password if it will leave your server.
 
 ### Who can use which kind of host
 

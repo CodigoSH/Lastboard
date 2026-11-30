@@ -358,6 +358,7 @@
   "error.init_failed": "Lastboard не удалось полностью загрузить.",
   "error.invalid_id": "Этот ID не работает",
   "error.invalid_url": "Неверный URL",
+  "error.secret_again": "Теперь адрес указывает на другой сервер. Введите токен или секрет заново либо очистите поле.",
   "error.label_required": "Требуется заголовок",
   "error.missing_url": "URL отсутствует",
   "error.not_found": "Не найдено",

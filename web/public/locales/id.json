@@ -358,6 +358,7 @@
   "error.init_failed": "Lastboard gagal selesai dimuat.",
   "error.invalid_id": "ID ini tidak valid",
   "error.invalid_url": "URL tidak valid",
+  "error.secret_again": "Alamat ini sekarang mengarah ke server lain. Ketik ulang token atau rahasianya, atau kosongkan kolomnya.",
   "error.label_required": "Judul diperlukan",
   "error.missing_url": "URL tidak ada",
   "error.not_found": "Tidak ditemukan",

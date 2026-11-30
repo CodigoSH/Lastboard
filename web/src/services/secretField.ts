@@ -11,6 +11,9 @@
 
 export const SECRET_MASK = '••••••••';
 
+/** The server's refusal to send a saved secret to an address on another server than the one it was typed for. */
+export const SECRET_AGAIN = 'error.secret_again';
+
 export type SecretChange =
     | { action: 'keep' }
     | { action: 'clear' }

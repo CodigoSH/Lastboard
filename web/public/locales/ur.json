@@ -358,6 +358,7 @@
   "error.init_failed": "Lastboard کی لوڈنگ مکمل نہیں ہو سکی۔",
   "error.invalid_id": "یہ آئی ڈی درست نہیں ہے",
   "error.invalid_url": "غلط یو آر ایل",
+  "error.secret_again": "پتہ اب کسی اور سرور کی طرف ہے۔ ٹوکن یا سیکرٹ دوبارہ لکھیں، یا خانہ خالی کر دیں۔",
   "error.label_required": "عنوان درکار ہے",
   "error.missing_url": "یو آر ایل غائب ہے",
   "error.not_found": "نہیں ملا",

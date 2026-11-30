@@ -22,7 +22,7 @@ import { setupPasswordToggles } from '../../../services/passwordToggle';
 import '../Select/Select';
 import '../ColorPicker/ColorPicker';
 import '../IconSelectionModal/IconSelectionModal';
-import { SECRET_MASK, secretChange } from '../../../services/secretField';
+import { SECRET_AGAIN, SECRET_MASK, secretChange } from '../../../services/secretField';
 import { ALERT_TEXT_KEYS } from './alertTexts';
 import { loadPush, enablePush, disablePush, removePushDevice, pushIdle, type PushView } from '../../../services/pushClient';
 import {
@@ -1216,9 +1216,9 @@ class SettingsContent extends HTMLElement {
             if (window.notifier) window.notifier.show(i18n.t('settings.saved'));
             return true;
         } catch (e) {
-            // The one refusal the person can put right, said as what it is.
+            // The refusals the person can put right, said as what they are.
             const key = String((e as Error)?.message || '').trim();
-            if (window.notifier) window.notifier.show(i18n.t(key === 'proxmox.invalid_url' ? key : 'settings.save_error'), 'error');
+            if (window.notifier) window.notifier.show(i18n.t(key === 'proxmox.invalid_url' || key === SECRET_AGAIN ? key : 'settings.save_error'), 'error');
             return false;
         }
     }
@@ -1447,7 +1447,7 @@ class SettingsContent extends HTMLElement {
             return true;
         } catch (e) {
             const key = String((e as Error)?.message || '').trim();
-            if (window.notifier) window.notifier.show(i18n.t(key.startsWith('docker.') ? key : 'settings.save_error'), 'error');
+            if (window.notifier) window.notifier.show(i18n.t(key.startsWith('docker.') || key === SECRET_AGAIN ? key : 'settings.save_error'), 'error');
             return false;
         }
     }
@@ -1658,7 +1658,7 @@ class SettingsContent extends HTMLElement {
             return true;
         } catch (e) {
             const key = String((e as Error)?.message || '').trim();
-            if (window.notifier) window.notifier.show(i18n.t(key === 'error.invalid_url' ? key : 'settings.save_error'), 'error');
+            if (window.notifier) window.notifier.show(i18n.t(key === 'error.invalid_url' || key === SECRET_AGAIN ? key : 'settings.save_error'), 'error');
             return false;
         }
     }
@@ -1675,7 +1675,7 @@ class SettingsContent extends HTMLElement {
             say(i18n.t('settings.notify_test_ok'), false);
         } catch (e) {
             const word = String((e as Error)?.message || '').trim();
-            if (word === 'error.invalid_url') { say(i18n.t('error.invalid_url'), true); return; }
+            if (word === 'error.invalid_url' || word === SECRET_AGAIN) { say(i18n.t(word), true); return; }
             const why = failureText(word);
             say(i18n.t('notify.test_failed', { reason: i18n.t(why.key, why.params) }), true);
         }

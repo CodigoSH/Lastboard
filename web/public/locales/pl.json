@@ -358,6 +358,7 @@
   "error.init_failed": "Lastboard nie zdołał się w pełni załadować.",
   "error.invalid_id": "Ten identyfikator nie działa",
   "error.invalid_url": "Nieprawidłowy adres URL",
+  "error.secret_again": "Adres wskazuje teraz na inny serwer. Wpisz ponownie token lub sekret albo wyczyść pole.",
   "error.label_required": "Wymagany tytuł",
   "error.missing_url": "Brak adresu URL",
   "error.not_found": "Nie znaleziono",

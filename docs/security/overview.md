@@ -198,7 +198,9 @@ See [Headers](headers.md) for HSTS in detail.
   `nosniff`, so an SVG opened directly can't execute anything. See
   [Where icons are stored](../getting-started/bookmarks.md#where-icons-are-stored).
 - **Credentials you enter** — a Docker agent token, an API widget key, a notification token —
-  are stored with the thing that uses them and sent only to the address you configured.
+  are stored with the thing that uses them and sent only to the address you configured. A saved
+  Proxmox secret, Docker agent token or notification token is never sent to another server because
+  the address beside it was changed: it has to be typed again.
 - **XSS prevention**: user-submitted content (Markdown, notepad HTML) goes through a built-in
   sanitizer with an explicit allow-list of tags and attributes before it touches the DOM. No
   third-party sanitization library is involved.

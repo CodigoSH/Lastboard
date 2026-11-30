@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/middleware"
+	"git.codigosh.com/CodigoSH/Lastboard/internal/web/util"
 )
 
 /* ---------------------------------------------------------------------------
@@ -303,6 +304,30 @@ func validHostAddress(address string) bool {
 	return err == nil
 }
 
+// A stored secret is the credential of the server it was typed for. The page is
+// never given it, so it must not be possible to have it sent to another by
+// changing the address beside it: that asks for it to be typed again.
+const keySecretAgain = "error.secret_again"
+
+// sameServer reports whether a secret saved for one address may be sent to
+// another: the rule a redirect carrying a key is held to (util.SameOrigin).
+func sameServer(saved, now string) bool {
+	if saved == now {
+		return true
+	}
+	from, errFrom := url.Parse(saved)
+	to, errTo := url.Parse(now)
+	return errFrom == nil && errTo == nil && from.Hostname() != "" && util.SameOrigin(from, to)
+}
+
+// agentURL is the address an agent's token is sent to.
+func agentURL(typed string) string {
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(typed)), "https://") {
+		return "https://" + bareHost(typed)
+	}
+	return "http://" + bareHost(typed)
+}
+
 // judgeHost says why one host of a list may not be saved, or nil when it may.
 // old is what the account already had under the host's id, when known.
 func judgeHost(in dockerHostInput, admin bool, old dockerHost, known bool) *resolveError {
@@ -333,6 +358,10 @@ func judgeHost(in dockerHostInput, admin bool, old dockerHost, known bool) *reso
 	// holding it can still be saved. A socket path is a file's, judged above.
 	case kind != dockerLocal && !validHostAddress(address) && !(known && old.Type == kind && old.URL == address):
 		return &resolveError{http.StatusBadRequest, "docker.invalid_address"}
+	// The stored token would be kept (only an agent has one) for a new address.
+	case kind == dockerAgent && known && old.Token != "" && strings.TrimSpace(in.Token) == "" && !in.ClearToken &&
+		!sameServer(agentURL(old.URL), agentURL(address)):
+		return &resolveError{http.StatusBadRequest, keySecretAgain}
 	}
 	return nil
 }

@@ -358,6 +358,7 @@
   "error.init_failed": "Το Lastboard δεν κατάφερε να φορτώσει πλήρως.",
   "error.invalid_id": "Αυτό το ID δεν είναι έγκυρο",
   "error.invalid_url": "Μη έγκυρο URL",
+  "error.secret_again": "Η διεύθυνση δείχνει πλέον σε άλλον διακομιστή. Πληκτρολογήστε ξανά το token ή το μυστικό, ή αδειάστε το πεδίο.",
   "error.label_required": "Απαιτείται τίτλος",
   "error.missing_url": "Λείπει το URL",
   "error.not_found": "Δεν βρέθηκε",

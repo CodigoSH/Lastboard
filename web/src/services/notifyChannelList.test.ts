@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { SECRET_MASK } from './secretField';
 import {
-    addableTypes, alertsOn, canAdd, channelHost, channelsPayload, failureText,
+    addableTypes, alertsOn, canAdd, channelHost, channelsPayload, channelTestPayload, failureText,
     type ChannelEdit, type NotifyChannel,
 } from './notifyChannelList';
 
@@ -96,5 +96,21 @@ describe('what a channel carries', () => {
         expect(alertsOn([ch({ alerts: false })])).toBe(false);
         expect(alertsOn([ch({ alerts: false, updates: true }), ch({ enabled: false })])).toBe(false);
         expect(alertsOn([ch({ alerts: false }), ch()])).toBe(true);
+    });
+});
+
+describe('what a trial of a channel sends', () => {
+    const edit = (o: Partial<ChannelEdit> = {}): ChannelEdit => ({ ...ch({ has_token: true }), tokenBox: SECRET_MASK, ...o });
+    test('the dots leave the saved token to the server', () => {
+        expect(channelTestPayload(edit())).toEqual({ id: 'nc1', type: 'ntfy', url: 'https://ntfy.sh/secret-topic' });
+    });
+    test('a typed token travels', () => {
+        expect(channelTestPayload(edit({ tokenBox: 'tk' }))).toHaveProperty('token', 'tk');
+    });
+    test('an emptied box tries without any, as saving would leave it', () => {
+        expect(channelTestPayload(edit({ tokenBox: '' }))).toHaveProperty('clear_token', true);
+    });
+    test('push has no address and no token', () => {
+        expect(channelTestPayload(edit({ type: 'push', tokenBox: 'tk' }))).toEqual({ id: 'nc1', type: 'push', url: '' });
     });
 });

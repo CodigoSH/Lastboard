@@ -358,6 +358,7 @@
   "error.init_failed": "Lastboard non è riuscito a completare il caricamento.",
   "error.invalid_id": "Questo ID non funziona",
   "error.invalid_url": "URL non valido",
+  "error.secret_again": "L'indirizzo ora punta a un altro server. Scrivi di nuovo il token o il segreto, oppure svuota il campo.",
   "error.label_required": "Serve un titolo",
   "error.missing_url": "URL mancante",
   "error.not_found": "Non trovato",

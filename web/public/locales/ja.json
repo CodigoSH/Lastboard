@@ -358,6 +358,7 @@
   "error.init_failed": "Lastboard を最後まで読み込めませんでした。",
   "error.invalid_id": "このIDは無効です",
   "error.invalid_url": "URLが無効です",
+  "error.secret_again": "アドレスが別のサーバーを指すようになりました。トークンまたはシークレットをもう一度入力するか、欄を空にしてください。",
   "error.label_required": "タイトルが必要です",
   "error.missing_url": "URLがありません",
   "error.not_found": "見つかりませんでした",

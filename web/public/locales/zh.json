@@ -358,6 +358,7 @@
   "error.init_failed": "Lastboard 未能加载完成。",
   "error.invalid_id": "该 ID 无效",
   "error.invalid_url": "网址无效",
+  "error.secret_again": "该地址现在指向另一台服务器。请重新填写令牌或密钥，或清空该栏。",
   "error.label_required": "需要标题",
   "error.missing_url": "缺少 URL",
   "error.not_found": "找不到该项",

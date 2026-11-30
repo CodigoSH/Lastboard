@@ -107,12 +107,20 @@ export function channelsPayload(list: ChannelEdit[]): { channels: Record<string,
                 alerts: c.alerts,
                 updates: c.updates,
             };
-            if (takesAddress(c.type) && c.tokenBox !== undefined) {
-                const change = secretChange(c.tokenBox, c.has_token);
-                if (change.action === 'set') body.token = change.token;
-                else if (change.action === 'clear') body.clear_token = true;
-            }
-            return body;
+            return { ...body, ...tokenFields(c) };
         }),
     };
+}
+
+/** What a channel's token box says to the server: a typed token, an emptied box, or nothing for the dots. */
+function tokenFields(c: Pick<ChannelEdit, 'type' | 'tokenBox' | 'has_token'>): Record<string, unknown> {
+    if (!takesAddress(c.type) || c.tokenBox === undefined) return {};
+    const change = secretChange(c.tokenBox, c.has_token);
+    if (change.action === 'set') return { token: change.token };
+    return change.action === 'clear' ? { clear_token: true } : {};
+}
+
+/** The body that tries a channel as the form holds it, saying about its token what saving it would. */
+export function channelTestPayload(c: Pick<ChannelEdit, 'id' | 'type' | 'url' | 'tokenBox' | 'has_token'>): Record<string, unknown> {
+    return { id: c.id, type: c.type, url: takesAddress(c.type) ? c.url : '', ...tokenFields(c) };
 }

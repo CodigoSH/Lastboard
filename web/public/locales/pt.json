@@ -358,6 +358,7 @@
   "error.init_failed": "O Lastboard não conseguiu terminar de carregar.",
   "error.invalid_id": "Esse ID não funciona",
   "error.invalid_url": "URL inválido",
+  "error.secret_again": "O endereço aponta agora para outro servidor. Escreva novamente o token ou o segredo, ou esvazie o campo.",
   "error.label_required": "É necessário um título",
   "error.missing_url": "URL ausente",
   "error.not_found": "Não é possível encontrar isso",

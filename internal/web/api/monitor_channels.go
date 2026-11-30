@@ -295,7 +295,7 @@ func (h *MonitorHandler) GetChannels(w http.ResponseWriter, r *http.Request) {
 //
 // It arrives complete, so adding, editing, switching and removing are one request, and the ids are the
 // server's: one the browser invented or sent twice is replaced. A token that is not sent is kept as it
-// was; clear_token removes it.
+// was, for the same server only (see keySecretAgain); clear_token removes it.
 func (h *MonitorHandler) UpdateChannels(w http.ResponseWriter, r *http.Request) {
 	uid := middleware.GetUserIDFromContext(r)
 	r.Body = http.MaxBytesReader(w, r.Body, 64*1024)
@@ -370,6 +370,10 @@ func (h *MonitorHandler) UpdateChannels(w http.ResponseWriter, r *http.Request) 
 			ch.Token = strings.TrimSpace(raw.Token)
 		case raw.ClearToken:
 		case known && old.Type == kind:
+			if old.Token != "" && !sameServer(old.URL, address) {
+				http.Error(w, keySecretAgain, http.StatusBadRequest)
+				return
+			}
 			ch.Token = old.Token
 		}
 		list = append(list, ch)
@@ -413,15 +417,17 @@ func forgetChannelResults(store *UserSettings, uid int, list []notifyChannel) {
 }
 
 // TestChannel sends one test alert to a channel, as it is typed in the window (so it can be tried before it
-// is saved). A test sent without a token uses the one saved for that channel, which the page never has.
+// is saved). A test sent without a token uses the one saved for that channel, which the page never has, and
+// only for the server it was saved for; clear_token tries without any, as saving would leave it.
 func (h *MonitorHandler) TestChannel(w http.ResponseWriter, r *http.Request) {
 	uid := middleware.GetUserIDFromContext(r)
 	r.Body = http.MaxBytesReader(w, r.Body, 8*1024)
 	var in struct {
-		ID    string `json:"id"`
-		Type  string `json:"type"`
-		URL   string `json:"url"`
-		Token string `json:"token"`
+		ID         string `json:"id"`
+		Type       string `json:"type"`
+		URL        string `json:"url"`
+		Token      string `json:"token"`
+		ClearToken bool   `json:"clear_token"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil || !validChannelType(in.Type) {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
@@ -433,7 +439,11 @@ func (h *MonitorHandler) TestChannel(w http.ResponseWriter, r *http.Request) {
 	for _, ch := range channelsOf(store, uid) {
 		if ch.ID == in.ID && in.ID != "" && ch.Type == in.Type {
 			saved = ch.ID
-			if token == "" {
+			if token == "" && !in.ClearToken && ch.Token != "" {
+				if !sameServer(ch.URL, strings.TrimSpace(in.URL)) {
+					http.Error(w, keySecretAgain, http.StatusBadRequest)
+					return
+				}
 				token = ch.Token
 			}
 		}

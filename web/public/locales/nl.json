@@ -358,6 +358,7 @@
   "error.init_failed": "Lastboard kon niet volledig laden.",
   "error.invalid_id": "Dit ID is ongeldig",
   "error.invalid_url": "Ongeldige URL",
+  "error.secret_again": "Het adres wijst nu naar een andere server. Typ het token of geheim opnieuw, of maak het veld leeg.",
   "error.label_required": "Titel vereist",
   "error.missing_url": "URL ontbreekt",
   "error.not_found": "Niet gevonden",

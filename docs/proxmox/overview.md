@@ -75,7 +75,7 @@ Connected hypervisors are a list, one line each: a dot for what it is doing, its
 | **Name** | What this one is called here — *Home*, *Offsite*, whatever you file it under. It appears wherever its machines do |
 | **Address** | The web interface address, port included — `https://192.168.1.10:8006`. One with a `?` or a `#` in it is not saved: the calls would go somewhere else |
 | **Token id** | `user@realm!name`, exactly as Proxmox printed it |
-| **Token secret** | Shown once by Proxmox. Stored here and never sent back to your browser |
+| **Token secret** | Shown once by Proxmox. Stored here and never sent back to your browser. Change the address to another server or port and it is asked for again, not sent there (going from `http` to the same host's `https` on port 443 keeps it) |
 | **Accept a self-signed certificate** | On by default, because almost every home hypervisor has one |
 
 **Save** closes the dialog and then reads the host with what you gave it, so the line on its row tells you what *that* token can actually see. A mistyped token saves perfectly well — this is how you find out before you need it. One host failing says nothing about the others, so each row answers for itself.

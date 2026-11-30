@@ -2,7 +2,7 @@ import { apiService } from './apiService';
 import { isDemoMode } from './dockerShared';
 import { secretChange } from './secretField';
 import {
-    channelsPayload, isChannelType, takesAddress,
+    channelTestPayload, channelsPayload, isChannelType,
     type ChannelEdit, type ChannelType, type NotifyChannel, type NotifyChannels,
 } from './notifyChannelList';
 
@@ -62,10 +62,5 @@ export async function saveChannels(list: ChannelEdit[]): Promise<NotifyChannels>
  */
 export async function testChannel(c: { id: string; type: ChannelType; url: string; tokenBox?: string; has_token: boolean }): Promise<void> {
     if (isDemoMode()) return;
-    const body: Record<string, unknown> = { id: c.id, type: c.type, url: takesAddress(c.type) ? c.url : '' };
-    if (takesAddress(c.type) && c.tokenBox !== undefined) {
-        const change = secretChange(c.tokenBox, c.has_token);
-        if (change.action === 'set') body.token = change.token;
-    }
-    await apiService.post('/api/monitor/channels/test', body);
+    await apiService.post('/api/monitor/channels/test', channelTestPayload(c));
 }

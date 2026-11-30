@@ -358,6 +358,7 @@
   "error.init_failed": "Lastboard konnte nicht fertig geladen werden.",
   "error.invalid_id": "Diese ID funktioniert nicht",
   "error.invalid_url": "Ungültige URL",
+  "error.secret_again": "Die Adresse zeigt jetzt auf einen anderen Server. Gib das Token oder Secret erneut ein oder leere das Feld.",
   "error.label_required": "Titel erforderlich",
   "error.missing_url": "URL fehlt",
   "error.not_found": "Nicht gefunden",

@@ -193,3 +193,90 @@ func TestTheTestOfAChannelUsesItsSavedTokenAndLeavesItsResultOnTheList(t *testin
 		t.Errorf("a bad address: %d, want 400", code)
 	}
 }
+
+// spy records what reaches a server an alert could be sent to.
+type spy struct {
+	*httptest.Server
+	mu   sync.Mutex
+	auth []string
+}
+
+func newSpy(t *testing.T) *spy {
+	s := &spy{}
+	s.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.auth = append(s.auth, r.Header.Get("Authorization"))
+	}))
+	t.Cleanup(s.Close)
+	return s
+}
+
+// received empties and returns the credentials of what has arrived.
+func (s *spy) received() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	got := s.auth
+	s.auth = nil
+	return got
+}
+
+// A saved token is a credential for the server it was typed for. The page is
+// never given it, so it must not be possible to have it sent somewhere else, by
+// saving the channel with another address or by trying one.
+func TestAChannelsSavedTokenGoesNowhereElse(t *testing.T) {
+	c, cleanup := newChannelsClient(t)
+	defer cleanup()
+	mine, other := newSpy(t), newSpy(t)
+	_, _, got := c.do("POST", "/api/monitor/channels", `{"channels":[{"type":"ntfy","url":"`+mine.URL+`/topic","token":"tk-secret","enabled":true}]}`)
+	id := c.list(got)[0]["id"].(string)
+	channel := func(url, more string) string {
+		return `{"id":"` + id + `","type":"ntfy","url":"` + url + `","enabled":true` + more + `}`
+	}
+	test := func(url, more string) (int, string) {
+		code, raw, _ := c.do("POST", "/api/monitor/channels/test", channel(url, more))
+		return code, strings.TrimSpace(raw)
+	}
+
+	if code, raw := test(other.URL+"/topic", ""); code != http.StatusBadRequest || raw != "error.secret_again" {
+		t.Errorf("trying another server with the saved token = %d %q", code, raw)
+	}
+	if got := other.received(); len(got) != 0 {
+		t.Errorf("the other server was sent %q", got)
+	}
+	if code, raw, _ := c.do("POST", "/api/monitor/channels", `{"channels":[`+channel(other.URL+"/topic", "")+`]}`); code != http.StatusBadRequest || strings.TrimSpace(raw) != "error.secret_again" {
+		t.Errorf("saving another server with the saved token = %d %q", code, raw)
+	}
+
+	// On the same server the token is still the right one: another topic.
+	if code, raw := test(mine.URL+"/another", ""); code != http.StatusOK {
+		t.Errorf("another topic on the same server = %d %q", code, raw)
+	}
+	if got := mine.received(); len(got) != 1 || got[0] != "Bearer tk-secret" {
+		t.Errorf("the saved token was not used where it belongs: %q", got)
+	}
+	// An emptied box means no token, in the trial as in the save.
+	if code, raw := test(mine.URL+"/topic", `,"clear_token":true`); code != http.StatusOK {
+		t.Errorf("trying without the token = %d %q", code, raw)
+	}
+	if got := mine.received(); len(got) != 1 || got[0] != "" {
+		t.Errorf("a trial with the box emptied sent %q", got)
+	}
+	if code, raw := test(other.URL+"/topic", `,"clear_token":true`); code != http.StatusOK {
+		t.Errorf("another server without any token = %d %q", code, raw)
+	}
+	if got := other.received(); len(got) != 1 || got[0] != "" {
+		t.Errorf("another server was sent %q", got)
+	}
+	// And a token typed for the new server is used and kept.
+	if code, _ := test(other.URL+"/topic", `,"token":"tk-new"`); code != http.StatusOK {
+		t.Errorf("trying with a typed token = %d", code)
+	}
+	if got := other.received(); len(got) != 1 || got[0] != "Bearer tk-new" {
+		t.Errorf("the typed token: %q", got)
+	}
+	code, raw, saved := c.do("POST", "/api/monitor/channels", `{"channels":[`+channel(other.URL+"/topic", `,"token":"tk-new"`)+`]}`)
+	if code != http.StatusOK || c.list(saved)[0]["has_token"] != true {
+		t.Errorf("saving the new server with its token = %d %q", code, raw)
+	}
+}

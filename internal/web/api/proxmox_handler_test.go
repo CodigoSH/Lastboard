@@ -1360,3 +1360,49 @@ func TestAProxmoxAddressThatCannotBeAskedIsNotSaved(t *testing.T) {
 		t.Errorf("changing the old one to another wrong address = %d", code)
 	}
 }
+
+// The token secret is for the hypervisor it was typed for: pointed elsewhere, it
+// is asked for again instead of being sent there.
+func TestAProxmoxSecretDoesNotFollowTheAddressElsewhere(t *testing.T) {
+	server, db, cleanup := setupProxmoxServer(t)
+	defer cleanup()
+	createUser(t, db.DB, "root", "password", "admin")
+	s := doLogin(t, server.URL, "root", "password")
+	id := ""
+	save := func(address, more string) (int, string) {
+		resp := pxSave(t, server.URL, s, `{"hosts":[{"id":"`+id+`","enabled":true,"url":"`+address+`","token_id":"a@pam!t"`+more+`}]}`)
+		defer resp.Body.Close()
+		body, _ := io.ReadAll(resp.Body)
+		return resp.StatusCode, strings.TrimSpace(string(body))
+	}
+	stored := func() string {
+		var raw string
+		db.DB.QueryRow(`SELECT value FROM user_settings WHERE key = 'proxmox_hosts'`).Scan(&raw)
+		return raw
+	}
+	if code, answer := save("https://pve.home:8006", `,"secret":"first"`); code != http.StatusNoContent {
+		t.Fatalf("%d %s", code, answer)
+	}
+	_, body := pxGet(t, server.URL, "/api/proxmox/settings", s)
+	id = pxOnlyHost(body)["id"].(string)
+
+	for _, address := range []string{"https://elsewhere.test:8006", "https://pve.home:9999", "http://pve.home:8006"} {
+		if code, answer := save(address, ""); code != http.StatusBadRequest || answer != "error.secret_again" {
+			t.Errorf("%s with the stored secret = %d %q", address, code, answer)
+		}
+	}
+	if got := stored(); !strings.Contains(got, "https://pve.home:8006") || !strings.Contains(got, `"first"`) {
+		t.Errorf("a refused save changed what is stored: %s", got)
+	}
+	for _, address := range []string{"https://pve.home:8006/", "PVE.home:8006"} {
+		if code, answer := save(address, ""); code != http.StatusNoContent || !strings.Contains(stored(), `"first"`) {
+			t.Errorf("%s, the same server = %d %q, stored %s", address, code, answer, stored())
+		}
+	}
+	if code, _ := save("https://elsewhere.test:8006", `,"secret":"second"`); code != http.StatusNoContent || !strings.Contains(stored(), `"second"`) {
+		t.Errorf("another server with its secret typed = %d, stored %s", code, stored())
+	}
+	if code, _ := save("https://third.test:8006", `,"clear_secret":true`); code != http.StatusNoContent || strings.Contains(stored(), `"second"`) {
+		t.Errorf("another server with the box emptied = %d, stored %s", code, stored())
+	}
+}

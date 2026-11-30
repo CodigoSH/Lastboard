@@ -358,6 +358,7 @@
   "error.init_failed": "تعذّر إكمال تحميل Lastboard.",
   "error.invalid_id": "هذا المعرف لا يعمل",
   "error.invalid_url": "رابط غير صالح",
+  "error.secret_again": "أصبح العنوان يشير إلى خادم آخر. اكتب الرمز المميز أو السر من جديد، أو أفرغ الحقل.",
   "error.label_required": "العنوان مطلوب",
   "error.missing_url": "عنوان URL مفقود",
   "error.not_found": "تعذر العثور على ذلك",

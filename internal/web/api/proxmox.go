@@ -271,6 +271,12 @@ func (h *ProxmoxHandler) UpdateSettings(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 
+		if old := previous[id]; old.Secret != "" && strings.TrimSpace(raw.Secret) == "" && !raw.ClearSecret &&
+			!sameServer(old.URL, url) {
+			http.Error(w, keySecretAgain, http.StatusBadRequest)
+			return
+		}
+
 		e := proxmoxHost{
 			ID: id, Name: strings.TrimSpace(raw.Name), URL: url,
 			TokenID: strings.TrimSpace(raw.TokenID), Insecure: raw.Insecure, Enabled: raw.Enabled,

@@ -358,6 +358,7 @@
   "error.init_failed": "Lastboard পুরোপুরি লোড হয়নি।",
   "error.invalid_id": "এই আইডি বৈধ নয়",
   "error.invalid_url": "অবৈধ URL",
+  "error.secret_again": "ঠিকানাটি এখন অন্য সার্ভার নির্দেশ করছে। টোকেন বা সিক্রেট আবার লিখুন, অথবা ঘরটি খালি করুন।",
   "error.label_required": "শিরোনাম প্রয়োজন",
   "error.missing_url": "URL অনুপস্থিত",
   "error.not_found": "পাওয়া যায়নি",

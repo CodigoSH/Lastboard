@@ -358,6 +358,7 @@
   "error.init_failed": "بارگذاری Lastboard کامل نشد.",
   "error.invalid_id": "این شناسه نامعتبر است",
   "error.invalid_url": "آدرس وب نامعتبر است",
+  "error.secret_again": "این نشانی اکنون به سرور دیگری اشاره می‌کند. توکن یا رمز را دوباره وارد کنید یا کادر را خالی کنید.",
   "error.label_required": "عنوان الزامی است",
   "error.missing_url": "آدرس وب موجود نیست",
   "error.not_found": "پیدا نشد",

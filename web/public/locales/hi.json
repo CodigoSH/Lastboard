@@ -358,6 +358,7 @@
   "error.init_failed": "Lastboard पूरी तरह लोड नहीं हो सका।",
   "error.invalid_id": "यह आईडी मान्य नहीं है",
   "error.invalid_url": "अमान्य यूआरएल",
+  "error.secret_again": "पता अब किसी दूसरे सर्वर की ओर है। टोकन या सीक्रेट फिर से लिखें, या खाना खाली करें।",
   "error.label_required": "शीर्षक आवश्यक",
   "error.missing_url": "URL गायब है",
   "error.not_found": "नहीं मिला",

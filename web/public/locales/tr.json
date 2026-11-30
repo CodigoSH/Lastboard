@@ -358,6 +358,7 @@
   "error.init_failed": "Lastboard yüklenmeyi tamamlayamadı.",
   "error.invalid_id": "Bu kimlik çalışmıyor",
   "error.invalid_url": "Geçersiz URL",
+  "error.secret_again": "Adres artık başka bir sunucuyu gösteriyor. Belirteci veya gizli anahtarı yeniden yazın ya da alanı boşaltın.",
   "error.label_required": "Başlık gerekli",
   "error.missing_url": "URL eksik",
   "error.not_found": "Bulunamadı",

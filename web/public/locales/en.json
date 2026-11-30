@@ -358,6 +358,7 @@
   "error.init_failed": "Lastboard couldn't finish loading.",
   "error.invalid_id": "That ID doesn't work",
   "error.invalid_url": "Invalid URL",
+  "error.secret_again": "The address now points to another server. Type the token or secret again, or empty the field.",
   "error.label_required": "You need a title",
   "error.missing_url": "Where's the URL?",
   "error.not_found": "Can't find that anymore",

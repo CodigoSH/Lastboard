@@ -32,6 +32,8 @@ func TestJudgeHostSaysWhyAHostMayNotBeSaved(t *testing.T) {
 	keyed := dockerHost{Type: dockerAgent, URL: "10.0.0.5:9876", Token: "t"}
 	bare := dockerHost{Type: dockerAgent, URL: "10.0.0.5:9876"}
 	odd := dockerHost{Type: dockerTCP, URL: "10.0.0.5:2375?x"}
+	plain := dockerHost{Type: dockerAgent, URL: "agent.lan", Token: "t"}
+	secured := dockerHost{Type: dockerAgent, URL: "https://agent.lan", Token: "t"}
 	cases := []struct {
 		name  string
 		in    dockerHostInput
@@ -64,6 +66,15 @@ func TestJudgeHostSaysWhyAHostMayNotBeSaved(t *testing.T) {
 		{"one saved before, left as it was", dockerHostInput{Type: "tcp", URL: "10.0.0.5:2375?x"}, true, odd, true, ""},
 		{"one saved before, changed and still wrong", dockerHostInput{Type: "tcp", URL: "10.0.0.5:2375?y"}, true, odd, true, "docker.invalid_address"},
 		{"one saved before, as another kind", dockerHostInput{Type: "tls", URL: "10.0.0.5:2375?x"}, true, odd, true, "docker.invalid_address"},
+		// A stored token is that server's: elsewhere it is typed again.
+		{"an agent moved to another server, its token untouched", dockerHostInput{Type: "agent", URL: "10.0.0.6:9876"}, true, keyed, true, "error.secret_again"},
+		{"a member's the same", dockerHostInput{Type: "agent", URL: "10.0.0.6:9876"}, false, keyed, true, "error.secret_again"},
+		{"or to another port", dockerHostInput{Type: "agent", URL: "10.0.0.5:9877"}, true, keyed, true, "error.secret_again"},
+		{"moved with a token typed", dockerHostInput{Type: "agent", URL: "10.0.0.6:9876", Token: "u"}, true, keyed, true, ""},
+		{"moved with the token emptied", dockerHostInput{Type: "agent", URL: "10.0.0.6:9876", ClearToken: true}, true, keyed, true, ""},
+		{"the same server written another way", dockerHostInput{Type: "agent", URL: "http://10.0.0.5:9876/"}, true, keyed, true, ""},
+		{"the same server going over to its https", dockerHostInput{Type: "agent", URL: "https://agent.lan"}, true, plain, true, ""},
+		{"and back to plain http", dockerHostInput{Type: "agent", URL: "agent.lan"}, true, secured, true, "error.secret_again"},
 		{"an unknown kind", dockerHostInput{Type: "ssh", URL: "x"}, true, dockerHost{}, false, "general.invalid_input"},
 		{"Podman on a network port", dockerHostInput{Type: "tcp", URL: "10.0.0.5:2375", Engine: "podman"}, true, dockerHost{}, false, "general.invalid_input"},
 		{"Docker on a network port", dockerHostInput{Type: "tcp", URL: "10.0.0.5:2375"}, true, dockerHost{}, false, ""},
