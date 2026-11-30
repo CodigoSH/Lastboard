@@ -89,6 +89,10 @@ type Notice struct {
 	Event   string
 	Version string
 	Current string
+
+	// Status replaces the webhook's "down" or "up" for an alert that is neither:
+	// a certificate warning is not an outage, and must not read as one.
+	Status string
 }
 
 // noticeUpdate is the Event of the notice of a new version.
@@ -121,7 +125,11 @@ func (c notifyConfig) recoveryNotice(service string, down time.Duration) Notice 
 // a recovery: it asks for something to be done.
 func (c notifyConfig) certNotice(service string, days int, expires time.Time, expired bool) Notice {
 	title, body := c.Catalog.Cert(c.Lang, alerttext.Values{Service: service, Count: days}, expires, expired)
-	return Notice{Service: service, Title: title, Body: body}
+	status := "certificate_expiring"
+	if expired {
+		status = "certificate_expired"
+	}
+	return Notice{Service: service, Title: title, Body: body, Status: status}
 }
 
 // testNotice is what the test button sends: an outage of an example service, in the account's own
@@ -270,12 +278,16 @@ func sendGotify(ctx context.Context, cfg notifyConfig, n Notice) error {
 
 // sendWebhook posts JSON. "event", "service" and "status" are the fields another system can rely on and stay
 // as they were; "title" and "message" are text for people, in the language of the account. "event" is "alert"
-// for an outage or a recovery and "update" for a new version, which also carries "version" and
+// for an outage, a recovery or a certificate warning, whose status is "certificate_expiring" or
+// "certificate_expired" rather than "down", and "update" for a new version, which also carries "version" and
 // "current_version" and the status "update_available".
 func sendWebhook(ctx context.Context, cfg notifyConfig, n Notice) error {
 	status := "down"
 	if n.Up {
 		status = "up"
+	}
+	if n.Status != "" {
+		status = n.Status
 	}
 	fields := map[string]any{
 		"event": "alert", "service": n.Service, "status": status, "title": n.Title, "message": n.Body,

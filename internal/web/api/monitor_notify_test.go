@@ -8,6 +8,9 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
+
+	"git.codigosh.com/CodigoSH/Lastboard/internal/core/alerttext"
 )
 
 // capturedRequest records what a fake notification server received.
@@ -147,6 +150,29 @@ func TestSendGotifyWithoutToken(t *testing.T) {
 	}
 	if k := got.header.Get("X-Gotify-Key"); k != "" {
 		t.Errorf("no token configured, but X-Gotify-Key was %q", k)
+	}
+}
+
+// A certificate warning is not an outage: a system reading "status" must not
+// take the service for down.
+func TestACertificateWarningIsNotAnOutageOnAWebhook(t *testing.T) {
+	cfg := notifyConfig{Catalog: alerttext.New(nil), Lang: "en", Type: "webhook"}
+	for _, tc := range []struct {
+		expired bool
+		want    string
+	}{{false, "certificate_expiring"}, {true, "certificate_expired"}} {
+		srv, got := notifyServer(t, http.StatusOK)
+		cfg.URL = srv.URL
+		if err := sendWebhook(context.Background(), cfg, cfg.certNotice("Shop", 5, time.Now().Add(5*24*time.Hour), tc.expired)); err != nil {
+			t.Fatalf("sendWebhook: %v", err)
+		}
+		var payload map[string]any
+		if err := json.Unmarshal([]byte(got.body), &payload); err != nil {
+			t.Fatalf("body is not JSON: %v", err)
+		}
+		if payload["event"] != "alert" || payload["status"] != tc.want {
+			t.Errorf("event %v status %v, want alert and %q", payload["event"], payload["status"], tc.want)
+		}
 	}
 }
 
