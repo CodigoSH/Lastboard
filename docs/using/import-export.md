@@ -17,10 +17,21 @@ Both live in the same **Settings → Data** panel:
 
 ## Full Backup
 
-Saves or restores **everything** — every user, every dashboard, all settings, and your stored icons — as a single snapshot.
+Saves and restores what you have set up — every user, every dashboard, your settings and your stored icons — as a single file. What the server records while it runs, such as the monitoring history, [is not part of it](#what-a-backup-leaves-out).
 
 - **Backup** — download a complete copy of your instance. It asks for your own password: the file holds every account's password hash and every service's key, so an open session alone is not enough to take it away.
-- **Restore** — upload a backup to bring an instance back to that exact state. It asks for your own password first: a restore puts back every account and every way of signing in, so an open session alone is not enough for it.
+- **Restore** — upload a backup to set an instance up again the way it was when the backup was made. It asks for your own password first: a restore puts back every account and every way of signing in, so an open session alone is not enough for it.
+
+### What a backup leaves out
+
+A restore replaces the accounts and the boards, and what the server had recorded about them goes too, **even on the server the backup came from**:
+
+- **Monitoring history.** Past checks, availability figures and the list of outages start again from nothing. Certificate expiry dates are read again by later checks.
+- **What each notification channel had already been told.** With 24/7 monitoring, a service that is down can be alerted again, and so can a certificate close to expiring or a new version already announced.
+- **Push notification devices.** On the same server, a device is added back the next time Lastboard is opened on it, and **receives nothing until then**. The browser you restore from has its stored data cleared: check Push there and press **Enable** if it is not listed. On another server, press **Enable** on every device.
+- **Open sessions.** Everybody signs in again.
+
+To keep all of that as well, for instance to move a server with its history, copy the database file itself with the server stopped, and its `lastboard.db-wal` if that file is still there.
 
 ### What is inside, and protecting it
 
