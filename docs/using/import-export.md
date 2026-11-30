@@ -103,4 +103,6 @@ Items that don't belong to a named group are placed under an **Ungrouped** secti
 - **Either Homepage option reads either file.** The two files differ only in how an entry is written, so choosing *bookmarks.yaml* for a services file, or the other way round, still works.
 - **A failed import leaves nothing behind.** If it stops half-way — you reach the item limit, the connection drops — the dashboard it was building is removed again, and you are told why when it is something you can fix.
 
+A file to import can be up to **32 MB**, and is not read if it holds about a million separate parts, or if its YAML aliases (`*name`) unfold into far more than is written in it; a dashboard of 20,000 bookmarks is well within that. Group names from a Homepage or Dashy file are cut at 200 characters.
+
 The export **carries the images** your bookmarks use inside the file, so it can be opened on another Lastboard and show the same pictures. That makes the file larger — a board of 25 bookmarks comes to about a megabyte. If you import through a reverse proxy, allow bodies of that size (nginx's `client_max_body_size` defaults to 1 MB), or the proxy answers before Lastboard sees the file.

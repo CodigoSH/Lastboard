@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
@@ -316,11 +317,11 @@ func formatFamily(format string) string {
 // export is a map with "dashboards", Dashy's is a map with "sections", and
 // Homepage's is a list of groups.
 func detectFormat(data []byte) string {
-	var doc yaml.Node
-	if yaml.Unmarshal(data, &doc) != nil {
+	doc, err := yamlNodes(data)
+	if err != nil {
 		return ""
 	}
-	top := yamlResolved(&doc)
+	top := yamlResolved(doc)
 	if top != nil && top.Kind == yaml.DocumentNode && len(top.Content) > 0 {
 		top = yamlResolved(top.Content[0])
 	}
@@ -343,9 +344,95 @@ func detectFormat(data []byte) string {
 	return ""
 }
 
+// Reading a file into nodes costs well over a hundred times its size when it is
+// made of tiny parts, so how many it can have is bounded before it is read.
+// Every part needs one of these marks in front of it, a line break included. The
+// pictures an export carries are base64, which has next to none.
+const maxYAMLMarks = 1_000_000
+
+var errImportTooLarge = errors.New("the file holds more than an import may")
+
+func yamlNodes(data []byte) (*yaml.Node, error) {
+	marks := 0
+	for _, m := range []string{",", ":", "[", "{", "-", "?", "\n", "\r", "\u0085", "\u2028", "\u2029"} {
+		marks += bytes.Count(data, []byte(m))
+	}
+	if marks > maxYAMLMarks {
+		return nil, errImportTooLarge
+	}
+	var doc yaml.Node
+	if err := yaml.Unmarshal(data, &doc); err != nil {
+		return nil, err
+	}
+	return &doc, nil
+}
+
+// What a file may stand for once every alias in it is followed. An alias is a
+// few bytes that mean all of what it points at, once more, so the size of the
+// file bounds neither how much that is nor, when it points at something that
+// holds it, whether it ends. The node and depth limits are far above any
+// dashboard; the text limit is the file's own, which only aliases can pass.
+const (
+	maxYAMLNodes = 500_000
+	maxYAMLText  = maxImportBytes
+	maxYAMLDepth = 100
+)
+
+// yamlDocument reads a file into nodes and refuses one that unfolds past those
+// limits. Every reader of an import starts here.
+func yamlDocument(data []byte) (*yaml.Node, error) {
+	doc, err := yamlNodes(data)
+	if err != nil {
+		return nil, err
+	}
+	nodes, text := maxYAMLNodes, maxYAMLText
+	var fits func(n *yaml.Node, depth int) bool
+	fits = func(n *yaml.Node, depth int) bool {
+		if n = yamlResolved(n); n == nil {
+			return true
+		}
+		nodes--
+		text -= len(n.Value)
+		if nodes < 0 || text < 0 || depth > maxYAMLDepth {
+			return false
+		}
+		for _, c := range n.Content {
+			if !fits(c, depth+1) {
+				return false
+			}
+		}
+		return true
+	}
+	if !fits(doc, 0) {
+		return nil, errImportTooLarge
+	}
+	return doc, nil
+}
+
+// maxGroupName is how many characters of a group's name are kept from another
+// tool's file: it is written again beside every bookmark in the group, and
+// inside the name of every group under it.
+const maxGroupName = 200
+
+func groupName(s string) string {
+	n := 0
+	for i := range s {
+		if n == maxGroupName {
+			// A copy, so that what was cut off can be freed.
+			return strings.Clone(s[:i])
+		}
+		n++
+	}
+	return s
+}
+
 func parseNative(data []byte) (*NativeConfig, error) {
+	doc, err := yamlDocument(data)
+	if err != nil {
+		return nil, err
+	}
 	var cfg NativeConfig
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
+	if err := doc.Decode(&cfg); err != nil {
 		return nil, err
 	}
 	if len(cfg.Dashboards) == 0 {
@@ -376,12 +463,17 @@ func parseDashy(data []byte) (*NativeConfig, error) {
 			} `yaml:"items"`
 		} `yaml:"sections"`
 	}
-	if err := yaml.Unmarshal(data, &conf); err != nil {
+	doc, err := yamlDocument(data)
+	if err != nil {
+		return nil, err
+	}
+	if err := doc.Decode(&conf); err != nil {
 		return nil, err
 	}
 	dash := NativeDashboard{Name: "Dashy"}
 	skipped := 0
 	for _, s := range conf.Sections {
+		group := groupName(s.Name)
 		for _, it := range s.Items {
 			if it.URL == "" && it.Title == "" {
 				continue
@@ -391,7 +483,7 @@ func parseDashy(data []byte) (*NativeConfig, error) {
 			} else {
 				dash.Items = append(dash.Items, NativeItem{
 					Type: "bookmark", Title: it.Title, URL: it.URL, Icon: normalizeIcon(it.Icon),
-					Group: s.Name, Description: it.Description, StatusCheck: it.StatusCheck,
+					Group: group, Description: it.Description, StatusCheck: it.StatusCheck,
 				})
 			}
 			for _, sub := range it.SubItems {
@@ -400,7 +492,7 @@ func parseDashy(data []byte) (*NativeConfig, error) {
 					continue
 				}
 				dash.Items = append(dash.Items, NativeItem{
-					Type: "bookmark", Title: sub.Title, URL: sub.URL, Icon: normalizeIcon(sub.Icon), Group: s.Name,
+					Type: "bookmark", Title: sub.Title, URL: sub.URL, Icon: normalizeIcon(sub.Icon), Group: group,
 				})
 			}
 		}
@@ -516,6 +608,7 @@ type homepageWalk struct {
 // parent — "Media / Servarr" — because a Lastboard section has one title and
 // the two levels would otherwise read as unrelated.
 func (w *homepageWalk) group(name string, entries *yaml.Node) {
+	name = groupName(name)
 	entries = yamlResolved(entries)
 	if entries == nil || entries.Kind != yaml.SequenceNode {
 		return
@@ -550,11 +643,11 @@ func (w *homepageWalk) group(name string, entries *yaml.Node) {
 }
 
 func parseHomepage(data []byte, empty string) (*NativeConfig, error) {
-	var doc yaml.Node
-	if err := yaml.Unmarshal(data, &doc); err != nil {
+	doc, err := yamlDocument(data)
+	if err != nil {
 		return nil, err
 	}
-	top := yamlResolved(&doc)
+	top := yamlResolved(doc)
 	if top != nil && top.Kind == yaml.DocumentNode && len(top.Content) > 0 {
 		top = yamlResolved(top.Content[0])
 	}
