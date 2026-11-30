@@ -11,9 +11,9 @@ import (
 )
 
 // The install script copies the database before it swaps the binary, and that
-// copy is what somebody goes back to. These run its copy_database function with
-// bash, against stand-ins for systemctl and chown: nothing here touches a
-// service or a file outside the test's own directory.
+// copy is what somebody goes back to. These run its functions with bash, against
+// stand-ins for systemctl, runuser and chown: nothing here touches a service or
+// a file outside the test's own directory.
 
 type installerRun struct {
 	t    *testing.T
@@ -31,9 +31,28 @@ case "$1" in
   stop) [ "${STOP_FAILS:-no}" != yes ] ;;
   *) true ;;
 esac`)
-	r.script("chown", `true`)
-	r.script("cp", `case "$1" in *-wal) [ "${WAL_COPY_FAILS:-no}" != yes ] || exit 1 ;; esac
-exec /bin/cp "$@"`)
+	// runuser marks what it runs, and the programs that change files note any
+	// call made on the data directory without that mark.
+	r.script("runuser", `[ "$1 $2 $3" = "-u lastboard --" ] || exit 99
+shift 3
+AS_SERVICE=yes exec "$@"`)
+	for name, run := range map[string]string{
+		"chown": `true`,
+		"cp": `case "$1" in *-wal) [ "${WAL_COPY_FAILS:-no}" != yes ] || exit 1 ;; esac
+exec /bin/cp "$@"`,
+		"mv": `exec /bin/mv "$@"`,
+		"rm": `exec /bin/rm "$@"`,
+	} {
+		r.script(name, `if [ "${AS_SERVICE:-no}" != yes ]; then
+  for a in "$@"; do case "$a" in "$DATA_DIR"/*) echo "`+name+` $*" >> "$AS_ROOT" ;; esac; done
+fi
+`+run)
+	}
+	t.Cleanup(func() {
+		if b, _ := os.ReadFile(filepath.Join(r.bin, "as-root")); len(b) > 0 {
+			t.Errorf("done as root in the service's data directory:\n%s", b)
+		}
+	})
 	return r
 }
 
@@ -56,30 +75,48 @@ func (r *installerRun) write(name, content string, age time.Duration) {
 	}
 }
 
-// copyDatabase runs the function as the script does, with the service installed
-// unless a test says otherwise.
-func (r *installerRun) copyDatabase(installed bool) (ok bool, output string) {
+// function is one of the script's, as it is written there.
+func function(t *testing.T, name string) string {
+	t.Helper()
+	f := regexp.MustCompile(`(?ms)^` + name + `\(\) \{.*?^\}`).FindString(readRepo(t, "install.sh"))
+	if f == "" {
+		t.Fatalf("install.sh has no %s function, so this test is reading nothing", name)
+	}
+	return f
+}
+
+// run calls one of the script's functions as the script does.
+func (r *installerRun) run(name, call string) (ok bool, output string) {
 	r.t.Helper()
-	function := regexp.MustCompile(`(?ms)^copy_database\(\) \{.*?^\}`).FindString(readRepo(r.t, "install.sh"))
-	if function == "" {
-		r.t.Fatal("install.sh has no copy_database function, so this test is reading nothing")
-	}
-	service := filepath.Join(r.bin, "lastboard.service")
-	if installed {
-		if err := os.WriteFile(service, nil, 0o644); err != nil {
-			r.t.Fatal(err)
-		}
-	}
-	cmd := exec.Command("bash", "-c", "set -e\nsuccess_msg() { echo \"$1\"; }\n"+function+"\ncopy_database")
+	source := "set -e\nsuccess_msg() { echo \"$1\"; }\nstatus_msg() { echo \"$1\"; }\n" +
+		function(r.t, "as_service") + "\n" + function(r.t, name) + "\n" + call
+	cmd := exec.Command("bash", "-c", source)
+	cmd.Dir = r.bin
+	// Piped into bash, as the documented command runs it, the standard input
+	// is the script itself.
+	cmd.Stdin = strings.NewReader("the rest of the script")
 	cmd.Env = append([]string{
 		"PATH=" + r.bin + ":/usr/bin:/bin",
 		"CALLS=" + filepath.Join(r.bin, "calls"),
+		"AS_ROOT=" + filepath.Join(r.bin, "as-root"),
 		"DATA_DIR=" + r.data,
-		"SERVICE_FILE=" + service,
+		"SERVICE_FILE=" + filepath.Join(r.bin, "lastboard.service"),
 		"BINARY_NAME=lastboard",
 	}, r.env...)
 	out, err := cmd.CombinedOutput()
 	return err == nil, string(out)
+}
+
+// copyDatabase runs the copy, with the service installed unless a test says
+// otherwise.
+func (r *installerRun) copyDatabase(installed bool) (ok bool, output string) {
+	r.t.Helper()
+	if installed {
+		if err := os.WriteFile(filepath.Join(r.bin, "lastboard.service"), nil, 0o644); err != nil {
+			r.t.Fatal(err)
+		}
+	}
+	return r.run("copy_database", "copy_database")
 }
 
 // copies is what the data directory holds besides the database and its log, with
@@ -223,4 +260,113 @@ func TestTheInstallerKeepsThreeCopiesEachWithItsLog(t *testing.T) {
 		"lastboard.db.backup-b":     "b",
 		"lastboard.db.backup-b-wal": "b log",
 	}, out)
+}
+
+// A file name can hold a line break, so what the listing of old copies yields is
+// not only paths in the data directory. Whatever it yields is removed as the
+// service account, and one it may not remove does not stop the upgrade.
+func TestAnOddNameAmongTheCopiesDoesNotStopTheInstaller(t *testing.T) {
+	r := newInstallerRun(t)
+	r.write("lastboard.db", "main", 0)
+	for i, name := range []string{"c", "b", "a"} {
+		r.write("lastboard.db.backup-"+name, name, time.Duration(i+1)*time.Hour)
+	}
+	r.write("lastboard.db.backup-0\nnot-there", "odd", 100*time.Hour)
+	r.script("rm", `echo "${AS_SERVICE:-no} $*" >> "$CALLS"
+case "$*" in *"-f not-there"*) exit 1 ;; esac
+exec /bin/rm "$@"`)
+
+	ok, out := r.copyDatabase(true)
+
+	if !ok {
+		t.Errorf("the installer stopped:\n%s", out)
+	}
+	if calls := r.calls(); !strings.Contains(calls, "yes -f not-there") || strings.Contains(calls, "no -f") {
+		t.Errorf("what the listing yields has to be removed as the service account:\n%s", calls)
+	}
+}
+
+// The binary already installed is the service account's to rewrite, so asking it
+// its version runs a program of that account's choosing: as that account, and
+// without the terminal of whoever is installing.
+func TestTheInstalledBinaryIsAskedItsVersionAsTheServiceAccount(t *testing.T) {
+	r := newInstallerRun(t)
+	install := t.TempDir()
+	seen := filepath.Join(r.bin, "seen")
+	program := "#!/bin/sh\n" + `read -r _ _ _ _ _ session _ < /proc/$$/stat
+echo "${AS_SERVICE:-no} $([ "$session" = "$PARENT_SESSION" ] && echo same-session || echo own-session) stdin=$(readlink /proc/$$/fd/0)" > "$SEEN"
+echo "Lastboard v1.2.3"
+`
+	if err := os.WriteFile(filepath.Join(install, "lastboard"), []byte(program), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r.env = []string{"INSTALL_DIR=" + install, "SEEN=" + seen}
+
+	ok, out := r.run("installed_version",
+		`read -r _ _ _ _ _ s _ < /proc/$$/stat; export PARENT_SESSION=$s; echo "[$(installed_version)]"`)
+
+	if !ok || !strings.Contains(out, "[v1.2.3]") {
+		t.Fatalf("ok=%v: %q", ok, out)
+	}
+	if got, _ := os.ReadFile(seen); strings.TrimSpace(string(got)) != "yes own-session stdin=/dev/null" {
+		t.Errorf("it ran as %q", got)
+	}
+}
+
+// Where the binary goes is in a folder the service account writes to: a link
+// left there is replaced, never followed, and nothing in that folder is handed
+// to anybody after the move.
+func TestTheNewBinaryDoesNotFollowALinkLeftInItsPlace(t *testing.T) {
+	r := newInstallerRun(t)
+	install, elsewhere, links := t.TempDir(), t.TempDir(), t.TempDir()
+	target := filepath.Join(install, "lastboard")
+	if err := os.Symlink(elsewhere, target); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(r.bin, "downloaded"), []byte("new"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r.script("chown", `echo "chown $*" >> "$CALLS"`)
+	r.env = []string{"INSTALL_DIR=" + install, "BIN_DIR=" + links}
+
+	ok, out := r.run("install_binary", "install_binary downloaded")
+
+	if !ok {
+		t.Fatalf("it failed:\n%s", out)
+	}
+	if dropped, _ := os.ReadDir(elsewhere); len(dropped) != 0 {
+		t.Errorf("written into the folder the link pointed at: %v", dropped)
+	}
+	info, err := os.Lstat(target)
+	if err != nil || !info.Mode().IsRegular() {
+		t.Errorf("the installed binary is not the new file: %v %v", info, err)
+	}
+	if got := strings.TrimSpace(r.calls()); got != "chown -h lastboard:lastboard downloaded" {
+		t.Errorf("ownership: %q", got)
+	}
+	if to, _ := os.Readlink(filepath.Join(links, "lastboard")); to != target {
+		t.Errorf("the command points at %q", to)
+	}
+}
+
+func TestTheLegacyDatabaseIsRenamedAsTheServiceAccount(t *testing.T) {
+	r := newInstallerRun(t)
+	r.write("dashboard.db", "old", 0)
+
+	if ok, out := r.run("rename_legacy_database", "rename_legacy_database"); !ok {
+		t.Fatalf("it failed:\n%s", out)
+	}
+	wantCopies(t, r.copies(), map[string]string{}, "")
+	if b, _ := os.ReadFile(filepath.Join(r.data, "lastboard.db")); string(b) != "old" {
+		t.Errorf("lastboard.db = %q", b)
+	}
+
+	// With a database already there, the old one is left alone.
+	r.write("dashboard.db", "older", 0)
+	if ok, out := r.run("rename_legacy_database", "rename_legacy_database"); !ok {
+		t.Fatalf("it failed:\n%s", out)
+	}
+	if b, _ := os.ReadFile(filepath.Join(r.data, "lastboard.db")); string(b) != "old" {
+		t.Errorf("lastboard.db was overwritten: %q", b)
+	}
 }

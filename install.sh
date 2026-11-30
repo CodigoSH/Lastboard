@@ -152,6 +152,38 @@ TRUST_PROXY=false
 # How many proxies a request passes through: asked only when there is one.
 TRUST_PROXY_HOPS=1
 
+# The data directory and the installed binary belong to the service account,
+# which can leave a link, or a program of its own, wherever this script expects a
+# file. So whatever runs or changes them does it as that account: nothing left
+# there then reaches further than the account already does.
+as_service() {
+    runuser -u lastboard -- "$@"
+}
+
+# "Lastboard v1.9.3" -> "v1.9.3". Empty when the binary is missing or will not
+# run, which is the very case --reinstall exists for. In a session of its own,
+# so that the program has no hold on the terminal this is run from.
+installed_version() {
+    as_service setsid -w "$INSTALL_DIR/$BINARY_NAME" --version </dev/null 2>/dev/null | awk '{print $2}' | head -1 || true
+}
+
+# The download is handed to the service account where it still is, and then
+# moved. -T takes the destination as a file: a link left there is replaced, not
+# followed into whatever folder it points at.
+install_binary() {
+    chown -h lastboard:lastboard "$1"
+    mv -T "$1" "$INSTALL_DIR/$BINARY_NAME"
+    ln -sf "$INSTALL_DIR/$BINARY_NAME" "$BIN_DIR/$BINARY_NAME"
+}
+
+# Very old installations called the database dashboard.db.
+rename_legacy_database() {
+    if [ -f "$DATA_DIR/dashboard.db" ] && [ ! -f "$DATA_DIR/lastboard.db" ]; then
+        status_msg "Renaming legacy database file..."
+        as_service mv "$DATA_DIR/dashboard.db" "$DATA_DIR/lastboard.db"
+    fi
+}
+
 # Copy the database before swapping the binary. The moment somebody wants a
 # copy is after it is too late to take one, and a new version may migrate
 # the schema on its first start.
@@ -176,23 +208,20 @@ copy_database() {
     BACKUP="$db.backup-$(date +%Y%m%d-%H%M%S)"
     # A stop that was not clean leaves the last writes in the log beside the
     # database: without it the copy would be missing them, or be empty.
-    if ! cp "$db" "$BACKUP" || { [ -f "$db-wal" ] && ! cp "$db-wal" "$BACKUP-wal"; }; then
+    if ! as_service cp "$db" "$BACKUP" || { [ -f "$db-wal" ] && ! as_service cp "$db-wal" "$BACKUP-wal"; }; then
         echo -e "${RED}  Could not copy the database. Aborting.${NC}"
-        rm -f "$BACKUP" "$BACKUP-wal"
+        as_service rm -f "$BACKUP" "$BACKUP-wal"
         [ "$was_active" = yes ] && systemctl start lastboard &>/dev/null
         return 1
-    fi
-    chown lastboard:lastboard "$BACKUP" 2>/dev/null || true
-    if [ -f "$BACKUP-wal" ]; then
-        chown lastboard:lastboard "$BACKUP-wal" 2>/dev/null || true
     fi
     success_msg "Database copied to $(basename "$BACKUP")"
     # Keep the three most recent and drop the rest. An upgrade every few
     # weeks would otherwise leave a copy of the database in the data
     # directory for ever, and the old ones are the least useful. A copy and
-    # its log count, and go, as one.
+    # its log count, and go, as one. A file name can hold a line break, so a
+    # line of this list may be no copy at all: one that cannot be removed is left.
     ls -1t "$db.backup-"* 2>/dev/null | grep -vE -- '-(wal|shm)$' \
-        | tail -n +4 | while read -r OLD; do rm -f "$OLD" "$OLD-wal" "$OLD-shm"; done
+        | tail -n +4 | while read -r OLD; do as_service rm -f "$OLD" "$OLD-wal" "$OLD-shm" || true; done
 }
 
 # --- Existing Installation Checks ---
@@ -210,9 +239,7 @@ if [ -f "$SERVICE_FILE" ]; then
             TRUST_PROXY_HOPS="$DETECTED_HOPS"
         fi
         IS_UPDATE=true
-        # "Lastboard v1.9.3" -> "v1.9.3". Empty when the binary is missing or will
-        # not run, which is the very case --reinstall exists for.
-        INSTALLED_VERSION=$("$INSTALL_DIR/$BINARY_NAME" --version 2>/dev/null | awk '{print $2}' | head -1 || true)
+        INSTALLED_VERSION=$(installed_version)
         if [ -n "$INSTALLED_VERSION" ]; then
             status_msg "Existing installation found (${BOLD}${INSTALLED_VERSION}${NC}) on port ${BOLD}${PORT}${NC}."
         else
@@ -456,9 +483,7 @@ if [ -f "lastboard" ]; then
         exit 1
     fi
 
-    mv lastboard "$INSTALL_DIR/$BINARY_NAME"
-    chown lastboard:lastboard "$INSTALL_DIR/$BINARY_NAME"
-    ln -sf "$INSTALL_DIR/$BINARY_NAME" "$BIN_DIR/$BINARY_NAME"
+    install_binary lastboard
 else
     echo -e "${RED}  Installation failed (binary missing). Check logs.${NC}"
     exit 1
@@ -523,12 +548,7 @@ systemctl daemon-reload &>/dev/null
 systemctl enable lastboard &>/dev/null
 systemctl restart lastboard &>/dev/null
 
-# Internal Migration: Rename dashboard.db to lastboard.db if exists
-if [ -f "$DATA_DIR/dashboard.db" ] && [ ! -f "$DATA_DIR/lastboard.db" ]; then
-    status_msg "Renaming legacy database file..."
-    mv "$DATA_DIR/dashboard.db" "$DATA_DIR/lastboard.db"
-    chown lastboard:lastboard "$DATA_DIR/lastboard.db"
-fi
+rename_legacy_database
 
 # Verification
 sleep 5 # Increased sleep for exec type to settle
