@@ -231,7 +231,7 @@ func (h *DashboardHandler) CreateItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	item.ID = int(id)
-	if err := storeMovedSecrets(tx, item.ID, moved); err != nil {
+	if err := storeMovedSecrets(tx, item.ID, moved, item.Content); err != nil {
 		slog.Error("Moving widget credentials failed in CreateItem", "error", err)
 		http.Error(w, "general.db_error", http.StatusInternalServerError)
 		return
@@ -303,6 +303,7 @@ func (h *DashboardHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 	var sets []string
 	var args []interface{}
 	var moved map[string]string // credentials taken out of a widget's content
+	var movedFrom string        // that content, whose address they are for
 
 	if input.X != nil {
 		sets = append(sets, "x=?")
@@ -367,7 +368,7 @@ func (h *DashboardHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 		content := *input.Content
 		if itemType == "widget" {
 			if next, secrets, ok := migrateWidgetContent(content); ok {
-				content, moved = next, secrets
+				content, moved, movedFrom = next, secrets, next
 			}
 		}
 		sets = append(sets, "content=?")
@@ -411,7 +412,7 @@ func (h *DashboardHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if rows > 0 {
-		if err := storeMovedSecrets(tx, id, moved); err != nil {
+		if err := storeMovedSecrets(tx, id, moved, movedFrom); err != nil {
 			slog.Error("Moving widget credentials failed in UpdateItem", "error", err)
 			http.Error(w, "general.db_error", http.StatusInternalServerError)
 			return

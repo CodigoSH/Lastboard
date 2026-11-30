@@ -108,6 +108,15 @@ export function secretChanges(root: ShadowRoot): Record<string, SecretChange> {
     return out;
 }
 
+/** Which boxes opened with a saved secret. */
+export function savedSecretBoxes(root: ShadowRoot): Record<string, boolean> {
+    const out: Record<string, boolean> = {};
+    for (const [name, id] of Object.entries(SECRET_BOXES)) {
+        out[name] = (root.getElementById(id) as HTMLInputElement | null)?.dataset.saved === '1';
+    }
+    return out;
+}
+
 const val = (root: ShadowRoot, id: string) => ((root.getElementById(id) as HTMLInputElement | null)?.value ?? '').trim();
 
 /** The source settings as they are stored in the widget's content. */

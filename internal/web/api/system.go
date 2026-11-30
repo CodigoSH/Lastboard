@@ -276,6 +276,9 @@ type BackupWidgetSecret struct {
 	ItemID int    `json:"item_id"`
 	Name   string `json:"name"`
 	Value  string `json:"value"`
+	// The server it was typed for. Absent from older backups, whose secrets
+	// are given their widget's once restored.
+	Origin *string `json:"origin,omitempty"`
 }
 
 type BackupDashboard struct {
@@ -405,9 +408,9 @@ func (h *SystemHandler) readBackup(ctx context.Context) (BackupData, error) {
 	// What widgets keep secret. They belong in the backup for the same reason
 	// the Proxmox tokens do — the operator typed them in — and the backup's own
 	// password is what protects them on their way out.
-	if backup.WidgetSecrets, err = queryAll(ctx, h.DB, `SELECT item_id, name, value FROM widget_secrets ORDER BY item_id, name`,
+	if backup.WidgetSecrets, err = queryAll(ctx, h.DB, `SELECT item_id, name, value, origin FROM widget_secrets ORDER BY item_id, name`,
 		func(rows *sql.Rows) (sec BackupWidgetSecret, err error) {
-			err = rows.Scan(&sec.ItemID, &sec.Name, &sec.Value)
+			err = rows.Scan(&sec.ItemID, &sec.Name, &sec.Value, &sec.Origin)
 			return
 		}); err != nil {
 		return backup, fmt.Errorf("widget secrets: %w", err)
@@ -1142,8 +1145,8 @@ func restoreItems(tx *sql.Tx, backup BackupData, ownerMap map[string]int, fallba
 		if !ok || !secretName.MatchString(sec.Name) || sec.Value == "" || len(sec.Value) > maxSecretLen {
 			continue
 		}
-		if _, err := tx.Exec(`INSERT OR REPLACE INTO widget_secrets (item_id, name, value) VALUES (?, ?, ?)`,
-			newID, sec.Name, sec.Value); err != nil {
+		if _, err := tx.Exec(`INSERT OR REPLACE INTO widget_secrets (item_id, name, value, origin) VALUES (?, ?, ?, ?)`,
+			newID, sec.Name, sec.Value, sec.Origin); err != nil {
 			return &restoreError{http.StatusInternalServerError, "general.db_error"}
 		}
 	}

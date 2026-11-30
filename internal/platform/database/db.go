@@ -415,6 +415,15 @@ func migrateSchema(db *sql.DB) error {
 		return err
 	}
 
+	// The server each widget secret was typed for. NULL is a secret saved before
+	// this was kept: it is given its widget's address at startup and after a
+	// restore (api.MigrateWidgetSecrets).
+	if _, err := db.Exec(`ALTER TABLE widget_secrets ADD COLUMN origin TEXT`); err != nil &&
+		!strings.Contains(err.Error(), "duplicate column name") &&
+		!strings.Contains(err.Error(), "no such table: widget_secrets") {
+		return err
+	}
+
 	// What a told row was about, for a table a development build made before it
 	// was kept; '' matches nothing, so such a row is dropped and not trusted.
 	for _, col := range []string{"address", "dest"} {

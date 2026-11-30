@@ -105,7 +105,7 @@ func TestRemoteGlancesBothVersionsAndTheirPassword(t *testing.T) {
 
 	res, _ := db.Exec(`INSERT INTO items (user_id, type, x, y, w, h, content) VALUES (1, 'widget', 0, 0, 1, 1, ?)`, cfg)
 	wid, _ := res.LastInsertId()
-	db.Exec(`INSERT INTO widget_secrets (item_id, name, value) VALUES (?, 'password', 's3cret-pass')`, wid)
+	db.Exec(`INSERT INTO widget_secrets (item_id, name, value, origin) VALUES (?, 'password', 's3cret-pass', ?)`, wid, g.URL)
 	code, a, raw := askRemote(t, "GET", server.URL+"/api/widget/"+itoa(wid)+"/remote-stats", cookie, "")
 	if code != 200 || !a.OK || strings.Contains(raw, "s3cret-pass") {
 		t.Fatalf("by id: %d %s", code, raw)
@@ -202,7 +202,7 @@ func TestRemoteStatsStayWithTheirOwner(t *testing.T) {
 	cfg := `{"source":"glances","url":"` + g.URL + `"}`
 	res, _ := db.Exec(`INSERT INTO items (user_id, type, x, y, w, h, content) VALUES (1, 'widget', 0, 0, 1, 1, ?)`, cfg)
 	wid, _ := res.LastInsertId()
-	db.Exec(`INSERT INTO widget_secrets (item_id, name, value) VALUES (?, 'password', 'alice-only')`, wid)
+	db.Exec(`INSERT INTO widget_secrets (item_id, name, value, origin) VALUES (?, 'password', 'alice-only', ?)`, wid, g.URL)
 	mallory := loginAndGetCookie(t, server, "mallory", "correcthorse")
 
 	if code, _, _ := askRemote(t, "GET", server.URL+"/api/widget/"+itoa(wid)+"/remote-stats", mallory, ""); code != http.StatusNotFound {

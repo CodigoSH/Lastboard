@@ -44,6 +44,10 @@ Full control for any endpoint that has no preset. Set the **Service** selector t
 
 > **List mode needs a nested array.** The **List array** field takes a path to an array *inside* the response object, so an endpoint that answers with a **top-level array** (Portainer's `/api/endpoints`, for example) can't be shown as a list — there is no path to point at. If the API offers an alternative endpoint that wraps its array in an object, use that one; otherwise the endpoint only works in metric mode with indexed paths such as `[0].name`.
 
+### Changing the address
+
+A saved key or header value is only sent to the server it was typed for. If the address in either mode changes to another server or port, saving asks you to type it again (or empty the box); another path on the same server, or moving from `http` to `https` on port 443 of the same host, keeps it. This is checked when the request is made too, so a widget whose secret belongs to another server says so instead of sending it.
+
 ## Display Modes
 
 ### Metric mode (default)

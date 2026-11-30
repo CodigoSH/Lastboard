@@ -35,7 +35,7 @@ func TestFetchByIDSendsTheStoredCredentialsAndTheBrowserNeverHoldsThem(t *testin
 		`"headers":{"Authorization":"Basic {{key|base64}}","X-Const":"yes"}}`
 	res, _ := db.Exec(`INSERT INTO items (user_id, type, x, y, w, h, content) VALUES (1, 'widget', 0, 0, 1, 1, ?)`, preset)
 	pid, _ := res.LastInsertId()
-	db.Exec(`INSERT INTO widget_secrets (item_id, name, value) VALUES (?, 'key', 'a b+c')`, pid)
+	db.Exec(`INSERT INTO widget_secrets (item_id, name, value, origin) VALUES (?, 'key', 'a b+c', ?)`, pid, up.URL)
 
 	code, body := secretReq(t, "POST", server.URL+"/api/widget/"+itoa(pid)+"/api-fetch", cookie, `{"paths":["n"]}`)
 	if code != 200 || !strings.Contains(body, `"n":7`) {
@@ -49,7 +49,7 @@ func TestFetchByIDSendsTheStoredCredentialsAndTheBrowserNeverHoldsThem(t *testin
 	adv := `{"widgetId":"api","preset":"","url":"` + up.URL + `/x","method":"GET","secret_headers":["X-Api-Key","Missing"]}`
 	res, _ = db.Exec(`INSERT INTO items (user_id, type, x, y, w, h, content) VALUES (1, 'widget', 0, 0, 1, 1, ?)`, adv)
 	aid, _ := res.LastInsertId()
-	db.Exec(`INSERT INTO widget_secrets (item_id, name, value) VALUES (?, 'header.x-api-key', 'sek-ret')`, aid)
+	db.Exec(`INSERT INTO widget_secrets (item_id, name, value, origin) VALUES (?, 'header.x-api-key', 'sek-ret', ?)`, aid, up.URL)
 	if code, body = secretReq(t, "POST", server.URL+"/api/widget/"+itoa(aid)+"/api-fetch", cookie, `{"paths":["n"]}`); code != 200 {
 		t.Fatalf("advanced fetch: %d %s", code, body)
 	}
@@ -76,7 +76,7 @@ func TestFetchByIDStaysWithItsOwnerAndItsKind(t *testing.T) {
 	res, _ := db.Exec(`INSERT INTO items (user_id, type, x, y, w, h, content) VALUES (1, 'widget', 0, 0, 1, 1, ?)`,
 		`{"widgetId":"api","url":"`+up.URL+`","secret_headers":["X-Api-Key"]}`)
 	wid, _ := res.LastInsertId()
-	db.Exec(`INSERT INTO widget_secrets (item_id, name, value) VALUES (?, 'header.x-api-key', 'alice-only')`, wid)
+	db.Exec(`INSERT INTO widget_secrets (item_id, name, value, origin) VALUES (?, 'header.x-api-key', 'alice-only', ?)`, wid, up.URL)
 	res, _ = db.Exec(`INSERT INTO items (user_id, type, x, y, w, h, content) VALUES (1, 'widget', 0, 0, 1, 1, '{"widgetId":"clock"}')`)
 	cid, _ := res.LastInsertId()
 

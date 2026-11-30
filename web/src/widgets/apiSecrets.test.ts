@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { SECRET_MASK } from '../services/secretField';
-import { planApiSecrets } from './apiSecrets';
+import { apiErrorKey, planApiSecrets } from './apiSecrets';
 
-const base = { preset: false, rows: [], keyRaw: '', keySaved: false, previousHeaderNames: [], hadKey: false };
+const base = { preset: false, rows: [], keyRaw: '', keySaved: false, previousHeaderNames: [], hadKey: false, usesKey: true };
 
 describe('a preset', () => {
     test('typing a key stores it; the dots change nothing; emptying removes it', () => {
@@ -42,5 +42,34 @@ describe('advanced headers', () => {
     });
     test('the preset key a widget had is cleared when it becomes advanced', () => {
         expect(planApiSecrets({ ...base, hadKey: true }).patch).toEqual({ set: {}, clear: ['key'] });
+    });
+});
+
+// The server is told which saved secrets the form goes on using, so it can say
+// that one belongs to another server than the address being saved.
+describe('the saved secrets a form goes on using', () => {
+    test('a preset key left as dots, when the preset sends one', () => {
+        expect(planApiSecrets({ ...base, preset: true, keyRaw: SECRET_MASK, keySaved: true }).keep).toEqual(['key']);
+        expect(planApiSecrets({ ...base, preset: true, keyRaw: SECRET_MASK, keySaved: true, usesKey: false }).keep).toEqual([]);
+    });
+    test('not one typed again, emptied, or never saved', () => {
+        for (const [keyRaw, keySaved] of [['new', true], ['', true], ['', false]] as const) {
+            expect(planApiSecrets({ ...base, preset: true, keyRaw, keySaved }).keep).toEqual([]);
+        }
+    });
+    test('each saved header left as dots', () => {
+        const p = planApiSecrets({ ...base, rows: [
+            { name: 'X-A', raw: SECRET_MASK, saved: true }, { name: 'X-B', raw: 'new', saved: true },
+            { name: 'X-C', raw: '', saved: false },
+        ], previousHeaderNames: ['X-A', 'X-B'] });
+        expect(p.keep).toEqual(['header.x-a']);
+    });
+});
+
+describe('why the widget has nothing to show', () => {
+    test('a secret kept for another server says so; anything else is unreachable', () => {
+        expect(apiErrorKey('secret_again')).toBe('error.secret_again');
+        expect(apiErrorKey('unreachable')).toBe('widget.api.unreachable');
+        expect(apiErrorKey(undefined)).toBe('widget.api.unreachable');
     });
 });

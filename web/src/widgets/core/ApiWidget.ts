@@ -4,6 +4,7 @@ import { i18n } from '../../services/i18n';
 import { apiService } from '../../services/apiService';
 import { escapeHtml } from '../../services/escape';
 import { whenVisible } from '../../services/whenVisible';
+import { apiErrorKey } from '../apiSecrets';
 
 interface Mapping {
     label: string;
@@ -104,6 +105,7 @@ class ApiWidget extends HTMLElement {
     private _timer: ReturnType<typeof setInterval> | null = null;
     private _values: Record<string, any> | null = null;
     private _ok = true;
+    private _error: string | undefined;
     private _loading = false;
 
     constructor() {
@@ -188,14 +190,16 @@ class ApiWidget extends HTMLElement {
             const paths = resolveViewMode(this._config) === 'list' && this._config.arrayPath
                 ? [this._config.arrayPath]
                 : mappings.map(m => m.path).filter(Boolean);
-            const res = await apiService.post<{ ok: boolean; values: Record<string, any> }>(
+            const res = await apiService.post<{ ok: boolean; values: Record<string, any>; error?: string }>(
                 `/api/widget/${this._itemId}/api-fetch`,
                 { paths }
             );
             this._ok = !!res.ok;
+            this._error = res.error;
             this._values = res.values || {};
         } catch {
             this._ok = false;
+            this._error = undefined;
         }
         this._loading = false;
         this.render();
@@ -211,7 +215,7 @@ class ApiWidget extends HTMLElement {
         } else if (this._loading) {
             body = `<div class="state">${i18n.t('general.loading') || 'Loading…'}</div>`;
         } else if (!this._ok) {
-            body = `<div class="state state--err">${i18n.t('widget.api.unreachable') || 'Unreachable'}</div>`;
+            body = `<div class="state state--err">${i18n.t(apiErrorKey(this._error))}</div>`;
         } else if (!mappings.length) {
             body = `<div class="state">${i18n.t('widget.api.no_fields') || 'No fields mapped'}</div>`;
         } else if (resolveViewMode(c) === 'list') {

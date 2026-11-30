@@ -32,6 +32,10 @@ func TestAWidgetWrittenTheOldWayHasItsCredentialsMovedAtTheDoor(t *testing.T) {
 		}
 		return out
 	}
+	origin := func(itemID, name string) (o string) {
+		db.QueryRow(`SELECT origin FROM widget_secrets WHERE item_id = ? AND name = ?`, itemID, name).Scan(&o)
+		return o
+	}
 	stored := func(itemID string) string {
 		var c string
 		if err := db.QueryRow(`SELECT content FROM items WHERE id = ?`, itemID).Scan(&c); err != nil {
@@ -60,6 +64,9 @@ func TestAWidgetWrittenTheOldWayHasItsCredentialsMovedAtTheDoor(t *testing.T) {
 		if got := secrets(id)["header.x-api-key"]; got != "old-way-key" {
 			t.Errorf("the key was not moved to the secret store: %v", secrets(id))
 		}
+		if got := origin(id, "header.x-api-key"); got != "https://x.example" {
+			t.Errorf("the key's server = %q", got)
+		}
 	})
 
 	t.Run("updating an API widget with its key in the content", func(t *testing.T) {
@@ -76,6 +83,9 @@ func TestAWidgetWrittenTheOldWayHasItsCredentialsMovedAtTheDoor(t *testing.T) {
 		}
 		if secrets(id)["key"] != "KEY123" {
 			t.Errorf("the key was not moved to the secret store: %v", secrets(id))
+		}
+		if got := origin(id, "key"); got != "https://x.example" {
+			t.Errorf("the key's server = %q", got)
 		}
 	})
 

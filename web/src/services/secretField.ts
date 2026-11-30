@@ -49,3 +49,18 @@ export function secretsPatch(changes: Record<string, SecretChange>): { set: Reco
     }
     return Object.keys(set).length || clear.length ? { set, clear } : null;
 }
+
+export interface SecretsSave {
+    set: Record<string, string>;
+    clear: string[];
+    /** Saved secrets the form goes on using. The server refuses the whole save if one belongs to another server than `url`. */
+    keep: string[];
+    /** The address being saved: the secrets are sent before the widget is. */
+    url: string;
+}
+
+/** What the editor sends to the secret store, or null when nothing changes and nothing is kept. */
+export function secretsSave(patch: ReturnType<typeof secretsPatch>, keep: string[], url: string): SecretsSave | null {
+    if (!patch && !keep.length) return null;
+    return { set: patch?.set ?? {}, clear: patch?.clear ?? [], keep, url };
+}

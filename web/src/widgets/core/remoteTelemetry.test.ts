@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { EMPTY_VIEW, OFFLINE_AFTER, nextRemoteView, remoteErrorKey, remoteSignature, serverLink, telemetrySource } from './remoteTelemetry';
+import { EMPTY_VIEW, OFFLINE_AFTER, nextRemoteView, remoteErrorKey, remoteKeep, remoteSignature, serverLink, telemetrySource } from './remoteTelemetry';
 
 const good = { ok: true, stats: { cpu: 12, ram: 40 } };
 
@@ -75,11 +75,30 @@ describe('errors and signature', () => {
     test('every failure has a message and unknown ones read as unreachable', () => {
         expect(remoteErrorKey('auth_rejected')).toContain('auth_rejected');
         expect(remoteErrorKey('weird')).toContain('unreachable');
+        expect(remoteErrorKey('secret_again')).toBe('error.secret_again');
     });
     test('changing where the numbers come from changes the signature; the interval does not', () => {
         const a = remoteSignature({ source: 'glances', url: 'http://a', interval: 5000 });
         expect(remoteSignature({ source: 'glances', url: 'http://a', interval: 60000 })).toBe(a);
         expect(remoteSignature({ source: 'glances', url: 'http://b' })).not.toBe(a);
         expect(remoteSignature({ source: 'netdata', url: 'http://a' })).not.toBe(a);
+    });
+});
+
+// Only the secret the chosen source sends is kept: the other one sits in a box
+// that is not on screen, and must not hold the save back.
+describe('the saved secret a source goes on using', () => {
+    const saved = { password: true, header_value: true };
+    const keep = { password: { action: 'keep' as const }, header_value: { action: 'keep' as const } };
+    test('the one it sends', () => {
+        expect(remoteKeep({ source: 'glances' }, keep, saved)).toEqual(['password']);
+        expect(remoteKeep({ source: 'custom', header_name: 'X-Key' }, keep, saved)).toEqual(['header_value']);
+    });
+    test('none when nothing is sent, saved or left as it was', () => {
+        expect(remoteKeep({ source: 'custom', header_name: '' }, keep, saved)).toEqual([]);
+        expect(remoteKeep({ source: 'netdata' }, keep, saved)).toEqual([]);
+        expect(remoteKeep({ source: 'local' }, keep, saved)).toEqual([]);
+        expect(remoteKeep({ source: 'glances' }, keep, {})).toEqual([]);
+        expect(remoteKeep({ source: 'glances' }, { password: { action: 'set', token: 'x' } }, saved)).toEqual([]);
     });
 });

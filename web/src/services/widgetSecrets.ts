@@ -1,4 +1,5 @@
 import { apiService } from './apiService';
+import type { SecretsSave } from './secretField';
 
 /**
  * What a widget keeps secret, as the page can know it: which are set, never
@@ -11,6 +12,6 @@ export function listWidgetSecrets(itemId: number): Promise<WidgetSecretNames> {
     return apiService.get<WidgetSecretNames>(`/api/widget/${itemId}/secrets`);
 }
 
-export function saveWidgetSecrets(itemId: number, patch: { set: Record<string, string>; clear: string[] }): Promise<WidgetSecretNames> {
+export function saveWidgetSecrets(itemId: number, patch: SecretsSave): Promise<WidgetSecretNames> {
     return apiService.put<WidgetSecretNames>(`/api/widget/${itemId}/secrets`, patch);
 }

@@ -5,6 +5,8 @@
  * run of good and failed readings should look like.
  */
 
+import { SECRET_AGAIN, SecretChange } from '../../services/secretField';
+
 export type TelemetrySource = 'local' | 'glances' | 'netdata' | 'custom';
 
 export const REMOTE_SOURCES: readonly TelemetrySource[] = ['glances', 'netdata', 'custom'];
@@ -85,9 +87,17 @@ export function serverLink(content: { source?: unknown; url?: unknown; link?: un
     }
 }
 
+/** The saved secret left as its dots that the chosen source goes on sending. */
+export function remoteKeep(config: Record<string, string>, changes: Record<string, SecretChange>, saved: Record<string, boolean>): string[] {
+    const sent = config.source === 'glances' ? 'password'
+        : config.source === 'custom' && config.header_name ? 'header_value' : '';
+    return sent && saved[sent] && changes[sent]?.action === 'keep' ? [sent] : [];
+}
+
 /** The i18n key that explains a failed reading or a failed test. */
 export function remoteErrorKey(error: string | undefined): string {
     switch (error) {
+        case 'secret_again': return SECRET_AGAIN;
         case 'auth_required': return 'widget.telemetry.remote.err_auth_required';
         case 'auth_rejected': return 'widget.telemetry.remote.err_auth_rejected';
         case 'unsupported': return 'widget.telemetry.remote.err_unsupported';

@@ -352,6 +352,15 @@ dialog[open] {
     min-width: 120px;
 }
 
+/* Why a save did not go through, above the button that was pressed. */
+.save-error {
+    flex-shrink: 0;
+    margin: 0;
+    padding: 12px 24px 0;
+    color: var(--danger-color);
+    font-size: 0.85rem;
+}
+
 /* Number input spinner */
 .field-group input[type="number"] {
     -moz-appearance: textfield;

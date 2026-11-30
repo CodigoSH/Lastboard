@@ -26,16 +26,16 @@ import { metricsFieldHtml, readCommonFields, seeAllFieldHtml } from '../../../wi
 import { readMetrics, showsSeeAll, type Metric } from '../../../widgets/shell/metrics';
 import { arrangedIds, guestKey, inGuestOrder, isGuestShown, settleGuestOrder, settleGuests, type GuestRow } from '../../../services/proxmoxGuests';
 import { listWidgetSecrets, saveWidgetSecrets } from '../../../services/widgetSecrets';
-import { secretsPatch, SECRET_MASK } from '../../../services/secretField';
+import { secretsPatch, secretsSave, SECRET_AGAIN, SECRET_MASK, type SecretsSave } from '../../../services/secretField';
 import { fetchDockerSettings, hostIdsToStore, type AccountDockerHost } from '../../../services/dockerHosts';
 import { HEADER_NAME, planApiSecrets } from '../../../widgets/apiSecrets';
 import { testRemoteStats } from '../../../services/remoteStats';
 import { telemetrySources } from '../../../services/access';
 import { userStore } from '../../../store/userStore';
-import { telemetrySource } from '../../../widgets/core/remoteTelemetry';
+import { remoteKeep, telemetrySource } from '../../../widgets/core/remoteTelemetry';
 import { isEnter } from '../../../services/imeKeys';
 import {
-    applySourceVisibility, describeTest, readSourceSettings, secretChanges,
+    applySourceVisibility, describeTest, readSourceSettings, savedSecretBoxes, secretChanges,
     showSavedSecrets, sourceOptions, wireSecretBoxes,
 } from './TelemetrySourceForm';
 import {
@@ -417,6 +417,7 @@ class WidgetConfigModal extends HTMLElement {
      */
     private async save() {
         if (!this.currentItem) return;
+        this._showSaveError('');
 
         // Parse existing content
         const oldContent = typeof this.currentItem.content === 'string'
@@ -619,17 +620,31 @@ class WidgetConfigModal extends HTMLElement {
             keySaved: keyBox?.dataset.saved === '1',
             previousHeaderNames: this._savedHeaderNames(),
             hadKey: keyBox?.dataset.saved === '1',
+            usesKey: JSON.stringify([newContent.url, newContent.headers]).includes('{{key'),
         });
         if (plan.headerNames.length) newContent.secret_headers = plan.headerNames;
         else delete newContent.secret_headers;
-        if (plan.patch) {
-            try {
-                await saveWidgetSecrets(this.currentItem!.id, plan.patch);
-            } catch {
-                return false;
-            }
+        return this._saveSecrets(secretsSave(plan.patch, plan.keep, newContent.url));
+    }
+
+    /** False when the secrets would not save, with the reason on screen. */
+    private async _saveSecrets(request: SecretsSave | null): Promise<boolean> {
+        if (!request) return true;
+        try {
+            await saveWidgetSecrets(this.currentItem!.id, request);
+            return true;
+        } catch (e) {
+            const key = String((e as Error)?.message || '').trim();
+            this._showSaveError(i18n.t(key === SECRET_AGAIN ? SECRET_AGAIN : 'general.error'));
+            return false;
         }
-        return true;
+    }
+
+    private _showSaveError(message: string): void {
+        const line = this.shadowRoot?.getElementById('save-error');
+        if (!line) return;
+        line.textContent = message;
+        line.hidden = !message;
     }
 
     private readProxmox(newContent: Record<string, any>): void {
@@ -733,17 +748,12 @@ class WidgetConfigModal extends HTMLElement {
     /** The tile's new size, or null when a secret would not save and nothing is to be written. */
     private async readTelemetry(newContent: Record<string, any>): Promise<{ w: number; h: number } | null> {
         for (const k of ['source', 'url', 'username', 'header_name', 'cpu_path', 'ram_path', 'ram_used_path', 'ram_total_path', 'temp_path', 'link']) delete newContent[k];
-        Object.assign(newContent, this.shadowRoot ? readSourceSettings(this.shadowRoot) : {});
-        const patch = this.shadowRoot ? secretsPatch(secretChanges(this.shadowRoot)) : null;
-        if (patch) {
-            try {
-                await saveWidgetSecrets(this.currentItem!.id, patch);
-            } catch {
-                const result = this.shadowRoot?.getElementById('tel-test-result');
-                if (result) result.textContent = i18n.t('general.error');
-                return null;
-            }
-        }
+        const root = this.shadowRoot!;
+        const settings = readSourceSettings(root);
+        Object.assign(newContent, settings);
+        const changes = secretChanges(root);
+        const keep = remoteKeep(settings, changes, savedSecretBoxes(root));
+        if (!await this._saveSecrets(secretsSave(secretsPatch(changes), keep, settings.url || ''))) return null;
         const intervalInput = this.shadowRoot?.getElementById('telemetry-interval') as HTMLSelectElement;
         newContent.interval = intervalInput ? telemetryInterval(intervalInput.value) : DEFAULT_TELEMETRY_INTERVAL;
 
@@ -840,6 +850,8 @@ class WidgetConfigModal extends HTMLElement {
                         </div>
                     </div>
                 </div>
+
+                <p class="save-error" id="save-error" role="alert" hidden></p>
 
                 <div class="actions">
                     ${(['clock', 'telemetry', 'weather', 'notepad', 'markdown', 'docker', 'api', 'monitor', 'proxmox'].includes(widgetId) || this.currentItem?.type === 'section') ? `<app-button variant="primary" id="save-btn">${i18n.t('general.save')}</app-button>` : ''}

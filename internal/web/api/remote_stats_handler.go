@@ -21,12 +21,33 @@ func NewRemoteStatsHandler(db *sql.DB) *RemoteStatsHandler {
 	return &RemoteStatsHandler{DB: db, secrets: NewWidgetSecrets(db)}
 }
 
-// secretNameFor is the stored secret each source uses.
-func secretNameFor(source string) string {
-	if source == remoteCustom {
+// remoteSecretAgain is the reason given when a saved secret belongs to another
+// server than the one it would be sent to.
+const remoteSecretAgain = "secret_again"
+
+// secretNameFor is the stored secret a configuration sends, "" when it sends none.
+func secretNameFor(c remoteConfig) string {
+	switch {
+	case c.Source == remoteGlances:
+		return "password"
+	case c.Source == remoteCustom && c.HeaderName != "":
 		return "header_value"
 	}
-	return "password"
+	return ""
+}
+
+// storedFor is the saved secret a configuration of this widget would send; ok is
+// false when there is one and it belongs to another server.
+func (h *RemoteStatsHandler) storedFor(id int, c remoteConfig) (secret string, ok bool, err error) {
+	saved, err := h.secrets.All(id)
+	if err != nil {
+		return "", false, err
+	}
+	s, has := saved[secretNameFor(c)]
+	if has && !s.mayGoTo(c.URL) {
+		return "", false, nil
+	}
+	return s.value, true, nil
 }
 
 type remoteReplyJSON struct {
@@ -43,6 +64,10 @@ func (h *RemoteStatsHandler) reply(w http.ResponseWriter, c remoteConfig, secret
 	} else {
 		out.Stats = &stats
 	}
+	writeRemoteReply(w, out)
+}
+
+func writeRemoteReply(w http.ResponseWriter, out remoteReplyJSON) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	json.NewEncoder(w).Encode(out)
@@ -79,7 +104,15 @@ func (h *RemoteStatsHandler) Get(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
 		return
 	}
-	secret, _ := h.secrets.Get(id, secretNameFor(c.Source))
+	secret, ok, err := h.storedFor(id, c)
+	if err != nil {
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	}
+	if !ok {
+		writeRemoteReply(w, remoteReplyJSON{Error: remoteSecretAgain})
+		return
+	}
 	h.reply(w, c, secret, r)
 }
 
@@ -97,15 +130,24 @@ func (h *RemoteStatsHandler) Test(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
 		return
 	}
-	secret := in.Password
-	if secret == "" && in.ID > 0 {
-		if _, owned := h.ownedConfig(r, in.ID); owned {
-			secret, _ = h.secrets.Get(in.ID, secretNameFor(in.Config.Source))
-		}
-	}
 	if in.Config.Source != remoteGlances && in.Config.Source != remoteNetdata && in.Config.Source != remoteCustom {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
 		return
+	}
+	secret := in.Password
+	if secret == "" && in.ID > 0 {
+		if _, owned := h.ownedConfig(r, in.ID); owned {
+			stored, ok, err := h.storedFor(in.ID, in.Config)
+			if err != nil {
+				http.Error(w, "general.db_error", http.StatusInternalServerError)
+				return
+			}
+			if !ok {
+				writeRemoteReply(w, remoteReplyJSON{Error: remoteSecretAgain})
+				return
+			}
+			secret = stored
+		}
 	}
 	h.reply(w, in.Config, secret, r)
 }

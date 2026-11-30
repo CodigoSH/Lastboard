@@ -103,14 +103,33 @@ func (h *WidgetAPIHandler) Fetch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	key := secrets["key"]
+	// Only the secrets this request carries have a say in where it may go.
+	templated := keyTemplate.MatchString(c.URL)
+	for _, value := range c.Headers {
+		templated = templated || keyTemplate.MatchString(value)
+	}
+	var used []string
+	if templated {
+		used = append(used, "key")
+	}
+	for _, name := range c.SecretHeaders {
+		used = append(used, headerSecretName(name))
+	}
+	for _, name := range used {
+		if s, ok := secrets[name]; ok && !s.mayGoTo(c.URL) {
+			writeJSON(w, map[string]any{"ok": false, "error": remoteSecretAgain})
+			return
+		}
+	}
+
+	key := secrets["key"].value
 	headers := map[string]string{}
 	for name, value := range c.Headers {
 		headers[name] = resolveKey(value, key)
 	}
 	for _, name := range c.SecretHeaders {
-		if v, ok := secrets[headerSecretName(name)]; ok {
-			headers[name] = v
+		if s, ok := secrets[headerSecretName(name)]; ok {
+			headers[name] = s.value
 		}
 	}
 	serveAPIFetch(w, r, apiFetchInput{
@@ -136,11 +155,14 @@ type execer interface {
 	Exec(query string, args ...any) (sql.Result, error)
 }
 
-// storeMovedSecrets writes the credentials taken out of a widget's content.
-func storeMovedSecrets(db execer, itemID int, secrets map[string]string) error {
+// storeMovedSecrets writes the credentials taken out of a widget's content;
+// they belong to the address that content has.
+func storeMovedSecrets(db execer, itemID int, secrets map[string]string, content string) error {
+	origin := originOf(widgetAddress(content))
 	for name, value := range secrets {
-		if _, err := db.Exec(`INSERT INTO widget_secrets (item_id, name, value) VALUES (?, ?, ?)
-			ON CONFLICT (item_id, name) DO UPDATE SET value = excluded.value`, itemID, name, value); err != nil {
+		if _, err := db.Exec(`INSERT INTO widget_secrets (item_id, name, value, origin) VALUES (?, ?, ?, ?)
+			ON CONFLICT (item_id, name) DO UPDATE SET value = excluded.value, origin = excluded.origin`,
+			itemID, name, value, origin); err != nil {
 			return err
 		}
 	}
@@ -197,7 +219,7 @@ func MigrateWidgetSecrets(db *sql.DB) (int, error) {
 			return migrated, err
 		}
 		fail := func(err error) (int, error) { tx.Rollback(); return migrated, err }
-		if err := storeMovedSecrets(tx, r.id, secrets); err != nil {
+		if err := storeMovedSecrets(tx, r.id, secrets, next); err != nil {
 			return fail(err)
 		}
 		if _, err := tx.Exec(`UPDATE items SET content = ? WHERE id = ?`, next, r.id); err != nil {
@@ -211,7 +233,37 @@ func MigrateWidgetSecrets(db *sql.DB) (int, error) {
 	if migrated > 0 {
 		slog.Info("API widget credentials moved to the secret store", "widgets", migrated)
 	}
-	return migrated, nil
+	return migrated, bindWidgetSecrets(db)
+}
+
+// bindWidgetSecrets gives each secret saved before its server was kept the
+// one its widget points at now. One that has been given any, even none, stays.
+func bindWidgetSecrets(db *sql.DB) error {
+	rows, err := db.Query(`SELECT DISTINCT i.id, i.content FROM widget_secrets s
+		JOIN items i ON i.id = s.item_id WHERE s.origin IS NULL`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	found := map[int]string{}
+	for rows.Next() {
+		var id int
+		var content sql.NullString
+		if err := rows.Scan(&id, &content); err != nil {
+			return err
+		}
+		found[id] = originOf(widgetAddress(content.String))
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	rows.Close()
+	for id, origin := range found {
+		if _, err := db.Exec(`UPDATE widget_secrets SET origin = ? WHERE item_id = ? AND origin IS NULL`, origin, id); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // migrateAPIContent is the pure half: the new content and the secrets that come

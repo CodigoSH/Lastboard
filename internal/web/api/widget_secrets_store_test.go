@@ -20,25 +20,25 @@ func secretsFixture(t *testing.T) (*WidgetSecrets, int) {
 
 func TestSecretsAreSetReadAndCleared(t *testing.T) {
 	s, id := secretsFixture(t)
-	if err := s.Apply(id, map[string]string{"password": "first", "header.x-api-key": "k1"}, nil); err != nil {
+	if err := s.Apply(id, map[string]string{"password": "first", "header.x-api-key": "k1"}, nil, ""); err != nil {
 		t.Fatal(err)
 	}
 	names, _ := s.Names(id)
 	if strings.Join(names, ",") != "header.x-api-key,password" {
 		t.Fatalf("names = %v", names)
 	}
-	if v, ok := s.Get(id, "password"); !ok || v != "first" {
+	if v, ok := secretValue(s, id, "password"); !ok || v != "first" {
 		t.Fatalf("get = %q %v", v, ok)
 	}
 
 	// A second set replaces; a clear removes; one call can do both.
-	if err := s.Apply(id, map[string]string{"password": "second"}, []string{"header.x-api-key"}); err != nil {
+	if err := s.Apply(id, map[string]string{"password": "second"}, []string{"header.x-api-key"}, ""); err != nil {
 		t.Fatal(err)
 	}
-	if v, _ := s.Get(id, "password"); v != "second" {
+	if v, _ := secretValue(s, id, "password"); v != "second" {
 		t.Errorf("replace failed: %q", v)
 	}
-	if _, ok := s.Get(id, "header.x-api-key"); ok {
+	if _, ok := secretValue(s, id, "header.x-api-key"); ok {
 		t.Error("clear did not remove it")
 	}
 }
@@ -46,7 +46,7 @@ func TestSecretsAreSetReadAndCleared(t *testing.T) {
 // A refused name or value must change nothing, not half of the batch.
 func TestABadSecretLeavesTheOthersAlone(t *testing.T) {
 	s, id := secretsFixture(t)
-	s.Apply(id, map[string]string{"password": "keep"}, nil)
+	s.Apply(id, map[string]string{"password": "keep"}, nil, "")
 
 	cases := map[string]map[string]string{
 		"upper case name": {"Password": "x"},
@@ -62,17 +62,17 @@ func TestABadSecretLeavesTheOthersAlone(t *testing.T) {
 		for k, v := range set {
 			batch[k] = v
 		}
-		if err := s.Apply(id, batch, []string{"password"}); err == nil {
+		if err := s.Apply(id, batch, []string{"password"}, ""); err == nil {
 			t.Errorf("%s: accepted", label)
 		}
-		if v, ok := s.Get(id, "password"); !ok || v != "keep" {
+		if v, ok := secretValue(s, id, "password"); !ok || v != "keep" {
 			t.Fatalf("%s: the existing secret changed (%q, %v)", label, v, ok)
 		}
-		if _, ok := s.Get(id, "good"); ok {
+		if _, ok := secretValue(s, id, "good"); ok {
 			t.Fatalf("%s: part of a refused batch was stored", label)
 		}
 	}
-	if err := s.Apply(id, nil, []string{"Bad Name"}); err == nil {
+	if err := s.Apply(id, nil, []string{"Bad Name"}, ""); err == nil {
 		t.Error("a bad name to clear was accepted")
 	}
 }
@@ -83,10 +83,10 @@ func TestAWidgetHasAnUpperLimitOfSecrets(t *testing.T) {
 	for i := 0; i < maxSecretsPerWidget; i++ {
 		set["s"+string(rune('a'+i))] = "v"
 	}
-	if err := s.Apply(id, set, nil); err != nil {
+	if err := s.Apply(id, set, nil, ""); err != nil {
 		t.Fatalf("exactly the limit was refused: %v", err)
 	}
-	if err := s.Apply(id, map[string]string{"one-more": "v"}, nil); err == nil {
+	if err := s.Apply(id, map[string]string{"one-more": "v"}, nil, ""); err == nil {
 		t.Fatal("one more than the limit was accepted")
 	}
 	if names, _ := s.Names(id); len(names) != maxSecretsPerWidget {
@@ -98,7 +98,7 @@ func TestAWidgetHasAnUpperLimitOfSecrets(t *testing.T) {
 // by whoever is given the same id later, or to sit in a backup.
 func TestDeletingAWidgetDeletesItsSecrets(t *testing.T) {
 	s, id := secretsFixture(t)
-	s.Apply(id, map[string]string{"password": "p"}, nil)
+	s.Apply(id, map[string]string{"password": "p"}, nil, "")
 	if _, err := s.DB.Exec(`DELETE FROM items WHERE id = ?`, id); err != nil {
 		t.Fatal(err)
 	}
@@ -107,4 +107,10 @@ func TestDeletingAWidgetDeletesItsSecrets(t *testing.T) {
 	if n != 0 {
 		t.Fatalf("%d secrets outlived their widget", n)
 	}
+}
+
+func secretValue(s *WidgetSecrets, id int, name string) (string, bool) {
+	all, _ := s.All(id)
+	v, ok := all[name]
+	return v.value, ok
 }

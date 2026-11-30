@@ -143,7 +143,7 @@ func TestWidgetSecretsSurviveABackupAndRestore(t *testing.T) {
 	createUser(t, db, "boss", "correcthorse", "admin") // id 1, the one who may back up
 	res, _ := db.Exec(`INSERT INTO items (user_id, type, x, y, w, h, content) VALUES (1, 'widget', 0, 0, 1, 1, '{"widgetId":"x"}')`)
 	wid, _ := res.LastInsertId()
-	db.Exec(`INSERT INTO widget_secrets (item_id, name, value) VALUES (?, 'password', 'p-1'), (?, 'header.x-api-key', 'k-1')`, wid, wid)
+	db.Exec(`INSERT INTO widget_secrets (item_id, name, value, origin) VALUES (?, 'password', 'p-1', 'http://elsewhere.test'), (?, 'header.x-api-key', 'k-1', '')`, wid, wid)
 	cookie := loginAndGetCookie(t, server, "boss", "correcthorse")
 
 	req := backupRequest(server.URL, "correcthorse", "")
@@ -186,6 +186,12 @@ func TestWidgetSecretsSurviveABackupAndRestore(t *testing.T) {
 	var newID int64
 	if err := db.QueryRow(`SELECT id FROM items WHERE type = 'widget'`).Scan(&newID); err != nil {
 		t.Fatalf("the widget did not come back: %v", err)
+	}
+	var kept string
+	db.QueryRow(`SELECT group_concat(name || '=' || COALESCE(origin, 'none'), ';') FROM
+		(SELECT name, origin FROM widget_secrets WHERE item_id = ? ORDER BY name)`, newID).Scan(&kept)
+	if kept != "header.x-api-key=;password=http://elsewhere.test" {
+		t.Errorf("the addresses did not travel with the secrets: %q", kept)
 	}
 	got := map[string]string{}
 	rows, _ := db.Query(`SELECT name, value FROM widget_secrets WHERE item_id = ?`, newID)
