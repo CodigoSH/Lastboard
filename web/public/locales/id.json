@@ -1284,5 +1284,6 @@
   "two_factor.turn_on_message": "Masukkan kata sandi Anda untuk mengaktifkan masuk dua langkah.",
   "backup.restore_account_message": "Masukkan kata sandi Anda untuk memulihkan cadangan.",
   "backup.download_account_message": "Masukkan kata sandi Anda untuk mengunduh cadangan.",
+  "users.new_password_hint": "Kata sandi baru mengeluarkan akun dari semua sesi dan menghapus passkey-nya.",
   "users.admin_password_message": "Masukkan kata sandi Anda untuk menambah pengguna atau mengubah kata sandi pengguna."
 }

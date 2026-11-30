@@ -204,14 +204,15 @@ func (h *AuthHandler) LoginSecondStep(w http.ResponseWriter, r *http.Request) {
 	hash := challengeHash(input.Challenge)
 	var (
 		userID, remember, attempts int
+		generation                 int
 		expiresAt                  int64
 		current                    bool
 	)
 	// A challenge whose password has changed since, or with no tries left, is as
 	// gone as a used one; told before the account's own count is touched.
-	err := h.DB.QueryRowContext(r.Context(), `SELECT c.user_id, c.remember, c.expires_at, c.generation = u.password_version, c.attempts
+	err := h.DB.QueryRowContext(r.Context(), `SELECT c.user_id, c.remember, c.expires_at, c.generation = u.password_version, c.attempts, c.generation
 		FROM login_challenges c JOIN users u ON u.id = c.user_id WHERE c.token_hash = ?`, hash).
-		Scan(&userID, &remember, &expiresAt, &current, &attempts)
+		Scan(&userID, &remember, &expiresAt, &current, &attempts, &generation)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && (time.Now().Unix() > expiresAt || !current || attempts >= challengeAttempts)) {
 		// Gone, used, or out of time: the browser starts again from the password.
 		http.Error(w, "auth.challenge_expired", http.StatusUnauthorized)
@@ -268,12 +269,9 @@ func (h *AuthHandler) LoginSecondStep(w http.ResponseWriter, r *http.Request) {
 	// The account's own codes start over; the address keeps its count (see Login).
 	clearAttempts(h.DB, account)
 
-	var passwordVersion int
-	if err := h.DB.QueryRowContext(r.Context(), `SELECT password_version FROM users WHERE id = ?`, userID).Scan(&passwordVersion); err != nil {
-		http.Error(w, "general.internal_error", http.StatusInternalServerError)
-		return
-	}
-	h.startSession(w, r, userID, passwordVersion, remember == 1)
+	// The session belongs to the password the first step was given, so a reset
+	// that lands while the code is being checked ends it too.
+	h.startSession(w, r, userID, generation, remember == 1)
 }
 
 /* ---------------------------------------------------------------------------

@@ -1284,5 +1284,6 @@
   "two_factor.turn_on_message": "Gib dein Passwort ein, um die Anmeldung in zwei Schritten einzuschalten.",
   "backup.restore_account_message": "Gib dein Passwort ein, um die Sicherung wiederherzustellen.",
   "backup.download_account_message": "Gib dein Passwort ein, um die Sicherung herunterzuladen.",
+  "users.new_password_hint": "Ein neues Passwort meldet das Konto überall ab und entfernt seine Passkeys.",
   "users.admin_password_message": "Gib dein Passwort ein, um einen Benutzer hinzuzufügen oder das Passwort eines Benutzers zu ändern."
 }

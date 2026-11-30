@@ -1284,5 +1284,6 @@
   "two_factor.turn_on_message": "Saisissez votre mot de passe pour activer la connexion en deux étapes.",
   "backup.restore_account_message": "Saisissez votre mot de passe pour restaurer la sauvegarde.",
   "backup.download_account_message": "Saisissez votre mot de passe pour télécharger la sauvegarde.",
+  "users.new_password_hint": "Un nouveau mot de passe déconnecte le compte et supprime ses passkeys.",
   "users.admin_password_message": "Saisissez votre mot de passe pour ajouter un utilisateur ou changer le mot de passe d'un utilisateur."
 }

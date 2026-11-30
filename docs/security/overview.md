@@ -64,6 +64,9 @@ they would be on a public service.
   asks for no code. A challenge answers once, and refused attempts count toward the sign-in
   lockout. Passkeys belong to a site's **name**: browsers offer them only over https (or on
   `localhost`), never for a bare IP address, so on `http://192.168.x.x` they are not offered.
+  A new password given by the administrator removes the account's passkeys along with its
+  sessions, so one added by whoever had got in does not outlive the reset. Changing your own
+  password, and `lastboard password reset`, leave them.
 - **Signing in through a proxy** (forward-auth) is off unless the operator sets both
   `AUTH_PROXY_HEADER` and `AUTH_PROXY_TRUSTED`. The header is believed only from the proxy's own
   addresses — judged by the connection, never by `X-Forwarded-For` — and only for an account that

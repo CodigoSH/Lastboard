@@ -1284,5 +1284,6 @@
   "two_factor.turn_on_message": "输入你的密码以开启两步登录。",
   "backup.restore_account_message": "输入你的密码以恢复备份。",
   "backup.download_account_message": "输入你的密码以下载备份。",
+  "users.new_password_hint": "设置新密码会使该账户退出登录，并移除其通行密钥。",
   "users.admin_password_message": "输入你的密码以添加用户或更改用户的密码。"
 }

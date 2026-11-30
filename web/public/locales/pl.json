@@ -1284,5 +1284,6 @@
   "two_factor.turn_on_message": "Podaj hasło, aby włączyć logowanie dwuetapowe.",
   "backup.restore_account_message": "Podaj hasło, aby przywrócić kopię zapasową.",
   "backup.download_account_message": "Podaj hasło, aby pobrać kopię zapasową.",
+  "users.new_password_hint": "Nowe hasło wylogowuje konto i usuwa jego passkeys.",
   "users.admin_password_message": "Podaj hasło, aby dodać użytkownika lub zmienić hasło użytkownika."
 }

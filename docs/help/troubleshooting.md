@@ -34,7 +34,7 @@ The same lockout that guards the sign-in page guards every place that asks for y
 
 ## I forgot my password
 
-- **A member** asks the administrator, who opens the account in **Settings → Users**, chooses **Edit** and types a new password. It ends the account's open sessions.
+- **A member** asks the administrator, who opens the account in **Settings → Users**, chooses **Edit** and types a new password. It ends the account's open sessions and removes its passkeys, which they can add again afterwards. Two-step sign-in stays as it was.
 - **The administrator** — or anybody, if the administrator cannot help — runs a command on the machine Lastboard runs on, as the same user the server runs as, so the database keeps its owner. It asks for the new password on the terminal, twice, without showing it:
 
   ```bash
@@ -45,7 +45,7 @@ The same lockout that guards the sign-in page guards every place that asks for y
   sudo -u lastboard env DB_FILE=/var/lib/lastboard/lastboard.db lastboard password reset <username>
   ```
 
-  It sets the new password, ends every session the account had, and any sign-in still waiting for its two-step code, and clears that account's own "too many attempts" waits, for passwords and for codes; the server can stay running. It changes nothing else: if that account also lost its phone and its codes, run `2fa reset` below as well. The password is typed on the terminal and never given on the command line, so it stays out of the shell's history. Having a shell on the machine is what proves you may do it, so there is no way to do this from the browser — and no e-mail link either: Lastboard has no way to send e-mail.
+  It sets the new password, ends every session the account had, and any sign-in still waiting for its two-step code, and clears that account's own "too many attempts" waits, for passwords and for codes; the server can stay running. It changes nothing else, and passkeys stay: if you think somebody else got into the account, check the list under **My Profile** after signing in and remove any you do not know. If that account also lost its phone and its codes, run `2fa reset` below as well. The password is typed on the terminal and never given on the command line, so it stays out of the shell's history. Having a shell on the machine is what proves you may do it, so there is no way to do this from the browser — and no e-mail link either: Lastboard has no way to send e-mail.
 
   If the sign-in page itself says too many attempts, that wait is the address's and ends by itself in a few minutes.
 

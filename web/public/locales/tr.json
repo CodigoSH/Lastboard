@@ -1284,5 +1284,6 @@
   "two_factor.turn_on_message": "İki adımlı oturum açmayı açmak için parolanızı girin.",
   "backup.restore_account_message": "Yedeği geri yüklemek için parolanızı girin.",
   "backup.download_account_message": "Yedeği indirmek için parolanızı girin.",
+  "users.new_password_hint": "Yeni parola hesabın oturumlarını kapatır ve Passkey'lerini kaldırır.",
   "users.admin_password_message": "Kullanıcı eklemek veya bir kullanıcının parolasını değiştirmek için parolanızı girin."
 }

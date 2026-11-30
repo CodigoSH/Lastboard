@@ -1983,6 +1983,7 @@ class SettingsContent extends HTMLElement {
         this.userEl('user-id').value = editing ? String(user!.id) : '';
         this.userEl('user-username').value = user?.username || '';
         this.userEl('user-password').value = '';
+        this.userEl('user-password-hint').hidden = !editing;
         this.userEl('user-password').placeholder = editing ? i18n.t('settings.password_leave_blank') : '';
         this.userEl('user-password-label').textContent = editing ? i18n.t('settings.new_password') : i18n.t('auth.password');
         this.userEl('user-label').value = user?.label || '';

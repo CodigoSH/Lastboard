@@ -539,6 +539,33 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]string{"message": "User created"})
 }
 
+// setPasswordByAdmin gives another account the name and password the
+// administrator typed. The generation goes up, which ends its sessions, and its
+// passkeys go too, those being added included: a passkey signs in with no
+// password, so whoever had got in and added one would go on getting in. All of
+// it or none of it. The second step stays, and has its own button.
+func setPasswordByAdmin(ctx context.Context, db *sql.DB, userID int, username, hash string) (sql.Result, error) {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	res, err := tx.ExecContext(ctx, `UPDATE users SET username = ?, password = ?, password_version = password_version + 1 WHERE id = ?`,
+		username, hash, userID)
+	if err != nil {
+		return nil, err
+	}
+	for _, q := range []string{
+		`DELETE FROM user_passkeys WHERE user_id = ?`,
+		`DELETE FROM passkey_challenges WHERE user_id = ?`,
+	} {
+		if _, err := tx.ExecContext(ctx, q, userID); err != nil {
+			return nil, err
+		}
+	}
+	return res, tx.Commit()
+}
+
 func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 64*1024)
 	if !isAdminUser(h.DB, r) {
@@ -608,7 +635,7 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "general.internal_error", http.StatusInternalServerError)
 			return
 		}
-		res, err = h.DB.ExecContext(r.Context(), "UPDATE users SET username=?, password=?, password_version=password_version+1 WHERE id=?", input.Username, string(hashedPassword), input.ID)
+		res, err = setPasswordByAdmin(r.Context(), h.DB, input.ID, input.Username, string(hashedPassword))
 	} else {
 		res, err = h.DB.ExecContext(r.Context(), "UPDATE users SET username=? WHERE id=?", input.Username, input.ID)
 	}

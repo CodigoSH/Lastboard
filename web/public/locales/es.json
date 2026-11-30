@@ -1284,5 +1284,6 @@
   "two_factor.turn_on_message": "Introduce tu contraseña para activar la verificación en dos pasos.",
   "backup.restore_account_message": "Introduce tu contraseña para restaurar la copia de seguridad.",
   "backup.download_account_message": "Introduce tu contraseña para descargar la copia de seguridad.",
+  "users.new_password_hint": "Una contraseña nueva cierra las sesiones de la cuenta y quita sus passkeys.",
   "users.admin_password_message": "Introduce tu contraseña para añadir un usuario o cambiar la contraseña de un usuario."
 }

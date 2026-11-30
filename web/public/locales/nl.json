@@ -1284,5 +1284,6 @@
   "two_factor.turn_on_message": "Voer je wachtwoord in om inloggen in twee stappen in te schakelen.",
   "backup.restore_account_message": "Voer je wachtwoord in om de back-up terug te zetten.",
   "backup.download_account_message": "Voer je wachtwoord in om de back-up te downloaden.",
+  "users.new_password_hint": "Een nieuw wachtwoord meldt het account af en verwijdert de passkeys ervan.",
   "users.admin_password_message": "Voer je wachtwoord in om een gebruiker toe te voegen of het wachtwoord van een gebruiker te wijzigen."
 }

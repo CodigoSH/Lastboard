@@ -296,6 +296,14 @@ func (h *PasskeyHandler) RegisterFinish(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, "passkey.refused", http.StatusBadRequest)
 		return
 	}
+	// A new password from the administrator removes the account's passkeys and
+	// those being added. The generation read here, before the challenge is
+	// taken, catches one that lands after it: nothing is kept then.
+	var passwordVersion int
+	if err := h.DB.QueryRowContext(r.Context(), `SELECT password_version FROM users WHERE id = ?`, userID).Scan(&passwordVersion); err != nil {
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	}
 	owner, _, err := takePasskeyChallenge(r.Context(), h.DB, challenge, passkeyPurposeRegister)
 	if errors.Is(err, errChallengeGone) || (err == nil && (!owner.Valid || int(owner.Int64) != userID)) {
 		http.Error(w, "passkey.expired", http.StatusBadRequest)
@@ -328,13 +336,20 @@ func (h *PasskeyHandler) RegisterFinish(w http.ResponseWriter, r *http.Request) 
 	}
 	res, err := h.DB.ExecContext(r.Context(), `INSERT INTO user_passkeys
 		(user_id, credential_id, public_key, alg, sign_count, name, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (credential_id) DO NOTHING`,
-		userID, webauthn.B64.EncodeToString(ad.CredentialID), ad.PublicKey, key.Alg, ad.SignCount, name, time.Now().Unix())
+		SELECT ?, ?, ?, ?, ?, ?, ? FROM users WHERE id = ? AND password_version = ?
+		ON CONFLICT (credential_id) DO NOTHING`,
+		userID, webauthn.B64.EncodeToString(ad.CredentialID), ad.PublicKey, key.Alg, ad.SignCount, name, time.Now().Unix(),
+		userID, passwordVersion)
 	if err != nil {
 		http.Error(w, "general.db_error", http.StatusInternalServerError)
 		return
 	}
 	if n, _ := res.RowsAffected(); n != 1 {
+		var generation int
+		if err := h.DB.QueryRowContext(r.Context(), `SELECT password_version FROM users WHERE id = ?`, userID).Scan(&generation); err == nil && generation != passwordVersion {
+			http.Error(w, "passkey.expired", http.StatusBadRequest)
+			return
+		}
 		http.Error(w, "passkey.already_added", http.StatusConflict)
 		return
 	}
@@ -462,10 +477,14 @@ func (h *AuthHandler) PasskeyLoginFinish(w http.ResponseWriter, r *http.Request)
 		cose      []byte
 		stored    int64
 		handle    []byte
+		// Read with the passkey, not once it has been checked: the session
+		// belongs to the password in force then, so a reset that lands while
+		// the answer is being checked ends it too.
+		passwordVersion int
 	)
-	err = h.DB.QueryRowContext(r.Context(), `SELECT p.id, p.user_id, p.public_key, p.sign_count, COALESCE(h.handle, x'')
-		FROM user_passkeys p LEFT JOIN user_passkey_handles h ON h.user_id = p.user_id
-		WHERE p.credential_id = ?`, webauthn.B64.EncodeToString(credID)).Scan(&passkeyID, &userID, &cose, &stored, &handle)
+	err = h.DB.QueryRowContext(r.Context(), `SELECT p.id, p.user_id, p.public_key, p.sign_count, COALESCE(h.handle, x''), u.password_version
+		FROM user_passkeys p JOIN users u ON u.id = p.user_id LEFT JOIN user_passkey_handles h ON h.user_id = p.user_id
+		WHERE p.credential_id = ?`, webauthn.B64.EncodeToString(credID)).Scan(&passkeyID, &userID, &cose, &stored, &handle, &passwordVersion)
 	if errors.Is(err, sql.ErrNoRows) {
 		refuse(errors.New("no such passkey"))
 		return
@@ -513,10 +532,5 @@ func (h *AuthHandler) PasskeyLoginFinish(w http.ResponseWriter, r *http.Request)
 	}
 
 	// The address keeps its count of refusals (see Login).
-	var passwordVersion int
-	if err := h.DB.QueryRowContext(r.Context(), `SELECT password_version FROM users WHERE id = ?`, userID).Scan(&passwordVersion); err != nil {
-		http.Error(w, "general.internal_error", http.StatusInternalServerError)
-		return
-	}
 	h.startSession(w, r, userID, passwordVersion, remember)
 }

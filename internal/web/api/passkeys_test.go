@@ -51,6 +51,7 @@ func setupPasskeyServer(t *testing.T) (*httptest.Server, *database.DB) {
 	mux.Handle("POST /api/login/passkey/begin", http.HandlerFunc(auth.PasskeyLoginBegin))
 	mux.Handle("POST /api/login/passkey/finish", http.HandlerFunc(auth.PasskeyLoginFinish))
 	mux.Handle("GET /api/me", protect(http.HandlerFunc(users.GetMe)))
+	mux.Handle("PUT /api/users", protect(http.HandlerFunc(users.UpdateUser)))
 	mux.Handle("GET /api/passkeys", protect(http.HandlerFunc(pk.List)))
 	mux.Handle("POST /api/passkeys/register/begin", protect(http.HandlerFunc(pk.RegisterBegin)))
 	mux.Handle("POST /api/passkeys/register/finish", protect(http.HandlerFunc(pk.RegisterFinish)))

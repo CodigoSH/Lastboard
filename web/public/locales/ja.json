@@ -1284,5 +1284,6 @@
   "two_factor.turn_on_message": "2段階ログインをオンにするには、パスワードを入力してください。",
   "backup.restore_account_message": "バックアップを復元するには、パスワードを入力してください。",
   "backup.download_account_message": "バックアップをダウンロードするには、パスワードを入力してください。",
+  "users.new_password_hint": "新しいパスワードを設定すると、このアカウントはログアウトされ、パスキーは削除されます。",
   "users.admin_password_message": "ユーザーを追加する、またはユーザーのパスワードを変更するには、パスワードを入力してください。"
 }
