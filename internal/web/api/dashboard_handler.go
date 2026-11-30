@@ -8,9 +8,7 @@ import (
 	"fmt"
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/util"
 	"log/slog"
-	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"regexp"
 	"sort"
@@ -22,53 +20,6 @@ import (
 	"git.codigosh.com/CodigoSH/Lastboard/internal/core/dashboard"
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/middleware"
 )
-
-// dnsCache caches hostname→IP resolutions for 30s to avoid repeated lookups
-// across concurrent health checks.
-type dnsCacheEntry struct {
-	ip        string
-	expiresAt time.Time
-}
-
-var (
-	dnsCache    sync.Map
-	dnsCacheTTL = 30 * time.Second
-)
-
-func init() {
-	// Periodically evict expired entries so hosts that stop being probed do not
-	// linger in the map forever. Without this the cache only ever grows, unlike
-	// the rate-limiter which already prunes itself.
-	go func() {
-		ticker := time.NewTicker(dnsCacheTTL * 2)
-		defer ticker.Stop()
-		for range ticker.C {
-			now := time.Now()
-			dnsCache.Range(func(key, value any) bool {
-				if entry, ok := value.(dnsCacheEntry); ok && now.After(entry.expiresAt) {
-					dnsCache.Delete(key)
-				}
-				return true
-			})
-		}
-	}()
-}
-
-func resolveHostCached(hostname string) (string, error) {
-	if v, ok := dnsCache.Load(hostname); ok {
-		entry := v.(dnsCacheEntry)
-		if time.Now().Before(entry.expiresAt) {
-			return entry.ip, nil
-		}
-	}
-	ips, err := net.LookupIP(hostname)
-	if err != nil || len(ips) == 0 {
-		return "", fmt.Errorf("could not resolve %s", hostname)
-	}
-	ip := ips[0].String()
-	dnsCache.Store(hostname, dnsCacheEntry{ip: ip, expiresAt: time.Now().Add(dnsCacheTTL)})
-	return ip, nil
-}
 
 // healthClient is a shared HTTP client with a pooled transport that reuses
 // TCP/TLS connections across concurrent health checks.
@@ -811,27 +762,16 @@ func probeURL(ctx context.Context, rawUrl string) string {
 }
 
 func probeURLWith(ctx context.Context, rawUrl string, o checkOptions) string {
-	if up, _, _, _ := probeCheck(ctx, rawUrl, o, nil); up {
+	up, _, _, failure := probeCheck(ctx, rawUrl, o, nil)
+	switch {
+	case up:
 		return "up"
-	}
-	if util.IsInternetOnly(ctx) && pointsAtLocalNetwork(rawUrl) {
+	case failure == failureBlocked:
+		// The connection itself was refused for the account: what was refused,
+		// not a second lookup of the name that could answer otherwise.
 		return "blocked"
 	}
 	return "down"
-}
-
-// pointsAtLocalNetwork says whether the address a URL names is on the local
-// network. A name that does not resolve is not: it is simply down.
-func pointsAtLocalNetwork(rawUrl string) bool {
-	u, err := url.Parse(rawUrl)
-	if err != nil || u.Hostname() == "" {
-		return false
-	}
-	ip, err := resolveHostCached(u.Hostname())
-	if err != nil {
-		return false
-	}
-	return util.IsLocalAddress(net.ParseIP(ip))
 }
 
 // CheckHealth single-URL endpoint kept for backwards compatibility.

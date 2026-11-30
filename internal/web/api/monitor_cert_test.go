@@ -70,9 +70,11 @@ func TestAShortLivedCertificateIsWarnedAboutOnlyOnceExpired(t *testing.T) {
 			m.evalCert(context.Background(), item, seenCert{issued: issued, expires: issued.Add(7 * 24 * time.Hour)}, cfg)
 		}
 	}
-	time.Sleep(300 * time.Millisecond)
-	if n := calls.Load(); n != 0 {
-		t.Fatalf("a short-lived certificate that is renewed in time warned %d times, want none", n)
+	// Only a recorded warning starts a send, and it is recorded before evalCert
+	// returns: none recorded is none sent, with nothing to wait for.
+	var told int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM monitor_cert_told WHERE item_id = ?`, id).Scan(&told); err != nil || told != 0 || calls.Load() != 0 {
+		t.Fatalf("a short-lived certificate that is renewed in time: %d warnings recorded, %d sent (%v), want none", told, calls.Load(), err)
 	}
 	certs, err := store.Certs(item.UserID)
 	if c, ok := certFor(certs, item); err != nil || !ok || !c.shortLived() {
@@ -172,24 +174,6 @@ func TestEachCertificateWarningIsClaimedOnce(t *testing.T) {
 	claim(certSoon, sooner, true, "a replacement that ends earlier")
 	claim(certSoon, sooner, false, "the same one again")
 
-	// Taking back a warning that reached nobody takes back that one only: what
-	// was told before stays told.
-	if err := store.ReleaseCertWarning(id, certSoon, sooner, "https://a.example"); err != nil {
-		t.Fatal(err)
-	}
-	claim(certSoon, other, false, "one told before, after another was taken back")
-	claim(certSoon, sooner, true, "the one that was taken back")
-
-	// A warning about the old address, taken back after the bookmark moved to a
-	// new one with a certificate of the same date, leaves the new one's alone.
-	save("https://moved.example", sooner)
-	claim(certSoon, sooner, true, "the same date at the new address")
-	if err := store.ReleaseCertWarning(id, certSoon, sooner, "https://a.example"); err != nil {
-		t.Fatal(err)
-	}
-	claim(certSoon, sooner, false, "the new address's warning, after the old one's was taken back")
-	save("https://a.example", sooner)
-
 	// Another address is another certificate, whatever its date; both stages.
 	save("https://b.example", soon)
 	claim(certSoon, soon, true, "after the address changed")
@@ -254,6 +238,7 @@ func TestARenewalIsSeenWhileTheOldCertificateIsNearItsEnd(t *testing.T) {
 }
 
 func renewalIsSeen(t *testing.T, old *tls.Certificate) {
+	idleClosedAt.Store(0) // no drop within the last hour holds this one back
 	var renewed atomic.Bool
 	fresh := selfSigned(t, time.Now().Add(200*24*time.Hour))
 	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
@@ -424,76 +409,9 @@ func TestAWarningWithNoChannelIsNotSpent(t *testing.T) {
 	}
 }
 
-// A warning no channel took was not given: it is tried again, an hour later and
-// not at every check, until one takes it.
-func TestAWarningNoChannelTookIsTriedAgainLater(t *testing.T) {
-	var calls atomic.Int32
-	var working atomic.Bool
-	hook := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		calls.Add(1)
-		if !working.Load() {
-			w.WriteHeader(http.StatusBadGateway)
-		}
-	}))
-	defer hook.Close()
-	db, _ := setupTestDB(t)
-	db.SetMaxOpenConns(1)
-	store := NewMonitorStore(db)
-	id := seedItem(t, store)
-	m := &MonitorScheduler{store: store, alertState: map[int]*itemAlert{}}
-	cfg := notifyConfig{Enabled: true, Type: "webhook", URL: hook.URL, Catalog: alerttext.New(nil), Lang: "en"}
-	item := MonitoredItem{ID: id, UserID: ownerOf(t, store, id), Name: "Shop", URL: "https://a.example"}
-	expires := time.Now().Add(5 * 24 * time.Hour)
-	check := func() { m.evalCert(context.Background(), item, seenCert{expires: expires}, cfg) }
-	waitFor := func(what string, done func() bool) {
-		t.Helper()
-		for deadline := time.Now().Add(5 * time.Second); !done(); time.Sleep(10 * time.Millisecond) {
-			if time.Now().After(deadline) {
-				t.Fatalf("waited in vain for %s", what)
-			}
-		}
-	}
-
-	check()
-	waitFor("the first try", func() bool { return calls.Load() == 1 })
-	key := certHoldKey{item: id, stage: certSoon, address: item.URL, expires: expires.Unix()}
-	var until time.Time
-	waitFor("the failed warning to be held", func() bool {
-		v, ok := m.certHold.Load(key)
-		if ok {
-			until = v.(time.Time)
-		}
-		return ok
-	})
-	if left := time.Until(until); left < certRetryAfter-time.Minute || left > certRetryAfter {
-		t.Errorf("held for %v, want %v", left, certRetryAfter)
-	}
-	waitFor("the warning to be given back", func() bool {
-		var told int
-		return db.QueryRow(`SELECT COUNT(*) FROM monitor_cert_told WHERE item_id = ?`, id).Scan(&told) == nil && told == 0
-	})
-	check() // within the hour: not tried
-	time.Sleep(200 * time.Millisecond)
-	if n := calls.Load(); n != 1 {
-		t.Errorf("%d tries within the hour, want 1", n)
-	}
-
-	working.Store(true)
-	m.certHold.Store(key, time.Now().Add(-time.Second)) // the hour has passed
-	check()
-	waitFor("the second try", func() bool { return calls.Load() == 2 })
-	time.Sleep(200 * time.Millisecond)
-	m.certHold.Delete(key)
-	check() // it was taken this time: told once
-	time.Sleep(200 * time.Millisecond)
-	if n := calls.Load(); n != 2 {
-		t.Errorf("%d tries after one got through, want 2", n)
-	}
-}
-
-// The wait belongs to the warning that failed. A different one, the certificate
-// expiring or another certificate, does not wait for it.
-func TestAHeldWarningDoesNotHoldBackAnother(t *testing.T) {
+// A warning no channel took is not tried again, as with any other alert: the
+// failure is noted against the channel, and the warning stays given.
+func TestAWarningNoChannelTookIsNotRepeated(t *testing.T) {
 	var calls atomic.Int32
 	hook := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		calls.Add(1)
@@ -507,42 +425,26 @@ func TestAHeldWarningDoesNotHoldBackAnother(t *testing.T) {
 	m := &MonitorScheduler{store: store, alertState: map[int]*itemAlert{}}
 	cfg := notifyConfig{Enabled: true, Type: "webhook", URL: hook.URL, Catalog: alerttext.New(nil), Lang: "en"}
 	item := MonitoredItem{ID: id, UserID: ownerOf(t, store, id), Name: "Shop", URL: "https://a.example"}
-	tried := func(want int32, what string) {
-		t.Helper()
-		for deadline := time.Now().Add(5 * time.Second); calls.Load() < want && time.Now().Before(deadline); {
-			time.Sleep(10 * time.Millisecond)
-		}
-		time.Sleep(200 * time.Millisecond) // let it be held and given back
-		if got := calls.Load(); got != want {
-			t.Fatalf("%s: %d tries so far, want %d", what, got, want)
-		}
+	expires := time.Now().Add(5 * 24 * time.Hour)
+	for range 3 {
+		m.evalCert(context.Background(), item, seenCert{expires: expires}, cfg)
 	}
-	soon := time.Now().Add(5 * 24 * time.Hour)
-	m.evalCert(context.Background(), item, seenCert{expires: soon}, cfg)
-	tried(1, "the first warning")
-	m.evalCert(context.Background(), item, seenCert{expires: time.Now().Add(-time.Minute)}, cfg)
-	tried(2, "the certificate has expired")
-	m.evalCert(context.Background(), item, seenCert{expires: soon.Add(24 * time.Hour)}, cfg)
-	tried(3, "another certificate")
-	moved := item
-	moved.URL = "https://b.example"
-	m.evalCert(context.Background(), moved, seenCert{expires: soon}, cfg)
-	tried(4, "the same date at another address")
+	waitForCalls(t, &calls, 1)
+	// Only a claim starts a send, and the claim is made before evalCert returns:
+	// one warning recorded is one send, whatever is still on its way.
+	var told int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM monitor_cert_told WHERE item_id = ?`, id).Scan(&told); err != nil || told != 1 {
+		t.Errorf("%d warnings are recorded as given (%v), want 1", told, err)
+	}
+}
 
-	// The same certificate, now expired, while its "soon" warning waits: the
-	// wait is that warning's alone. (The clock cannot be moved, so the wait is
-	// planted for a certificate that has already ended.)
-	ended := time.Now().Add(-time.Hour)
-	m.certHold.Store(holdKeyFor(moved, certSoon, ended), time.Now().Add(time.Hour))
-	m.evalCert(context.Background(), moved, seenCert{expires: ended}, cfg)
-	tried(5, "the same certificate having expired")
-
-	// What has waited its hour is forgotten the next time one is held.
-	m.certHold.Store(certHoldKey{item: id, address: "https://gone.example"}, time.Now().Add(-time.Second))
-	m.evalCert(context.Background(), moved, seenCert{expires: soon.Add(48 * time.Hour)}, cfg)
-	tried(6, "yet another certificate")
-	if _, kept := m.certHold.Load(certHoldKey{item: id, address: "https://gone.example"}); kept {
-		t.Error("a wait that had ended was kept")
+// waitForCalls waits, up to five seconds, for a hook to have been called n times.
+func waitForCalls(t *testing.T, calls *atomic.Int32, n int32) {
+	t.Helper()
+	for deadline := time.Now().Add(5 * time.Second); calls.Load() < n; time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("the hook was called %d times, want %d", calls.Load(), n)
+		}
 	}
 }
 
@@ -594,21 +496,13 @@ func TestAWarningOneChannelTookIsNotRepeated(t *testing.T) {
 	expires := time.Now().Add(5 * 24 * time.Hour)
 	for range 3 {
 		m.evalCert(context.Background(), item, seenCert{expires: expires}, cfg)
-		time.Sleep(300 * time.Millisecond)
 	}
-	if good.Load() != 1 || bad.Load() != 1 {
-		t.Errorf("the working channel got %d and the failing one %d, want 1 each", good.Load(), bad.Load())
-	}
-	// Counting the calls is not enough: a warning taken back waits an hour
-	// before it goes again. It must not have been taken back at all.
+	waitForCalls(t, &good, 1)
+	waitForCalls(t, &bad, 1)
 	var told int
 	if err := db.QueryRow(`SELECT COUNT(*) FROM monitor_cert_told WHERE item_id = ?`, id).Scan(&told); err != nil || told != 1 {
 		t.Errorf("%d warnings are recorded as given (%v), want 1", told, err)
 	}
-	m.certHold.Range(func(k, _ any) bool {
-		t.Errorf("a warning a channel took is waiting to be tried again: %+v", k)
-		return true
-	})
 }
 
 // A kept connection is dropped only near a certificate's end. For one renewed
@@ -633,5 +527,30 @@ func TestAShortLivedCertificateDropsConnectionsOnlyInItsLastThird(t *testing.T) 
 	unknown := seenCert{expires: now.Add(60 * 24 * time.Hour)}
 	if unknown.nearEnd(now) {
 		t.Error("a certificate with 60 days left and no known start is near its end")
+	}
+}
+
+// Kept connections are dropped at most once an hour, however many certificates
+// are near their end: the client is shared by every monitor.
+func TestConnectionsAreDroppedAtMostOnceAnHour(t *testing.T) {
+	db, _ := setupTestDB(t)
+	db.SetMaxOpenConns(1)
+	store := NewMonitorStore(db)
+	id := seedItem(t, store)
+	m := &MonitorScheduler{store: store, alertState: map[int]*itemAlert{}}
+	item := MonitoredItem{ID: id, UserID: ownerOf(t, store, id), Name: "Shop", URL: "https://a.example"}
+	nearItsEnd := seenCert{expires: time.Now().Add(3 * 24 * time.Hour)}
+	t.Cleanup(func() { idleClosedAt.Store(0) })
+
+	recent := time.Now().Add(-10 * time.Minute).Unix()
+	idleClosedAt.Store(recent)
+	m.evalCert(context.Background(), item, nearItsEnd, notifyConfig{})
+	if got := idleClosedAt.Load(); got != recent {
+		t.Error("connections were dropped again ten minutes after the last time")
+	}
+	idleClosedAt.Store(time.Now().Add(-2 * time.Hour).Unix())
+	m.evalCert(context.Background(), item, nearItsEnd, notifyConfig{})
+	if got := idleClosedAt.Load(); time.Since(time.Unix(got, 0)) > time.Minute {
+		t.Error("connections were not dropped two hours after the last time")
 	}
 }

@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"strconv"
 	"sync"
-	"sync/atomic"
 	"time"
 )
 
@@ -39,12 +38,6 @@ type MonitorScheduler struct {
 
 	// texts are the translations alerts are written from. Without them everything is in English.
 	texts *alerttext.Catalog
-
-	// certHold is, per certHoldKey, until when a certificate warning that
-	// reached nobody waits. In memory: a warning already taken back is tried
-	// again after a restart. One still being sent when the process stops stays
-	// recorded as told, and is not.
-	certHold sync.Map
 }
 
 // WithCatalog gives the scheduler the translations alerts are written from.
@@ -362,32 +355,18 @@ func (m *MonitorScheduler) evalAlertCode(ctx context.Context, it MonitoredItem, 
 }
 
 // send takes a notice about one monitored service to the channels given.
-func (m *MonitorScheduler) send(ctx context.Context, it MonitoredItem, targets []notifyConfig, notice Notice) <-chan bool {
+func (m *MonitorScheduler) send(ctx context.Context, it MonitoredItem, targets []notifyConfig, notice Notice) {
 	// Every channel that is on is told, each on its own: a slow or failing one does not hold back the rest, and
 	// what came of each is noted against it, so the list can say whether the last alert arrived.
-	var wg sync.WaitGroup
-	var arrived atomic.Bool
 	for _, t := range targets {
-		wg.Add(1)
 		go func() {
-			defer wg.Done()
 			err := sendNotice(ctx, t, notice)
 			if err != nil {
 				slog.Error("monitor: alert failed", "item", it.ID, "channel", t.Channel, "error", err)
-			} else {
-				arrived.Store(true)
 			}
 			recordChannelResult(NewUserSettings(m.store.DB), it.UserID, t.Channel, err)
 		}()
 	}
-	// Answers once they have all finished: whether any of them took it. Nobody
-	// has to read it.
-	delivered := make(chan bool, 1)
-	go func() {
-		wg.Wait()
-		delivered <- arrived.Load()
-	}()
-	return delivered
 }
 
 // mode returns an account's monitoring mode, defaulting to "tab" (today's

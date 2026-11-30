@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -26,21 +27,8 @@ const (
 // certWarnWindow is how long before it expires the first warning goes out.
 const certWarnWindow = 14 * 24 * time.Hour
 
-// certRetryAfter is how long a warning that no channel took waits to be tried
-// again: soon enough to arrive in time, far enough apart not to fill the log.
-const certRetryAfter = time.Hour
-
-// certHoldKey names the one warning that waits: the same certificate having
-// expired, another one, or another address is a different warning.
-type certHoldKey struct {
-	item, stage int
-	address     string
-	expires     int64
-}
-
-func holdKeyFor(it MonitoredItem, stage int, expires time.Time) certHoldKey {
-	return certHoldKey{item: it.ID, stage: stage, address: it.URL, expires: expires.Unix()}
-}
+// idleClosedAt is when evalCert last dropped the kept connections, in Unix seconds.
+var idleClosedAt atomic.Int64
 
 // certShortLife is the longest a certificate may live and still count as one
 // that is renewed on its own, all the time: a home CA's (Caddy's internal one
@@ -139,22 +127,32 @@ func (s *MonitorStore) SaveCert(itemID int, address string, seen seenCert) error
 	if !strings.HasPrefix(strings.ToLower(address), "https://") {
 		address = "" // nothing is kept about it
 	}
+	// One transaction: a check of the same bookmark cannot land between what is
+	// forgotten and what is written.
+	tx, err := s.DB.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
 	// First, while the row still says which address the telling was about.
-	if _, err := s.DB.Exec(`DELETE FROM monitor_cert_told WHERE item_id = ?
+	if _, err := tx.Exec(`DELETE FROM monitor_cert_told WHERE item_id = ?
 		AND EXISTS (SELECT 1 FROM monitor_certs c WHERE c.item_id = ? AND c.address <> ?)`,
 		itemID, itemID, address); err != nil {
 		return err
 	}
 	if address == "" || expires.IsZero() {
-		_, err := s.DB.Exec(`DELETE FROM monitor_certs WHERE item_id = ? AND address <> ?`, itemID, address)
+		_, err = tx.Exec(`DELETE FROM monitor_certs WHERE item_id = ? AND address <> ?`, itemID, address)
+	} else {
+		_, err = tx.Exec(
+			`INSERT INTO monitor_certs (item_id, address, expires_at, issued_at) VALUES (?, ?, ?, ?)
+			 ON CONFLICT (item_id) DO UPDATE SET address = excluded.address,
+			     expires_at = excluded.expires_at, issued_at = excluded.issued_at`,
+			itemID, address, expires.Unix(), unixOrZero(seen.issued))
+	}
+	if err != nil {
 		return err
 	}
-	_, err := s.DB.Exec(
-		`INSERT INTO monitor_certs (item_id, address, expires_at, issued_at) VALUES (?, ?, ?, ?)
-		 ON CONFLICT (item_id) DO UPDATE SET address = excluded.address,
-		     expires_at = excluded.expires_at, issued_at = excluded.issued_at`,
-		itemID, address, expires.Unix(), unixOrZero(seen.issued))
-	return err
+	return tx.Commit()
 }
 
 // ClaimCertWarning records that the owner is being told of a stage of the
@@ -171,17 +169,6 @@ func (s *MonitorStore) ClaimCertWarning(itemID, stage int, expires time.Time) (b
 	}
 	n, err := res.RowsAffected()
 	return n == 1, err
-}
-
-// ReleaseCertWarning takes back a claim whose warning reached nobody, for the
-// address it was about. If the bookmark has moved since, what was told about
-// the old address is gone already, and a row with the same date is the new
-// address's own warning: it stays.
-func (s *MonitorStore) ReleaseCertWarning(itemID, stage int, expires time.Time, address string) error {
-	_, err := s.DB.Exec(`DELETE FROM monitor_cert_told WHERE item_id = ? AND stage = ? AND expires_at = ?
-		AND EXISTS (SELECT 1 FROM monitor_certs c WHERE c.item_id = ? AND c.address = ?)`,
-		itemID, stage, expires.Unix(), itemID, address)
-	return err
 }
 
 // Certs is what is known of each of an account's certificates, by item.
@@ -237,20 +224,19 @@ func (m *MonitorScheduler) evalCert(ctx context.Context, it MonitoredItem, seen 
 	now := time.Now()
 	if !expires.IsZero() && seen.nearEnd(now) {
 		// A kept connection goes on showing the certificate it was opened with.
-		// While one is near its end, the next check opens a new one, so a renewal
+		// While one is near its end, kept connections are dropped so a renewal
 		// is seen — a short-lived one too, or its old certificate would end up
-		// reported as expired. The rest of the time connections are kept.
-		healthClient.CloseIdleConnections()
+		// reported as expired. At most once an hour: the client is shared, and a
+		// renewal seen within the hour is soon enough.
+		if last := idleClosedAt.Load(); now.Unix()-last >= 3600 && idleClosedAt.CompareAndSwap(last, now.Unix()) {
+			healthClient.CloseIdleConnections()
+		}
 	}
 	if expires.IsZero() || len(targets) == 0 {
 		return
 	}
 	stage := seen.stage(now)
 	if stage == certFine {
-		return
-	}
-	waiting := holdKeyFor(it, stage, expires)
-	if until, held := m.certHold.Load(waiting); held && now.Before(until.(time.Time)) {
 		return
 	}
 	claimed, err := m.store.ClaimCertWarning(it.ID, stage, expires)
@@ -265,24 +251,7 @@ func (m *MonitorScheduler) evalCert(ctx context.Context, it MonitoredItem, seen 
 	if name == "" {
 		name = it.URL
 	}
-	delivered := m.send(ctx, it, targets, cfg.certNotice(name, certDaysLeft(expires, now), expires, stage == certExpired))
-	go func() {
-		if <-delivered {
-			return
-		}
-		// Held before it is given back, so no check can take it in between.
-		now := time.Now()
-		// What waited and has had its hour is forgotten, so certificates
-		// that come and go do not pile up here.
-		m.certHold.Range(func(k, until any) bool {
-			if !now.Before(until.(time.Time)) {
-				m.certHold.Delete(k)
-			}
-			return true
-		})
-		m.certHold.Store(waiting, now.Add(certRetryAfter))
-		if err := m.store.ReleaseCertWarning(it.ID, stage, expires, address); err != nil {
-			failed("taking the warning back", err)
-		}
-	}()
+	// Sent once, like any other alert: a channel that fails is noted against
+	// it, and the warning is not tried again.
+	m.send(ctx, it, targets, cfg.certNotice(name, certDaysLeft(expires, now), expires, stage == certExpired))
 }
