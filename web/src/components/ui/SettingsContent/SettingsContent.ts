@@ -1215,8 +1215,10 @@ class SettingsContent extends HTMLElement {
             bus.emit(E.PROXMOX_CHANGED, { enabled: this.proxmox.enabled });
             if (window.notifier) window.notifier.show(i18n.t('settings.saved'));
             return true;
-        } catch {
-            if (window.notifier) window.notifier.show(i18n.t('settings.save_error'), 'error');
+        } catch (e) {
+            // The one refusal the person can put right, said as what it is.
+            const key = String((e as Error)?.message || '').trim();
+            if (window.notifier) window.notifier.show(i18n.t(key === 'proxmox.invalid_url' ? key : 'settings.save_error'), 'error');
             return false;
         }
     }

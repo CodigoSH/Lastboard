@@ -185,6 +185,7 @@
   "docker.invalid_action": "Недопустимое действие",
   "docker.missing_id": "Требуется ID контейнера",
   "docker.missing_url": "Введите адрес хоста.",
+  "docker.invalid_address": "Этот адрес недопустим. В нём не может быть ? или #.",
   "docker.no_containers": "Контейнеры не найдены",
   "docker.no_hosts_configured": "Хосты Docker / Podman не настроены",
   "docker.state_paused": "приостановлен",

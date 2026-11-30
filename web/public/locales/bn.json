@@ -185,6 +185,7 @@
   "docker.invalid_action": "অবৈধ অ্যাকশন",
   "docker.missing_id": "কন্টেইনার আইডি প্রয়োজন",
   "docker.missing_url": "হোস্টের ঠিকানা লিখুন।",
+  "docker.invalid_address": "ঠিকানাটি সঠিক নয়। এতে ? বা # থাকতে পারে না।",
   "docker.no_containers": "কোনো কন্টেইনার পাওয়া যায়নি",
   "docker.no_hosts_configured": "কোনো Docker / Podman হোস্ট কনফিগার করা নেই",
   "docker.state_paused": "স্থগিত",

@@ -185,6 +185,7 @@
   "docker.invalid_action": "Nieprawidłowe działanie",
   "docker.missing_id": "ID kontenera jest wymagane",
   "docker.missing_url": "Wpisz adres hosta.",
+  "docker.invalid_address": "Ten adres jest nieprawidłowy. Nie może zawierać ? ani #.",
   "docker.no_containers": "Nie znaleziono kontenerów",
   "docker.no_hosts_configured": "Nie skonfigurowano hostów Docker / Podman",
   "docker.state_paused": "wstrzymany",

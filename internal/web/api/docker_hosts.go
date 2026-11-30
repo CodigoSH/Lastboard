@@ -290,6 +290,19 @@ type dockerHostInput struct {
 	Enabled    bool `json:"enabled"`
 }
 
+// validHostAddress reports whether the address typed for a Docker or Proxmox
+// host can be asked anything. The path of each call is added at its end, so a
+// "?" takes that path into a query and a "#" cuts it off, which sends every
+// call to "/", an order to stop a container too. The rest is whatever the
+// client itself can read, a name and password for a proxy included.
+func validHostAddress(address string) bool {
+	if strings.ContainsAny(address, "?#") {
+		return false
+	}
+	_, err := url.Parse("http://" + bareHost(address))
+	return err == nil
+}
+
 // judgeHost says why one host of a list may not be saved, or nil when it may.
 // old is what the account already had under the host's id, when known.
 func judgeHost(in dockerHostInput, admin bool, old dockerHost, known bool) *resolveError {
@@ -316,6 +329,10 @@ func judgeHost(in dockerHostInput, admin bool, old dockerHost, known bool) *reso
 	// may not, not that its path is wrong.
 	case kind == dockerLocal && address != "" && !validSocketPath(address):
 		return &resolveError{http.StatusBadRequest, "docker.invalid_socket"}
+	// One saved before this was checked may stay as it was, so that the list
+	// holding it can still be saved. A socket path is a file's, judged above.
+	case kind != dockerLocal && !validHostAddress(address) && !(known && old.Type == kind && old.URL == address):
+		return &resolveError{http.StatusBadRequest, "docker.invalid_address"}
 	}
 	return nil
 }

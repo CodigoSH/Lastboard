@@ -185,6 +185,7 @@
   "docker.invalid_action": "Ação inválida",
   "docker.missing_id": "O ID do contêiner é obrigatório",
   "docker.missing_url": "Informe o endereço do host.",
+  "docker.invalid_address": "Esse endereço não é válido. Não pode conter ? nem #.",
   "docker.no_containers": "Nenhum contêiner encontrado",
   "docker.no_hosts_configured": "Nenhum host Docker / Podman configurado",
   "docker.state_paused": "pausado",

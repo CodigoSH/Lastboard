@@ -185,6 +185,7 @@
   "docker.invalid_action": "無効なアクション",
   "docker.missing_id": "コンテナIDが必要です",
   "docker.missing_url": "ホストのアドレスを入力してください。",
+  "docker.invalid_address": "このアドレスは無効です。「?」と「#」は使えません。",
   "docker.no_containers": "コンテナが見つかりません",
   "docker.no_hosts_configured": "Docker / Podmanホストが設定されていません",
   "docker.state_paused": "一時停止",

@@ -31,6 +31,7 @@ func TestJudgeHostSaysWhyAHostMayNotBeSaved(t *testing.T) {
 	nas := dockerHost{Type: dockerTCP, URL: "10.0.0.5:2375"}
 	keyed := dockerHost{Type: dockerAgent, URL: "10.0.0.5:9876", Token: "t"}
 	bare := dockerHost{Type: dockerAgent, URL: "10.0.0.5:9876"}
+	odd := dockerHost{Type: dockerTCP, URL: "10.0.0.5:2375?x"}
 	cases := []struct {
 		name  string
 		in    dockerHostInput
@@ -47,6 +48,22 @@ func TestJudgeHostSaysWhyAHostMayNotBeSaved(t *testing.T) {
 		{"a member keeping a tokenless agent as it was", dockerHostInput{Type: "agent", URL: "10.0.0.5:9876"}, false, bare, true, ""},
 		{"a member pointing a tokenless agent elsewhere", dockerHostInput{Type: "agent", URL: "10.0.0.6:2375"}, false, bare, true, "docker.token_required"},
 		{"a member turning its TCP host into a tokenless agent", dockerHostInput{Type: "agent", URL: "10.0.0.5:2375"}, false, nas, true, "docker.token_required"},
+		// The call's path goes at the end of the address: a "?" takes it into a query
+		// and a "#" cuts it off, which sends every call to "/".
+		{"an address with a query", dockerHostInput{Type: "tcp", URL: "10.0.0.5:2375?x=1"}, true, dockerHost{}, false, "docker.invalid_address"},
+		{"an address with a fragment", dockerHostInput{Type: "tls", URL: "10.0.0.5:2376#x"}, true, dockerHost{}, false, "docker.invalid_address"},
+		{"an empty fragment cuts the path off too", dockerHostInput{Type: "agent", URL: "10.0.0.5:9876#", Token: "t"}, false, dockerHost{}, false, "docker.invalid_address"},
+		{"a space in the name of the host", dockerHostInput{Type: "tcp", URL: "my nas:2375"}, true, dockerHost{}, false, "docker.invalid_address"},
+		{"a port that is no number", dockerHostInput{Type: "tcp", URL: "10.0.0.5:port"}, true, dockerHost{}, false, "docker.invalid_address"},
+		// These work: Go sends the name and password to a proxy in front of the daemon.
+		{"a name and password in the address", dockerHostInput{Type: "tcp", URL: "ana:pw@10.0.0.5:2375"}, true, dockerHost{}, false, ""},
+		{"a path with a space", dockerHostInput{Type: "tls", URL: "nas.lan/my docker"}, true, dockerHost{}, false, ""},
+		{"a scheme typed with it", dockerHostInput{Type: "agent", URL: "https://agent.lan:9876/", Token: "t"}, false, dockerHost{}, false, ""},
+		{"an IPv6 address", dockerHostInput{Type: "tcp", URL: "[fd00::5]:2375"}, true, dockerHost{}, false, ""},
+		{"a socket whose file name has those marks", dockerHostInput{Type: "local", URL: "/run/odd#name?/docker.sock"}, true, dockerHost{}, false, ""},
+		{"one saved before, left as it was", dockerHostInput{Type: "tcp", URL: "10.0.0.5:2375?x"}, true, odd, true, ""},
+		{"one saved before, changed and still wrong", dockerHostInput{Type: "tcp", URL: "10.0.0.5:2375?y"}, true, odd, true, "docker.invalid_address"},
+		{"one saved before, as another kind", dockerHostInput{Type: "tls", URL: "10.0.0.5:2375?x"}, true, odd, true, "docker.invalid_address"},
 		{"an unknown kind", dockerHostInput{Type: "ssh", URL: "x"}, true, dockerHost{}, false, "general.invalid_input"},
 		{"Podman on a network port", dockerHostInput{Type: "tcp", URL: "10.0.0.5:2375", Engine: "podman"}, true, dockerHost{}, false, "general.invalid_input"},
 		{"Docker on a network port", dockerHostInput{Type: "tcp", URL: "10.0.0.5:2375"}, true, dockerHost{}, false, ""},

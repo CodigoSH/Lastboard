@@ -185,6 +185,7 @@
   "docker.invalid_action": "إجراء غير صالح",
   "docker.missing_id": "معرف الحاوية مطلوب",
   "docker.missing_url": "أدخل عنوان المضيف.",
+  "docker.invalid_address": "هذا العنوان غير صالح. لا يمكن أن يحتوي على ? أو #.",
   "docker.no_containers": "لم يتم العثور على حاويات",
   "docker.no_hosts_configured": "لم يتم تكوين مضيفي Docker / Podman",
   "docker.state_paused": "متوقف مؤقتًا",

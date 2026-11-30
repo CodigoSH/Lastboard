@@ -185,6 +185,7 @@
   "docker.invalid_action": "अमान्य कार्रवाई",
   "docker.missing_id": "कंटेनर आईडी आवश्यक है",
   "docker.missing_url": "होस्ट का पता दर्ज करें।",
+  "docker.invalid_address": "यह पता मान्य नहीं है। इसमें ? या # नहीं हो सकते।",
   "docker.no_containers": "कोई कंटेनर नहीं मिला",
   "docker.no_hosts_configured": "कोई Docker / Podman होस्ट कॉन्फ़िगर नहीं है",
   "docker.state_paused": "ठहरा हुआ",

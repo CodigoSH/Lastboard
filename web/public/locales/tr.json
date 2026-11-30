@@ -185,6 +185,7 @@
   "docker.invalid_action": "Geçersiz eylem",
   "docker.missing_id": "Konteyner ID gerekli",
   "docker.missing_url": "Ana makinenin adresini girin.",
+  "docker.invalid_address": "Bu adres geçerli değil. ? veya # içeremez.",
   "docker.no_containers": "Konteyner bulunamadı",
   "docker.no_hosts_configured": "Docker / Podman ana bilgisayarı yapılandırılmamış",
   "docker.state_paused": "duraklatıldı",

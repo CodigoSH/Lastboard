@@ -185,6 +185,7 @@
   "docker.invalid_action": "操作无效",
   "docker.missing_id": "需要容器 ID",
   "docker.missing_url": "请输入主机地址。",
+  "docker.invalid_address": "该地址无效，不能包含 ? 或 #。",
   "docker.no_containers": "未找到容器",
   "docker.no_hosts_configured": "未配置 Docker / Podman 主机",
   "docker.state_paused": "已暂停",

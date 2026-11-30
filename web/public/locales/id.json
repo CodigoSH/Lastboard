@@ -185,6 +185,7 @@
   "docker.invalid_action": "Tindakan tidak valid",
   "docker.missing_id": "ID kontainer diperlukan",
   "docker.missing_url": "Masukkan alamat host.",
+  "docker.invalid_address": "Alamat itu tidak valid. Tidak boleh berisi ? atau #.",
   "docker.no_containers": "Tidak ada kontainer ditemukan",
   "docker.no_hosts_configured": "Tidak ada host Docker / Podman yang dikonfigurasi",
   "docker.state_paused": "ditangguhkan",

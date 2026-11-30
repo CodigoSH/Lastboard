@@ -73,7 +73,7 @@ Connected hypervisors are a list, one line each: a dot for what it is doing, its
 | :--- | :--- |
 | **Proxmox integration** | Turns this hypervisor on. At least one on puts the Proxmox icon in the top bar |
 | **Name** | What this one is called here — *Home*, *Offsite*, whatever you file it under. It appears wherever its machines do |
-| **Address** | The web interface address, port included — `https://192.168.1.10:8006` |
+| **Address** | The web interface address, port included — `https://192.168.1.10:8006`. One with a `?` or a `#` in it is not saved: the calls would go somewhere else |
 | **Token id** | `user@realm!name`, exactly as Proxmox printed it |
 | **Token secret** | Shown once by Proxmox. Stored here and never sent back to your browser |
 | **Accept a self-signed certificate** | On by default, because almost every home hypervisor has one |

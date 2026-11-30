@@ -185,6 +185,7 @@
   "docker.invalid_action": "Μη έγκυρη ενέργεια",
   "docker.missing_id": "Απαιτείται το ID του κοντέινερ",
   "docker.missing_url": "Εισαγάγετε τη διεύθυνση του κεντρικού υπολογιστή.",
+  "docker.invalid_address": "Η διεύθυνση δεν είναι έγκυρη. Δεν μπορεί να περιέχει ? ή #.",
   "docker.no_containers": "Δεν βρέθηκαν κοντέινερ",
   "docker.no_hosts_configured": "Δεν έχουν ρυθμιστεί hosts Docker / Podman",
   "docker.state_paused": "σε παύση",

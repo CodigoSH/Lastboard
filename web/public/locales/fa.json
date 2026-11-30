@@ -185,6 +185,7 @@
   "docker.invalid_action": "تراکنش نامعتبر",
   "docker.missing_id": "شناسه کانتینر الزامی است",
   "docker.missing_url": "نشانی میزبان را وارد کنید.",
+  "docker.invalid_address": "این نشانی معتبر نیست. نمی‌تواند ? یا # داشته باشد.",
   "docker.no_containers": "هیچ کانتینری پیدا نشد",
   "docker.no_hosts_configured": "هیچ میزبان Docker / Podman پیکربندی نشده است",
   "docker.state_paused": "متوقف شده",

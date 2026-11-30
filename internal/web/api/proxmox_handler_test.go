@@ -1323,3 +1323,40 @@ func TestAddressesCarryTheAddressAMachineGivesInItsNotes(t *testing.T) {
 		t.Errorf("addresses = %v", out.Addresses)
 	}
 }
+
+// The API's path goes at the end of the address, so a "?" or a "#" in it sends
+// every call somewhere else. It is said when the address is typed.
+func TestAProxmoxAddressThatCannotBeAskedIsNotSaved(t *testing.T) {
+	server, db, cleanup := setupProxmoxServer(t)
+	defer cleanup()
+	createUser(t, db.DB, "root", "password", "admin")
+	s := doLogin(t, server.URL, "root", "password")
+	save := func(hosts string) (int, string) {
+		resp := pxSave(t, server.URL, s, `{"hosts":[`+hosts+`]}`)
+		defer resp.Body.Close()
+		body, _ := io.ReadAll(resp.Body)
+		return resp.StatusCode, strings.TrimSpace(string(body))
+	}
+	host := func(id, address string) string {
+		return `{"id":"` + id + `","enabled":true,"url":"` + address + `","token_id":"a@pam!t","secret":"x"}`
+	}
+
+	for _, address := range []string{"pve.home:8006?x=1", "pve.home:8006#x", "https://pve.home:8006/#", "my pve:8006"} {
+		if code, answer := save(host("", address)); code != http.StatusBadRequest || answer != "proxmox.invalid_url" {
+			t.Errorf("%q = %d %q", address, code, answer)
+		}
+	}
+
+	// One saved before this was checked stays as it is beside whatever else is
+	// changed, and cannot be turned into another wrong one.
+	if _, err := db.DB.Exec(`INSERT OR REPLACE INTO user_settings (user_id, key, value) VALUES (?, 'proxmox_hosts', ?)`,
+		userID(t, db.DB, "root"), `[{"id":"old","name":"o","url":"https://pve.home:8006#x","token_id":"a@pam!t","secret":"x","enabled":true}]`); err != nil {
+		t.Fatal(err)
+	}
+	if code, answer := save(host("old", "https://pve.home:8006#x") + "," + host("", "other.home:8006")); code != http.StatusNoContent {
+		t.Fatalf("saving beside an old one = %d %q", code, answer)
+	}
+	if code, _ := save(host("old", "https://pve.home:8006#y")); code != http.StatusBadRequest {
+		t.Errorf("changing the old one to another wrong address = %d", code)
+	}
+}

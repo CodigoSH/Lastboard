@@ -265,6 +265,12 @@ func (h *ProxmoxHandler) UpdateSettings(w http.ResponseWriter, r *http.Request) 
 		}
 		seen[id] = true
 
+		// As for Docker: one saved before this was checked may stay as it was.
+		if url != "" && !validHostAddress(url) && previous[id].URL != url {
+			http.Error(w, "proxmox.invalid_url", http.StatusBadRequest)
+			return
+		}
+
 		e := proxmoxHost{
 			ID: id, Name: strings.TrimSpace(raw.Name), URL: url,
 			TokenID: strings.TrimSpace(raw.TokenID), Insecure: raw.Insecure, Enabled: raw.Enabled,

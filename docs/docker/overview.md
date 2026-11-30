@@ -96,7 +96,7 @@ The types begin with the agent, which is what a new host starts on:
 
 Podman is not offered on a network port: its API has no authentication of its own, so it is reached through the agent or through its socket.
 
-Enter the host and port on their own — Lastboard adds the scheme the type needs. The one scheme kept is `https://` on an agent, which means *reach it over HTTPS* (see the reverse proxy section above). An address pasted with a scheme already on it, such as `tcp://10.0.0.5:2375` from `DOCKER_HOST`, is understood as written. The path of a socket must be absolute, with no `..` and no double slashes.
+Enter the host and port on their own — Lastboard adds the scheme the type needs. The one scheme kept is `https://` on an agent, which means *reach it over HTTPS* (see the reverse proxy section above). An address pasted with a scheme already on it, such as `tcp://10.0.0.5:2375` from `DOCKER_HOST`, is understood as written. The path of a socket must be absolute, with no `..` and no double slashes. A network address with a `?` or a `#` in it is not saved, since the calls would go somewhere else.
 
 **The engine you pick is a guide, and the host has the last word.** Once it answers, Lastboard asks it which engine it runs and, if that is not what you picked, corrects the host, and shows the engine it found in its row and on the page. An agent that is too old to say keeps what you chose.
 
