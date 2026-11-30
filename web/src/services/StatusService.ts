@@ -2,7 +2,7 @@ import { dashboardStore } from '../store/dashboardStore';
 import { dashboardService } from './dashboardService';
 import { accessAllows, isForbidden } from './access';
 import { userStore } from '../store/userStore';
-import { OneAtATime, planStatusCheck, statusesFrom, type Scope } from './statusPlan';
+import { OneAtATime, planStatusCheck, questionsKey, statusesFrom } from './statusPlan';
 
 /**
  * StatusService
@@ -20,24 +20,23 @@ class StatusService {
     private interval: number | null = null;
     private wakeTimer: number | null = null;
     private checkFrequency = 60000 * 5; // Every 5 minutes
-    private gate = new OneAtATime(scope => this.run(scope));
+    private gate = new OneAtATime(() => this.run());
 
     start() {
         if (this.interval) return;
 
-        let lastItemsHash = '';
+        let lastQuestions = '';
 
         this.unsubscribe = dashboardStore.subscribe((state) => {
+            if (state.loading || state.items.length === 0) return;
             const dashboardChanged = this.lastDashboardId !== state.currentDashboardId;
-            const itemsHash = state.items.map(i => i.id).join(',');
-            const hashChanged = itemsHash !== lastItemsHash;
-            const loadFinished = !state.loading && state.items.length > 0;
-
-            if (loadFinished && (dashboardChanged || hashChanged)) {
+            const questions = questionsKey(state.items);
+            // A board just shown may hold colours from an earlier visit, and an
+            // edited bookmark the answer to what it asked before: ask again.
+            if (dashboardChanged || questions !== lastQuestions) {
                 this.lastDashboardId = state.currentDashboardId;
-                lastItemsHash = itemsHash;
-                // The board changed, not the world: ask only about what has no answer yet.
-                this.checkAll('unknown');
+                lastQuestions = questions;
+                this.checkAll();
             }
         });
 
@@ -80,16 +79,16 @@ class StatusService {
     };
 
     /** Asks for a check; one runs at a time, and requests made meanwhile run once after it. */
-    checkAll(scope: Scope = 'all'): Promise<void> {
-        return this.gate.request(scope);
+    checkAll(): Promise<void> {
+        return this.gate.request();
     }
 
-    private async run(scope: Scope): Promise<void> {
+    private async run(): Promise<void> {
         if (!navigator.onLine) return;
         // The dots are an account permission; without it there is nothing to ask.
         if (!accessAllows(userStore.getUser(), 'watch_status')) return;
 
-        const plan = planStatusCheck(dashboardStore.getState().items, scope);
+        const plan = planStatusCheck(dashboardStore.getState().items);
 
         // Only dots with nothing to show yet turn yellow; a known one keeps its colour
         // until the new answer replaces it.

@@ -8,14 +8,13 @@
  * at a time). Checks were started by three things at once, so they overlapped.
  *
  * What is decided here, with no browser and no network:
- *   - which dots go yellow: only the ones with nothing known yet;
- *   - which bookmarks are asked about: all of them on the timer, only the
- *     unknown ones when the board's contents changed;
+ *   - which dots go yellow: only the ones with nothing known yet; a known one
+ *     keeps its colour until the new answer replaces it;
+ *   - when to ask again before the timer: when what is asked changes;
  *   - how the question is split, so that fast answers are shown at once;
  *   - that one check runs at a time, and a request made meanwhile runs once after.
  */
 
-export type Scope = 'all' | 'unknown';
 export type Known = 'up' | 'down' | 'pending';
 
 export interface CheckableItem {
@@ -82,7 +81,7 @@ function checkOf(content: Checked): Check {
     return { type, codes: type === 'tcp' ? '' : codes };
 }
 
-export function planStatusCheck(items: CheckableItem[], scope: Scope, chunkSize = CHUNK_SIZE): StatusPlan {
+export function planStatusCheck(items: CheckableItem[], chunkSize = CHUNK_SIZE): StatusPlan {
     const plan: StatusPlan = { pending: [], invalid: [], chunks: [] };
     // One question for each address and way of checking it.
     const questions = new Map<string, { url: string; check: Check; ids: number[] }>();
@@ -92,9 +91,6 @@ export function planStatusCheck(items: CheckableItem[], scope: Scope, chunkSize 
         const content = parse(item.content);
         if (!content || content.statusCheck !== true) continue;
 
-        // 'pending' left over from a check that never finished is as unknown as nothing.
-        const unknown = item.status === undefined || item.status === 'pending';
-        if (scope === 'unknown' && !unknown) continue;
         if (item.status === undefined) plan.pending.push(item.id);
 
         const url = content.url;
@@ -130,38 +126,46 @@ export function statusesFrom(chunk: Chunk, answers: unknown): { id: number; stat
     });
 }
 
-/** 'all' wins over 'unknown': a request for everything includes the rest. */
-export function mergeScope(a: Scope | null, b: Scope): Scope {
-    return a === 'all' || b === 'all' ? 'all' : 'unknown';
+/**
+ * What the board asks about, as one text: each checked bookmark with its
+ * address and how it is to be checked. When it changes, an answer on screen may
+ * be to another question, so everything is asked again. A new name or a moved
+ * tile changes nothing in it.
+ */
+export function questionsKey(items: CheckableItem[]): string {
+    return planStatusCheck(items).chunks
+        .flatMap(c => c.ids.flatMap((ids, i) => ids.map(id => JSON.stringify([id, c.urls[i], c.checks[i]]))))
+        .sort()
+        .join('\n');
 }
 
 /**
  * Runs one check at a time. A request that arrives while one is running does
  * not start another beside it (the older answer could land after the newer);
- * it is remembered, merged with any others, and runs once when the first is done.
+ * however many come meanwhile, one more runs when the first is done.
  */
 export class OneAtATime {
     private running = false;
-    private queued: Scope | null = null;
+    private queued = false;
 
-    constructor(private readonly exec: (scope: Scope) => Promise<void>) {}
+    constructor(private readonly exec: () => Promise<void>) {}
 
     get busy(): boolean { return this.running; }
 
-    async request(scope: Scope): Promise<void> {
+    async request(): Promise<void> {
         if (this.running) {
-            this.queued = mergeScope(this.queued, scope);
+            this.queued = true;
             return;
         }
         this.running = true;
         try {
-            await this.exec(scope);
+            await this.exec();
         } finally {
             this.running = false;
         }
-        const next = this.queued;
-        this.queued = null;
-        if (next) await this.request(next);
+        const again = this.queued;
+        this.queued = false;
+        if (again) await this.request();
     }
 }
 
