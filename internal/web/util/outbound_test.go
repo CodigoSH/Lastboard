@@ -192,3 +192,95 @@ func TestAnInternetOnlyConnectionCannotReachAUnixSocket(t *testing.T) {
 		t.Errorf("without the mark a unix socket is allowed, got %v", err)
 	}
 }
+
+// onNetworks stands for the machine's interfaces, as net.InterfaceAddrs lists
+// them: each with its own address and the size of its network.
+func onNetworks(t *testing.T, err error, addrs ...string) {
+	t.Helper()
+	var list []net.Addr
+	for _, a := range addrs {
+		ip, network, perr := net.ParseCIDR(a)
+		if perr != nil {
+			t.Fatal(perr)
+		}
+		network.IP = ip
+		list = append(list, network)
+	}
+	was := interfaceAddrs
+	interfaceAddrs = func() ([]net.Addr, error) { return list, err }
+	t.Cleanup(func() { interfaceAddrs = was })
+}
+
+// A home with IPv6 gives every machine in it a public address, and some
+// networks number their IPv4 outside the private ranges. What tells those from
+// the internet is that they are on a network this machine is on.
+func TestTheNetworksThisMachineIsOnAreLocalWhateverTheirNumbers(t *testing.T) {
+	onNetworks(t, nil, "127.0.0.1/8", "2a02:1234:5678:9a00::10/64", "203.0.113.10/24", "198.51.100.7/32", "10.8.0.2/0", "2001:db8:ffff::1/3")
+
+	cases := map[string]bool{
+		"2a02:1234:5678:9a00::10":                 true, // this machine
+		"2a02:1234:5678:9a00:aaaa:bbbb:cccc:dddd": true, // the NAS beside it
+		"2a02:1234:5678:9a01::1":                  false,
+		"203.0.113.200":                           true,
+		"::ffff:203.0.113.200":                    true,
+		"203.0.114.1":                             false,
+		"198.51.100.7":                            true,
+		"198.51.100.8":                            false,
+		// A tunnel numbered as if it held the whole internet is not believed.
+		"1.1.1.1":              false,
+		"2606:4700:4700::1111": false,
+	}
+	for addr, want := range cases {
+		if got := IsLocalAddress(net.ParseIP(addr)); got != want {
+			t.Errorf("IsLocalAddress(%s) = %v, want %v", addr, got, want)
+		}
+	}
+}
+
+// NAT64 writes an IPv4 address inside an IPv6 one, and the translator reaches
+// whatever that is. 0.0.0.0/8 means "this network", and Linux takes part of it
+// as this machine.
+func TestAnAddressWrittenAnotherWayIsStillWhereItLeads(t *testing.T) {
+	onNetworks(t, nil, "203.0.113.10/24")
+
+	cases := map[string]bool{
+		"64:ff9b::192.168.1.20": true,
+		"64:ff9b::127.0.0.1":    true,
+		"64:ff9b::100.64.0.1":   true,
+		"64:ff9b::203.0.113.9":  true,
+		"64:ff9b::0.0.0.0":      true,
+		"64:ff9b::1.1.1.1":      false,
+		// Outside the /96 the last four bytes are not an IPv4 address.
+		"64:ff9b:0:0:1::192.168.1.20": false,
+		"0.0.0.1":                     true,
+		"0.255.255.255":               true,
+		"1.0.0.0":                     false,
+	}
+	for addr, want := range cases {
+		if got := IsLocalAddress(net.ParseIP(addr)); got != want {
+			t.Errorf("IsLocalAddress(%s) = %v, want %v", addr, got, want)
+		}
+	}
+}
+
+// Without the list, a neighbour cannot be told from a stranger.
+func TestWithoutKnowingItsNetworksNothingIsTakenForTheInternet(t *testing.T) {
+	onNetworks(t, errors.New("netlink: operation not permitted"))
+
+	if !IsLocalAddress(net.ParseIP("1.1.1.1")) {
+		t.Error("let through without knowing which networks are this machine's")
+	}
+}
+
+// And the dialer is where it counts.
+func TestAnInternetOnlyConnectionCannotReachANeighbourWithAPublicAddress(t *testing.T) {
+	onNetworks(t, nil, "2a02:1234:5678:9a00::10/64")
+	neighbour := "[2a02:1234:5678:9a00::20]:80"
+
+	if err := control(InternetOnly(context.Background()), "tcp6", neighbour, nil); !errors.Is(err, ErrLocalAddress) {
+		t.Errorf("internet only: %v", err)
+	}
+	if err := control(context.Background(), "tcp6", neighbour, nil); err != nil {
+		t.Errorf("with the local network: %v", err)
+	}
+}

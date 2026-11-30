@@ -3,8 +3,10 @@ package util
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -124,9 +126,16 @@ func IsInternetOnly(ctx context.Context) bool {
 	return v
 }
 
+// interfaceAddrs lists the addresses of this machine's interfaces, each with the
+// size of its network. A variable so a test can say which they are.
+var interfaceAddrs = net.InterfaceAddrs
+
 // IsLocalAddress reports whether an address is on this machine or its network
-// rather than on the internet: loopback, the private ranges, link-local, the
-// unique-local IPv6 range, carrier-grade NAT and the unspecified address.
+// rather than on the internet. By its number: loopback, the private ranges,
+// link-local, the unique-local IPv6 range, carrier-grade NAT, "this network"
+// (0.0.0.0/8) and the unspecified address, also written as NAT64 does. And by
+// where this machine is: on one of its interfaces' networks, whatever the
+// numbers — at home with IPv6 every machine has a public address.
 func IsLocalAddress(ip net.IP) bool {
 	if ip == nil {
 		return true
@@ -135,9 +144,48 @@ func IsLocalAddress(ip net.IP) bool {
 		ip.IsInterfaceLocalMulticast() || ip.IsUnspecified() {
 		return true
 	}
-	// 100.64.0.0/10: shared address space, which is what a tailnet hands out.
-	if v4 := ip.To4(); v4 != nil && v4[0] == 100 && v4[1]&0xc0 == 64 {
+	if v4 := ip.To4(); v4 != nil {
+		// 100.64.0.0/10 is shared address space, which is what a tailnet hands out.
+		if v4[0] == 0 || v4[0] == 100 && v4[1]&0xc0 == 64 {
+			return true
+		}
+	} else if nat64.Contains(ip) {
+		return IsLocalAddress(ip[net.IPv6len-net.IPv4len:])
+	}
+	return onOwnNetwork(ip)
+}
+
+// nat64 is the prefix under which a translator reaches the IPv4 address held in
+// the last four bytes.
+var nat64 = &net.IPNet{IP: net.ParseIP("64:ff9b::"), Mask: net.CIDRMask(96, 128)}
+
+// widestOwnNetwork is the shortest prefix an interface is believed about. No
+// network a machine sits on is wider, and a tunnel set up as /0 would otherwise
+// make the whole internet local.
+const widestOwnNetwork = 8
+
+var noInterfaces sync.Once
+
+// onOwnNetwork reads the interfaces each time: it is asked only for a connection
+// that is about to be opened for an internet-only account, reading them costs
+// microseconds, and an IPv6 prefix a provider changes counts at once. When they
+// cannot be read the answer is yes: a neighbour cannot be told from a stranger.
+func onOwnNetwork(ip net.IP) bool {
+	addrs, err := interfaceAddrs()
+	if err != nil {
+		noInterfaces.Do(func() {
+			slog.Error("The network interfaces cannot be read, so accounts without the local network reach nothing", "error", err)
+		})
 		return true
+	}
+	for _, a := range addrs {
+		network, ok := a.(*net.IPNet)
+		if !ok {
+			continue
+		}
+		if ones, _ := network.Mask.Size(); ones >= widestOwnNetwork && network.Contains(ip) {
+			return true
+		}
 	}
 	return false
 }

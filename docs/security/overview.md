@@ -108,6 +108,10 @@ only served when it really exists in the embedded filesystem.
 
 **Each member account has its own permissions**, chosen by the administrator (see [Settings → Users](../using/preferences.md#users-administrator-only)). Every route checks the permission it needs on every request, reading it afresh, so a change applies from the account's next request. *Reaching the local network* is cut off on the server, in the dialer that makes the outbound connections, not in the browser: an account without it can only make the server reach the internet. There is one administrator, and what only the administrator may do — accounts, backups, restore, reset, updates and any Docker or Podman host reached through a socket on the server itself — is not a permission a member can be given.
 
+**What counts as the local network** is decided on the address being connected to, after any name has been resolved: this machine, the private ranges, link-local, the unique-local IPv6 range, carrier-grade NAT (what a tailnet uses), `0.0.0.0/8`, those same addresses written through NAT64 (`64:ff9b::/96`), and **every network one of the server's interfaces is on, whatever its numbers** — so the machines at home that have a public IPv6 address are local too, and so are the server's own public address and its neighbours on a hosted server (prefixes shorter than `/8` are ignored). If the interfaces cannot be read, such an account reaches nothing and the log says why.
+
+Two networks cannot be told from the internet this way: one with public addresses that the server only reaches through a router (another VLAN or IPv6 prefix at home, or a route through a VPN), and, when Lastboard runs in a container with a network of its own, the host's networks, since the container only has its own interfaces. If members must not reach those, a firewall is what stops them.
+
 ## CSRF and cross-site requests
 
 - Every state-changing method (`POST`, `PUT`, `PATCH`, `DELETE`) requires a matching
