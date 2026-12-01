@@ -8,6 +8,7 @@ import { createFocusTrap, FocusTrap } from '../../../services/focusTrap';
 import { bindTouchReorder } from '../../../services/touchReorder';
 import { canDeleteDashboard, syncOrder } from './dashboardOrder';
 import { deleteDashboard, renameDashboard } from './dashboardActions';
+import { saveErrorMessage } from '../../../services/saveError';
 import css from './DashboardManagerModal.css' with { type: 'text' };
 
 export class DashboardManagerModal extends HTMLElement {
@@ -180,7 +181,13 @@ export class DashboardManagerModal extends HTMLElement {
 
     private async _save() {
         const ids = this._dashboards.map(d => d.id);
-        await dashboardStore.reorderDashboards(ids);
+        try {
+            await dashboardStore.reorderDashboards(ids);
+        } catch (err) {
+            // The window stays, with the order made in it, to be saved again.
+            window.notifier?.show(saveErrorMessage(err, (key, params) => i18n.t(key, params)), 'error');
+            return;
+        }
         this._close();
     }
 

@@ -1,6 +1,7 @@
 import { dashboardStore } from '../../../store/dashboardStore';
 import { eventBus, EVENTS } from '../../../services/EventBus';
 import { i18n } from '../../../services/i18n';
+import { saveErrorMessage } from '../../../services/saveError';
 
 /** What renaming and deleting a dashboard do, from wherever they are asked for. */
 
@@ -16,6 +17,12 @@ export function deleteDashboard(id: number) {
     eventBus.emit(EVENTS.SHOW_CONFIRMATION, {
         title: i18n.t('dashboard.delete'),
         message: i18n.t('bookmark.delete_confirm_message'),
-        onConfirm: () => dashboardStore.deleteDashboard(id),
+        onConfirm: async () => {
+            try {
+                await dashboardStore.deleteDashboard(id);
+            } catch (err) {
+                window.notifier?.show(saveErrorMessage(err, (key, params) => i18n.t(key, params)), 'error');
+            }
+        },
     });
 }

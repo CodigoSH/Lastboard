@@ -874,7 +874,11 @@ class ProxmoxPage extends HTMLElement {
         this.paintDrawer();
         try {
             await apiService.post('/api/proxmox/power', { host: host.id, node: g.node, kind: g.kind, vmid: g.vmid, action: starting ? 'start' : 'shutdown' });
-        } catch { /* the next poll tells the truth either way */ }
+        } catch (err) {
+            // The next reading only shows that nothing happened, not why. The reason is given when it has words here.
+            const reason = (err as Error).message;
+            window.notifier?.show(this.t(this.t(reason) !== reason ? reason : 'docker.action_error'), 'error');
+        }
         this.busy.delete(key);
         await this.load();
         this.paintDrawer();

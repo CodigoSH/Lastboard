@@ -521,7 +521,9 @@ class DashboardStore {
      * Moves an item to another dashboard. Fetches the target board's items,
      * auto-places the item there (compact, collision-free), persists the new
      * dashboard_id + x/y (and detaches from its parent if it was nested), then
-     * drops it from the current board's view. Returns true on success.
+     * drops it from the current board's view. Returns true once moved, false when
+     * there was nothing to move; a move that is not saved is thrown, for the
+     * caller to say.
      */
     // Ids of items just moved to another dashboard, to briefly highlight on
     // arrival the next time that dashboard is shown ("Ir" or a manual switch).
@@ -588,9 +590,9 @@ class DashboardStore {
             return true;
         } catch (apiError) {
             console.error('[DashboardStore] Failed to move item to dashboard', apiError);
-            this.state.isOffline = true;
+            this.noteFailedSave(apiError);
             this.notify();
-            return false;
+            throw apiError;
         }
     }
 
@@ -598,10 +600,11 @@ class DashboardStore {
      * Moves several items to another dashboard in one action. Items whose
      * ancestor is also selected are skipped (a moved section already carries its
      * children). Each remaining top-level item is moved in turn — placement
-     * accounts for the ones moved just before it. Returns how many were moved.
+     * accounts for the ones moved just before it. One that is not saved does not
+     * stop the rest. Returns how many were moved, and the first failure if any.
      */
-    async moveItemsToDashboard(ids: number[], targetDashboardId: number, gridCols: number = 12): Promise<number> {
-        if (targetDashboardId === this.state.currentDashboardId) return 0;
+    async moveItemsToDashboard(ids: number[], targetDashboardId: number, gridCols: number = 12): Promise<{ moved: number; failure?: unknown }> {
+        if (targetDashboardId === this.state.currentDashboardId) return { moved: 0 };
 
         const idSet = new Set(ids);
         const topLevel = ids.filter(id => {
@@ -617,10 +620,15 @@ class DashboardStore {
         });
 
         let moved = 0;
+        let failure: unknown;
         for (const id of topLevel) {
-            if (await this.moveItemToDashboard(id, targetDashboardId, gridCols)) moved++;
+            try {
+                if (await this.moveItemToDashboard(id, targetDashboardId, gridCols)) moved++;
+            } catch (err) {
+                failure ??= err;
+            }
         }
-        return moved;
+        return { moved, failure };
     }
 
     /** Collects an item id together with every descendant id (any depth). */
