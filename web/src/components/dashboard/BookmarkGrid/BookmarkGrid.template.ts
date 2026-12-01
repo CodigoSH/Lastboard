@@ -4,10 +4,22 @@
 
 import { GridItem } from '../../../types';
 import { i18n } from '../../../services/i18n';
-import { escapeHtml as esc, safeUrl } from '../../../services/escape';
+import { escapeHtml as esc, safeBorderWidth, safeColor, safeUrl } from '../../../services/escape';
 import { accessAllows, widgetAllowed } from '../../../services/access';
+import { statusCorner } from '../../../services/bookmarkContent';
 import { userStore } from '../../../store/userStore';
 import { cleanWidgetTitle, widgetTakesPill } from '../../../services/widgetTitle';
+
+/** The border a card was given, as declarations for its style attribute. While editing, none is drawn. */
+const borderStyle = (data: { borderColor?: unknown; borderWidth?: unknown }, isEditing: boolean) => {
+    if (isEditing) return '';
+    const color = safeColor(data.borderColor);
+    const width = safeBorderWidth(data.borderWidth);
+    return [
+        color && color !== '#333333' ? `border-color: ${color} !important;` : '',
+        width !== undefined ? `border-width: ${width}px !important;` : '',
+    ].join(' ');
+};
 
 const ICON_EDIT = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>`;
 const ICON_TRASH = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>`;
@@ -82,15 +94,12 @@ export const template = ({ bookmarks, isEditing, isLoading, isSearching, isTouch
             const children = getChildren(b.id);
             const title = (data.title || '').trim();
 
-            const borderColorStyle = (data.borderColor && data.borderColor !== '#333333' && !isEditing) ? `border-color: ${data.borderColor} !important;` : '';
-            const borderWidthStyle = (data.borderWidth !== undefined && !isEditing) ? `border-width: ${data.borderWidth}px !important;` : '';
-
             return `
             <fieldset class="bookmark-grid__section${sel.has(b.id) ? ' is-selected' : ''}"
                data-id="${b.id}"
                data-orig-x="${b.x}" data-orig-y="${b.y}"
                draggable="${isEditing && !isTouchDevice}"
-               style="--x: ${vPos.x}; --y: ${vPos.y}; --w: ${clampedW}; --h: ${displayH}; ${borderColorStyle} ${borderWidthStyle}">
+               style="--x: ${vPos.x}; --y: ${vPos.y}; --w: ${clampedW}; --h: ${displayH}; ${borderStyle(data, isEditing)}">
                ${cardControl(b.id, isEditing, selecting, sel.has(b.id))}
                ${title ? `<legend class="section-title">${esc(title)}</legend>` : ''}
                <div class="bookmark-grid__nested-content" style="width: 100%; height: 100%;">
@@ -123,9 +132,6 @@ function renderBookmarkCard(b: GridItem, data: any, isEditing: boolean, vPos: { 
         const rawContent = data.text || '';
         const dataContent = rawContent.replace(/"/g, '&quot;');
 
-        const borderColorStyle = (data.borderColor && data.borderColor !== '#333333' && !isEditing) ? `border-color: ${data.borderColor} !important;` : '';
-        const borderWidthStyle = (data.borderWidth !== undefined && !isEditing) ? `border-width: ${data.borderWidth}px !important;` : '';
-
         // A name makes the tile wear a pill on its border, the way a section does;
         // no name, no pill.
         const title = widgetTakesPill(widgetId) ? cleanWidgetTitle(data.title) : '';
@@ -136,7 +142,7 @@ function renderBookmarkCard(b: GridItem, data: any, isEditing: boolean, vPos: { 
             data-id="${b.id}"
             data-type="${b.type}"
             data-orig-x="${b.x}" data-orig-y="${b.y}"
-            ${!isTouchDevice ? `style="--x: ${vPos.x}; --y: ${vPos.y}; --w: ${clampedW}; --h: ${finalH}; ${borderColorStyle} ${borderWidthStyle}"` : ''}>
+            ${!isTouchDevice ? `style="--x: ${vPos.x}; --y: ${vPos.y}; --w: ${clampedW}; --h: ${finalH}; ${borderStyle(data, isEditing)}"` : ''}>
 
             ${cardControl(b.id, isEditing, selecting, selected)}
             ${title ? `<span class="widget-title" title="${esc(title)}">${esc(title)}</span>` : ''}
@@ -160,7 +166,7 @@ function renderBookmarkCard(b: GridItem, data: any, isEditing: boolean, vPos: { 
     const hrefAttr = isEditing ? 'role="button"' : `href="${safeUrl(data.url)}" target="_blank" rel="noopener noreferrer"`;
 
     const vPosStyle = !isTouchDevice ? `--x: ${vPos.x}; --y: ${vPos.y}; --w: ${clampedW}; --h: ${finalH};` : '';
-    const borderColorStyle = (data.borderColor && data.borderColor !== '#333333' && !isEditing) ? `border-color: ${data.borderColor} !important;` : '';
+    const dotCorner = statusCorner(data.statusPos);
     const labelPosClass = data.labelPos === 'top' ? 'label-top' : (data.labelPos === 'section' ? 'label-section' : (data.labelPos === 'off' ? 'label-off' : ''));
 
     return `
@@ -169,7 +175,7 @@ function renderBookmarkCard(b: GridItem, data: any, isEditing: boolean, vPos: { 
            data-id="${b.id}"
            data-type="${b.type}"
            data-orig-x="${b.x}" data-orig-y="${b.y}"
-           style="${vPosStyle} ${borderColorStyle} ${(data.borderWidth !== undefined && !isEditing) ? `border-width: ${data.borderWidth}px !important;` : ''}">
+           style="${vPosStyle} ${borderStyle(data, isEditing)}">
 
             ${cardControl(b.id, isEditing, selecting, selected)}
 
@@ -181,7 +187,7 @@ function renderBookmarkCard(b: GridItem, data: any, isEditing: boolean, vPos: { 
             ${isEditing && b.type === 'section' ? '<div class="resize-handle"></div>' : ''}
             
             ${data.statusCheck && accessAllows(userStore.getUser(), 'watch_status') ? `
-                <div class="status-indicator ${b.status ? `status-${b.status}` : ''} ${data.statusPos ? `status-pos-${data.statusPos}` : ''}"
+                <div class="status-indicator ${b.status ? `status-${b.status}` : ''} ${dotCorner ? `status-pos-${dotCorner}` : ''}"
                      aria-label="${b.status === 'up' ? i18n.t('status.online') : (b.status === 'down' ? i18n.t('status.unreachable') : (b.status === 'pending' ? i18n.t('status.checking') : i18n.t('monitor.status_unknown')))}">
                 </div>
             ` : ''}

@@ -1,0 +1,150 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { install, StandIns } from '../../../testing/standIns';
+
+// A stored item's content is not ours to trust: a shared board that is imported brings whatever it says. What
+// the board and the edit windows write into their markup must not be able to leave the place it is written in.
+
+let browser: StandIns;
+let draw: (state: any) => string;
+let editor: (data: any) => string;
+let appearance: (presets: string[], color: any, width: number) => string;
+let users: any;
+
+beforeAll(async () => {
+    browser = install();
+    ({ template: draw } = await import('./BookmarkGrid.template'));
+    ({ template: editor } = await import('../../ui/AddBookmarkModal/AddBookmarkModal.template'));
+    ({ appearanceControlsTemplate: appearance } = await import('../../ui/WidgetConfigModal/WidgetConfigModal.template'));
+    ({ userStore: users } = await import('../../../store/userStore'));
+    // The store schedules an update check two seconds on; it has to run while the stand-ins are in place.
+    await new Promise(r => setTimeout(r, 2100));
+    users.getUser = () => ({ role: 'admin' });
+});
+afterAll(() => {
+    delete users.getUser;
+    browser.restore();
+});
+
+const BREAKOUT = '"><form action="//evil.test"><input name="p">';
+const EXTRA_CSS = '#fff; background-image: url(//evil.test/x)';
+const HOSTILE = [BREAKOUT, EXTRA_CSS];
+
+const KINDS: [string, (content: object) => object[]][] = [
+    ['a bookmark', content => [item('bookmark', content)]],
+    ['a section', content => [item('section', content)]],
+    ['a widget', content => [item('widget', { widgetId: 'clock', ...content })]],
+    ['a bookmark inside a section', content => [item('section', {}), { ...item('bookmark', content), id: 8, parent_id: 7 }]],
+];
+
+const item = (type: string, content: object) => ({ id: 7, type, x: 1, y: 1, w: 1, h: 1, content: JSON.stringify(content) });
+const board = (items: object[], isEditing = false) => draw({ bookmarks: items, isEditing, isLoading: false });
+
+describe('the border of what is on the board', () => {
+    for (const [kind, items] of KINDS) {
+        for (const field of ['borderColor', 'borderWidth']) {
+            test(`${field} of ${kind} adds neither markup nor styles of its own`, () => {
+                for (const value of HOSTILE) {
+                    expect(board(items({ [field]: value }))).not.toContain('evil.test');
+                }
+            });
+        }
+
+        test(`${kind} keeps the colour and width it was given`, () => {
+            const html = board(items({ borderColor: '#EF4444', borderWidth: 2 }));
+            expect(html).toContain('border-color: #EF4444 !important;');
+            expect(html).toContain('border-width: 2px !important;');
+        });
+    }
+
+    const styled = (content: object, isEditing = false) => board([item('bookmark', content)], isEditing);
+
+    test('takes a short colour, one with transparency and a width written as text', () => {
+        expect(styled({ borderColor: '#abc' })).toContain('border-color: #abc !important;');
+        expect(styled({ borderColor: '#11223344' })).toContain('border-color: #11223344 !important;');
+        expect(styled({ borderWidth: '3' })).toContain('border-width: 3px !important;');
+        expect(styled({ borderWidth: 0 })).toContain('border-width: 0px !important;');
+        expect(styled({ borderWidth: 10 })).toContain('border-width: 10px !important;');
+    });
+
+    test('leaves the theme its border when the value is not a colour or a width', () => {
+        for (const borderColor of ['red', 'var(--accent)', '#12', '#123456789', ' #fff', '#fff;', ['#fff'], 5, null, '']) {
+            expect(styled({ borderColor })).not.toContain('border-color');
+        }
+        // An object whose toString is not a function cannot even be made text, and must not stop the board.
+        for (const borderWidth of [11, 100, -1, 1.5, '2px', '12', '', null, true, {}, [2], { toString: 1 }]) {
+            expect(styled({ borderWidth })).not.toContain('border-width');
+        }
+    });
+
+    test('draws neither for the default grey, nor any while editing', () => {
+        expect(styled({ borderColor: '#333333' })).not.toContain('border-color');
+        const editing = styled({ borderColor: '#ef4444', borderWidth: 2 }, true);
+        expect(editing).not.toContain('border-color');
+        expect(editing).not.toContain('border-width');
+    });
+});
+
+describe('the corner of the status dot', () => {
+    const dot = (statusPos: unknown) => board([item('bookmark', { statusCheck: true, statusPos })]);
+
+    test('adds no markup of its own', () => {
+        expect(dot(BREAKOUT)).not.toContain('evil.test');
+    });
+
+    for (const corner of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) {
+        test(`is ${corner} when that is the one stored`, () => {
+            expect(dot(corner)).toContain(`status-pos-${corner}"`);
+        });
+    }
+
+    test('adds no class for anything else, and the dot is still drawn', () => {
+        for (const value of ['middle', 'top-right extra', 'off', '', 3, null]) {
+            expect(dot(value)).toContain('status-indicator');
+            expect(dot(value)).not.toContain('status-pos-');
+        }
+    });
+});
+
+const EDITOR = {
+    title: 'Plex', url: 'plex.test', protocol: 'https://', selectedIcon: null, color: '', statusPosition: 'top-right',
+    checkStatus: true, labelPosition: 'bottom', visibleTouch: true, borderWidth: 1,
+};
+
+describe('the window that edits a bookmark', () => {
+    for (const field of ['title', 'labelPosition', 'color']) {
+        test(`${field} adds neither markup nor styles of its own`, () => {
+            for (const value of HOSTILE) {
+                const html = editor({ ...EDITOR, [field]: value });
+                expect(html).not.toContain('<form action');
+                // Only the colour goes into a style; the others are text, which may say anything inside its quotes.
+                if (field === 'color') expect(html).not.toContain('background-image: url(');
+            }
+        });
+    }
+
+    test('shows a title with quotes and signs whole, so saving keeps it', () => {
+        const html = editor({ ...EDITOR, title: 'Disk "NAS" <1> & 2' });
+        expect(html).toContain('value="Disk &quot;NAS&quot; &lt;1&gt; &amp; 2"');
+    });
+
+    test('shows a colour of its own as the custom one', () => {
+        const html = editor({ ...EDITOR, color: '#123456' });
+        expect(html).toContain('id="bookmark-borderColor" trigger-opacity="0" value="#123456"');
+        expect(html).toContain('background-color: #123456');
+    });
+});
+
+describe('the window that edits a widget or section', () => {
+    test('the stored colour adds neither markup nor styles of its own', () => {
+        for (const value of HOSTILE) {
+            const html = appearance(['#ef4444'], value, 1);
+            expect(html).not.toContain('evil.test');
+        }
+    });
+
+    test('shows a colour of its own as the custom one', () => {
+        const html = appearance(['#ef4444'], '#123456', 1);
+        expect(html).toContain('id="widget-borderColor" trigger-opacity="0" value="#123456"');
+        expect(html).toContain('background-color: #123456');
+    });
+});

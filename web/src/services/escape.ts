@@ -32,6 +32,23 @@ export const safeUrl = (url: string): string => {
 };
 
 /**
+ * A stored colour destined for a style or an attribute: a hex colour, which is
+ * all the pickers write, or ''. Escaping would not do here, since a style also
+ * takes ';' and what follows it as further declarations.
+ */
+export const safeColor = (value: unknown): string =>
+    typeof value === 'string' && /^#[0-9a-f]{3,8}$/i.test(value) ? value : '';
+
+/**
+ * A stored border width in pixels: a whole number from 0 to 10, written as a
+ * number or as text, or undefined to leave the border as the theme draws it.
+ */
+export const safeBorderWidth = (value: unknown): number | undefined =>
+    (typeof value === 'number' || typeof value === 'string') && /^([0-9]|10)$/.test(String(value))
+        ? Number(value)
+        : undefined;
+
+/**
  * Sanitizes a URL destined for an <img src>. Allows absolute http(s) and inline
  * image data URIs only; anything else yields '' so the alt/placeholder shows
  * instead of executing an injected value. The result is HTML-escaped.

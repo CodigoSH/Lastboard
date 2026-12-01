@@ -33,16 +33,23 @@ export interface BookmarkContentInput {
     borderWidth?: number;
 }
 
+const STATUS_CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+
+/** The stored corner of a status dot, or '' for anything that is not one of the four. */
+export const statusCorner = (value: unknown): string =>
+    STATUS_CORNERS.find(corner => corner === value) ?? '';
+
 /**
  * The status dot a bookmark has, as the editor shows it. The board draws it from
  * statusCheck alone, and a bookmark can carry that without statusPos (an
  * imported one does): reading it as off would make saving turn the dot off.
  */
 export function statusDot(content: { statusCheck?: boolean; statusPos?: string }): { on: boolean; position: string } {
-    const pos = content.statusPos;
+    const corner = statusCorner(content.statusPos);
+    const off = content.statusPos === 'off';
     return {
-        on: pos ? pos !== 'off' : content.statusCheck === true,
-        position: pos && pos !== 'off' ? pos : 'top-right',
+        on: !off && (corner !== '' || content.statusCheck === true),
+        position: corner || 'top-right',
     };
 }
 

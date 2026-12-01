@@ -111,8 +111,15 @@ describe('statusDot', () => {
         expect(statusDot({ statusCheck: true, statusPos: 'bottom-left' })).toEqual({ on: true, position: 'bottom-left' });
         expect(statusDot({ statusCheck: false, statusPos: 'off' })).toEqual({ on: false, position: 'top-right' });
         expect(statusDot({ statusCheck: true, statusPos: 'off' })).toEqual({ on: false, position: 'top-right' });
+        expect(statusDot({ statusPos: 'top-left' })).toEqual({ on: true, position: 'top-left' });
     });
     test('nothing said is no dot', () => {
         expect(statusDot({})).toEqual({ on: false, position: 'top-right' });
+    });
+    test('a position that is not a corner says nothing: the check decides, in the usual corner', () => {
+        for (const statusPos of ['"><img src=x>', 'middle', 3 as unknown as string]) {
+            expect(statusDot({ statusCheck: true, statusPos })).toEqual({ on: true, position: 'top-right' });
+            expect(statusDot({ statusCheck: false, statusPos })).toEqual({ on: false, position: 'top-right' });
+        }
     });
 });

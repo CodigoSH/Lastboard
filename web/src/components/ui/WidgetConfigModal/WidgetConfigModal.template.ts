@@ -1,5 +1,5 @@
 import { i18n } from '../../../services/i18n';
-import { escapeHtml } from '../../../services/escape';
+import { escapeHtml, safeColor } from '../../../services/escape';
 import { WIDGET_TITLE_MAX } from '../../../services/widgetTitle';
 
 /**
@@ -22,9 +22,10 @@ export const widgetTitleField = (title: string | null): string => title === null
 
 export const appearanceControlsTemplate = (
     premiumColors: string[],
-    color: string,
+    storedColor: string,
     borderWidth: number
 ): string => {
+    const color = safeColor(storedColor);
     const isCustom = !premiumColors.includes(color) && color !== '';
 
     return `

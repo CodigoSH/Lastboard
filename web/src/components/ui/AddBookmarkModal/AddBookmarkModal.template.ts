@@ -18,7 +18,7 @@ interface AddBookmarkModalData {
 }
 
 import { i18n } from '../../../services/i18n';
-import { escapeHtml, safeImageSrc } from '../../../services/escape';
+import { escapeHtml, safeColor, safeImageSrc } from '../../../services/escape';
 import { resolveIconUrl } from '../../../services/iconUrl';
 
 const premiumColors = [
@@ -34,7 +34,8 @@ const renderIconPreview = (selectedIcon: string | null) => {
     return `<img src="${safeImageSrc(iconUrl)}" alt="icon" style="width: 36px; height: 36px; object-fit: contain;">`;
 };
 
-const renderAppearanceControls = (color: string, borderWidth: number) => {
+const renderAppearanceControls = (storedColor: string, borderWidth: number) => {
+    const color = safeColor(storedColor);
     // Check if color is in presets (ignoring case usually, but here exact strings)
     const isCustom = !premiumColors.includes(color) && color !== '';
 
@@ -135,9 +136,9 @@ export const template = ({
                                             <path d="M7 10l5 5 5-5z" />
                                         </svg>
                                     </button>
-                                    <input type="hidden" name="labelPos" id="bookmark-labelPos" value="${labelPosition}">
+                                    <input type="hidden" name="labelPos" id="bookmark-labelPos" value="${escapeHtml(labelPosition)}">
                                 </div>
-                                <input type="text" id="bookmark-label" name="label" placeholder="${i18n.t('bookmark.placeholder_label')}" value="${title}" required />
+                                <input type="text" id="bookmark-label" name="label" placeholder="${i18n.t('bookmark.placeholder_label')}" value="${escapeHtml(title)}" required />
                             </div>
                         </div>
                     </div>
