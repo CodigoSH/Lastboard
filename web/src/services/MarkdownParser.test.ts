@@ -172,6 +172,51 @@ describe('MarkdownParser', () => {
         });
     });
 
+    // Code is what somebody copies: it has to come out as it was typed.
+    describe('code is left as written', () => {
+        for (const code of ['my_file_name', 'a__b__c', 'a * b * c', 'a**b**c', '[a](/b)', '![a](/b.png)']) {
+            it(`keeps ${code} inside a line of code`, () => {
+                expect(MarkdownParser.parse(`\`${code}\``)).toBe(`<code>${code}</code>`);
+            });
+        }
+
+        it('keeps every line of a code block, whatever it starts with', () => {
+            const lines = [
+                '# a_comment', '## two', '### three', '- **x**', '* y', '1. z', '> quoted', '---',
+                '[ ] todo', '[x] done', '[a](/b) ![c](/d.png)', 'a `b` c',
+            ];
+            expect(MarkdownParser.parse(['```sh', ...lines, '```'].join('\n')))
+                .toBe(`<pre><code class="language-sh">${lines.join('<br>').replace('> quoted', '&gt; quoted')}<br></code></pre>`);
+        });
+
+        it('still marks up what is around code', () => {
+            expect(MarkdownParser.parse('**run `a_b` now**'))
+                .toBe('<strong>run <code>a_b</code> now</strong>');
+            expect(MarkdownParser.parse('# The `a_b` file'))
+                .toBe('<h1>The <code>a_b</code> file</h1>');
+            expect(MarkdownParser.parse('- `a_b`\n- `c_d`'))
+                .toBe('<ul><li><code>a_b</code></li><li><code>c_d</code></li></ul>');
+        });
+
+        it('lets the text of a link be code', () => {
+            expect(MarkdownParser.parse('[`a_b`](/x)'))
+                .toBe('<a href="/x" target="_blank"><code>a_b</code></a>');
+        });
+
+        // A backtick in an address or in the text of an image is not a piece of code there.
+        it('leaves the backticks of an address and of an alternative text where they are', () => {
+            expect(MarkdownParser.parse('[a](/x`y_z`)'))
+                .toBe('<a href="/x`y_z`" target="_blank">a</a>');
+            expect(MarkdownParser.parse('![the `a_b` file](/i`1`.png)'))
+                .toBe('<img src="/i`1`.png" alt="the `a_b` file" style="max-width:100%"/>');
+        });
+
+        it('does not let two loose backticks take in a code block between them', () => {
+            expect(MarkdownParser.parse('a ` b\n```\nc_d\n```\ne ` f'))
+                .toBe('a ` b<br><pre><code class="language-">c_d<br></code></pre><br>e ` f');
+        });
+    });
+
     describe('line breaks', () => {
         it('converts double newline then single newline to <br>', () => {
             expect(MarkdownParser.parse('a\n\nb')).toBe('a<br><br>b');

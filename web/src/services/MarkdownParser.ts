@@ -22,8 +22,26 @@ export class MarkdownParser {
         // the only markup that reaches the page.
         let html = escapeHtml(markdown);
 
+        // What a later rule must not touch waits aside until all of them have
+        // run. All typed text is escaped, so `<0>` can only be one of ours.
+        const tags: string[] = [];
+        const setAside = (tag: string) => `<${tags.push(tag) - 1}>`;
+
+        // Code goes first: no rule applies inside it. What was typed is kept
+        // too, for backticks that turn out to be part of an address.
+        const typed: string[] = [];
+        const setCodeAside = (source: string, tag: string) => {
+            typed[tags.length] = source;
+            return setAside(tag);
+        };
+        const asTyped = (text: string) => text.replace(/<(\d+)>/g, (mark, n) => typed[Number(n)] ?? mark);
+
         // Code Blocks (fenced)
-        html = html.replace(/```(\w+)?\n([\s\S]*?)```/g, '<pre><code class="language-$1">$2</code></pre>');
+        html = html.replace(/```(\w+)?\n([\s\S]*?)```/g, (source, language = '', body) =>
+            setCodeAside(source, `<pre><code class="language-${language}">${body}</code></pre>`));
+
+        // Inline Code. Never across a `<`, which here is only a code block set aside.
+        html = html.replace(/`([^`<]+)`/g, (source, body) => setCodeAside(source, `<code>${body}</code>`));
 
         // Blockquotes. Matched on the escaped form: the HTML escaping above has
         // already turned every "> " into "&gt; ", so a rule written against the
@@ -53,22 +71,14 @@ export class MarkdownParser {
         html = html.replace(/^\s*\[ \]\s+(.*$)/gim, '<div class="checklist-item"><input type="checkbox" name="task" disabled> $1</div>');
         html = html.replace(/^\s*\[x\]\s+(.*$)/gim, '<div class="checklist-item"><input type="checkbox" name="task" checked disabled> $1</div>');
 
-        // Inline Code
-        html = html.replace(/`([^`]+)`/gim, '<code>$1</code>');
-
-        // The emphasis rules look for marks an address can hold, and so does
-        // target="_blank": the tags that carry them wait aside until those rules
-        // have run. All typed text is escaped, so `<0>` can only be one of ours.
-        const tags: string[] = [];
-        const setAside = (tag: string) => `<${tags.push(tag) - 1}>`;
-
-        // Images
+        // Images and links wait aside too: the emphasis rules look for marks an
+        // address can hold, and so does target="_blank".
         html = html.replace(/!\[([^\]]+)\]\(([^)]+)\)/gim, (_m, alt, url) =>
-            setAside(`<img src="${MarkdownParser.safeLinkUrl(url)}" alt="${alt}" style="max-width:100%"/>`));
+            setAside(`<img src="${MarkdownParser.safeLinkUrl(asTyped(url))}" alt="${asTyped(alt)}" style="max-width:100%"/>`));
 
         // Links. Only the opening tag waits: the text of a link takes emphasis.
         html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/gim, (_m, text, url) =>
-            `${setAside(`<a href="${MarkdownParser.safeLinkUrl(url)}" target="_blank">`)}${text}</a>`);
+            `${setAside(`<a href="${MarkdownParser.safeLinkUrl(asTyped(url))}" target="_blank">`)}${text}</a>`);
 
         // Bold
         html = html.replace(/\*\*([^*]+)\*\*/gim, '<strong>$1</strong>');
