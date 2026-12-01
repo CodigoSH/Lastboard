@@ -11,6 +11,8 @@
 export interface BookmarkContentInput {
     label: string;
     url: string;
+    /** What an import said about it. The editor has no field for it: it passes on the one it opened. */
+    description?: string;
     /** The address of the stored image, or ''. */
     icon?: string;
     /** The library name the icon was picked by, if any. */
@@ -68,7 +70,7 @@ export function bookmarkContent(i: BookmarkContentInput): string {
     return JSON.stringify({
         label: i.label,
         url: i.url,
-        description: '',
+        description: i.description ?? '',
         icon: i.icon ?? '',
         iconName: i.iconName ?? null,
         statusCheck: checks,

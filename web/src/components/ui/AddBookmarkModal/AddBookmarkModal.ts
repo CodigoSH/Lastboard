@@ -41,6 +41,8 @@ class AddBookmarkModal extends HTMLElement {
 
     private bookmarkTitle: string = '';
     private url: string = '';
+    /** An imported one, kept as it came: the form does not show it. */
+    private description: string = '';
     private protocol: string = 'http://';
     private selectedIconName: string | null = null;
     private color: string = '';
@@ -269,6 +271,7 @@ class AddBookmarkModal extends HTMLElement {
             const fields = {
                 label: this.bookmarkTitle.trim(),
                 url: this.protocol + this.url.replace(/^https?:\/\//, ''),
+                description: this.description,
                 iconName: this.selectedIconName,
                 statusCheck: this.checkStatus,
                 checkType: this.checkType,
@@ -748,6 +751,8 @@ class AddBookmarkModal extends HTMLElement {
 
         // Populate State
         this.bookmarkTitle = content.label || '';
+        // Text only: the export would leave out a bookmark whose description were anything else.
+        this.description = typeof content.description === 'string' ? content.description : '';
         this.selectedIconName = iconForEdit(content);
         this.color = content.borderColor || '';
         this.labelPosition = content.labelPos || 'bottom';
@@ -799,6 +804,7 @@ class AddBookmarkModal extends HTMLElement {
         this.form++;
         this.bookmarkTitle = '';
         this.url = '';
+        this.description = '';
         this.protocol = 'http://';
         this.selectedIconName = null;
         this.color = '';

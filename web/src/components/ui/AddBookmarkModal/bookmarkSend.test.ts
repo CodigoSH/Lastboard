@@ -113,9 +113,68 @@ async function opened() {
     return w;
 }
 
-const stored = (title: string) => ({
+const stored = (title: string, more: Record<string, unknown> = {}) => ({
     id: title === 'Alpha' ? 11 : 12,
-    content: JSON.stringify({ label: title, url: `http://${title.toLowerCase()}.test`, icon: '', iconName: `https://icons.test/${title}.png` }),
+    content: JSON.stringify({ label: title, url: `http://${title.toLowerCase()}.test`, icon: '', iconName: `https://icons.test/${title}.png`, ...more }),
+});
+
+// The editor has no field for a description: one comes with an import and goes out with the export.
+describe('the description of a bookmark', () => {
+    async function save(w: Awaited<ReturnType<typeof opened>>) {
+        const sent = w.send();
+        await w.iconsArrive();
+        await sent;
+    }
+
+    test('stays on an imported bookmark that is edited', async () => {
+        const { bookmarkRequest } = await import('../../../services/importPlan');
+        const imported = bookmarkRequest(2, 7, {
+            title: 'Alpha', url: 'http://alpha.test', icon: 'https://icons.test/Alpha.png', description: 'The media server', x: 1, y: 1,
+        } as any);
+        const w = await opened();
+        w.modal.openForEdit({ id: 11, content: imported.content });
+        w.modal.bookmarkTitle = 'Renamed';
+        await save(w);
+        expect(w.updated[0]!.content).toMatchObject({ label: 'Renamed', description: 'The media server' });
+    });
+
+    test('does not pass to a new bookmark made after the edit', async () => {
+        const w = await opened();
+        w.modal.openForEdit(stored('Alpha', { description: 'About Alpha' }));
+        w.modal.close();
+        w.modal.open();
+        w.type('Gamma');
+        await save(w);
+        expect(w.added[0]!.content.description).toBe('');
+    });
+
+    test('does not pass to another bookmark that has none', async () => {
+        const w = await opened();
+        w.modal.openForEdit(stored('Alpha', { description: 'About Alpha' }));
+        w.modal.close();
+        w.modal.openForEdit(stored('Beta'));
+        await save(w);
+        expect(w.updated[0]!.content.description).toBe('');
+    });
+
+    test('is the one of the bookmark that was sent, whatever is opened in the wait', async () => {
+        const w = await opened();
+        w.modal.openForEdit(stored('Alpha', { description: 'About Alpha' }));
+        const sent = w.send();
+        w.modal.close();
+        w.modal.openForEdit(stored('Beta', { description: 'About Beta' }));
+        await w.iconsArrive();
+        await sent;
+        expect(w.updated[0]).toMatchObject({ id: 11, content: { description: 'About Alpha' } });
+    });
+
+    // The export reads it as text: anything else would leave the whole bookmark out of the file.
+    test('that is not text is left empty', async () => {
+        const w = await opened();
+        w.modal.openForEdit(stored('Alpha', { description: { en: 'x' } }));
+        await save(w);
+        expect(w.updated[0]!.content.description).toBe('');
+    });
 });
 
 describe('saving a bookmark while its icon is on the way', () => {
