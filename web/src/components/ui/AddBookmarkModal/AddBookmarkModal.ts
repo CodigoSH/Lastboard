@@ -2,6 +2,7 @@ import { template } from './AddBookmarkModal.template';
 import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { dashboardStore } from '../../../store/dashboardStore';
 import { i18n } from '../../../services/i18n';
+import { saveErrorMessage } from '../../../services/saveError';
 import { isWebAddress } from '../../../services/webAddress';
 import { loadProxmox, allGuests } from '../../../services/proxmoxApi';
 import { fetchDockerSettings, hostsForWidget } from '../../../services/dockerHosts';
@@ -304,9 +305,10 @@ class AddBookmarkModal extends HTMLElement {
                     if (window.notifier) window.notifier.show(i18n.t('notifier.bookmark_added'));
                 }
                 this.close();
-            } catch (error) {
-                console.error('[Modal] Error:', error);
-                if (window.notifier) window.notifier.show(i18n.t('notifier.bookmark_error'), 'error');
+            } catch (err) {
+                // The dialog stays open with what was typed, to try again.
+                console.error('[Modal] Error:', err);
+                window.notifier?.show(saveErrorMessage(err, (key, params) => i18n.t(key, params)), 'error');
             }
         };
 

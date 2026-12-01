@@ -24,7 +24,7 @@ function world(start: string | null) {
             // A save that never gives up has to fail here, not hang the run.
             if (w.writes.length > 10) throw new Error('the save does not stop');
             if (w.gate) await w.gate;
-            if (w.offline) return 'offline';
+            if (w.offline) throw new TypeError('Failed to fetch');
             if (base !== w.server) return 'conflict';
             w.server = w.here = text;
             return 'saved';
@@ -103,13 +103,14 @@ describe('GuardedNote.save', () => {
         expect([w.asked, w.writes.length, w.kept]).toEqual([3, 4, 1]);
     });
 
-    // Offline is not saved: the widget must go on holding the edits as unsaved.
-    it('is not saved when the server could not be reached, and keeps its base', async () => {
+    // Not saved: the widget is told why, and goes on holding the edits as unsaved.
+    it('is not saved when the write fails, passes the reason on and keeps its base', async () => {
         const { w, io } = world('a');
         const note = new GuardedNote();
         note.load('a');
         w.offline = true;
-        expect(await note.save('mine', io)).toBe(false);
+        await expect(note.save('mine', io)).rejects.toThrow('Failed to fetch');
+        expect(w.kept).toBe(0);
         w.offline = false;
         expect(await note.save('mine', io)).toBe(true);
         expect(w.writes[1]!.base).toBe('a');

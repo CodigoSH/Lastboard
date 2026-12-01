@@ -4,6 +4,8 @@ import { dashboardStore, type DashboardState } from '../../../store/dashboardSto
 import { collisionService } from '../../../services/collisionService';
 import { statusService } from '../../../services/StatusService';
 import { i18n } from '../../../services/i18n';
+import { saveErrorMessage } from '../../../services/saveError';
+import { retryOnRateLimit } from '../../../services/retryOnRateLimit';
 import { apiService } from '../../../services/apiService';
 import { accessAllows } from '../../../services/access';
 import { userStore } from '../../../store/userStore';
@@ -906,45 +908,50 @@ class BookmarkGrid extends HTMLElement {
 
         // Commit Update
         if (check.valid && (item.w !== newW || item.h !== newH)) {
-            // Auto-Eject Logic
-            if (item.type === 'section') {
-                const children = this.bookmarks.filter(b => b.parent_id === item.id);
-                // Keep what still fits once reflowed into the new box; the
-                // rest leaves the section for the main grid.
-                const { eject: toEject } = collisionService.planSectionResize(children, newW, newH);
+            try {
+                // Auto-Eject Logic
+                if (item.type === 'section') {
+                    const children = this.bookmarks.filter(b => b.parent_id === item.id);
+                    // Keep what still fits once reflowed into the new box; the
+                    // rest leaves the section for the main grid.
+                    const { eject: toEject } = collisionService.planSectionResize(children, newW, newH);
 
-                if (toEject.length > 0) {
+                    if (toEject.length > 0) {
 
-                    // Create a simulation of grid state to prevent stacking ejected items
-                    // We start with current bookmarks
-                    const simulatedItems = [...this.bookmarks];
+                        // Create a simulation of grid state to prevent stacking ejected items
+                        // We start with current bookmarks
+                        const simulatedItems = [...this.bookmarks];
 
-                    // Calculate all slots FIRST before any updates (prevents race condition)
-                    const ejections = toEject.map(child => {
-                        const slot = collisionService.findCompactPosition(child.w, child.h, simulatedItems, this.currentGridCols);
+                        // Calculate all slots FIRST before any updates (prevents race condition)
+                        const ejections = toEject.map(child => {
+                            const slot = collisionService.findCompactPosition(child.w, child.h, simulatedItems, this.currentGridCols);
 
-                        // Update simulation so next ejected item finds a different slot
-                        simulatedItems.push({
-                            ...child,
-                            x: slot.x,
-                            y: slot.y,
-                            parent_id: undefined
+                            // Update simulation so next ejected item finds a different slot
+                            simulatedItems.push({
+                                ...child,
+                                x: slot.x,
+                                y: slot.y,
+                                parent_id: undefined
+                            });
+
+                            return {
+                                id: child.id,
+                                x: slot.x,
+                                y: slot.y,
+                                parent_id: undefined
+                            };
                         });
 
-                        return {
-                            id: child.id,
-                            x: slot.x,
-                            y: slot.y,
-                            parent_id: undefined
-                        };
-                    });
-
-                    // Now update all items in parallel (no race condition)
-                    await Promise.all(ejections.map(update => dashboardStore.updateItem(update)));
+                        // Now update all items in parallel (no race condition)
+                        await Promise.all(ejections.map(update => retryOnRateLimit(() => dashboardStore.updateItem(update))));
+                    }
                 }
-            }
 
-            await dashboardStore.resizeItem(item.id, newW, newH);
+                await dashboardStore.resizeItem(item.id, newW, newH);
+            } catch (err) {
+                // What could not be saved is back where it was.
+                window.notifier?.show(saveErrorMessage(err, (key, params) => i18n.t(key, params)), 'error');
+            }
         }
 
         // Reset State
@@ -1161,7 +1168,11 @@ class BookmarkGrid extends HTMLElement {
             }
 
 
-            await dashboardStore.updateItem(updateData);
+            try {
+                await dashboardStore.updateItem(updateData);
+            } catch (err) {
+                window.notifier?.show(saveErrorMessage(err, (key, params) => i18n.t(key, params)), 'error');
+            }
         }
 
         if (this.ghostEl) this.ghostEl.style.display = 'none';

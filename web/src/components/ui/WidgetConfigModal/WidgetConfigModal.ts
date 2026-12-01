@@ -3,6 +3,7 @@
 import { dashboardStore } from '../../../store/dashboardStore';
 import { GridItem } from '../../../types';
 import { i18n } from '../../../services/i18n';
+import { saveErrorMessage } from '../../../services/saveError';
 import { escapeHtml as esc } from '../../../services/escape';
 import { clockTimezone, searchCities } from '../../../services/cityGeocoder';
 import { apiService } from '../../../services/apiService';
@@ -465,11 +466,16 @@ class WidgetConfigModal extends HTMLElement {
         this._writeTitle(newContent);
 
         // Optimistic / Store update
-        await dashboardStore.updateItem({
-            id: this.currentItem.id,
-            content: JSON.stringify(newContent),
-            ...(size ?? {}),
-        });
+        try {
+            await dashboardStore.updateItem({
+                id: this.currentItem.id,
+                content: JSON.stringify(newContent),
+                ...(size ?? {}),
+            });
+        } catch (err) {
+            this._showSaveError(saveErrorMessage(err, (key, params) => i18n.t(key, params)));
+            return;
+        }
 
         this.close();
     }

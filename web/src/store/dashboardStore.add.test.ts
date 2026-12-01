@@ -57,9 +57,9 @@ describe('adding to the board', () => {
             if (calls === 1) throw new Error('error.server');
             return { ...p, id: 7 };
         }, async () => {
-            const [a, b] = await Promise.all([dashboardStore.addItem(draft), dashboardStore.addItem(draft)]);
-            expect(a).toBeUndefined();
-            expect(b?.id).toBe(7);
+            const [a, b] = await Promise.allSettled([dashboardStore.addItem(draft), dashboardStore.addItem(draft)]);
+            expect(a.status).toBe('rejected');
+            expect(b.status === 'fulfilled' && b.value.id).toBe(7);
         });
     });
 });

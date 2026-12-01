@@ -9,6 +9,7 @@ import { accessAllows } from '../../services/access';
 import { userStore } from '../../store/userStore';
 import { GuardedNote, storedNoteText } from './notepadSync';
 import { boardNoteIO } from './boardNoteIO';
+import { saveErrorMessage } from '../../services/saveError';
 
 // ============================================================================
 // ICONS
@@ -465,8 +466,10 @@ export class MarkdownWidget extends HTMLElement {
             const saved = await this._note.save(text, boardNoteIO(this._itemId, (content, next) => WidgetContentHelper.setMarkdownText(content, next)));
             // What was typed while the save was on its way is still unsaved.
             if (saved && this._editor.value === text) this._isDirty = false;
-        } catch (e) {
-            console.error(e);
+        } catch (err) {
+            window.notifier?.show(saveErrorMessage(err, (key, params) => i18n.t(key, params)), 'error');
+            // Locked would read as saved.
+            if (this._isLocked) this.toggleLock();
         }
     }
 }

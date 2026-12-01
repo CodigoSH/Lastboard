@@ -2,6 +2,7 @@ import { userStore } from './store/userStore';
 import { dashboardStore } from './store/dashboardStore';
 import { ThemeService, asThemeChoice } from './services/ThemeService';
 import { i18n } from './services/i18n';
+import { saveErrorMessage } from './services/saveError';
 import { resyncPush } from './services/pushClient';
 import { installInfoTips } from './services/infoTip';
 import { deviceName } from './components/ui/SettingsContent/SettingsContent.template';
@@ -368,9 +369,11 @@ if (topbar) {
                 h: 1,
                 content: JSON.stringify({ title: '' })
             };
-            const createdItem = await dashboardStore.addItem(newItem);
-            if (createdItem) {
+            try {
+                const createdItem = await dashboardStore.addItem(newItem);
                 eventBus.emit(EVENTS.SHOW_WIDGET_CONFIG, { item: createdItem, type: 'section' });
+            } catch (err) {
+                window.notifier?.show(saveErrorMessage(err, (key, params) => i18n.t(key, params)), 'error');
             }
         } else if (action === 'add-dashboard') {
             const addDashboardModal = document.createElement('add-dashboard-modal') as any;
@@ -417,11 +420,17 @@ window.addEventListener('widget-selected', async (e: Event) => {
             text: (widgetDef.id === 'notepad' || widgetDef.id === 'markdown') ? '' : undefined
         })
     };
-    const created = await dashboardStore.addItem(newItem);
+    let created;
+    try {
+        created = await dashboardStore.addItem(newItem);
+    } catch (err) {
+        window.notifier?.show(saveErrorMessage(err, (key, params) => i18n.t(key, params)), 'error');
+        return;
+    }
 
     // Widgets that need first-time setup (location, endpoint, host…) open their
     // config right away — see WidgetDefinition.configOnAdd.
-    if (created && widgetDef.configOnAdd) {
+    if (widgetDef.configOnAdd) {
         const { eventBus, EVENTS } = await import('./services/EventBus');
         eventBus.emit(EVENTS.SHOW_WIDGET_CONFIG, { item: created, type: 'widget' });
     }

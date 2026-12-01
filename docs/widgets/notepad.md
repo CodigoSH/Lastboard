@@ -23,6 +23,8 @@ There is no auto-save. Your note is written to the server when you:
 - **lock the widget**, if you changed anything, or
 - press **Ctrl+S** (**Cmd+S** on macOS) while it is unlocked.
 
+If the save fails, because the server refuses it (a very large pasted image, for instance) or cannot be reached, Lastboard says why and leaves the note unlocked with your text in it, still unsaved.
+
 If you try to leave the page with unsaved changes, the browser asks you to confirm first.
 
 ## The toolbar

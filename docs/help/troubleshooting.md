@@ -158,8 +158,10 @@ your browser's link to Lastboard, not about your services — a service being do
 red status dot on its tile instead.
 
 The board keeps a copy of its last layout in the browser, so it still draws while the badge is
-up — but changes made in that state cannot reach the server and will not stick. The badge
-clears itself as soon as a request succeeds again. The service worker is only there for push notifications and keeps no copy of the app, so
+up — but changes made in that state cannot reach the server and are not sent later. Adding or
+editing something on the board says that it was not saved and puts it back as it was; try again
+once the badge is gone. Text in the notepad and Markdown widgets stays in the widget, unsaved.
+The badge clears itself as soon as a request succeeds again. The service worker is only there for push notifications and keeps no copy of the app, so
 an installed Lastboard needs to reach the server exactly as the browser tab does.
 
 ## After restoring a backup, the app looks broken or shows old data

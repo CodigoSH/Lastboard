@@ -1,6 +1,8 @@
 import { dashboardStore } from '../../../store/dashboardStore';
 import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { i18n } from '../../../services/i18n';
+import { saveErrorMessage } from '../../../services/saveError';
+import { retryOnRateLimit } from '../../../services/retryOnRateLimit';
 import { GridItem } from '../../../types';
 import { mobileReorderTemplate } from './MobileReorderModal.template';
 import { escapeHtml, safeImageSrc } from '../../../services/escape';
@@ -296,8 +298,14 @@ export class MobileReorderModal extends HTMLElement {
             ops.push({ id: r.item.id, content: JSON.stringify(r.content) });
         });
 
-        for (const op of ops) {
-            await dashboardStore.updateItem(op);
+        try {
+            // One request each: a long list asks faster than the server allows.
+            for (const op of ops) {
+                await retryOnRateLimit(() => dashboardStore.updateItem(op));
+            }
+        } catch (err) {
+            window.notifier?.show(saveErrorMessage(err, (key, params) => i18n.t(key, params)), 'error');
+            return;
         }
         this._close();
     }

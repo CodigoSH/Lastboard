@@ -27,8 +27,8 @@ export function decideNoteSync(base: string | null, incoming: string | null, dir
 
 /** What a guarded save needs from the widget and from the board around it. */
 export interface NoteIO {
-    /** Stores `text` only if the server still has `base`. */
-    write(text: string, base: string | null): Promise<'saved' | 'conflict' | 'offline'>;
+    /** Stores `text` only if the server still has `base`. Throws when it could not be stored. */
+    write(text: string, base: string | null): Promise<'saved' | 'conflict'>;
     /** Brings in what the server has now. */
     refetch(): Promise<unknown>;
     /** The stored text, null when the item has none and undefined when the item is gone. */
@@ -64,8 +64,9 @@ export class GuardedNote {
     }
 
     /**
-     * True once `text` is on the server. One save runs at a time: a second one
-     * started meanwhile would carry the same base and be refused by the first.
+     * True once `text` is on the server, false when the person left the newer
+     * note as it is. One save runs at a time: a second one started meanwhile
+     * would carry the same base and be refused by the first.
      */
     save(text: string, io: NoteIO): Promise<boolean> {
         const run = this.queue.then(() => this.attempt(text, io, 0));
@@ -79,7 +80,6 @@ export class GuardedNote {
             this.base = text;
             return true;
         }
-        if (outcome === 'offline') return false;
 
         await io.refetch();
         const replace = tries < 3 && io.stored() !== undefined && await io.confirmReplace();

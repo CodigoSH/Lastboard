@@ -1,4 +1,5 @@
 import { dashboardService } from '../services/dashboardService';
+import { retryOnRateLimit } from '../services/retryOnRateLimit';
 import { demoService } from '../services/demoService';
 import { Dashboard, GridItem } from '../types';
 
@@ -379,39 +380,60 @@ class DashboardStore {
      *
      * 'conflict' means the server holds something newer and nothing was written;
      * the local copy is left alone so the caller can decide what to do. Any other
-     * failure is treated as updateItem treats it: the change is kept here and the
-     * board is marked offline.
+     * failure is thrown, and nothing is kept here either.
      */
     async updateItemGuarded(
         update: { id: number; content: string },
         expected: Record<string, string | null>,
-    ): Promise<'saved' | 'conflict' | 'offline'> {
+    ): Promise<'saved' | 'conflict'> {
         if (this.isDemo()) {
             await this.updateItem(update);
             return 'saved';
         }
         this.ensureItemsIsArray();
-        const apply = () => {
-            const i = this.state.items.findIndex(item => item.id === update.id);
-            if (i !== -1) this.state.items[i] = { ...this.state.items[i], content: update.content };
-            this.saveToLocalStorage();
-        };
         try {
             await dashboardService.updateItemGuarded(update, expected);
         } catch (err) {
             if ((err as Error)?.message === 'error.conflict') return 'conflict';
-            console.error('[DashboardStore] Failed to sync guarded update (offline?), keeping local state', err);
-            this.state.isOffline = true;
-            apply();
+            console.error('[DashboardStore] Failed to sync guarded update', err);
+            this.noteFailedSave(err);
             this.notify();
-            return 'offline';
+            throw err;
         }
         this.state.isOffline = false;
-        apply();
+        const i = this.state.items.findIndex(item => item.id === update.id);
+        if (i !== -1) this.state.items[i] = { ...this.state.items[i], content: update.content };
+        this.saveToLocalStorage();
         this.notify();
         return 'saved';
     }
 
+    /** The offline mark says the server could not be reached; a refusal is an answer from it. */
+    private noteFailedSave(err: unknown) {
+        this.state.isOffline = typeof (err as { status?: number } | undefined)?.status !== 'number';
+    }
+
+    /**
+     * Takes back a change that was not saved: only the fields it set, and only
+     * where nothing has changed them since.
+     */
+    private undoUpdate(update: Partial<GridItem> & { id: number }, before: GridItem) {
+        const i = this.state.items.findIndex(item => item.id === update.id);
+        if (i === -1) return;
+        const item = { ...this.state.items[i] } as unknown as Record<string, unknown>;
+        for (const [key, value] of Object.entries(update)) {
+            if (key === 'id' || item[key] !== value) continue;
+            if (key in before) item[key] = (before as unknown as Record<string, unknown>)[key];
+            else delete item[key];
+        }
+        this.state.items[i] = item as unknown as GridItem;
+    }
+
+    /**
+     * Shows the change at once and saves it. A change that is not saved, refused
+     * or with no server to hear it, is undone and thrown: nothing sends it again
+     * later, so the caller has to say so.
+     */
     async updateItem(updatedItem: Partial<GridItem> & { id: number }) {
         // --- DEMO MODE ---
         if (this.isDemo()) {
@@ -424,36 +446,33 @@ class DashboardStore {
             return;
         }
 
+        this.ensureItemsIsArray();
+
+        const itemIndex = this.state.items.findIndex(item => item.id === updatedItem.id);
+
+        if (itemIndex === -1) {
+            console.warn('[DashboardStore] Item not found for update:', updatedItem.id);
+            return;
+        }
+
+        // Optimistic update
+        const before = this.state.items[itemIndex];
+        this.state.items[itemIndex] = { ...before, ...updatedItem };
+        this.saveToLocalStorage();
+        this.notify();
+
         try {
-            this.ensureItemsIsArray();
-
-            // Optimistic update
-            const itemIndex = this.state.items.findIndex(item => item.id === updatedItem.id);
-
-            if (itemIndex === -1) {
-                console.warn('[DashboardStore] Item not found for update:', updatedItem.id);
-                return;
-            }
-
-            this.state.items[itemIndex] = { ...this.state.items[itemIndex], ...updatedItem };
+            await dashboardService.updateItem(updatedItem);
+        } catch (err) {
+            console.error('[DashboardStore] Failed to sync item update', err);
+            this.undoUpdate(updatedItem, before);
+            this.noteFailedSave(err);
             this.saveToLocalStorage();
             this.notify();
-
-            // Sync with backend
-            try {
-                await dashboardService.updateItem(updatedItem);
-                this.state.isOffline = false;
-                this.notify(); // Notify connectivity restore
-            } catch (apiError) {
-                // Rollback on failure
-                console.error('[DashboardStore] Failed to sync item update (offline?), keeping local state', apiError);
-                this.state.isOffline = true;
-                this.saveToLocalStorage();
-                this.notify();
-            }
-        } catch (error) {
-            console.error('[DashboardStore] Error updating item', error);
+            throw err;
         }
+        this.state.isOffline = false;
+        this.notify(); // Notify connectivity restore
     }
 
     /**
@@ -613,16 +632,17 @@ class DashboardStore {
             placedItems.push({ x: slot.x, y: slot.y, w: child.w, h: child.h });
 
             if (child.x !== slot.x || child.y !== slot.y) {
-                await this.updateItem({
+                await retryOnRateLimit(() => this.updateItem({
                     id: child.id,
                     x: slot.x,
                     y: slot.y
-                });
+                }));
             }
         }
     }
 
-    async addItem(newItem: Omit<GridItem, 'id' | 'created_at'>): Promise<GridItem | undefined> {
+    /** Throws when the item was not added, so the caller can say why. */
+    async addItem(newItem: Omit<GridItem, 'id' | 'created_at'>): Promise<GridItem> {
         // --- DEMO MODE ---
         if (this.isDemo()) {
             const tagged = { ...newItem } as GridItem;
@@ -648,80 +668,64 @@ class DashboardStore {
 
             // Sync with backend FIRST
             // We wait for the backend to return the real ID to ensure consistency.
-            try {
-                // Compatibility Fix: Ensure URL is empty string for widgets
-                const payload: any = { ...newItem };
-                if (payload.type === 'widget' && !payload.url) {
-                    payload.url = '';
-                }
-
-                // Always tag the item with the active dashboard so it is never
-                // stored as NULL and cannot bleed into other dashboards.
-                if (this.state.currentDashboardId !== null) {
-                    payload.dashboard_id = this.state.currentDashboardId;
-                }
-
-
-                // Dynamic Grid Width Detection
-                const { userStore } = await import('./userStore');
-                const user = userStore.getUser();
-                const prefs = user?.preferences;
-
-                // Priority: State > DOM > Window
-                let gridWidth = this.state.gridColumns;
-
-                // Fallback (e.g. initial load before ResizeObserver)
-                if (!gridWidth || gridWidth < 1) {
-                    const minWidth = prefs?.widget_min_width || 140;
-                    const gap = 16;
-                    const gridEl = document.querySelector('bookmark-grid');
-                    const availableWidth = this.state.availableWidth || gridEl?.clientWidth || window.innerWidth;
-                    gridWidth = Math.floor((availableWidth + gap) / (minWidth + gap));
-                }
-
-                if (gridWidth < 1) gridWidth = 1;
-                if (gridWidth > 24) gridWidth = 24;
-
-                if (!payload.x || !payload.y) {
-                    const { collisionService } = await import('../services/collisionService');
-                    // We need to pass the CURRENT items to find a slot
-                    const slot = collisionService.findCompactPosition(payload.w || 1, payload.h || 1, this.state.items, gridWidth);
-                    payload.x = slot.x;
-                    payload.y = slot.y;
-                }
-
-                const createdItem = await dashboardService.createItem(payload);
-                this.state.isOffline = false;
-
-                // Add the REAL item from backend
-                this.state.items.push(createdItem);
-                this.saveToLocalStorage();
-                this.notify();
-                return createdItem;
-            } catch (apiError) {
-                // If backend fails, we do NOT add it optimistically for widgets/new items to avoid "ghost" items
-                // that can't be saved. Or we can fallback to offline mode if truly offline.
-                console.error('[DashboardStore] Failed to add item to backend', apiError);
-
-                // Optional: Show error notification here
-                // For now, we fall back to offline mode for robustness ONLY if network error,
-                // but if 400 Bad Request, we should abort.
-                // Since apiService throws generic errors, we can check message or type if available.
-                // For safety in this "Fix" task, we will NOT add it if it fails validation (400).
-                // If it's a network error (isOffline usually true), we could allow it,
-                // but let's stick to "wait for success" as requested.
-                return undefined;
+            // Compatibility Fix: Ensure URL is empty string for widgets
+            const payload: any = { ...newItem };
+            if (payload.type === 'widget' && !payload.url) {
+                payload.url = '';
             }
-        } catch (error) {
-            console.error('[DashboardStore] Error adding item', error);
-            return undefined;
+
+            // Always tag the item with the active dashboard so it is never
+            // stored as NULL and cannot bleed into other dashboards.
+            if (this.state.currentDashboardId !== null) {
+                payload.dashboard_id = this.state.currentDashboardId;
+            }
+
+
+            // Dynamic Grid Width Detection
+            const { userStore } = await import('./userStore');
+            const user = userStore.getUser();
+            const prefs = user?.preferences;
+
+            // Priority: State > DOM > Window
+            let gridWidth = this.state.gridColumns;
+
+            // Fallback (e.g. initial load before ResizeObserver)
+            if (!gridWidth || gridWidth < 1) {
+                const minWidth = prefs?.widget_min_width || 140;
+                const gap = 16;
+                const gridEl = document.querySelector('bookmark-grid');
+                const availableWidth = this.state.availableWidth || gridEl?.clientWidth || window.innerWidth;
+                gridWidth = Math.floor((availableWidth + gap) / (minWidth + gap));
+            }
+
+            if (gridWidth < 1) gridWidth = 1;
+            if (gridWidth > 24) gridWidth = 24;
+
+            if (!payload.x || !payload.y) {
+                const { collisionService } = await import('../services/collisionService');
+                // We need to pass the CURRENT items to find a slot
+                const slot = collisionService.findCompactPosition(payload.w || 1, payload.h || 1, this.state.items, gridWidth);
+                payload.x = slot.x;
+                payload.y = slot.y;
+            }
+
+            const createdItem = await dashboardService.createItem(payload);
+            this.state.isOffline = false;
+
+            // Add the REAL item from backend
+            this.state.items.push(createdItem);
+            this.saveToLocalStorage();
+            this.notify();
+            return createdItem;
+        } catch (err) {
+            console.error('[DashboardStore] Failed to add item', err);
+            this.noteFailedSave(err);
+            this.notify();
+            throw err;
         } finally {
             resolveCurrent();
         }
     }
-
-
-
 
     /**
      * Removes an item. A section takes what is inside it with it, unless `keepChildren`: then only the section

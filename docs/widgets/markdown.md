@@ -25,6 +25,8 @@ There is no auto-save. Your text is written to the server when you:
 
 A text saved from another device or tab appears here the next time this page reads the board, unless you have unsaved changes: those are never replaced while you write. If a newer text is on the server when you save, nothing is written and Lastboard asks whether to replace it. If you close that question, what you typed stays on screen, unsaved, so you can copy it.
 
+If the save fails, because the server refuses it or cannot be reached, Lastboard says why and leaves the widget unlocked with your text in it, still unsaved.
+
 While there are unsaved changes, the browser warns you before closing or reloading the page.
 
 ## Supported Syntax

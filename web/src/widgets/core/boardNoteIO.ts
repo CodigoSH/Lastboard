@@ -12,7 +12,8 @@ export function boardNoteIO(id: number, withText: (content: unknown, text: strin
     return {
         write: async (text, base) => {
             const item = current();
-            if (!item) return 'offline';
+            // Gone from the board in front: said as the server says it.
+            if (!item) throw Object.assign(new Error('error.not_found'), { status: 404 });
             return dashboardStore.updateItemGuarded({ id, content: withText(item.content, text) }, { text: base });
         },
         // The editor does not show what arrives: it holds the unsaved edits.
