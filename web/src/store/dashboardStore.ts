@@ -470,6 +470,28 @@ class DashboardStore {
         }
     }
 
+    /** How many saves of each item's content the server has not answered yet. */
+    private unanswered = new Map<number, number>();
+
+    /**
+     * True while the content on screen may not be what the server has stored. A
+     * widget the server asks for, by what it has stored, waits for the notice
+     * that ends the save.
+     */
+    isSavingContent(id: number): boolean {
+        return this.unanswered.has(id);
+    }
+
+    /** Counts a save of content in, and returns what counts it out. */
+    private holdContent(id: number): () => void {
+        this.unanswered.set(id, (this.unanswered.get(id) ?? 0) + 1);
+        return () => {
+            const left = this.unanswered.get(id)! - 1;
+            if (left) this.unanswered.set(id, left);
+            else this.unanswered.delete(id);
+        };
+    }
+
     /**
      * Shows the change at once and saves it. A change that is not saved, refused
      * or with no server to hear it, is undone and thrown: nothing sends it again
@@ -502,17 +524,20 @@ class DashboardStore {
         const before = this.state.items[itemIndex];
         this.state.items[itemIndex] = { ...before, ...updatedItem };
         this.saveToLocalStorage();
+        const answered = updatedItem.content === undefined ? () => {} : this.holdContent(updatedItem.id);
         this.notify();
 
         try {
             await dashboardService.updateItem(updatedItem);
         } catch (err) {
             console.error('[DashboardStore] Failed to sync item update', err);
+            answered();
             this.takeBack(board, cacheKey, items => this.undoUpdate(items, updatedItem, before));
             this.noteFailedSave(err);
             this.notify();
             throw err;
         }
+        answered();
         this.state.isOffline = false;
         this.notify(); // Notify connectivity restore
     }

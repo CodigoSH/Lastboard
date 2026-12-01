@@ -95,7 +95,8 @@ class TelemetryWidget extends HTMLElement {
         });
 
         this._unsubscribe = dashboardStore.subscribe((state) => {
-            if (this._itemId) {
+            // Another server is asked with what this one has stored: new settings count once they are saved.
+            if (this._itemId && !dashboardStore.isSavingContent(this._itemId)) {
                 const item = (Array.isArray(state.items) ? state.items : [])
                     .find((i) => i.id === this._itemId);
                 if (item?.content) {

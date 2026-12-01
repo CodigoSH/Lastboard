@@ -127,11 +127,16 @@ class ApiWidget extends HTMLElement {
 
     connectedCallback() {
         this._syncConfig();
+        // The server asks with what it has stored. While these settings are being saved that is
+        // still the old content, so the notice that ends the save is the one that asks.
+        const saving = dashboardStore.isSavingContent(this._itemId);
+        if (saving) this._fetchKey = '';
+        this._loading = saving;
         this.render();
-        this.fetchData();
+        if (!saving) this.fetchData();
 
         this._unsub = dashboardStore.subscribe((state) => {
-            if (!this._itemId) return;
+            if (!this._itemId || dashboardStore.isSavingContent(this._itemId)) return;
             const item = state.items.find(i => i.id === this._itemId);
             if (!item?.content) return;
             let data: any = {};
