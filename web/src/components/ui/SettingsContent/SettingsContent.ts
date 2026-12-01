@@ -75,6 +75,11 @@ class SettingsContent extends HTMLElement {
     private channelsMax = 10;
     private channelsLoaded = false;
     private channelsFailed = false;
+    /** The rows' switches the server has not answered yet: the screen shows them over its list. */
+    private channelSwitches: Array<{ id: string; on: boolean }> = [];
+    /** Each write of the channels starts once the one before it is done. */
+    private channelWrites: Promise<unknown> = Promise.resolve();
+    private savingChannel = false;
     /**
      * Whether the values above came from the server. The object starts as a
      * guess, and drawing switches from a guess is not a cosmetic problem: the
@@ -90,10 +95,19 @@ class SettingsContent extends HTMLElement {
     /** Whether the advanced wording of the alerts is unfolded: kept here because the panel is redrawn on every save. */
     private alertTextsOpen = false;
     /**
-     * Bumped on every save so a slower GET that started earlier cannot land
-     * afterwards and paint the state the user just changed.
+     * Bumped once a save is answered, so a slower GET that started earlier cannot
+     * land afterwards and paint the state the user just changed. Until then, what
+     * it brings is shown with that change over it.
      */
     private monitoringSeq = 0;
+    /**
+     * What the server holds, and the changes it has not answered yet. `monitoring` is both together, which is
+     * what the screen shows; a write carries only the first and its own change.
+     */
+    private monitoringStored = this.monitoring;
+    private monitoringPending: Array<Partial<typeof this.monitoring>> = [];
+    /** Each write starts once the one before it is done: two at once can be applied in either order. */
+    private monitoringWrites: Promise<unknown> = Promise.resolve();
 
     /**
      * The Proxmox connection. Same reason as monitoring for the `loaded` flag:
@@ -433,7 +447,7 @@ class SettingsContent extends HTMLElement {
                 case 'alert-text': {
                     // Only the four known fields, whatever the markup says.
                     const key = (el as HTMLElement).dataset.textKey;
-                    if (key && ALERT_TEXT_KEYS.includes(key)) this.saveMonitoring({ [key]: (el as HTMLInputElement).value });
+                    if (key && ALERT_TEXT_KEYS.includes(key)) this.saveMonitoring({ [key]: (el as HTMLInputElement).value }, { typed: true });
                     break;
                 }
             }
@@ -1013,7 +1027,8 @@ class SettingsContent extends HTMLElement {
             // A save happened while this was in flight: its response is newer
             // than ours, so drop what we fetched instead of undoing it.
             if (seq !== this.monitoringSeq) return;
-            this.monitoring = loaded;
+            this.monitoringStored = loaded;
+            this.monitoring = this.monitoringWithPending();
             this.monitoringLoaded = true;
             this.render();
         } catch (e) {
@@ -1054,23 +1069,55 @@ class SettingsContent extends HTMLElement {
     }
 
     // Global (system-wide) setting, so it goes through the monitor endpoint
-    // rather than savePrefs. Re-renders to toggle dependent rows.
-    async saveMonitoring(patch: Partial<typeof this.monitoring>) {
+    // rather than savePrefs. The change is on screen at once. `typed` is for a
+    // text box, which already shows it: drawing then would take away whatever
+    // is being typed in the next one.
+    saveMonitoring(patch: Partial<typeof this.monitoring>, opts: { typed?: boolean } = {}): Promise<void> {
         // Never build a save on top of the placeholder: without the server's
         // values every field we did not touch would be sent as its default.
-        if (!this.monitoringLoaded) return;
-        const next = { ...this.monitoring, ...patch };
-        this.monitoringSeq++;
+        if (!this.monitoringLoaded) return Promise.resolve();
+        this.monitoringPending.push(patch);
+        if (opts.typed) this.monitoring = this.monitoringWithPending();
+        else this.showMonitoring();
+        const done = this.monitoringWrites.then(() => this.sendMonitoring(patch));
+        this.monitoringWrites = done.catch(() => {});
+        return done;
+    }
+
+    private async sendMonitoring(patch: Partial<typeof this.monitoring>) {
+        let saved: typeof this.monitoring | null = null;
         try {
-            const saved = await apiService.post<typeof this.monitoring>('/api/monitor/settings', next);
-            this.monitoring = saved;
-            this.render();
-            const { eventBus, EVENTS } = await import('../../../services/EventBus');
-            eventBus.emit(EVENTS.MONITORING_CHANGED, { mode: saved.mode });
-            if (window.notifier) window.notifier.show(i18n.t('settings.saved'));
+            saved = await apiService.post<typeof this.monitoring>('/api/monitor/settings', { ...this.monitoringStored, ...patch });
+            this.monitoringStored = saved;
         } catch {
-            if (window.notifier) window.notifier.show(i18n.t('settings.save_error'), 'error');
+            // Said below, once what was refused is off the screen.
         }
+        this.monitoringPending.shift();
+        this.monitoringSeq++;
+        this.showMonitoring();
+        if (!saved) {
+            if (window.notifier) window.notifier.show(i18n.t('settings.save_error'), 'error');
+            return;
+        }
+        const { eventBus, EVENTS } = await import('../../../services/EventBus');
+        eventBus.emit(EVENTS.MONITORING_CHANGED, { mode: saved.mode });
+        if (window.notifier) window.notifier.show(i18n.t('settings.saved'));
+    }
+
+    private monitoringWithPending(): typeof this.monitoring {
+        return Object.assign({}, this.monitoringStored, ...this.monitoringPending);
+    }
+
+    /** Draws only if something these sections show is not what is on screen. */
+    private showMonitoring() {
+        const shown = (m: typeof this.monitoring) => JSON.stringify([
+            m.mode, m.interval_sec, m.fail_threshold,
+            ...ALERT_TEXT_KEYS.map(k => (m as Record<string, unknown>)[k] ?? ''),
+        ]);
+        const next = this.monitoringWithPending();
+        const changed = shown(next) !== shown(this.monitoring);
+        this.monitoring = next;
+        if (changed) this.renderUnlessEditingChannel();
     }
 
     async fetchProxmox() {
@@ -1533,7 +1580,7 @@ class SettingsContent extends HTMLElement {
     private fillChannelModal(index: number) {
         if (!this.channelsLoaded) return;
         const root = this.shadowRoot!;
-        const c = index >= 0 ? this.channels[index] : null;
+        const c = index >= 0 ? this.shownChannels()[index] : null;
         if (index >= 0 && !c) return;
         const input = (id: string) => root.getElementById(id) as HTMLInputElement | null;
         const show = (id: string, on: boolean) => {
@@ -1616,19 +1663,22 @@ class SettingsContent extends HTMLElement {
 
     /** What the window was opened for: one channel, added or edited. */
     async saveChannel() {
-        if (!this.channelsLoaded) return;
+        // A second press while the first is on its way would add a new channel twice.
+        if (!this.channelsLoaded || this.savingChannel) return;
         const edited = this.channelFromWindow();
         if (!edited) return;
         if (takesAddress(edited.type) && !edited.url) {
             if (window.notifier) window.notifier.show(i18n.t('error.invalid_url'), 'error');
             return;
         }
-        const index = Number((this.shadowRoot!.getElementById('channel-edit-index') as HTMLInputElement | null)?.value ?? -1);
-        const list: ChannelEdit[] = this.channels.map(c => ({ ...c }));
-        if (index >= 0 && list[index]) list[index] = edited; else list.push(edited);
-        if (await this.putChannels(list)) {
-            (this.shadowRoot!.getElementById('channel-modal') as HTMLDialogElement | null)?.close();
-            this.render();
+        this.savingChannel = true;
+        try {
+            if (await this.putChannels(stored => edited.id ? stored.map(c => c.id === edited.id ? edited : c) : [...stored, edited])) {
+                (this.shadowRoot!.getElementById('channel-modal') as HTMLDialogElement | null)?.close();
+                this.render();
+            }
+        } finally {
+            this.savingChannel = false;
         }
     }
 
@@ -1636,9 +1686,19 @@ class SettingsContent extends HTMLElement {
     private async toggleChannel(index: number, on: boolean) {
         const c = this.channels[index];
         if (!c || !this.channelsLoaded) return;
-        const list: ChannelEdit[] = this.channels.map(x => ({ ...x }));
-        list[index] = { ...c, enabled: on };
-        if (!(await this.putChannels(list))) this.render(); // the switch goes back to what the server holds
+        const change = { id: c.id, on };
+        this.channelSwitches.push(change);
+        const ok = await this.putChannels(stored => stored.map(x => x.id === change.id ? { ...x, enabled: on } : x));
+        this.channelSwitches.splice(this.channelSwitches.indexOf(change), 1);
+        if (!ok) this.renderUnlessEditingChannel(); // the switch goes back to what the server holds
+    }
+
+    /** The server's list, with the switches on their way as they were set. */
+    private shownChannels(): NotifyChannel[] {
+        return this.channelSwitches.reduce(
+            (list, change) => list.map(c => c.id === change.id ? { ...c, enabled: change.on } : c),
+            this.channels,
+        );
     }
 
     /** Removing one asks first: its token goes with it. */
@@ -1651,14 +1711,23 @@ class SettingsContent extends HTMLElement {
                 title: i18n.t('action.remove'),
                 message: name,
                 onConfirm: async () => {
-                    await this.putChannels(this.channels.filter((_, i) => i !== index).map(x => ({ ...x })));
+                    await this.putChannels(stored => stored.filter(x => x.id !== c.id));
                 },
             });
         });
     }
 
-    /** Writes the whole list, as the server takes it for the truth. */
-    private async putChannels(list: ChannelEdit[]): Promise<boolean> {
+    /**
+     * Writes the whole list, as the server takes it for the truth. The list is made when its turn comes, from
+     * what the server then holds, so that it carries every write before it and nothing that was refused.
+     */
+    private putChannels(change: (stored: ChannelEdit[]) => ChannelEdit[]): Promise<boolean> {
+        const done = this.channelWrites.then(() => this.sendChannels(change(this.channels.map(c => ({ ...c })))));
+        this.channelWrites = done.catch(() => {});
+        return done;
+    }
+
+    private async sendChannels(list: ChannelEdit[]): Promise<boolean> {
         try {
             const next = await saveChannels(list);
             this.channels = next.channels;
@@ -1667,7 +1736,7 @@ class SettingsContent extends HTMLElement {
             this.renderUnlessEditingChannel();
             if (hasPush(this.channels)) this.fetchPush();
             const { eventBus, EVENTS } = await import('../../../services/EventBus');
-            eventBus.emit(EVENTS.MONITORING_CHANGED, { mode: this.monitoring.mode });
+            eventBus.emit(EVENTS.MONITORING_CHANGED, { mode: this.monitoringStored.mode });
             if (window.notifier) window.notifier.show(i18n.t('settings.saved'));
             return true;
         } catch (e) {
@@ -2157,7 +2226,7 @@ class SettingsContent extends HTMLElement {
                 return notificationsTemplate({
                     loaded: this.monitoringLoaded && this.channelsLoaded,
                     failed: this.monitoringFailed || this.channelsFailed,
-                    channels: this.channels,
+                    channels: this.shownChannels(),
                     max: this.channelsMax,
                     monitoringOn: this.monitoring.mode === 'background',
                     failThreshold: this.monitoring.fail_threshold,
