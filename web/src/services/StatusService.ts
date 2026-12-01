@@ -1,8 +1,8 @@
 import { dashboardStore } from '../store/dashboardStore';
 import { dashboardService } from './dashboardService';
-import { accessAllows, isForbidden } from './access';
+import { accessAllows } from './access';
 import { userStore } from '../store/userStore';
-import { OneAtATime, planStatusCheck, questionsKey, statusesFrom } from './statusPlan';
+import { OneAtATime, planStatusCheck, questionsKey, statusesFrom, type Chunk } from './statusPlan';
 
 /**
  * StatusService
@@ -101,15 +101,19 @@ class StatusService {
 
         // Groups are asked together, so a dead host holds back its own group only.
         await Promise.all(plan.chunks.map(async chunk => {
-            try {
-                const answers = await dashboardService.checkHealthEach(chunk.urls, chunk.checks);
-                dashboardStore.setItemStatuses(statusesFrom(chunk, answers));
-            } catch (error) {
-                // No network is not "down": leave what was known.
-                if (!navigator.onLine || error instanceof TypeError || isForbidden(error)) return;
-                dashboardStore.setItemStatuses(chunk.ids.flat().map(id => ({ id, status: 'down' as const })));
-            }
+            // Only the server's list says anything about a service. A request that is
+            // refused or lost, or that something in front of the server answers, does not.
+            const answers: unknown = await dashboardService.checkHealthEach(chunk.urls, chunk.checks).catch(() => null);
+            dashboardStore.setItemStatuses(Array.isArray(answers) ? statusesFrom(chunk, answers) : this.stillWaiting(chunk));
         }));
+    }
+
+    /** The dots of a group left without an answer: the yellow ones go back to none, the rest stay. */
+    private stillWaiting(chunk: Chunk) {
+        const asked = new Set(chunk.ids.flat());
+        return dashboardStore.getState().items
+            .filter(item => item.status === 'pending' && asked.has(item.id))
+            .map(item => ({ id: item.id, status: undefined }));
     }
 }
 

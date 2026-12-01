@@ -318,7 +318,7 @@ class BookmarkGrid extends HTMLElement {
                         }
 
                         // Update the accessible label (the rich hover info is the custom tooltip).
-                        let title = i18n.t('general.pinging');
+                        let title = i18n.t('monitor.status_unknown');
                         if (newItem.status === 'up') title = i18n.t('status.online');
                         else if (newItem.status === 'down') title = i18n.t('status.unreachable');
                         else if (newItem.status === 'pending') title = i18n.t('status.checking');
