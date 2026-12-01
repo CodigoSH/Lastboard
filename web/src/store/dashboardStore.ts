@@ -44,6 +44,9 @@ class DashboardStore {
     private listeners: Listener[] = [];
     private _addItemQueue: Promise<void> = Promise.resolve();
     private userId: number = 0;
+    // How many times the board on screen has been changed. A read of the items
+    // started before the last change is out of date, even after coming back.
+    private boardChanges = 0;
 
     // Returns a cache key scoped to the authenticated user and the active dashboard.
     // Falls back to 'default' when currentDashboardId is not yet known to prevent
@@ -309,9 +312,15 @@ class DashboardStore {
     }
 
     async fetchItems() {
+        // The answer belongs to the board on screen now, which may not be the
+        // one on screen when it arrives: applied there, it would be drawn and
+        // cached as that board.
+        const asked = this.boardChanges;
+
         // --- DEMO MODE: use localStorage via demoService ---
         if (this.isDemo()) {
             const items = await demoService.fetchItems(this.state.currentDashboardId ?? undefined);
+            if (asked !== this.boardChanges) return;
             this.state.items = items;
             this.state.loading = false;
             this.notify();
@@ -338,6 +347,7 @@ class DashboardStore {
             const items = await dashboardService.getItems(
                 this.state.currentDashboardId ?? undefined
             );
+            if (asked !== this.boardChanges) return;
             if (Array.isArray(items)) {
                 // Preserve transient ping status — the backend never stores it.
                 // Without this, every background revalidation wipes the green dots.
@@ -365,6 +375,7 @@ class DashboardStore {
             }
         } catch (apiError) {
             console.error('[DashboardStore] API fetch failed', apiError);
+            if (asked !== this.boardChanges) return;
             this.state.isOffline = true;
             this.state.loading = false;
 
@@ -650,8 +661,9 @@ class DashboardStore {
             if (this.state.currentDashboardId != null && tagged.dashboard_id == null) {
                 tagged.dashboard_id = this.state.currentDashboardId;
             }
+            const board = this.state.currentDashboardId;
             const createdItem = await demoService.saveItem(tagged);
-            this.state.items.push(createdItem);
+            this.showAdded(createdItem, board);
             this.notify();
             return createdItem;
         }
@@ -676,8 +688,9 @@ class DashboardStore {
 
             // Always tag the item with the active dashboard so it is never
             // stored as NULL and cannot bleed into other dashboards.
-            if (this.state.currentDashboardId !== null) {
-                payload.dashboard_id = this.state.currentDashboardId;
+            const board = this.state.currentDashboardId;
+            if (board !== null) {
+                payload.dashboard_id = board;
             }
 
 
@@ -713,7 +726,7 @@ class DashboardStore {
             this.state.isOffline = false;
 
             // Add the REAL item from backend
-            this.state.items.push(createdItem);
+            this.showAdded(createdItem, board);
             this.saveToLocalStorage();
             this.notify();
             return createdItem;
@@ -725,6 +738,15 @@ class DashboardStore {
         } finally {
             resolveCurrent();
         }
+    }
+
+    /**
+     * Puts a new item on screen only if its board is the one there, and once: after
+     * leaving and coming back, a read of the board may have brought it already.
+     */
+    private showAdded(item: GridItem, board: number | null) {
+        if (this.state.currentDashboardId !== board) return;
+        if (!this.state.items.some(i => i.id === item.id)) this.state.items.push(item);
     }
 
     /**
@@ -752,6 +774,7 @@ class DashboardStore {
                 return;
             }
 
+            const board = this.state.currentDashboardId;
             const deletedItem = this.state.items[itemIndex];
             // A section owns what is inside it and the server removes those with it, so they leave
             // this list too; left here they would still be counted, searched and checked until a reload.
@@ -766,6 +789,8 @@ class DashboardStore {
             } catch (apiError) {
                 // Rollback on failure
                 console.error('[DashboardStore] Failed to delete item, rolling back', apiError);
+                // Another board is on screen, or this one has been read again and has it: nothing to put back.
+                if (this.state.currentDashboardId !== board || this.state.items.some(item => item.id === id)) return;
                 const released = new Set(inside.map(item => item.id));
                 this.state.items = this.state.items.filter(item => !released.has(item.id));
                 this.state.items.push(deletedItem, ...inside);
@@ -827,6 +852,7 @@ class DashboardStore {
      * Switches the active dashboard, clears the item cache, and re-fetches items.
      */
     async switchDashboard(id: number): Promise<void> {
+        this.boardChanges++;
         this.state.currentDashboardId = id;
         this.state.items = [];
         this.state.loading = true;
