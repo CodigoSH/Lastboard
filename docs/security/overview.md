@@ -151,13 +151,16 @@ connect-src 'self' wss: ws: https://cdn.jsdelivr.net
             https://*.open-meteo.com;
 font-src    'self';
 object-src  'none';
+form-action 'self';
 frame-ancestors 'self'
 ```
 
-Two details worth knowing:
+Three details worth knowing:
 
 - **`script-src` carries a fresh nonce on every request** and does *not* allow
   `'unsafe-inline'`. Markup injected into the page cannot execute as script.
+- **`form-action` is named because `default-src` does not cover it.** A form can only be
+  sent to the instance itself.
 - **`style-src` keeps `'unsafe-inline'` on purpose, and that is measured, not assumed.** The
   interface sets inline `style` attributes for everything it computes at runtime — a tooltip's
   position, a bar's width, a tile being dragged. Removing it on a real instance produced **922

@@ -537,6 +537,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// 'unsafe-inline', so injected markup can no longer execute as script.
 	// style-src keeps 'unsafe-inline' intentionally: the UI relies on inline
 	// style attributes and per-component <style> injected into shadow roots.
+	// form-action is named because default-src does not cover it: a form drawn by
+	// injected markup must not be able to send what is typed into it elsewhere.
 	nonceBytes := make([]byte, 16)
 	_, _ = rand.Read(nonceBytes)
 	nonce := base64.StdEncoding.EncodeToString(nonceBytes)
@@ -556,6 +558,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			"connect-src 'self' wss: ws: https://cdn.jsdelivr.net https://api.github.com https://git.codigosh.com https://*.open-meteo.com; "+
 			"font-src 'self'; "+
 			"object-src 'none'; "+
+			"form-action 'self'; "+
 			"frame-ancestors 'self'")
 
 	// Nothing here belongs in a search engine. A private dashboard has no page anyone should find by
