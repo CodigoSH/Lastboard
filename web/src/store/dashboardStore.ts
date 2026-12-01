@@ -428,16 +428,39 @@ class DashboardStore {
      * Takes back a change that was not saved: only the fields it set, and only
      * where nothing has changed them since.
      */
-    private undoUpdate(update: Partial<GridItem> & { id: number }, before: GridItem) {
-        const i = this.state.items.findIndex(item => item.id === update.id);
-        if (i === -1) return;
-        const item = { ...this.state.items[i] } as unknown as Record<string, unknown>;
-        for (const [key, value] of Object.entries(update)) {
-            if (key === 'id' || item[key] !== value) continue;
-            if (key in before) item[key] = (before as unknown as Record<string, unknown>)[key];
-            else delete item[key];
+    private undoUpdate(items: GridItem[], update: Partial<GridItem> & { id: number }, before: GridItem): GridItem[] {
+        return items.map(current => {
+            if (current.id !== update.id) return current;
+            const item = { ...current } as unknown as Record<string, unknown>;
+            for (const [key, value] of Object.entries(update)) {
+                if (key === 'id' || item[key] !== value) continue;
+                if (key in before) item[key] = (before as unknown as Record<string, unknown>)[key];
+                else delete item[key];
+            }
+            return item as unknown as GridItem;
+        });
+    }
+
+    /**
+     * Applies `undo` to the board a change was made on. Once another board is on
+     * screen only its cache is left to correct: it would go on showing the change
+     * as saved until the board is read again, which offline it cannot be.
+     */
+    private takeBack(board: number | null, cacheKey: string, undo: (items: GridItem[]) => GridItem[]) {
+        if (board === this.state.currentDashboardId) {
+            this.state.items = undo(this.state.items);
+            this.saveToLocalStorage();
+            return;
         }
-        this.state.items[i] = item as unknown as GridItem;
+        // Without a user every board shares one key, which now holds the other one.
+        if (cacheKey === this.getStorageKey()) return;
+        try {
+            const cached: unknown = JSON.parse(localStorage.getItem(cacheKey) ?? 'null');
+            if (Array.isArray(cached)) localStorage.setItem(cacheKey, JSON.stringify(undo(cached)));
+        } catch (error) {
+            // The caller still has to hear why the change was not saved.
+            console.warn('[DashboardStore] Failed to correct a cached board', error);
+        }
     }
 
     /**
@@ -467,6 +490,8 @@ class DashboardStore {
         }
 
         // Optimistic update
+        const board = this.state.currentDashboardId;
+        const cacheKey = this.getStorageKey();
         const before = this.state.items[itemIndex];
         this.state.items[itemIndex] = { ...before, ...updatedItem };
         this.saveToLocalStorage();
@@ -476,9 +501,8 @@ class DashboardStore {
             await dashboardService.updateItem(updatedItem);
         } catch (err) {
             console.error('[DashboardStore] Failed to sync item update', err);
-            this.undoUpdate(updatedItem, before);
+            this.takeBack(board, cacheKey, items => this.undoUpdate(items, updatedItem, before));
             this.noteFailedSave(err);
-            this.saveToLocalStorage();
             this.notify();
             throw err;
         }
@@ -775,6 +799,7 @@ class DashboardStore {
             }
 
             const board = this.state.currentDashboardId;
+            const cacheKey = this.getStorageKey();
             const deletedItem = this.state.items[itemIndex];
             // A section owns what is inside it and the server removes those with it, so they leave
             // this list too; left here they would still be counted, searched and checked until a reload.
@@ -789,12 +814,10 @@ class DashboardStore {
             } catch (apiError) {
                 // Rollback on failure
                 console.error('[DashboardStore] Failed to delete item, rolling back', apiError);
-                // Another board is on screen, or this one has been read again and has it: nothing to put back.
-                if (this.state.currentDashboardId !== board || this.state.items.some(item => item.id === id)) return;
                 const released = new Set(inside.map(item => item.id));
-                this.state.items = this.state.items.filter(item => !released.has(item.id));
-                this.state.items.push(deletedItem, ...inside);
-                this.saveToLocalStorage();
+                this.takeBack(board, cacheKey, items => items.some(item => item.id === id)
+                    ? items // Read again since, with it: nothing to put back.
+                    : [...items.filter(item => !released.has(item.id)), deletedItem, ...inside]);
                 this.notify();
             }
         } catch (error) {

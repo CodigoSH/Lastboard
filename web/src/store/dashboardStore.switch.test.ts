@@ -13,7 +13,7 @@ beforeAll(async () => {
 });
 
 type Item = { id: number; type: string; x: number; y: number; w: number; h: number; content: string; dashboard_id: number; parent_id?: number };
-type Service = Record<'getItems' | 'createItem' | 'deleteItem', (...a: unknown[]) => Promise<unknown>>;
+type Service = Record<'getItems' | 'createItem' | 'updateItem' | 'deleteItem', (...a: unknown[]) => Promise<unknown>>;
 type State = { items: Item[]; isOffline: boolean; loading: boolean; currentDashboardId: number | null };
 
 const A = 1;
@@ -48,7 +48,7 @@ async function onBoardA() {
     const { dashboardStore } = await import('./dashboardStore');
     const { dashboardService } = await import('../services/dashboardService');
     const service = dashboardService as unknown as Service;
-    for (const name of ['getItems', 'createItem', 'deleteItem'] as const) originals[name] ??= service[name];
+    for (const name of ['getItems', 'createItem', 'updateItem', 'deleteItem'] as const) originals[name] ??= service[name];
     const asked: ReturnType<typeof held>[] = [];
     service.getItems = () => {
         const answer = held();
@@ -194,6 +194,87 @@ describe('a delete that fails on another board', () => {
     });
 });
 
+// A change is cached before it is saved. Left in the cache of a board no longer on screen, it would show there as
+// saved until the board is read again, and offline it cannot be.
+describe('an edit that fails on another board', () => {
+    const refused = new Error('error.server');
+
+    async function editing(update: Record<string, unknown> = { x: 5 }) {
+        const s = await onBoardA();
+        // The second one already is where the first is being sent.
+        s.state.items = [item(10, A), { ...item(11, A), x: 5 }];
+        const answer = held();
+        s.service.updateItem = () => answer.promise;
+        const outcome = s.dashboardStore.updateItem({ id: 10, ...update }).then(() => undefined, (e: unknown) => e);
+        await settle();
+        return { ...s, answer, outcome };
+    }
+    const x = (items: Item[]) => items.find(i => i.id === 10)?.x;
+
+    test('is undone in the cache of its board, and only there', async () => {
+        const s = await editing();
+        await goTo(s, B, [item(20, B)]);
+        expect(x(s.cached(A))).toBe(5);
+        s.answer.reject(refused);
+        expect(await s.outcome).toBe(refused);
+        expect(x(s.cached(A))).toBe(1);
+        expect(ids(s.cached(A))).toEqual([10, 11]);
+        expect(s.cached(A).find(i => i.id === 11)?.x).toBe(5);
+        expect(ids(s.cached(B))).toEqual([20]);
+        expect(ids(s.state.items)).toEqual([20]);
+    });
+
+    test('leaves what that board has been read to hold since', async () => {
+        const s = await editing();
+        await goTo(s, B, [item(20, B)]);
+        await goTo(s, A, [{ ...item(10, A), x: 3 }]);
+        await goTo(s, B, [item(20, B)]);
+        s.answer.reject(refused);
+        await s.outcome;
+        expect(x(s.cached(A))).toBe(3);
+    });
+
+    for (const [what, stored] of [['gone', null], ['unreadable', '{'], ['not a list', '{}']] as const) {
+        test(`still tells the caller why when that cache is ${what}, and leaves it be`, async () => {
+            const s = await editing();
+            await goTo(s, B, [item(20, B)]);
+            if (stored === null) browser.memory.delete('lastboard-items-9-1');
+            else browser.memory.set('lastboard-items-9-1', stored);
+            s.answer.reject(refused);
+            expect(await s.outcome).toBe(refused);
+            expect(browser.memory.get('lastboard-items-9-1') ?? null).toBe(stored);
+        });
+    }
+});
+
+describe('what a failed delete leaves in the cache of its board', () => {
+    async function deleting(keepChildren: boolean) {
+        const s = await onBoardA();
+        const section = { ...item(10, A), type: 'section', x: 4, y: 4 };
+        const inside = { ...item(11, A), parent_id: 10 };
+        s.state.items = [{ ...section }, { ...inside }, item(12, A)];
+        const answer = held();
+        s.service.deleteItem = () => answer.promise;
+        const gone = s.dashboardStore.deleteItem(10, { keepChildren });
+        await settle();
+        await goTo(s, B, [item(20, B)]);
+        answer.reject(new Error('error.server'));
+        await gone;
+        return { ...s, section, inside };
+    }
+
+    for (const keepChildren of [false, true]) {
+        test(`is what was there before${keepChildren ? ', when only the section was to go' : ''}`, async () => {
+            const s = await deleting(keepChildren);
+            const cache = s.cached(A);
+            expect(ids(cache)).toEqual([10, 11, 12]);
+            expect(cache.find(i => i.id === 11)).toEqual(s.inside);
+            expect(cache.find(i => i.id === 10)).toEqual(s.section);
+            expect(ids(s.cached(B))).toEqual([20]);
+        });
+    }
+});
+
 // The demo answers late too, from its own store.
 describe('on the demo', () => {
     test('a read or an add that finishes on another board leaves it alone', async () => {
@@ -222,5 +303,22 @@ describe('on the demo', () => {
             config.demo_mode = false;
             Object.assign(demo, real);
         }
+    });
+});
+
+// Before the account is known every board is cached under one key, so there is none of its own to correct.
+describe('without a user', () => {
+    test('a delete that fails does not write the board left behind over the one on screen', async () => {
+        const s = await onBoardA();
+        s.dashboardStore.setUserId(0);
+        s.state.items = [item(10, A)];
+        const answer = held();
+        s.service.deleteItem = () => answer.promise;
+        const gone = s.dashboardStore.deleteItem(10);
+        await settle();
+        await goTo(s, B, [item(20, B)]);
+        answer.reject(new Error('error.server'));
+        await gone;
+        expect(ids(JSON.parse(browser.memory.get('lastboard-items')!))).toEqual([20]);
     });
 });
