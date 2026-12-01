@@ -1249,7 +1249,7 @@
   "error.item_limit_reached": "You've reached the limit of items",
   "error.conflict": "It changed on another device",
   "widget.notepad.conflict_title": "This note changed on another device",
-  "widget.notepad.conflict_message": "A newer version was saved elsewhere. If you replace it, that version is lost. Cancel keeps what you wrote here, unsaved, so you can copy it.",
+  "widget.notepad.conflict_message": "A newer version was saved elsewhere. If you replace it, that version is lost. If you close this message, what you wrote here stays, unsaved, so you can copy it.",
   "widget.notepad.conflict_kept": "Not saved. Your edits are still here.",
   "error.too_many_urls": "Too many addresses at once",
   "import.parse_failed": "That file couldn't be read",

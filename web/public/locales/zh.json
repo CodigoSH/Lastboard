@@ -1249,7 +1249,7 @@
   "error.item_limit_reached": "已达到项目数量上限",
   "error.conflict": "已在另一台设备上更改",
   "widget.notepad.conflict_title": "此笔记已在另一台设备上更改",
-  "widget.notepad.conflict_message": "另一处已保存了更新的版本。若替换它，该版本将丢失。取消会把你在此写的内容保留为未保存状态，以便复制。",
+  "widget.notepad.conflict_message": "另一处已保存了更新的版本。若替换它，该版本将丢失。如果关闭此消息，你在此写的内容会以未保存状态保留，以便复制。",
   "widget.notepad.conflict_kept": "未保存。你的修改仍保留在这里。",
   "error.too_many_urls": "一次提交的地址过多",
   "import.parse_failed": "无法读取该文件",

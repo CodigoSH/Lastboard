@@ -1249,7 +1249,7 @@
   "error.item_limit_reached": "Você atingiu o limite de itens",
   "error.conflict": "Alterado em outro dispositivo",
   "widget.notepad.conflict_title": "Esta nota mudou em outro dispositivo",
-  "widget.notepad.conflict_message": "Uma versão mais recente foi salva em outro lugar. Se você a substituir, essa versão será perdida. Cancelar mantém aqui o que você escreveu, sem salvar, para que você possa copiar.",
+  "widget.notepad.conflict_message": "Uma versão mais recente foi salva em outro lugar. Se você a substituir, essa versão será perdida. Se você fechar esta mensagem, o que você escreveu continua aqui, sem salvar, para que possa copiar.",
   "widget.notepad.conflict_kept": "Não salvo. Suas alterações continuam aqui.",
   "error.too_many_urls": "Demasiados endereços de uma vez",
   "import.parse_failed": "Não foi possível ler esse arquivo",

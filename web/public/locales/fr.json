@@ -1249,7 +1249,7 @@
   "error.item_limit_reached": "Vous avez atteint la limite d'éléments",
   "error.conflict": "Modifié sur un autre appareil",
   "widget.notepad.conflict_title": "Cette note a changé sur un autre appareil",
-  "widget.notepad.conflict_message": "Une version plus récente a été enregistrée ailleurs. Si vous la remplacez, elle sera perdue. Annuler conserve ici ce que vous avez écrit, sans l'enregistrer, pour que vous puissiez le copier.",
+  "widget.notepad.conflict_message": "Une version plus récente a été enregistrée ailleurs. Si vous la remplacez, elle sera perdue. Si vous fermez ce message, ce que vous avez écrit reste ici, sans être enregistré, pour que vous puissiez le copier.",
   "widget.notepad.conflict_kept": "Non enregistré. Vos modifications sont toujours ici.",
   "error.too_many_urls": "Trop d'adresses à la fois",
   "import.parse_failed": "Ce fichier n'a pas pu être lu",

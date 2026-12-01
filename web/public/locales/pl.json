@@ -1249,7 +1249,7 @@
   "error.item_limit_reached": "Osiągnięto limit elementów",
   "error.conflict": "Zmienione na innym urządzeniu",
   "widget.notepad.conflict_title": "Ta notatka zmieniła się na innym urządzeniu",
-  "widget.notepad.conflict_message": "Gdzie indziej zapisano nowszą wersję. Jeśli ją zastąpisz, ta wersja przepadnie. Anuluj zachowuje tutaj to, co napisano, bez zapisu, abyś mógł to skopiować.",
+  "widget.notepad.conflict_message": "Gdzie indziej zapisano nowszą wersję. Jeśli ją zastąpisz, ta wersja przepadnie. Po zamknięciu tego komunikatu to, co tu napisano, zostaje bez zapisu, więc można to skopiować.",
   "widget.notepad.conflict_kept": "Nie zapisano. Twoje zmiany są nadal tutaj.",
   "error.too_many_urls": "Za dużo adresów naraz",
   "import.parse_failed": "Nie udało się odczytać tego pliku",

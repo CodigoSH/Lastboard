@@ -1249,7 +1249,7 @@
   "error.item_limit_reached": "Öğe sınırına ulaştınız",
   "error.conflict": "Başka bir cihazda değişti",
   "widget.notepad.conflict_title": "Bu not başka bir cihazda değişti",
-  "widget.notepad.conflict_message": "Başka bir yerde daha yeni bir sürüm kaydedildi. Değiştirirseniz o sürüm kaybolur. İptal, yazdıklarınızı burada kaydedilmeden tutar, böylece kopyalayabilirsiniz.",
+  "widget.notepad.conflict_message": "Başka bir yerde daha yeni bir sürüm kaydedildi. Değiştirirseniz o sürüm kaybolur. Bu iletiyi kapatırsanız yazdıklarınız burada kaydedilmeden kalır, böylece kopyalayabilirsiniz.",
   "widget.notepad.conflict_kept": "Kaydedilmedi. Değişiklikleriniz hâlâ burada.",
   "error.too_many_urls": "Aynı anda çok fazla adres",
   "import.parse_failed": "Bu dosya okunamadı",
