@@ -211,7 +211,8 @@ dialog::backdrop {
     min-width: 160px;
 }
 
-.settings-content__action-row--hidden {
+/* Both classes: with one it weighs the same as the row's own layout below, which then wins by coming later. */
+.settings-content__action-row.settings-content__action-row--hidden {
     display: none;
 }
 
@@ -876,6 +877,12 @@ button {
 
 .settings-content__action-row:first-child {
     padding-top: 0;
+}
+
+/* Above a hidden row, a row is the last one seen. A rule of its own: a browser without :has drops the whole list. */
+.settings-content__action-row:has(+ .settings-content__action-row--hidden) {
+    border-bottom: none;
+    padding-bottom: 0;
 }
 
 .settings-content__action-info h3 {

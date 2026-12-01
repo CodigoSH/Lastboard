@@ -29,6 +29,36 @@ describe('Preferences on a narrow screen', () => {
     });
 });
 
+describe('a row of Preferences that is hidden', () => {
+    it('is not shown again by the rule that lays rows out', () => {
+        // Both are a class on the same element: the more specific rule wins, and between equals the later one.
+        const css = readFileSync(join(import.meta.dir, 'SettingsContent.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+        const hiddenRow = ['.settings-content__action-row', '.settings-content__action-row--hidden'];
+        const matching: Array<{ weight: number; display: string }> = [];
+        for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+            const display = body!.match(/(?:^|;)\s*display\s*:\s*([\w-]+)/)?.[1];
+            if (!display) continue;
+            for (const selector of selectors!.split(',').map(s => s.trim())) {
+                const classes = selector.match(/\.[\w-]+/g) ?? [];
+                if (classes.join('') !== selector || !classes.every(c => hiddenRow.includes(c))) continue;
+                matching.push({ weight: classes.length, display });
+            }
+        }
+        // The row's own layout and the rule that hides it: finding fewer means the reading stopped matching.
+        expect(matching.length).toBeGreaterThanOrEqual(2);
+        const winner = matching.reduce((a, b) => (b.weight >= a.weight ? b : a));
+        expect(winner.display).toBe('none');
+    });
+
+    it('leaves the row above it ending like a last one', () => {
+        // :last-child still points at the hidden row, so the one above kept its line, doubled by the next group's.
+        const css = readFileSync(join(import.meta.dir, 'SettingsContent.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+        const body = css.match(/\.settings-content__action-row:has\(\+ \.settings-content__action-row--hidden\)\s*\{([^{}]*)\}/)?.[1] ?? '';
+        expect(body).toMatch(/border-bottom:\s*none/);
+        expect(body).toMatch(/padding-bottom:\s*0\b/);
+    });
+});
+
 describe('Preferences for a screen reader', () => {
     it('every slider has a label that points at it', () => {
         // A range input with only a visible caption beside it is announced as "slider" and nothing else.
