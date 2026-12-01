@@ -916,6 +916,7 @@
   "widget.api.key_token": "Διακριτικό",
   "widget.api.key_userpass": "Χρήστης:Κωδικός",
   "widget.api.key_userpass_hint": "Χρήστης και κωδικός διαχειριστή, χωρισμένα με άνω-κάτω τελεία.",
+  "widget.api.secrets_unknown": "Δεν ήταν δυνατός ο έλεγχος των αποθηκευμένων κλειδιών, γι’ αυτό η αποθήκευση είναι απενεργοποιημένη. Κλείστε αυτό το παράθυρο και ανοίξτε το ξανά.",
   "widget.api.label.queries": "Ερωτήματα",
   "widget.api.label.blocked": "Αποκλεισμένα",
   "widget.api.label.documents": "Έγγραφα",

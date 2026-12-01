@@ -916,6 +916,7 @@
   "widget.api.key_token": "Token",
   "widget.api.key_userpass": "Pengguna:Kata sandi",
   "widget.api.key_userpass_hint": "Pengguna admin dan kata sandi, dipisah titik dua.",
+  "widget.api.secrets_unknown": "Tidak dapat memeriksa kunci mana yang tersimpan, sehingga penyimpanan dinonaktifkan. Tutup jendela ini lalu buka lagi.",
   "widget.api.label.queries": "Kueri",
   "widget.api.label.blocked": "Diblokir",
   "widget.api.label.documents": "Dokumen",

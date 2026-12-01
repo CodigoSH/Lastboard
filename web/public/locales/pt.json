@@ -916,6 +916,7 @@
   "widget.api.key_token": "Token",
   "widget.api.key_userpass": "Usuário:Senha",
   "widget.api.key_userpass_hint": "O usuário e senha de admin, separados por dois pontos.",
+  "widget.api.secrets_unknown": "Não foi possível verificar quais chaves estão salvas, por isso não é possível salvar. Feche esta janela e abra-a novamente.",
   "widget.api.label.queries": "Consultas",
   "widget.api.label.blocked": "Bloqueadas",
   "widget.api.label.documents": "Documentos",

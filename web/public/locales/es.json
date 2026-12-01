@@ -916,6 +916,7 @@
   "widget.api.key_token": "Token",
   "widget.api.key_userpass": "Usuario:Contraseña",
   "widget.api.key_userpass_hint": "El usuario y contraseña de admin, separados por dos puntos.",
+  "widget.api.secrets_unknown": "No se pudo comprobar qué claves hay guardadas, así que no se puede guardar. Cierra esta ventana y vuelve a abrirla.",
   "widget.api.label.queries": "Consultas",
   "widget.api.label.blocked": "Bloqueadas",
   "widget.api.label.documents": "Documentos",

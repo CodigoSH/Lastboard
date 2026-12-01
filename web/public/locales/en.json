@@ -916,6 +916,7 @@
   "widget.api.key_token": "Token",
   "widget.api.key_userpass": "User:Password",
   "widget.api.key_userpass_hint": "The admin user and password, separated by a colon.",
+  "widget.api.secrets_unknown": "Couldn't check which keys are saved, so saving is off. Close this window and open it again.",
   "widget.api.label.queries": "Queries",
   "widget.api.label.blocked": "Blocked",
   "widget.api.label.documents": "Documents",

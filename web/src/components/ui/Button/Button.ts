@@ -3,7 +3,7 @@ import { i18n } from '../../../services/i18n';
 
 class AppButton extends HTMLElement {
     static get observedAttributes() {
-        return ['variant'];
+        return ['variant', 'disabled'];
     }
 
     constructor() {
@@ -51,10 +51,11 @@ class AppButton extends HTMLElement {
         const variant = this.getAttribute('variant') || 'ghost';
         // Simple loading text replacement for now
         const content = this._loading ? i18n.t('general.loading') : '<slot></slot>';
+        const off = this._loading || this.hasAttribute('disabled');
 
         this.shadowRoot!.innerHTML = `
             <style>${css}</style>
-            <button class="btn btn--${variant}" ${this._loading ? 'disabled' : ''}>
+            <button class="btn btn--${variant}" ${off ? 'disabled' : ''}>
                 ${content}
             </button>
         `;

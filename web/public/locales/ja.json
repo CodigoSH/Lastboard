@@ -916,6 +916,7 @@
   "widget.api.key_token": "トークン",
   "widget.api.key_userpass": "ユーザー:パスワード",
   "widget.api.key_userpass_hint": "管理者のユーザー名とパスワードをコロンで区切って。",
+  "widget.api.secrets_unknown": "保存されているキーを確認できなかったため、保存できません。このウィンドウを閉じて、もう一度開いてください。",
   "widget.api.label.queries": "クエリ",
   "widget.api.label.blocked": "ブロック",
   "widget.api.label.documents": "ドキュメント",

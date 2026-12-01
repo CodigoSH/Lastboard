@@ -916,6 +916,7 @@
   "widget.api.key_token": "ٹوکن",
   "widget.api.key_userpass": "صارف:پاس ورڈ",
   "widget.api.key_userpass_hint": "ایڈمن صارف اور پاس ورڈ، کولن سے الگ۔",
+  "widget.api.secrets_unknown": "یہ چیک نہیں ہو سکا کہ کون سی کیز محفوظ ہیں، اس لیے محفوظ کرنا بند ہے۔ یہ ونڈو بند کر کے دوبارہ کھولیں۔",
   "widget.api.label.queries": "کوئریز",
   "widget.api.label.blocked": "بلاک شدہ",
   "widget.api.label.documents": "دستاویزات",

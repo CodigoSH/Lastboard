@@ -916,6 +916,7 @@
   "widget.api.key_token": "टोकन",
   "widget.api.key_userpass": "उपयोक्ता:पासवर्ड",
   "widget.api.key_userpass_hint": "एडमिन उपयोक्ता और पासवर्ड, कोलन से अलग.",
+  "widget.api.secrets_unknown": "जाँचा नहीं जा सका कि कौन-सी कुंजियाँ सहेजी गई हैं, इसलिए सहेजना बंद है। यह विंडो बंद करके दोबारा खोलें।",
   "widget.api.label.queries": "प्रश्न",
   "widget.api.label.blocked": "अवरोधित",
   "widget.api.label.documents": "दस्तावेज़",

@@ -916,6 +916,7 @@
   "widget.api.key_token": "토큰",
   "widget.api.key_userpass": "사용자:비밀번호",
   "widget.api.key_userpass_hint": "관리자 사용자와 비밀번호를 콜론으로 구분.",
+  "widget.api.secrets_unknown": "저장된 키를 확인하지 못해 저장할 수 없습니다. 이 창을 닫았다가 다시 여세요.",
   "widget.api.label.queries": "쿼리",
   "widget.api.label.blocked": "차단됨",
   "widget.api.label.documents": "문서",

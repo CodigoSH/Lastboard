@@ -916,6 +916,7 @@
   "widget.api.key_token": "টোকেন",
   "widget.api.key_userpass": "ইউজার:পাসওয়ার্ড",
   "widget.api.key_userpass_hint": "অ্যাডমিন ইউজার ও পাসওয়ার্ড, কোলন দিয়ে আলাদা।",
+  "widget.api.secrets_unknown": "কোন কী সংরক্ষিত আছে তা যাচাই করা যায়নি, তাই সংরক্ষণ বন্ধ আছে। এই উইন্ডোটি বন্ধ করে আবার খুলুন।",
   "widget.api.label.queries": "কোয়েরি",
   "widget.api.label.blocked": "ব্লক করা",
   "widget.api.label.documents": "ডকুমেন্ট",

@@ -916,6 +916,7 @@
   "widget.api.key_token": "Token",
   "widget.api.key_userpass": "Gebruiker:Wachtwoord",
   "widget.api.key_userpass_hint": "De admin-gebruiker en wachtwoord, gescheiden door een dubbele punt.",
+  "widget.api.secrets_unknown": "Kan niet controleren welke sleutels zijn opgeslagen, dus opslaan is uitgeschakeld. Sluit dit venster en open het opnieuw.",
   "widget.api.label.queries": "Query's",
   "widget.api.label.blocked": "Geblokkeerd",
   "widget.api.label.documents": "Documenten",

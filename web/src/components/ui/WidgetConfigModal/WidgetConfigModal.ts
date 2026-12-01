@@ -64,6 +64,8 @@ class WidgetConfigModal extends HTMLElement {
     private _selectedColor: string = '#333333';
     private _selectedBorderWidth: number = 1;
     private _widgetTitle: string = '';
+    /** What the widget on screen keeps secret is not known yet, so it cannot be saved. */
+    private _savedUnknown = false;
 
     private readonly premiumColors = [
         '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
@@ -418,7 +420,7 @@ class WidgetConfigModal extends HTMLElement {
      * once. A reader that cannot finish — a secret that would not save — says so, and nothing is written.
      */
     private async save() {
-        if (!this.currentItem) return;
+        if (!this.currentItem || this._savedUnknown) return;
         this._showSaveError('');
 
         // Parse existing content
@@ -888,8 +890,13 @@ class WidgetConfigModal extends HTMLElement {
         }
     }
 
-    /** Shows which of the API widget's credentials are saved, as dots, and lets the first key replace them. */
+    /**
+     * Shows which of the API widget's credentials are saved, as dots, and lets the first key replace them.
+     * The widget cannot be saved until that is known: a preset is rebuilt from what its key box holds, and an
+     * empty one would take the key out of what the widget sends.
+     */
     private initApiSecrets() {
+        this._savedUnknown = false;
         const root = this.shadowRoot;
         const key = root?.getElementById('api-key') as HTMLInputElement | null;
         if (!root || !key || !this.currentItem) return;
@@ -897,15 +904,30 @@ class WidgetConfigModal extends HTMLElement {
             const el = e.target as HTMLInputElement | null;
             if (el?.matches?.('input[data-secret]')) el.select();
         });
+        this._holdSave(true);
+        // An answer for a form that has been drawn again, another widget's among them, is dropped.
+        const stale = () => root.getElementById('api-key') !== key;
+        // What was typed while the answer was awaited stays as typed.
+        const markSaved = (box: HTMLInputElement) => { box.dataset.saved = '1'; if (!box.value) box.value = SECRET_MASK; };
         listWidgetSecrets(this.currentItem.id).then(({ names: saved }) => {
+            if (stale()) return;
             const has = new Set(saved);
-            if (has.has('key')) { key.value = SECRET_MASK; key.dataset.saved = '1'; }
+            if (has.has('key')) markSaved(key);
             root.querySelectorAll<HTMLElement>('.header-row').forEach(row => {
                 const name = (row.querySelector('.api-header-name') as HTMLInputElement).value.trim();
                 const box = row.querySelector('.api-header-value') as HTMLInputElement;
-                if (name && has.has(`header.${name.toLowerCase()}`)) { box.value = SECRET_MASK; box.dataset.saved = '1'; box.dataset.name = name; }
+                if (name && has.has(`header.${name.toLowerCase()}`)) { markSaved(box); box.dataset.name = name; }
             });
-        }).catch(() => { });
+            this._holdSave(false);
+        }).catch(() => {
+            if (!stale()) this._showSaveError(i18n.t('widget.api.secrets_unknown'));
+        });
+    }
+
+    /** Turns Save off, or back on: while it is off nothing is saved, by the button or otherwise. */
+    private _holdSave(held: boolean): void {
+        this._savedUnknown = held;
+        this.shadowRoot?.getElementById('save-btn')?.toggleAttribute('disabled', held);
     }
 
     private _savedHeaderNames(): string[] {
@@ -924,7 +946,11 @@ class WidgetConfigModal extends HTMLElement {
         wireSecretBoxes(root);
 
         const id = this.currentItem.id;
-        listWidgetSecrets(id).then(r => showSavedSecrets(root, r.names)).catch(() => { });
+        const password = root.getElementById('tel-password');
+        listWidgetSecrets(id).then(r => {
+            // An answer for a form that has been drawn again, another widget's among them, is dropped.
+            if (root.getElementById('tel-password') === password) showSavedSecrets(root, r.names);
+        }).catch(() => { });
 
         root.getElementById('tel-test')?.addEventListener('click', async () => {
             const result = root.getElementById('tel-test-result');

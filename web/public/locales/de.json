@@ -916,6 +916,7 @@
   "widget.api.key_token": "Token",
   "widget.api.key_userpass": "Benutzer:Passwort",
   "widget.api.key_userpass_hint": "Admin-Benutzer und Passwort, durch Doppelpunkt getrennt.",
+  "widget.api.secrets_unknown": "Es ließ sich nicht prüfen, welche Schlüssel gespeichert sind, daher ist das Speichern deaktiviert. Schließe dieses Fenster und öffne es erneut.",
   "widget.api.label.queries": "Anfragen",
   "widget.api.label.blocked": "Blockiert",
   "widget.api.label.documents": "Dokumente",

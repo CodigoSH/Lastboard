@@ -82,11 +82,11 @@ export function applySourceVisibility(root: ShadowRoot, source: TelemetrySource)
 /** The two secret boxes, by the name they are stored under. */
 const SECRET_BOXES: Record<string, string> = { password: 'tel-password', header_value: 'tel-header-value' };
 
-/** Puts the dots in the boxes whose secret is saved. */
+/** Marks the boxes whose secret is saved, and puts the dots in those nobody has typed in meanwhile. */
 export function showSavedSecrets(root: ShadowRoot, names: string[]): void {
     for (const name of names) {
         const box = root.getElementById(SECRET_BOXES[name] || '') as HTMLInputElement | null;
-        if (box) { box.value = SECRET_MASK; box.dataset.saved = '1'; }
+        if (box) { box.dataset.saved = '1'; if (!box.value) box.value = SECRET_MASK; }
     }
 }
 

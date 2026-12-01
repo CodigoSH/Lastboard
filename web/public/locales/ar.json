@@ -916,6 +916,7 @@
   "widget.api.key_token": "الرمز",
   "widget.api.key_userpass": "المستخدم:كلمة المرور",
   "widget.api.key_userpass_hint": "مستخدم وكلمة مرور المشرف، مفصولين بنقطتين.",
+  "widget.api.secrets_unknown": "تعذّر معرفة المفاتيح المحفوظة، لذلك تم تعطيل الحفظ. أغلق هذه النافذة وافتحها من جديد.",
   "widget.api.label.queries": "الاستعلامات",
   "widget.api.label.blocked": "محظورة",
   "widget.api.label.documents": "المستندات",

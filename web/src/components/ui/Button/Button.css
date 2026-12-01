@@ -58,6 +58,13 @@
     transform: translateY(1px);
 }
 
+/* Waiting for something: it looks it, and neither hovering nor pressing answers. */
+.btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+    pointer-events: none;
+}
+
 /* Variant: Danger (same style as Primary for consistency) */
 .btn--danger {
     background: transparent;

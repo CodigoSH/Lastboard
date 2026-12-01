@@ -916,6 +916,7 @@
   "widget.api.key_token": "Токен",
   "widget.api.key_userpass": "Пользователь:Пароль",
   "widget.api.key_userpass_hint": "Логин и пароль администратора через двоеточие.",
+  "widget.api.secrets_unknown": "Не удалось проверить, какие ключи сохранены, поэтому сохранение отключено. Закройте это окно и откройте его снова.",
   "widget.api.label.queries": "Запросы",
   "widget.api.label.blocked": "Заблокировано",
   "widget.api.label.documents": "Документы",

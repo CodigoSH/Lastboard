@@ -916,6 +916,7 @@
   "widget.api.key_token": "توکن",
   "widget.api.key_userpass": "کاربر:گذرواژه",
   "widget.api.key_userpass_hint": "نام کاربری و گذرواژه مدیر، جدا شده با دو‌نقطه.",
+  "widget.api.secrets_unknown": "نتوانستیم بررسی کنیم کدام کلیدها ذخیره شده‌اند، بنابراین ذخیره غیرفعال است. این پنجره را ببندید و دوباره باز کنید.",
   "widget.api.label.queries": "پرس‌وجوها",
   "widget.api.label.blocked": "مسدودشده",
   "widget.api.label.documents": "اسناد",

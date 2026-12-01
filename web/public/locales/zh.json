@@ -916,6 +916,7 @@
   "widget.api.key_token": "令牌",
   "widget.api.key_userpass": "用户名:密码",
   "widget.api.key_userpass_hint": "管理员用户名和密码，用冒号分隔。",
+  "widget.api.secrets_unknown": "无法确认已保存哪些密钥，因此暂时无法保存。请关闭此窗口后重新打开。",
   "widget.api.label.queries": "查询",
   "widget.api.label.blocked": "已拦截",
   "widget.api.label.documents": "文档",

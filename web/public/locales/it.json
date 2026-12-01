@@ -916,6 +916,7 @@
   "widget.api.key_token": "Token",
   "widget.api.key_userpass": "Utente:Password",
   "widget.api.key_userpass_hint": "Utente e password admin, separati da due punti.",
+  "widget.api.secrets_unknown": "Impossibile verificare quali chiavi sono salvate, quindi il salvataggio è disattivato. Chiudi questa finestra e riaprila.",
   "widget.api.label.queries": "Query",
   "widget.api.label.blocked": "Bloccati",
   "widget.api.label.documents": "Documenti",

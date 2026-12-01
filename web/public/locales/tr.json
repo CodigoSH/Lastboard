@@ -916,6 +916,7 @@
   "widget.api.key_token": "Jeton",
   "widget.api.key_userpass": "Kullanıcı:Parola",
   "widget.api.key_userpass_hint": "Yönetici kullanıcı adı ve parolası, iki nokta ile ayrılmış.",
+  "widget.api.secrets_unknown": "Hangi anahtarların kayıtlı olduğu denetlenemedi, bu yüzden kaydetme kapalı. Bu pencereyi kapatıp yeniden açın.",
   "widget.api.label.queries": "Sorgular",
   "widget.api.label.blocked": "Engellenen",
   "widget.api.label.documents": "Belgeler",

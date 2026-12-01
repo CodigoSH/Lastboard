@@ -916,6 +916,7 @@
   "widget.api.key_token": "Jeton",
   "widget.api.key_userpass": "Utilisateur:Mot de passe",
   "widget.api.key_userpass_hint": "L'utilisateur et le mot de passe admin, séparés par deux-points.",
+  "widget.api.secrets_unknown": "Impossible de vérifier quelles clés sont enregistrées : l’enregistrement est désactivé. Fermez cette fenêtre et rouvrez-la.",
   "widget.api.label.queries": "Requêtes",
   "widget.api.label.blocked": "Bloqués",
   "widget.api.label.documents": "Documents",

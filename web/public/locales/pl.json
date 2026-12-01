@@ -916,6 +916,7 @@
   "widget.api.key_token": "Token",
   "widget.api.key_userpass": "Użytkownik:Hasło",
   "widget.api.key_userpass_hint": "Użytkownik i hasło administratora, oddzielone dwukropkiem.",
+  "widget.api.secrets_unknown": "Nie można sprawdzić, które klucze są zapisane, więc zapisywanie jest wyłączone. Zamknij to okno i otwórz je ponownie.",
   "widget.api.label.queries": "Zapytania",
   "widget.api.label.blocked": "Zablokowane",
   "widget.api.label.documents": "Dokumenty",
