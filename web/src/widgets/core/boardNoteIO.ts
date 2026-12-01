@@ -1,6 +1,36 @@
 import { dashboardStore } from '../../store/dashboardStore';
 import { i18n } from '../../services/i18n';
+import { WidgetContentHelper } from '../../services/widgetContentHelper';
 import { storedNoteText, type NoteIO } from './notepadSync';
+
+/** What a note's settings window holds. The text is not among it. */
+const SETTINGS = ['title', 'borderColor', 'borderWidth'] as const;
+
+/**
+ * Saves the settings of a note as `chosen` has them, and nothing of its text.
+ * They are put into the note as the board has it now, and written only if the
+ * server still has that text. A newer one is read and the settings are put into
+ * it: the window does not edit the text, so there is nothing to ask. Throws when
+ * it could not be saved.
+ */
+export async function saveNoteSettings(id: number, chosen: Record<string, unknown>): Promise<void> {
+    for (let tries = 0; tries < 3; tries++) {
+        const item = dashboardStore.getState().items.find((i) => i.id === id);
+        if (!item) throw Object.assign(new Error('error.not_found'), { status: 404 });
+        const content = { ...WidgetContentHelper.parse(item.content) };
+        for (const key of SETTINGS) {
+            if (key in chosen) content[key] = chosen[key];
+            else delete content[key];
+        }
+        const outcome = await dashboardStore.updateItemGuarded(
+            { id, content: WidgetContentHelper.serialize(content) },
+            { text: storedNoteText(item.content) },
+        );
+        if (outcome === 'saved') return;
+        await dashboardStore.fetchItems();
+    }
+    throw Object.assign(new Error('error.conflict'), { status: 409 });
+}
 
 /**
  * A guarded save of the text of one board item. `withText` puts the new text

@@ -35,6 +35,7 @@ import { telemetrySources } from '../../../services/access';
 import { userStore } from '../../../store/userStore';
 import { remoteKeep, telemetrySource } from '../../../widgets/core/remoteTelemetry';
 import { isEnter } from '../../../services/imeKeys';
+import { saveNoteSettings } from '../../../widgets/core/boardNoteIO';
 import {
     applySourceVisibility, describeTest, readSourceSettings, savedSecretBoxes, secretChanges,
     showSavedSecrets, sourceOptions, wireSecretBoxes,
@@ -467,11 +468,16 @@ class WidgetConfigModal extends HTMLElement {
 
         // Optimistic / Store update
         try {
-            await dashboardStore.updateItem({
-                id: this.currentItem.id,
-                content: JSON.stringify(newContent),
-                ...(size ?? {}),
-            });
+            if (widgetId === 'notepad' || widgetId === 'markdown') {
+                // The text here is the one from when the window opened.
+                await saveNoteSettings(this.currentItem.id, newContent);
+            } else {
+                await dashboardStore.updateItem({
+                    id: this.currentItem.id,
+                    content: JSON.stringify(newContent),
+                    ...(size ?? {}),
+                });
+            }
         } catch (err) {
             this._showSaveError(saveErrorMessage(err, (key, params) => i18n.t(key, params)));
             return;
