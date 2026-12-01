@@ -334,7 +334,10 @@ class DashboardStore {
             try {
                 const storedItems = JSON.parse(cached);
                 if (Array.isArray(storedItems) && storedItems.length > 0) {
-                    this.state.items = storedItems;
+                    // The copy draws the board, not its dots: it does not say
+                    // when their colours were found. Those on screen stay.
+                    const dots = new Map(this.state.items.map(i => [i.id, i.status]));
+                    this.state.items = storedItems.map(item => ({ ...item, status: dots.get(item.id) }));
                     this.state.loading = false; // We have data, even if stale
                     this.notify();
                 }
