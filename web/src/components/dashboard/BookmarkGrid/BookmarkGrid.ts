@@ -1299,17 +1299,22 @@ class BookmarkGrid extends HTMLElement {
         }
 
         const incoming = Array.from(next.children);
-        const wanted = new Set(
-            incoming.map(keyOf).filter((k): k is string => !!k),
-        );
+        const wanted = new Map(incoming.map((el) => [keyOf(el), el]));
 
-        // Drop what the new markup no longer has, and the throwaway nodes we
-        // are about to receive again. The stylesheet is identical every time,
-        // so it stays rather than being torn out and put back.
+        // Everything that goes, goes before anything arrives: a widget that
+        // moved has left its old place by the time it is drawn in the new one.
+        // That is what the new markup no longer has, the throwaway nodes we are
+        // about to receive again, and a card that no longer holds the same
+        // widgets, which is a different thing wearing the same id. The
+        // stylesheet is identical every time, so it stays.
         for (const child of Array.from(live.children)) {
             if (child.tagName === 'STYLE') continue;
             const key = keyOf(child);
-            if (key && keep.has(key) && wanted.has(key)) continue;
+            if (key && keep.has(key)) {
+                const fresh = wanted.get(key);
+                if (fresh && this._widgetsIn(child) === this._widgetsIn(fresh)) continue;
+                keep.delete(key);
+            }
             child.remove();
         }
 
@@ -1318,9 +1323,7 @@ class BookmarkGrid extends HTMLElement {
             const key = keyOf(fresh);
             const kept = key ? keep.get(key) : undefined;
 
-            // A card whose widget changed type is a different thing wearing
-            // the same id; rebuilding it is the correct answer.
-            if (kept && wanted.has(key!) && this._sameWidget(kept, fresh)) {
+            if (kept) {
                 this._syncAttributes(kept, fresh);
                 this._patchChildren(kept, fresh);
             } else {
@@ -1329,11 +1332,10 @@ class BookmarkGrid extends HTMLElement {
         }
     }
 
-    /** Do these two nodes hold the same widget element, by tag? */
-    private _sameWidget(a: Element, b: Element): boolean {
-        const tag = (el: Element) =>
-            (el.matches(WIDGET_SELECTOR) ? el : el.querySelector(WIDGET_SELECTOR))?.tagName || '';
-        return tag(a) === tag(b);
+    /** The widget elements a node is or holds, by tag and item, in order. */
+    private _widgetsIn(node: Element): string {
+        const found = node.matches(WIDGET_SELECTOR) ? [node] : Array.from(node.querySelectorAll(WIDGET_SELECTOR));
+        return found.map((w) => `${w.tagName}#${w.getAttribute('item-id')}`).join(' ');
     }
 
     /**
