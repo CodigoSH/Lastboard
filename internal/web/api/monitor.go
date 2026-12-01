@@ -755,12 +755,19 @@ func requestStatus(ctx context.Context, method, rawUrl string, cert *seenCert) (
 	return resp.StatusCode, nil
 }
 
-// probeTimed checks a URL and reports whether it is up, how long the answer took
+// probeCheck checks a URL and reports whether it is up, how long the answer took
 // (nil when down), and the observed HTTP status code (0 when no response came
 // back). Up is an HTTP answer below 500, or failing that a TCP connection to the
 // port. A gateway error is the exception: it is asked again with GET, and if the
-// proxy still has nothing behind it the service is down. It is the only probe:
-// probeURL is this without the timing.
+// proxy still has nothing behind it the service is down. It is the only probe,
+// so the status checks on the board and the background monitor never disagree
+// about what up means.
+//
+// o is the bookmark's own options (see monitor_options.go). "Port only" asks
+// nothing over HTTP. "HTTP only" never lets the port stand in for an answer, and
+// asks with GET before giving up on HEAD. With a list of accepted codes, an
+// answer outside it is down: the port is not looked at, since the service did
+// answer.
 //
 // The time is that of the attempt that gave the verdict, with whatever it took to
 // connect. It leaves out any attempt that failed before it.
@@ -769,23 +776,9 @@ func requestStatus(ctx context.Context, method, rawUrl string, cert *seenCert) (
 // when the check passed through the port. It is empty when there was an answer:
 // the status code is then the reason.
 //
-// ctx carries who the check is for: an account that may only reach the internet
-// has its checks refused at the dialer when they point at the local network.
-func probeTimed(ctx context.Context, rawUrl string) (bool, *int, int, string) {
-	return probeWithCert(ctx, rawUrl, nil)
-}
-
-// probeWithCert is probeTimed noting, in cert when it is given, the
-// certificate it was shown.
-func probeWithCert(ctx context.Context, rawUrl string, cert *seenCert) (bool, *int, int, string) {
-	return probeCheck(ctx, rawUrl, checkOptions{}, cert)
-}
-
-// probeCheck is the probe with a bookmark's own options (see monitor_options.go).
-// "Port only" asks nothing over HTTP. "HTTP only" never lets the port stand in
-// for an answer, and asks with GET before giving up on HEAD. With a list of
-// accepted codes, an answer outside it is down: the port is not looked at, since
-// the service did answer.
+// cert, when it is given, is where the certificate it was shown is noted. ctx
+// carries who the check is for: an account that may only reach the internet has
+// its checks refused at the dialer when they point at the local network.
 func probeCheck(ctx context.Context, rawUrl string, o checkOptions, cert *seenCert) (bool, *int, int, string) {
 	u, err := url.Parse(rawUrl)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
@@ -935,25 +928,6 @@ func (s *MonitorStore) ClearAllForUser(userID int) (int64, error) {
 		return 0, err
 	}
 	return res.RowsAffected()
-}
-
-// Recent returns up to limit checks for one item, newest first. It backs the
-// history view (F4) and seeds the alert state machine (F5) on startup.
-func (s *MonitorStore) Recent(itemID, limit int) ([]MonitorCheck, error) {
-	rows, err := s.DB.Query(
-		`SELECT item_id, checked_at, up, latency_ms, status_code, failure
-		 FROM monitor_checks
-		 WHERE item_id = ?
-		 ORDER BY checked_at DESC, id DESC
-		 LIMIT ?`,
-		itemID, limit,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	return scanChecks(rows)
 }
 
 // overviewBeats is how many heartbeat bars a row shows.

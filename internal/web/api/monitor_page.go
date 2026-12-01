@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"sort"
 	"time"
@@ -212,10 +213,14 @@ type serviceIncident struct {
 // incidentsAcross lists every outage of every monitored service of a user that
 // shows in the window since..now, the most recent first. It reads only the failed
 // checks and the neighbours of each (see incidentsFromRuns); if that cannot be
-// asked it falls back to the full pass, which gives the same answer.
+// asked it falls back to the full pass, which gives the same answer, and says so
+// in the log, unless it failed only because whoever asked has gone.
 func (h *MonitorHandler) incidentsAcross(ctx context.Context, userID int, since, now time.Time) ([]serviceIncident, error) {
 	out, err := h.incidentsFromRuns(ctx, userID, since, now)
 	if err != nil {
+		if ctx.Err() == nil {
+			slog.Warn("monitor: the quick outage list failed, using the full pass", "user", userID, "error", err)
+		}
 		return h.incidentsAcrossScan(ctx, userID, since, now)
 	}
 	return out, nil

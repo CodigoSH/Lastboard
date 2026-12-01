@@ -178,13 +178,8 @@ func (c notifyConfig) gate(alerts bool) notifyConfig {
 	return c
 }
 
-// sendNotification dispatches one alert to the configured provider. up reports
-// whether the alert is a recovery (true) or an outage (false).
-func sendNotification(ctx context.Context, cfg notifyConfig, service, message string, up bool) error {
-	return sendNotice(ctx, cfg, Notice{Service: service, Title: service, Body: message, Up: up})
-}
-
-// sendNotice dispatches one written alert to the configured provider.
+// sendNotice dispatches one written alert to the configured provider. n.Up says
+// whether it is a recovery (true) or an outage (false).
 func sendNotice(ctx context.Context, cfg notifyConfig, n Notice) error {
 	switch cfg.Type {
 	case "ntfy":

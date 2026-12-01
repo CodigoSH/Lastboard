@@ -750,18 +750,13 @@ func probeEach(ctx context.Context, urls []string, optionsAt func(int) checkOpti
 	return results
 }
 
-// probeURL says "up", "down" or "blocked" for a URL. It is probeTimed without the
-// timing: there is one probe, so the status checks on the board and the
-// background monitor can never disagree about what up means.
+// probeURLWith says "up", "down" or "blocked" for a URL: probeCheck's verdict
+// without the timing.
 //
 // "blocked" is not a verdict on the service: the account asking may only reach
 // the internet and the address is on the local network, so nothing was asked.
 // Calling that "down" painted every home service red for an account that was
 // never allowed to look at it.
-func probeURL(ctx context.Context, rawUrl string) string {
-	return probeURLWith(ctx, rawUrl, checkOptions{})
-}
-
 func probeURLWith(ctx context.Context, rawUrl string, o checkOptions) string {
 	up, _, _, failure := probeCheck(ctx, rawUrl, o, nil)
 	switch {

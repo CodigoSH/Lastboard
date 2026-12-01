@@ -79,9 +79,6 @@ func Keys() []string {
 	return out
 }
 
-// English returns the built-in wording of a key.
-func English(key string) string { return english[key] }
-
 // Templates are an account's own wording. An empty one means "use the translated default".
 type Templates struct {
 	DownTitle, DownBody, UpTitle, UpBody string

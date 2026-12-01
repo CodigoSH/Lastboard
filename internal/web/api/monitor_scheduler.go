@@ -223,16 +223,6 @@ func (m *MonitorScheduler) pruneLoop(ctx context.Context) {
 	}
 }
 
-// RunCycle probes every monitored bookmark of every account once (bounded
-// concurrency) and records each result. Exported so it can be unit-tested
-// without the timing loop; the loop itself runs one account at a time, on its
-// own schedule, through runCycleFor.
-func (m *MonitorScheduler) RunCycle() {
-	for _, uid := range m.userIDs() {
-		m.runCycleFor(uid)
-	}
-}
-
 // runCycleFor probes one account's bookmarks and alerts on its channel. It also
 // forgets the alert state of that account's bookmarks that no longer exist: the
 // state of a deleted bookmark would otherwise stay for as long as the process

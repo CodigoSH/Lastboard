@@ -6,6 +6,7 @@ import (
 	"math/rand"
 	"path/filepath"
 	"sort"
+	"strings"
 	"testing"
 	"time"
 
@@ -503,5 +504,52 @@ func TestTheWindowsAreExactToTheSecondWhereAnHourIsCut(t *testing.T) {
 				t.Errorf("item %d, %s: %.6f, the checks say %.6f", id, c.name, c.read, want)
 			}
 		}
+	}
+}
+
+// The full pass gives the same answer, only far slower on a month of checks, so
+// nobody sees that the quick one stopped working unless the log says it.
+func TestTheLogSaysWhenTheQuickOutageListFails(t *testing.T) {
+	db, _ := setupTestDB(t)
+	db.SetMaxOpenConns(1)
+	store := &MonitorStore{DB: db}
+	h := &MonitorHandler{DB: db, store: store}
+	owner := ownerOf(t, store, seedItem(t, store))
+	plex := monitored(t, store, owner, "plex")
+	now := time.Now().UTC().Truncate(time.Second)
+	recordCode(t, store, plex, now.Add(-2*time.Hour), true, ms(10), 200)
+	recordCode(t, store, plex, now.Add(-time.Hour), false, nil, 503)
+	ask := func(ctx context.Context) ([]serviceIncident, error) {
+		return h.incidentsAcross(ctx, owner, now.Add(-24*time.Hour), now)
+	}
+
+	logs := captureLogs(t)
+	if got, err := ask(context.Background()); err != nil || len(got) != 1 {
+		t.Fatalf("incidents = %d (%v), want 1", len(got), err)
+	}
+	if strings.Contains(logs.String(), "quick outage list") {
+		t.Errorf("a warning with nothing wrong:\n%s", logs)
+	}
+
+	// The quick one asks for this index by name; the full pass does without it.
+	if _, err := db.Exec(`DROP INDEX idx_monitor_checks_down`); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := ask(context.Background()); err != nil || len(got) != 1 {
+		t.Fatalf("without the quick list: incidents = %d (%v), want 1", len(got), err)
+	}
+	if out := logs.String(); !strings.Contains(out, "quick outage list") || !strings.Contains(out, "idx_monitor_checks_down") {
+		t.Errorf("the log does not say the quick list failed, and why:\n%s", out)
+	}
+
+	// Somebody leaving the page is not a failure of the list.
+	logs = captureLogs(t)
+	gone, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := ask(gone); err == nil {
+		t.Error("a cancelled request got an answer")
+	}
+	if strings.Contains(logs.String(), "quick outage list") {
+		t.Errorf("a cancelled request was logged as a failure:\n%s", logs)
 	}
 }

@@ -34,8 +34,8 @@ func locale(t *testing.T, lang string) map[string]any {
 func TestTheBuiltInEnglishIsTheEnglishFile(t *testing.T) {
 	en := locale(t, "en")
 	for _, k := range Keys() {
-		if got, _ := en[k].(string); got != English(k) {
-			t.Errorf("%s: en.json says %q, the package says %q", k, got, English(k))
+		if got, _ := en[k].(string); got != english[k] {
+			t.Errorf("%s: en.json says %q, the package says %q", k, got, english[k])
 		}
 	}
 	if len(Keys()) == 0 {

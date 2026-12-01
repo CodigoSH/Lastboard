@@ -55,10 +55,6 @@ func (m *MonitorScheduler) stateOf(it MonitoredItem) *itemAlert {
 	return st
 }
 
-func (m *MonitorScheduler) evalAlert(ctx context.Context, it MonitoredItem, up bool, cfg notifyConfig) {
-	m.evalAlertCode(ctx, it, up, 0, cfg)
-}
-
 // evalAlertCode takes the result of a check and tells each channel what it has
 // not heard: an outage once the checks in a row that failed reach the account's
 // threshold, and a recovery to those told of it. code is what a failing check
