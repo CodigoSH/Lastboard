@@ -700,11 +700,13 @@ class WidgetConfigModal extends HTMLElement {
             this.shadowRoot?.querySelectorAll<HTMLInputElement>('.monitor-service:checked') || []
         ).map(cb => parseInt(cb.dataset.id || '0', 10)).filter(id => id > 0);
         const total = this.shadowRoot?.querySelectorAll('.monitor-service').length || 0;
-        newContent.items = (checked.length === total) ? [] : checked;
+        // No rows is a list still on its way, one that failed or one with
+        // nothing in it: nothing was chosen here, so what was stays.
+        if (total) newContent.items = (checked.length === total) ? [] : checked;
 
         // The arrangement is kept apart from the selection, so arranging
         // "everything" does not turn it into a list that stops taking new
-        // services. A list that did not load has no rows and leaves it as it was.
+        // services. With no rows it is left as it was too.
         const arranged = Array.from(this.shadowRoot?.querySelectorAll<HTMLElement>('.monitor-service-item') || [])
             .map(row => parseInt(row.dataset.id || '0', 10)).filter(id => id > 0);
         if (arranged.length) newContent.itemOrder = mergeOrder(arranged, newContent.itemOrder);
