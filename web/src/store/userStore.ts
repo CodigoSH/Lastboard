@@ -5,6 +5,8 @@ import { User, UserPreferences } from '../types';
 
 type Listener = (user: User | null) => void;
 
+const FLAT_PREFERENCES = ['accent_color', 'language', 'project_name', 'project_logo'] as const;
+
 class UserStore {
     private user: User | null = null;
     private listeners: Listener[] = [];
@@ -13,6 +15,12 @@ class UserStore {
     // permissions, so nothing that asks the server for what a permission
     // guards should go by it.
     private fromServer = false;
+    // The preferences as the server has them, as far as this page knows, and
+    // the changes on top of them that it has not answered yet. They go to it
+    // one at a time, in the order they were made.
+    private storedPrefs: Partial<UserPreferences> = {};
+    private pendingPrefs: Array<Partial<UserPreferences>> = [];
+    private prefWrites: Promise<unknown> = Promise.resolve();
 
     // Returns true when running in pure-frontend demo mode.
     private isDemo(): boolean {
@@ -80,6 +88,11 @@ class UserStore {
         };
 
         this.fromServer = true;
+        // What was read may not have a change that is still on its way.
+        if (this.pendingPrefs.length) {
+            this.storedPrefs = this.shownPreferences();
+            this.writePreferences(Object.assign({}, ...this.pendingPrefs));
+        }
         this.applyAesthetics();
         this.notify();
     }
@@ -168,61 +181,53 @@ class UserStore {
         }
 
         // 1. Optimistic Update (Immediate UI response)
-        // The flat copies of some preferences live on the user itself and the next
-        // save is built from them, so a rollback has to put those back too.
-        const previous = {
-            preferences: { ...this.user.preferences },
-            accent_color: this.user.accent_color,
-            language: this.user.language,
-            project_name: this.user.project_name,
-            project_logo: this.user.project_logo,
-        };
-        this.user.preferences = { ...this.user.preferences, ...newPrefs };
-
-        // Sync flat fields back to main user object if they changed
-        if (newPrefs.accent_color) this.user.accent_color = newPrefs.accent_color;
-        if (newPrefs.language) this.user.language = newPrefs.language;
-        if (newPrefs.project_name) this.user.project_name = newPrefs.project_name;
-        if (newPrefs.project_logo !== undefined) {
-            this.user.project_logo = newPrefs.project_logo;
-            this.user.preferences.project_logo = newPrefs.project_logo;
-        }
-        if (newPrefs.theme) this.user.preferences.theme = newPrefs.theme; // Ensure nested pref is updated for immediate effect
-        if (newPrefs.grid_columns) this.user.preferences.grid_columns = newPrefs.grid_columns;
-        if (newPrefs.beta_updates !== undefined) this.user.preferences.beta_updates = newPrefs.beta_updates;
-        if (newPrefs.unit_system) this.user.preferences.unit_system = newPrefs.unit_system;
-        if (newPrefs.dashboard_background !== undefined) {
-            this.user.preferences.dashboard_background = newPrefs.dashboard_background;
-        }
-
+        if (!this.pendingPrefs.length) this.storedPrefs = this.shownPreferences();
+        this.pendingPrefs.push(newPrefs);
+        this.writePreferences(newPrefs);
         this.applyAesthetics();
         this.notify();
 
-        try {
-            // 2. Sync with Backend
-            // Explicitly construct payload to avoid sending legacy keys (grid_columns_*)
-            const payload = {
-                accent_color: this.user.accent_color,
-                language: this.user.language,
-                theme: this.user.preferences.theme,
-                grid_columns: this.user.preferences.grid_columns,
-                project_name: this.user.project_name,
-                project_logo: this.user.project_logo,
-                beta_updates: this.user.preferences.beta_updates,
-                unit_system: this.user.preferences.unit_system,
-                dashboard_background: this.user.preferences.dashboard_background
-            };
+        // 2. Sync with Backend, after the changes made before this one
+        const sent = this.prefWrites.then(() => this.sendPreferences(newPrefs));
+        this.prefWrites = sent.catch(() => {});
+        await sent;
+    }
 
-            await userService.updatePreferences(payload);
+    // Only what changed is sent: the server keeps the rest, and sending it all
+    // would write this page's copy over what another device has changed since.
+    private async sendPreferences(change: Partial<UserPreferences>) {
+        try {
+            await userService.updatePreferences(change);
         } catch (e) {
             console.error('[UserStore] Failed to sync preferences, rolling back', e);
-            // 3. Rollback on failure
-            Object.assign(this.user, previous);
+            // 3. Rollback on failure, of what this change touched and no more:
+            // to what the server has, or to what a later change still says.
+            this.pendingPrefs.shift();
+            const kept: Partial<UserPreferences> = Object.assign({}, this.storedPrefs, ...this.pendingPrefs);
+            this.writePreferences(Object.fromEntries(
+                (Object.keys(change) as Array<keyof UserPreferences>).map(key => [key, kept[key]])));
             this.applyAesthetics();
             this.notify();
             if (window.notifier) window.notifier.show(i18n.t('notifier.save_error'), 'error');
             throw e;
         }
+        this.pendingPrefs.shift();
+        this.storedPrefs = { ...this.storedPrefs, ...change };
+    }
+
+    // The preferences on screen. Some are kept on the account itself as well,
+    // and parts of the page read them from there.
+    private shownPreferences(): Partial<UserPreferences> {
+        const user = this.user!;
+        const flat = FLAT_PREFERENCES.filter(key => user[key] !== undefined).map(key => [key, user[key]]);
+        return { ...user.preferences, ...Object.fromEntries(flat) };
+    }
+
+    private writePreferences(values: Partial<UserPreferences>) {
+        const user = this.user!;
+        user.preferences = { ...user.preferences!, ...values };
+        Object.assign(user, Object.fromEntries(
+            FLAT_PREFERENCES.filter(key => key in values).map(key => [key, values[key]])));
     }
 
     /** True when the server took the change (or the session ended because of it); false when it was refused, after telling the user. */

@@ -118,8 +118,19 @@ func (h *UserHandler) UpdatePreferences(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	// The row is read, changed and written back whole. Read and write share a
+	// transaction, or a request would write the old values over what another
+	// one saved in between.
+	tx, err := h.DB.BeginTx(r.Context(), nil)
+	if err != nil {
+		slog.Error("UpdatePreferences: failed to begin", "username", username, "error", err)
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	}
+	defer tx.Rollback()
+
 	var current user.User
-	err := h.DB.QueryRowContext(r.Context(), `SELECT accent_color, language, COALESCE(widget_min_width, 140), COALESCE(theme, 'dark'), COALESCE(project_name, 'Lastboard'), COALESCE(beta_updates, 0), COALESCE(grid_columns_pc, 12), COALESCE(unit_system, 'metric'), COALESCE(dashboard_background, ''), COALESCE(project_logo, '')
+	err = tx.QueryRowContext(r.Context(), `SELECT accent_color, language, COALESCE(widget_min_width, 140), COALESCE(theme, 'dark'), COALESCE(project_name, 'Lastboard'), COALESCE(beta_updates, 0), COALESCE(grid_columns_pc, 12), COALESCE(unit_system, 'metric'), COALESCE(dashboard_background, ''), COALESCE(project_logo, '')
 		FROM users WHERE username=?`, username).Scan(
 		&current.AccentColor, &current.Language, &current.WidgetMinWidth, &current.Theme, &current.ProjectName, &current.BetaUpdates, &current.GridColumnsPC, &current.UnitSystem, &current.DashboardBackground, &current.ProjectLogo)
 
@@ -216,11 +227,14 @@ func (h *UserHandler) UpdatePreferences(w http.ResponseWriter, r *http.Request) 
 		current.ProjectLogo = logo
 	}
 
-	_, err = h.DB.Exec(`UPDATE users SET accent_color=?, language=?, theme=?,
+	_, err = tx.Exec(`UPDATE users SET accent_color=?, language=?, theme=?,
 		unit_system=?, widget_min_width=?, project_name=?, beta_updates=?, grid_columns_pc=?, dashboard_background=?, project_logo=?
 		WHERE username=?`,
 		current.AccentColor, current.Language, current.Theme, current.UnitSystem,
 		current.WidgetMinWidth, current.ProjectName, current.BetaUpdates, current.GridColumnsPC, current.DashboardBackground, current.ProjectLogo, username)
+	if err == nil {
+		err = tx.Commit()
+	}
 
 	if err != nil {
 		slog.Error("Failed to update preferences", "error", err)

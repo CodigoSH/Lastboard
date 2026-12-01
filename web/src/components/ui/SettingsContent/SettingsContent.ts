@@ -1805,8 +1805,6 @@ class SettingsContent extends HTMLElement {
     // the project name) where the change isn't otherwise visually obvious; the
     // aesthetic prefs (theme/accent/language) stay silent since the UI reacts.
     async savePrefs(newPrefs: Partial<UserPreferences>, opts: { notify?: boolean } = {}) {
-        const previousPrefs = { ...this.prefs };
-
         // Optimistic UI state update
         this.prefs = { ...this.prefs, ...newPrefs };
 
@@ -1824,12 +1822,17 @@ class SettingsContent extends HTMLElement {
         try {
             await userStore.updatePreferences(newPrefs);
         } catch {
-            // userStore already rolled back aesthetics and reported the failure;
-            // restore local state and language here.
+            // userStore took back what was refused, told the user, and the
+            // subscription brought it here. The language and the theme put
+            // on the page above are left to take off. A copy of this.prefs
+            // from before would also undo what was changed since.
             ok = false;
-            this.prefs = previousPrefs;
-            if (newPrefs.language && previousPrefs.language) {
-                i18n.setLanguage(previousPrefs.language);
+            const kept = userStore.getUser()?.preferences;
+            if (newPrefs.language && kept?.language) {
+                i18n.setLanguage(kept.language);
+            }
+            if (newPrefs.theme) {
+                ThemeService.apply(asThemeChoice(kept?.theme));
             }
         }
         this.render();

@@ -37,7 +37,7 @@ describe('userStore.updatePreferences', () => {
         expect(afterFailure.project_name).toBe('Lastboard');
 
         await userStore.updatePreferences({ theme: 'light' });
-        expect(posted.at(-1)).toMatchObject({ accent_color: 'orange', language: 'en', project_name: 'Lastboard', theme: 'light' });
+        expect(posted.at(-1)).toEqual({ theme: 'light' });
 
         await browser.settle();
     });

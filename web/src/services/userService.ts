@@ -1,5 +1,5 @@
 import { apiService } from './apiService';
-import { User, MessageResponse } from '../types';
+import { User, UserPreferences, MessageResponse } from '../types';
 import { ownLabelBody } from './accountAccess';
 
 /**
@@ -15,16 +15,8 @@ export const userService = {
         return apiService.post<MessageResponse>('/api/user/update-profile', data);
     },
 
-    async updatePreferences(preferences: {
-        accent_color?: string,
-        language?: string,
-        theme?: string,
-        widget_min_width?: number,
-        project_name?: string,
-        beta_updates?: boolean,
-        unit_system?: string,
-        dashboard_background?: string
-    }): Promise<MessageResponse> {
+    /** The server keeps what is not sent. */
+    async updatePreferences(preferences: Partial<UserPreferences>): Promise<MessageResponse> {
         return apiService.post<MessageResponse>('/api/user/preferences', preferences);
     },
 
