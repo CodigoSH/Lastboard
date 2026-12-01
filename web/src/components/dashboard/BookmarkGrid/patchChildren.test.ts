@@ -118,6 +118,24 @@ describe('redrawing the board', () => {
         expect(placed(live)).toEqual({ sections: [], widgets: ['-:3'] });
     });
 
+    // A widget marks its own element: a note open for writing wears a border, Server Health says it is offline.
+    test('keeps what a widget has put on its own element, and brings up to date what the board puts there', () => {
+        const widget = (editing: string, own: Record<string, string> = {}) =>
+            el('widget-notepad', { 'item-id': '3', 'data-editing': editing, ...own });
+        const there = widget('false', { writing: '', 'data-offline': '' });
+        const live = board(card(3, there));
+        redraw(live, board(card(3, widget('true'))));
+        expect(live.querySelector('widget-notepad')).toBe(there);
+        expect(there.attributes.map(a => a.name).sort()).toEqual(['data-editing', 'data-offline', 'item-id', 'writing']);
+        expect(there.getAttribute('data-editing')).toBe('true');
+    });
+
+    test('takes off a card what the new markup no longer says', () => {
+        const live = board(el('div', { 'data-id': '3', style: 'border-color: red' }, [note(3)]));
+        redraw(live, board(card(3, note(3))));
+        expect(live.children[0]!.hasAttribute('style')).toBe(false);
+    });
+
     test('takes a widget out of its section, and the section it had does not stay behind', () => {
         const live = board(section(70, card(3, note(3))));
         const order = redraw(live, board(card(3, note(3)), section(70)));

@@ -1348,6 +1348,9 @@ class BookmarkGrid extends HTMLElement {
         for (const { name, value } of Array.from(next.attributes)) {
             if (live.getAttribute(name) !== value) live.setAttribute(name, value);
         }
+        // A widget marks its own element too (open for writing, offline), and
+        // the board puts the same names there on every redraw: nothing to take off.
+        if (live.matches(WIDGET_SELECTOR)) return;
         for (const { name } of Array.from(live.attributes)) {
             if (!next.hasAttribute(name)) live.removeAttribute(name);
         }
