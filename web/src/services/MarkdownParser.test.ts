@@ -116,6 +116,62 @@ describe('MarkdownParser', () => {
         });
     });
 
+    // The emphasis rules run over the whole text, and an address is full of the marks they look for.
+    describe('what an address holds is not emphasis', () => {
+        for (const url of [
+            'https://example.com/a_b_c',
+            'https://example.com/a__b__c',
+            'https://example.com/a*b*c',
+            'https://example.com/a**b**c',
+        ]) {
+            it(`leaves ${url} as written, in a link and in an image`, () => {
+                expect(MarkdownParser.parse(`[text](${url})`))
+                    .toBe(`<a href="${url}" target="_blank">text</a>`);
+                expect(MarkdownParser.parse(`![alt](${url})`))
+                    .toBe(`<img src="${url}" alt="alt" style="max-width:100%"/>`);
+            });
+        }
+
+        it('does not pair a mark in one address with a mark in the next', () => {
+            expect(MarkdownParser.parse('[a](/x_y) and [b](/z_w)'))
+                .toBe('<a href="/x_y" target="_blank">a</a> and <a href="/z_w" target="_blank">b</a>');
+        });
+
+        it('does not pair a mark in an address with one in the text after it', () => {
+            expect(MarkdownParser.parse('[a](/x_y) then snake_case'))
+                .toBe('<a href="/x_y" target="_blank">a</a> then snake_case');
+        });
+
+        // Each link gets target="_blank" from the parser itself, and two of those made a pair.
+        it('leaves two ordinary links as links that open a new tab', () => {
+            expect(MarkdownParser.parse('[a](/x) and [b](/y)'))
+                .toBe('<a href="/x" target="_blank">a</a> and <a href="/y" target="_blank">b</a>');
+        });
+
+        it('leaves the alternative text of an image as written', () => {
+            expect(MarkdownParser.parse('![my_photo_1](/i.png)'))
+                .toBe('<img src="/i.png" alt="my_photo_1" style="max-width:100%"/>');
+        });
+
+        it('still marks up the text of a link, and what is around it', () => {
+            expect(MarkdownParser.parse('[**bold** and _italic_](/a_b)'))
+                .toBe('<a href="/a_b" target="_blank"><strong>bold</strong> and <em>italic</em></a>');
+            expect(MarkdownParser.parse('**see [it](/a_b) now**'))
+                .toBe('<strong>see <a href="/a_b" target="_blank">it</a> now</strong>');
+        });
+
+        it('keeps an image that is itself a link', () => {
+            expect(MarkdownParser.parse('[![logo](/a_b.png)](/c_d)'))
+                .toBe('<a href="/c_d" target="_blank"><img src="/a_b.png" alt="logo" style="max-width:100%"/></a>');
+        });
+
+        // The parser marks the tags it sets aside; nothing typed may be taken for one of those marks.
+        it('does not take typed text for a tag it set aside', () => {
+            expect(MarkdownParser.parse('<0> \u00000\u0000 [a](/b)'))
+                .toBe('&lt;0&gt; \u00000\u0000 <a href="/b" target="_blank">a</a>');
+        });
+    });
+
     describe('line breaks', () => {
         it('converts double newline then single newline to <br>', () => {
             expect(MarkdownParser.parse('a\n\nb')).toBe('a<br><br>b');

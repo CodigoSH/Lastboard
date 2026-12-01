@@ -56,13 +56,19 @@ export class MarkdownParser {
         // Inline Code
         html = html.replace(/`([^`]+)`/gim, '<code>$1</code>');
 
+        // The emphasis rules look for marks an address can hold, and so does
+        // target="_blank": the tags that carry them wait aside until those rules
+        // have run. All typed text is escaped, so `<0>` can only be one of ours.
+        const tags: string[] = [];
+        const setAside = (tag: string) => `<${tags.push(tag) - 1}>`;
+
         // Images
         html = html.replace(/!\[([^\]]+)\]\(([^)]+)\)/gim, (_m, alt, url) =>
-            `<img src="${MarkdownParser.safeLinkUrl(url)}" alt="${alt}" style="max-width:100%"/>`);
+            setAside(`<img src="${MarkdownParser.safeLinkUrl(url)}" alt="${alt}" style="max-width:100%"/>`));
 
-        // Links
+        // Links. Only the opening tag waits: the text of a link takes emphasis.
         html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/gim, (_m, text, url) =>
-            `<a href="${MarkdownParser.safeLinkUrl(url)}" target="_blank">${text}</a>`);
+            `${setAside(`<a href="${MarkdownParser.safeLinkUrl(url)}" target="_blank">`)}${text}</a>`);
 
         // Bold
         html = html.replace(/\*\*([^*]+)\*\*/gim, '<strong>$1</strong>');
@@ -71,6 +77,8 @@ export class MarkdownParser {
         // Italic
         html = html.replace(/\*([^*]+)\*/gim, '<em>$1</em>');
         html = html.replace(/_([^_]+)_/gim, '<em>$1</em>');
+
+        html = html.replace(/<(\d+)>/g, (_m, n) => tags[Number(n)]!);
 
         // Paragraphs (naive implementation: double newline -> p)
         // We need to be careful not to break pre/code blocks which are already handled
