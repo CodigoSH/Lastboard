@@ -1133,7 +1133,7 @@ class ProxmoxPage extends HTMLElement {
         const t = this.t;
         const scope = this.scope();
 
-        errs.innerHTML = scope.filter(h => h.error).map(h => hostErrorHtml('proxmox.connection_error', h.name, t)).join('');
+        errs.innerHTML = scope.filter(h => h.error).map(h => hostErrorHtml(h.error!, h.name, t)).join('');
 
         const all = guestUnits(scope, this.linkOf);
         const views = new Map<string, GuestView>();

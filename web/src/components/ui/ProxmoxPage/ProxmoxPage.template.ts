@@ -3,7 +3,7 @@ import type { PxGuest, PxHost } from '../../../services/proxmoxApi';
 import type { PxTask } from '../../../services/proxmoxTasks';
 import type { UnitGroup } from '../../../services/infraUnits';
 import {
-    guestRam, type AttentionItem, type FleetNode, type FleetStore, type FleetTotals, type AttentionReason,
+    guestRam, type AttentionItem, type FleetNode, type FleetStore, type FleetTotals,
 } from '../../../services/proxmoxOverview';
 import { barHtml, boxHtml, bookmarkChipHtml, chartCardHtml, emptyHtml, FACE_NONE, faceHtml, icon, kpiHtml, meterLevel, viewSegHtml, type Level, type T } from '../infra/infra.template';
 
@@ -72,8 +72,6 @@ export interface OverviewData {
     range: string;
 }
 
-const REASON_KEYS: Partial<Record<AttentionReason, string>> = { host_down: 'proxmox.connection_error' };
-
 /** The sentence under an item of the attention list. */
 export function reasonText(a: AttentionItem, t: T, fmt: Fmt): string {
     switch (a.reason) {
@@ -84,7 +82,7 @@ export function reasonText(a: AttentionItem, t: T, fmt: Fmt): string {
         case 'node_mem': return `${t('widget.telemetry.ram')} ${fmt.pct(a.value)}`;
         case 'node_disk': return `${t('widget.proxmox.disk')} ${fmt.pct(a.value)}`;
         case 'store_full': return `${t('proxmox.storage')} ${fmt.pct(a.value)}`;
-        default: return t(REASON_KEYS[a.reason] ?? 'proxmox.connection_error');
+        default: return t(a.error || 'proxmox.connection_error');
     }
 }
 
@@ -195,7 +193,7 @@ export function overviewHtml(o: OverviewData, t: T, fmt: Fmt, tfmt: TaskFmt): st
         : `<div class="card"><div class="chart__empty">${e(t('dockerpage.none'))}</div></div>`;
     const hosts = showHost
         ? boxHtml(t('proxmox.hypervisors'), `<div class="cards">${o.hosts.map(h => {
-            const shape = h.error ? t('proxmox.connection_error') : h.cluster ? `${t('proxmox.cluster')} · ${fmt.num(h.nodes.length)}` : t('proxmox.single_node');
+            const shape = h.error ? t(h.error) : h.cluster ? `${t('proxmox.cluster')} · ${fmt.num(h.nodes.length)}` : t('proxmox.single_node');
             const up = (h.guests || []).filter(g => g.running).length;
             return `<article class="card unit"><div class="unit__h"><span class="dot ${h.error ? 'dot--bad' : 'dot--ok'}"></span><span class="unit__n">${e(h.name)}</span></div>
                 <div class="unit__sub"><span>${e(shape)}</span></div>

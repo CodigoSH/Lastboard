@@ -1439,7 +1439,12 @@ input:checked+.slider:before {
 }
 
 .px-row__note--up { color: var(--success-color); }
-.px-row__note--bad { color: var(--danger-color); }
+/* Why a host failed can be a whole sentence, and its end is what to do about it. */
+.px-row__note--bad {
+    color: var(--danger-color);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
 
 /* Users: what the list says under a name, and the one dialog that creates and edits. */
 .user-profile-name {

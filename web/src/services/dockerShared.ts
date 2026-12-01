@@ -171,7 +171,7 @@ export const DEMO_CONTAINERS: DockerContainer[] = [
 export const HOST_ERROR_KEYS = [
     'docker.unauthorized', 'docker.socket_missing', 'docker.socket_denied',
     'docker.connection_refused', 'docker.connection_timeout',
-    'docker.token_required', 'docker.not_agent',
+    'docker.token_required', 'docker.not_agent', 'monitorpage.cause_blocked',
 ];
 
 export class DockerHostError extends Error {

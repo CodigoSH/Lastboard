@@ -1296,7 +1296,7 @@ class SettingsContent extends HTMLElement {
                 // One host failing says nothing about the others, so each row
                 // answers for itself.
                 next[h.id] = !got || got.error
-                    ? { state: 'error', key: 'proxmox.connection_error' }
+                    ? { state: 'error', key: got?.error || 'proxmox.connection_error' }
                     : { state: 'ok', nodes: got.nodes?.length ?? 0, guests: got.guests?.length ?? 0, power: !!got.caps?.power };
             }
             status = next;

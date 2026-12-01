@@ -17,6 +17,7 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/util"
 	"io"
@@ -120,6 +121,9 @@ func proxmoxDo(ctx context.Context, cfg proxmoxConfig, method, path string, out 
 	req.Header.Set("Accept", "application/json")
 
 	res, err := newProxmoxClient(cfg).Do(req)
+	if errors.Is(err, util.ErrLocalAddress) {
+		return errors.New(keyBlocked)
+	}
 	if err != nil {
 		return fmt.Errorf("proxmox.connection_error")
 	}

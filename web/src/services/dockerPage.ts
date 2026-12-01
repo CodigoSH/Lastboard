@@ -57,6 +57,7 @@ const KNOWN_KEYS = new Set([
     'docker.admin_only',
     'docker.token_required',
     'docker.not_agent',
+    'monitorpage.cause_blocked',
     'general.invalid_input',
 ]);
 

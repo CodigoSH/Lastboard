@@ -280,6 +280,9 @@ svg { display: block; flex: none; }
 .attn__t { min-width: 0; flex: 1; }
 .attn__t b { display: block; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .attn__t span { display: block; font-size: 11.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Why a host is down is read whole: its end is what to do about it. */
+.attn__row[data-hostcard] .attn__t span,
+.attn__row[data-go="host"] .attn__t span { white-space: normal; overflow-wrap: anywhere; }
 .allok { display: flex; align-items: center; gap: 12px; padding: 18px 14px; color: var(--text-dim); }
 .allok svg { color: var(--ok); }
 

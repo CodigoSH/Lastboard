@@ -128,7 +128,7 @@ export function attentionHtml(items: AttentionItem[], showHost: boolean, hostNam
         const lead = faceOf && a.reason !== 'host_down' ? faceHtml(faceOf(a.hostId, a.name)) : `<span class="dot dot--${tone}"></span>`;
         return `<button type="button" class="attn__row${faceOf && a.reason !== 'host_down' ? ` attn__row--${tone}` : ''}" data-host="${e(a.hostId)}" ${a.reason === 'host_down' ? `data-hostcard="${e(a.hostId)}"` : `data-name="${e(a.name)}"`}>
             ${lead}
-            <span class="attn__t"><b>${e(a.name)}</b><span>${e(reasonText(a.reason, a.exitCode, t, a.value))}${breaks}${a.reason === 'host_down' ? '' : host}</span></span>
+            <span class="attn__t"><b>${e(a.name)}</b><span>${e(a.error ? t(a.error) : reasonText(a.reason, a.exitCode, t, a.value))}${breaks}${a.reason === 'host_down' ? '' : host}</span></span>
             ${icon('chevR', 15)}
         </button>`;
     }).join('')}</div>`;

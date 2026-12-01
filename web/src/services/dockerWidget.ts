@@ -106,9 +106,9 @@ function rowOf(e: Entry, i: DockerWidgetInput, on: Metric[], showHost: boolean):
     };
 }
 
-/** The reason to show for a host that did answer, where "not responding" would be false. */
+/** The reason to show where "not responding" would be false: the host did answer, or was never asked. */
 export function answeredWith(errorKey: string | undefined): string | undefined {
-    return errorKey === 'docker.unauthorized' || errorKey === 'docker.not_agent' ? errorKey : undefined;
+    return errorKey === 'docker.unauthorized' || errorKey === 'docker.not_agent' || errorKey === 'monitorpage.cause_blocked' ? errorKey : undefined;
 }
 
 export function dockerShell(i: DockerWidgetInput): ShellSpec {

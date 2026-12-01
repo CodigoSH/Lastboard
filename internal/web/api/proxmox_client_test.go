@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+
+	"git.codigosh.com/CodigoSH/Lastboard/internal/web/util"
 )
 
 // The header Proxmox expects is one string with two separators in it, and
@@ -61,6 +63,27 @@ func TestTheStatusCodeSurvivesAsAnError(t *testing.T) {
 		if err == nil || err.Error() != tc.want {
 			t.Errorf("HTTP %d gave %v, want %s", tc.status, err, tc.want)
 		}
+	}
+}
+
+// A hypervisor the account may not reach was never tried: saying it could not be
+// connected to would send whoever reads it to look at the wrong end.
+func TestAnAddressTheAccountMayNotReachIsSaidAsOne(t *testing.T) {
+	var asked atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked.Add(1)
+		_, _ = w.Write([]byte(`{"data":{}}`))
+	}))
+	defer srv.Close()
+
+	cfg := proxmoxConfig{URL: srv.URL, TokenID: "a@pve!b", Secret: "c"}
+	err := proxmoxDo(util.InternetOnly(context.Background()), cfg, http.MethodGet, "/version", nil)
+
+	if err == nil || err.Error() != "monitorpage.cause_blocked" {
+		t.Errorf("gave %v, want monitorpage.cause_blocked", err)
+	}
+	if asked.Load() != 0 {
+		t.Error("the local address was reached")
 	}
 }
 

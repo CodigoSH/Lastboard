@@ -28,6 +28,8 @@ export interface AttentionItem {
     value?: number;
     /** The bookmark that goes down with it, when one is tied to it. */
     link?: string;
+    /** Why a host that is down could not be listed, as the key to show. */
+    error?: string;
 }
 
 /**
@@ -54,7 +56,7 @@ export function attentionList(all: HostRows[], linkOf: LinkOf = NO_LINK, stats: 
     const out: AttentionItem[] = [];
     for (const h of all) {
         // A host that does not answer is the first thing to look at: everything on it is unknown.
-        if (h.error) out.push({ hostId: h.host.id, name: h.host.name, reason: 'host_down' });
+        if (h.error) out.push({ hostId: h.host.id, name: h.host.name, reason: 'host_down', error: h.error });
         for (const c of h.containers) {
             const name = containerName(c);
             const link = linkOf(h.host.id, name);

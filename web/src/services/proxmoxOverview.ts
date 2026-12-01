@@ -126,6 +126,8 @@ export interface AttentionItem {
     /** The number the reason is about: a percentage, or the bookmark's name. */
     value: number;
     link?: string;
+    /** Why a hypervisor that is down could not be read, as the key to show. */
+    error?: string;
 }
 
 /**
@@ -137,7 +139,7 @@ export interface AttentionItem {
 export function attentionList(hosts: PxHost[], linkOf: LinkOf): AttentionItem[] {
     const out: AttentionItem[] = [];
     for (const h of hosts) {
-        if (h.error) out.push({ kind: 'host', reason: 'host_down', tone: 'bad', hostId: h.id, hostName: h.name, ref: h.id, title: h.name, value: 0 });
+        if (h.error) out.push({ kind: 'host', reason: 'host_down', tone: 'bad', hostId: h.id, hostName: h.name, ref: h.id, title: h.name, value: 0, error: h.error });
     }
     for (const g of fleetGuests(hosts, linkOf)) {
         if (!g.running && g.link) {

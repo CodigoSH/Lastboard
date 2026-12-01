@@ -226,6 +226,14 @@ describe('a check of the Docker hosts', () => {
 });
 
 describe('a check of the hypervisors', () => {
+    test.each(['proxmox.bad_token', 'monitorpage.cause_blocked'])('says on the row why one could not be read: %s', async (key) => {
+        const s = server();
+        s.state.says = (id: string) => ({ ...failed(id), error: key });
+        const page = await open('proxmox');
+        expect(page.dots('bad')).toBe(1);
+        expect(page.drawn()).toContain(`px-row__note--bad">${key}<`);
+    });
+
     test('that starts or ends empty-handed leaves the window being typed in', async () => {
         const s = server();
         const page = await open('proxmox');

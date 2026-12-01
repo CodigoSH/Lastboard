@@ -22,6 +22,15 @@ interface PxOverview {
 }
 
 /**
+ * Why there is nothing to list, when no hypervisor could be read: the reason they all give, or that it could not
+ * connect when they differ. Empty when any of them was read, or there is none to ask.
+ */
+function unreadKey(hosts: PxHost[]): string {
+    if (!hosts.length || !hosts.every(h => h.error)) return '';
+    return hosts.every(h => h.error === hosts[0]!.error) ? hosts[0]!.error! : 'proxmox.connection_error';
+}
+
+/**
  * Every connected hypervisor folded into the one list a tile can show.
  *
  * A widget that showed only the first would go quiet about the machine that
@@ -162,8 +171,9 @@ class ProxmoxWidget extends HTMLElement {
         loadProxmoxLinks().then(() => { if (this.isConnected) this.refreshBody(); }).catch(() => { });
         try {
             // Every connected hypervisor, folded into one tile.
-            this.data = mergeHosts(await loadProxmox());
-            this.error = '';
+            const hosts = await loadProxmox();
+            this.data = mergeHosts(hosts);
+            this.error = unreadKey(hosts);
         } catch (e: any) {
             // The server answers in translation keys; anything else is shown as
             // a generic failure rather than raw English.
