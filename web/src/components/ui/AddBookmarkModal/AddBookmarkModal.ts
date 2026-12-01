@@ -63,6 +63,11 @@ class AddBookmarkModal extends HTMLElement {
     private pxReady = false;
     private dkReady = false;
 
+    /** One more each time the dialog is emptied to hold another form. A save belongs to the one it was sent from. */
+    private form = 0;
+    /** The form being saved, which takes no second send. */
+    private savingForm: number | null = null;
+
     private _unsubscribeI18n: (() => void) | undefined;
 
     // Event Handlers
@@ -210,6 +215,8 @@ class AddBookmarkModal extends HTMLElement {
 
         this.submitHandler = async (e: Event) => {
             e.preventDefault();
+            // Enter in a field sends the form too, whatever the button says.
+            if (this.savingForm === this.form) return;
 
             // A title of only spaces is no title: the field's own "required" lets it through.
             if (this.bookmarkTitle.trim() === '') {
@@ -253,21 +260,15 @@ class AddBookmarkModal extends HTMLElement {
                 this.docker = v && cut > 0 ? { host: v.slice(0, cut), name: v.slice(cut + 1) } : null;
             }
 
-            const iconUrl = await materializeIcon(resolveIconUrl(this.selectedIconName));
-
-            // The machine↔bookmark index is cached across boards; a bookmark
-            // that just changed hands has to rebuild it.
-            const { clearProxmoxLinks } = await import('../../../services/proxmoxLinks');
-            clearProxmoxLinks();
-            const { clearDockerLinks } = await import('../../../services/dockerLinks');
-            clearDockerLinks();
-
-            // Written by the same function the service detector uses, so a
-            // bookmark made there is the one this editor would have made.
-            const content = bookmarkContent({
+            // What is saved, and where, is what there is now: during the waits
+            // below the dialog can be closed and hold another bookmark.
+            const form = this.form;
+            const editing = this.isEditMode ? this.currentItemId : null;
+            const board = dashboardStore.getState().currentDashboardId;
+            const iconSource = resolveIconUrl(this.selectedIconName);
+            const fields = {
                 label: this.bookmarkTitle.trim(),
                 url: this.protocol + this.url.replace(/^https?:\/\//, ''),
-                icon: iconUrl,
                 iconName: this.selectedIconName,
                 statusCheck: this.checkStatus,
                 checkType: this.checkType,
@@ -279,17 +280,37 @@ class AddBookmarkModal extends HTMLElement {
                 labelPos: this.labelPosition,
                 color: this.color,
                 borderWidth: this.borderWidth,
-            });
+            };
+            this.savingForm = form;
+            this.showSaving(true);
 
             try {
-                if (this.isEditMode && this.currentItemId) {
+                const icon = await materializeIcon(iconSource);
+
+                // The machine↔bookmark index is cached across boards; a bookmark
+                // that just changed hands has to rebuild it.
+                const { clearProxmoxLinks } = await import('../../../services/proxmoxLinks');
+                clearProxmoxLinks();
+                const { clearDockerLinks } = await import('../../../services/dockerLinks');
+                clearDockerLinks();
+                const { collisionService } = await import('../../../services/collisionService');
+
+                // Written by the same function the service detector uses, so a
+                // bookmark made there is the one this editor would have made.
+                const content = bookmarkContent({ ...fields, icon });
+
+                // The store writes on the board in front. On another one an edit
+                // would be dropped without a word, and a new bookmark put there.
+                if (dashboardStore.getState().currentDashboardId !== board) {
+                    throw Object.assign(new Error('error.not_found'), { status: 404 });
+                }
+                if (editing !== null) {
                     await dashboardStore.updateItem({
-                        id: this.currentItemId,
+                        id: editing,
                         content: content
                     });
                     if (window.notifier) window.notifier.show(i18n.t('notifier.bookmark_updated'));
                 } else {
-                    const { collisionService } = await import('../../../services/collisionService');
                     const state = dashboardStore.getState();
                     const items = Array.isArray(state.items) ? state.items : [];
                     const slot = collisionService.findCompactPosition(1, 1, items, 12);
@@ -304,11 +325,15 @@ class AddBookmarkModal extends HTMLElement {
                     });
                     if (window.notifier) window.notifier.show(i18n.t('notifier.bookmark_added'));
                 }
-                this.close();
+                if (this.form === form) this.close();
             } catch (err) {
                 // The dialog stays open with what was typed, to try again.
                 console.error('[Modal] Error:', err);
                 window.notifier?.show(saveErrorMessage(err, (key, params) => i18n.t(key, params)), 'error');
+                if (this.form === form) {
+                    this.savingForm = null;
+                    this.showSaving(false);
+                }
             }
         };
 
@@ -705,7 +730,14 @@ class AddBookmarkModal extends HTMLElement {
         this.dialog?.showModal();
     }
 
+    /** The save button, busy while its form is on the way. */
+    private showSaving(on: boolean) {
+        const button = this.shadowRoot?.querySelector('app-button[type="submit"]') as { loading: boolean } | null;
+        if (button) button.loading = on;
+    }
+
     openForEdit(item: any) {
+        this.resetState();
         this.isEditMode = true;
         this.currentItemId = item.id;
 
@@ -764,6 +796,7 @@ class AddBookmarkModal extends HTMLElement {
     }
 
     resetState() {
+        this.form++;
         this.bookmarkTitle = '';
         this.url = '';
         this.protocol = 'http://';
