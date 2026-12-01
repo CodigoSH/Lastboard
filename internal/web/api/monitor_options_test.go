@@ -55,6 +55,15 @@ func answering(t *testing.T, head, get int) *httptest.Server {
 	return srv
 }
 
+// goneURL is an address with nothing listening on it. Ask for it once every
+// other server of the test is up: its port is free again, and a server started
+// afterwards can be given the same one and answer for it.
+func goneURL() string {
+	srv := httptest.NewServer(http.NotFoundHandler())
+	srv.Close()
+	return srv.URL
+}
+
 func options(t *testing.T, kind, codes string) checkOptions {
 	t.Helper()
 	o, ok := checkOptionsOf(kind, codes)
@@ -65,19 +74,16 @@ func options(t *testing.T, kind, codes string) checkOptions {
 }
 
 func TestEachKindOfCheckDecidesItsOwnWay(t *testing.T) {
-	closed := httptest.NewServer(http.NotFoundHandler())
-	closedURL := closed.URL
-	closed.Close()
 	hangsUp := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { panic(http.ErrAbortHandler) }))
 	defer hangsUp.Close()
 
-	for name, tc := range map[string]struct {
+	type check struct {
 		url, kind, codes string
 		up               bool
 		code             int
-	}{
+	}
+	cases := map[string]check{
 		"port only: an open port is up, whatever it would answer":  {answering(t, 503, 503).URL, "tcp", "", true, 0},
-		"port only: a closed port is down":                         {closedURL, "tcp", "", false, 0},
 		"http only: the port does not stand in for an answer":      {hangsUp.URL, "http", "", false, 0},
 		"http only: a 500 is down":                                 {answering(t, 500, 500).URL, "http", "", false, 500},
 		"http only: HEAD refused, GET answers":                     {answering(t, 500, 200).URL, "http", "", true, 200},
@@ -87,7 +93,9 @@ func TestEachKindOfCheckDecidesItsOwnWay(t *testing.T) {
 		"codes: GET is asked before giving up on HEAD":             {answering(t, 405, 200).URL, "", "200", true, 200},
 		"codes: a listed gateway code is what was asked for":       {answering(t, 503, 503).URL, "", "503", true, 503},
 		"codes: with no answer, automatic still looks at the port": {hangsUp.URL, "", "200", true, 0},
-	} {
+	}
+	cases["port only: a closed port is down"] = check{goneURL(), "tcp", "", false, 0}
+	for name, tc := range cases {
 		up, latency, code, _ := probeCheck(context.Background(), tc.url, options(t, tc.kind, tc.codes), nil)
 		if up != tc.up || code != tc.code {
 			t.Errorf("%s: up=%v code=%d, want up=%v code=%d", name, up, code, tc.up, tc.code)

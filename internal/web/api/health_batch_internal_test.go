@@ -95,9 +95,9 @@ func TestProbeURLSaysUpOrDown(t *testing.T) {
 // content type after writing the status, which is too late: the header never
 // went out and the body was sent as plain text.
 func TestTheSingleHealthCheckAnswersJSONEvenWhenTheServiceIsDown(t *testing.T) {
-	closed := httptest.NewServer(http.NotFoundHandler())
-	closedURL := closed.URL
-	closed.Close()
+	ok := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer ok.Close()
+	closedURL := goneURL()
 
 	for name, tc := range map[string]struct {
 		url      string
@@ -105,7 +105,7 @@ func TestTheSingleHealthCheckAnswersJSONEvenWhenTheServiceIsDown(t *testing.T) {
 		want     string
 	}{
 		"down": {closedURL, http.StatusServiceUnavailable, `{"status":"down"}`},
-		"up":   {httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).URL, http.StatusOK, `{"status":"up"}`},
+		"up":   {ok.URL, http.StatusOK, `{"status":"up"}`},
 	} {
 		req := httptest.NewRequest(http.MethodGet, "/api/dashboard/health?url="+tc.url, nil)
 		rec := httptest.NewRecorder()

@@ -15,9 +15,6 @@ import (
 // When no HTTP answer comes back there is no status code to explain it, so the
 // check keeps which kind of failure it was.
 func TestACheckWithNoAnswerSaysWhy(t *testing.T) {
-	closed := httptest.NewServer(http.NotFoundHandler())
-	closedURL := closed.URL
-	closed.Close()
 	plain := httptest.NewServer(http.NotFoundHandler())
 	defer plain.Close()
 	hangs := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
@@ -30,6 +27,7 @@ func TestACheckWithNoAnswerSaysWhy(t *testing.T) {
 	defer drops.Close()
 	short, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
+	closedURL := goneURL()
 
 	for name, tc := range map[string]struct {
 		ctx    context.Context
