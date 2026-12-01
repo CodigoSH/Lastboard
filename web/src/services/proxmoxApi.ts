@@ -50,6 +50,14 @@ export interface PxHost {
     icons?: Record<string, string>;
 }
 
+const askOverview = async (url: string) => (await apiService.get<{ hosts?: PxHost[] }>(url))?.hosts ?? [];
+
+/**
+ * Every connected hypervisor, in a request of its own. For checking what has just been saved: one already
+ * on its way may have been asked before the save.
+ */
+export const askProxmox = () => askOverview('/api/proxmox/overview');
+
 /**
  * Reads one hypervisor, or every connected one when none is named.
  *
@@ -58,7 +66,7 @@ export interface PxHost {
  */
 export async function loadProxmox(hostId?: string): Promise<PxHost[]> {
     const url = hostId ? `/api/proxmox/overview?host=${encodeURIComponent(hostId)}` : '/api/proxmox/overview';
-    const read = async () => (await apiService.get<{ hosts?: PxHost[] }>(url))?.hosts ?? [];
+    const read = () => askOverview(url);
     if (hostId) return sharedRead(`proxmox:overview:${hostId}`, read);
     // Every host at once is what a tile asks for: while one such request is on its way the others share it,
     // and its answer is what the page opens on.

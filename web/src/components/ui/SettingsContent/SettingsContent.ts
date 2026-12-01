@@ -12,7 +12,7 @@ import { importService } from '../../../services/importService';
 import { ImportTooLargeError } from '../../../services/importPlan';
 import { attentionCardHtml, attentionListHtml, serverDialogHtml, supportText, type AttentionItem, type ServerDetails } from './aboutPanel.template';
 import { aboutFmt, aboutT, accountTemplate, deviceName, sessionsListTemplate, type SessionsView, type TwoFactorView, twoFactorIdle, type PasskeysView, passkeysIdle, themeTemplate, personalizationTemplate, usersTemplate, advancedTemplate, dataTemplate, monitoringTemplate, notificationsTemplate, proxmoxTemplate, dockerTemplate, aboutTemplate, updateZoneTemplate, type PxSettingsHost, type PxHostStatus, type DockerRowStatus } from './SettingsContent.template';
-import { loadProxmox } from '../../../services/proxmoxApi';
+import { askProxmox } from '../../../services/proxmoxApi';
 import { sameHostUrl } from '../../../services/proxmoxMatch';
 import { User, UserPreferences } from '../../../types';
 import { qrMatrix, qrSvg } from '../../../services/qrCode';
@@ -107,6 +107,8 @@ class SettingsContent extends HTMLElement {
     /** What the last save found out, shown under the button. */
     /** What the last verification said, per host id. */
     private proxmoxStatus: Record<string, PxHostStatus> = {};
+    /** Bumped on every check, so a slow answer to an older one is dropped. */
+    private proxmoxCheckSeq = 0;
 
     /** The account's Docker hosts, with the same `loaded` flag the sections above keep. */
     private docker: { admin: boolean; hosts: AccountDockerHost[] } = { admin: false, hosts: [] };
@@ -1123,7 +1125,7 @@ class SettingsContent extends HTMLElement {
 
         const title = root.getElementById('proxmox-modal-title');
         if (title) title.textContent = i18n.t(h ? 'general.edit' : 'settings.proxmox_add');
-        (root.getElementById('proxmox-modal') as HTMLDialogElement | null)?.showModal();
+        this.openHostWindow('proxmox-modal');
     }
 
     /** What the dialog was opened for: one hypervisor, added or edited. */
@@ -1232,12 +1234,14 @@ class SettingsContent extends HTMLElement {
      * names are the token's real ones, straight from /access/permissions.
      */
     async verifyProxmox() {
+        const seq = ++this.proxmoxCheckSeq;
         const enabled = this.proxmox.hosts.filter(h => h.enabled && h.id);
-        if (!enabled.length) { this.proxmoxStatus = {}; this.render(); return; }
+        if (!enabled.length) { this.proxmoxStatus = {}; this.renderUnlessEditingHost('proxmox-modal'); return; }
         this.proxmoxStatus = Object.fromEntries(enabled.map(h => [h.id, { state: 'testing' } as PxHostStatus]));
-        this.render();
+        this.renderUnlessEditingHost('proxmox-modal');
+        let status: Record<string, PxHostStatus>;
         try {
-            const hosts = await loadProxmox();
+            const hosts = await askProxmox();
             const byId = new Map(hosts.map(h => [h.id, h]));
             const next: Record<string, PxHostStatus> = {};
             for (const h of enabled) {
@@ -1248,13 +1252,15 @@ class SettingsContent extends HTMLElement {
                     ? { state: 'error', key: 'proxmox.connection_error' }
                     : { state: 'ok', nodes: got.nodes?.length ?? 0, guests: got.guests?.length ?? 0, power: !!got.caps?.power };
             }
-            this.proxmoxStatus = next;
+            status = next;
         } catch (e) {
             const key = String((e as Error)?.message || '').trim();
             const failure: PxHostStatus = { state: 'error', key: key.startsWith('proxmox.') ? key : 'proxmox.connection_error' };
-            this.proxmoxStatus = Object.fromEntries(enabled.map(h => [h.id, failure]));
+            status = Object.fromEntries(enabled.map(h => [h.id, failure]));
         }
-        this.render();
+        if (seq !== this.proxmoxCheckSeq) return;
+        this.proxmoxStatus = status;
+        this.renderUnlessEditingHost('proxmox-modal');
     }
 
     async fetchDocker() {
@@ -1361,7 +1367,7 @@ class SettingsContent extends HTMLElement {
 
         const title = root.getElementById('docker-modal-title');
         if (title) title.textContent = i18n.t(h ? 'general.edit' : 'docker.add_new_host');
-        (root.getElementById('docker-modal') as HTMLDialogElement | null)?.showModal();
+        this.openHostWindow('docker-modal');
     }
 
     /** The release a saved agent runs, under its address in the editor; nothing for a host that is not saved or not an agent. */
@@ -1452,19 +1458,27 @@ class SettingsContent extends HTMLElement {
         }
     }
 
-    /** Lists what each host holds, so a green line means a widget will draw it. */
-    /** An answer arriving must not redraw the page under a dialog someone is typing in. */
-    private renderUnlessEditingDocker() {
-        const dialog = this.shadowRoot?.getElementById('docker-modal') as HTMLDialogElement | null;
+    /** Opens the window of a Proxmox or Docker host. */
+    private openHostWindow(id: 'proxmox-modal' | 'docker-modal') {
+        const dialog = this.shadowRoot?.getElementById(id) as HTMLDialogElement | null;
+        // What a check brought while the window was open is drawn once it closes.
+        dialog?.addEventListener('close', () => this.render(), { once: true });
+        dialog?.showModal();
+    }
+
+    /** An answer arriving must not redraw the page under a window someone is typing in. */
+    private renderUnlessEditingHost(id: 'proxmox-modal' | 'docker-modal') {
+        const dialog = this.shadowRoot?.getElementById(id) as HTMLDialogElement | null;
         if (!dialog?.open) this.render();
     }
 
+    /** Lists what each host holds, so a green line means a widget will draw it. */
     async verifyDocker() {
         const seq = ++this.dockerCheckSeq;
         const hosts = this.docker.hosts.filter(h => h.enabled && h.usable);
-        if (!hosts.length) { this.dockerStatus = {}; this.renderUnlessEditingDocker(); return; }
+        if (!hosts.length) { this.dockerStatus = {}; this.renderUnlessEditingHost('docker-modal'); return; }
         this.dockerStatus = Object.fromEntries(hosts.map(h => [h.id, { state: 'testing' } as DockerRowStatus]));
-        this.renderUnlessEditingDocker();
+        this.renderUnlessEditingHost('docker-modal');
         await Promise.all(hosts.map(async h => {
             const host = { id: h.id, name: h.name, type: h.type, url: h.url };
             let status: DockerRowStatus;
@@ -1484,7 +1498,7 @@ class SettingsContent extends HTMLElement {
             }
             if (seq !== this.dockerCheckSeq) return;
             this.dockerStatus = { ...this.dockerStatus, [h.id]: status };
-            this.renderUnlessEditingDocker();
+            this.renderUnlessEditingHost('docker-modal');
         }));
     }
 
