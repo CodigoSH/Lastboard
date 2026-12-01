@@ -91,6 +91,8 @@ class DockerWidget extends HTMLElement {
     private _icons: Record<string, string> = {};
     private _loading = false;
     private _pollingTimer: ReturnType<typeof setTimeout> | null = null;
+    /** Goes up each time the poll is stopped, which tells a poll still waiting that it is not the current one. */
+    private _pollRun = 0;
     /** Last list markup written, so an unchanged refresh writes nothing. */
     private _lastBodyHTML: string | null = null;
 
@@ -256,6 +258,9 @@ class DockerWidget extends HTMLElement {
         } catch {
             this._hosts = [];
         }
+        // A widget taken off the board while it waited asks for nothing more and starts no poll:
+        // nothing would stop it afterwards.
+        if (!this.isConnected) return;
         const hosts = this._hosts;
         // The bookmarks a container serves arrive on their own and repaint when they do.
         loadDockerLinks().then(() => { if (this.isConnected) this.refreshBody(); }).catch(() => { });
@@ -278,7 +283,7 @@ class DockerWidget extends HTMLElement {
 
         const previous = new Map(this._byHost.map(s => [s.host.id, s]));
 
-        this._byHost = await Promise.all(hosts.map(async (host): Promise<HostState> => {
+        const listed = await Promise.all(hosts.map(async (host): Promise<HostState> => {
             const before = previous.get(host.id);
             try {
                 return {
@@ -297,7 +302,9 @@ class DockerWidget extends HTMLElement {
                 };
             }
         }));
+        if (!this.isConnected) return;
 
+        this._byHost = listed;
         this._loading = false;
         // What the page opens on when a row of this tile is clicked.
         holdReading('docker', this._byHost.map(s => ({
@@ -320,6 +327,7 @@ class DockerWidget extends HTMLElement {
     }
 
     private stopPolling() {
+        this._pollRun++;
         if (this._pollingTimer !== null) {
             clearTimeout(this._pollingTimer);
             this._pollingTimer = null;
@@ -328,12 +336,12 @@ class DockerWidget extends HTMLElement {
 
     private startStatsPolling() {
         this.stopPolling();
+        const run = this._pollRun;
         const poll = async () => {
-            if (this._pollingTimer === null) return;
             await this.fetchAllStats();
-            if (this._pollingTimer !== null) {
-                this._pollingTimer = setTimeout(poll, 4000);
-            }
+            // A poll stopped or replaced while it waited ends here. Whether a timer is set does not
+            // tell: the one set may be its replacement's.
+            if (run === this._pollRun) this._pollingTimer = setTimeout(poll, 4000);
         };
         this._pollingTimer = setTimeout(poll, 0);
     }
