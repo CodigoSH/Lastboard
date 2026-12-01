@@ -1274,6 +1274,7 @@
   "monitorpage.cert_valid": "Действителен до {date}",
   "monitorpage.cert_soon": "Истекает {date} · осталось дней: {days}",
   "monitorpage.cert_expired": "Истёк {date}",
+  "monitorpage.stale": "Не удалось обновить. Последнее чтение: {time}",
   "bookmark.check_type": "Способ проверки",
   "bookmark.check_auto": "Автоматически",
   "bookmark.check_http": "Только HTTP",

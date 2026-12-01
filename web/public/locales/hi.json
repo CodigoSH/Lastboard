@@ -1274,6 +1274,7 @@
   "monitorpage.cert_valid": "{date} तक मान्य",
   "monitorpage.cert_soon": "समाप्ति: {date} · बचे दिन: {days}",
   "monitorpage.cert_expired": "{date} को समाप्त",
+  "monitorpage.stale": "रीफ़्रेश नहीं हो सका। आख़िरी रीडिंग: {time}",
   "bookmark.check_type": "जाँच का तरीका",
   "bookmark.check_auto": "स्वचालित",
   "bookmark.check_http": "केवल HTTP",

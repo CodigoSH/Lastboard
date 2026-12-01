@@ -1274,6 +1274,7 @@
   "monitorpage.cert_valid": "معتبر تا {date}",
   "monitorpage.cert_soon": "پایان اعتبار: {date} · روزهای باقی‌مانده: {days}",
   "monitorpage.cert_expired": "منقضی‌شده در {date}",
+  "monitorpage.stale": "به‌روزرسانی انجام نشد. آخرین خوانش: {time}",
   "bookmark.check_type": "روش بررسی",
   "bookmark.check_auto": "خودکار",
   "bookmark.check_http": "فقط HTTP",

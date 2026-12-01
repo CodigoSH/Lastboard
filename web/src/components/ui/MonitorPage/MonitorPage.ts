@@ -17,7 +17,7 @@ import {
     type Check, type LatencyPoint, type Outage, type OutageFilter, type RangeLabel, type ServiceRow, type SortKey, type StateFilter, type TrendPoint,
 } from '../../../services/monitorPage';
 import {
-    chartHtml, chartIndexAt, CHART_WIDTH, icon, tabsHtml, toolbarHtml, type ChartSpec,
+    chartHtml, chartIndexAt, CHART_WIDTH, errorHtml, icon, tabsHtml, toolbarHtml, type ChartSpec,
 } from '../infra/infra.template';
 import '../Select/Select';
 import {
@@ -58,8 +58,9 @@ interface History {
     lite?: boolean;
 }
 
-interface Written { head: string; tabs: string; body: string; list: string; tools: string; dhead: string; dtabs: string; dbody: string; dfoot: string; mdl: string }
-const blank = (): Written => ({ head: '', tabs: '', body: '', list: '', tools: '', dhead: '', dtabs: '', dbody: '', dfoot: '', mdl: '' });
+/** `stale` is empty while the page is up to date, so not knowing what is on screen is its own value: null. */
+interface Written { head: string; tabs: string; body: string; list: string; tools: string; dhead: string; dtabs: string; dbody: string; dfoot: string; mdl: string; stale: string | null }
+const blank = (): Written => ({ head: '', tabs: '', body: '', list: '', tools: '', dhead: '', dtabs: '', dbody: '', dfoot: '', mdl: '', stale: null });
 
 /** The top of a response chart's axis: a round figure above the readings with some room, never below 100 ms. */
 export function niceTop(highest: number): number {
@@ -96,6 +97,8 @@ class MonitorPage extends HTMLElement {
     private historyAt = new Map<string, number>();
     private loaded = false;
     private failed = false;
+    /** Whether the latest reading of the services failed: what the page holds is then an earlier one. */
+    private behind = false;
 
     private tab: Tab = 'overview';
     private board = 'all';
@@ -341,11 +344,13 @@ class MonitorPage extends HTMLElement {
             <div class="pg" id="pg">
                 <header class="phead" id="phead"></header>
                 <div class="tabsbar"><nav class="tabs" id="tabs" role="tablist" aria-label="${escapeHtml(t('monitor.overview_title'))}"></nav></div>
+                <div class="stale" id="stale"></div>
                 <div class="pbody" id="body"></div>
             </div>
             <div class="scrim" id="scrim"></div>
             <aside class="drawer" id="drawer" aria-label="${escapeHtml(t('monitor.overview_title'))}">
                 <div class="dr__h"><div id="dr-head"></div><div class="dr__tabs" id="dr-tabs" role="tablist"></div></div>
+                <div class="stale" id="dr-stale"></div>
                 <div class="dr__b" id="dr-body"></div>
                 <div class="dr__f" id="dr-foot"></div>
             </aside>
@@ -609,10 +614,12 @@ class MonitorPage extends HTMLElement {
             this.rowsAt = Date.now();
             if (setup) this.setup = { ...setup, retention_days: setup.retention_days || 30 };
             this.failed = false;
+            this.behind = false;
             if (this.board !== 'all' && !this.boards().includes(this.board)) this.board = 'all';
             if (fresh) { this.histories.clear(); this.historyAt.clear(); }
         } catch {
             this.failed = this.rows.length === 0;
+            this.behind = true;
         }
         this.loading = false;
         this.loaded = true;
@@ -709,11 +716,25 @@ class MonitorPage extends HTMLElement {
             this.paintTabs();
             this.paintBody();
         }
+        this.paintStale();
         this.paintDrawer();
         this.paintModal();
         this.$('pg')?.classList.toggle('has-drawer', this.drawerOpen);
         this.$('scrim')?.classList.toggle('on', this.drawerOpen);
         this.$('drawer')?.classList.toggle('on', this.drawerOpen);
+    }
+
+    /** Over the services and in the panel, which may be all there is on screen: that they were not read just now. */
+    private paintStale() {
+        const old = this.behind && this.loaded && !this.failed;
+        const html = old ? errorHtml(this.t('monitorpage.stale', { time: this.fmt.date(new Date(this.rowsAt).toISOString()) })) : '';
+        // Written only when it changes: it is an alert, and each writing is announced.
+        if (html === this.last.stale) return;
+        this.last.stale = html;
+        for (const id of ['stale', 'dr-stale']) {
+            const el = this.$(id);
+            if (el) el.innerHTML = html;
+        }
     }
 
     private paintHead() {

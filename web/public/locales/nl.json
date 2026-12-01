@@ -1274,6 +1274,7 @@
   "monitorpage.cert_valid": "Geldig tot {date}",
   "monitorpage.cert_soon": "Verloopt op {date} · resterende dagen: {days}",
   "monitorpage.cert_expired": "Verlopen op {date}",
+  "monitorpage.stale": "Vernieuwen is mislukt. Laatste meting: {time}",
   "bookmark.check_type": "Manier van controleren",
   "bookmark.check_auto": "Automatisch",
   "bookmark.check_http": "Alleen HTTP",

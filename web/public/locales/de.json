@@ -1274,6 +1274,7 @@
   "monitorpage.cert_valid": "Gültig bis {date}",
   "monitorpage.cert_soon": "Läuft ab am {date} · verbleibende Tage: {days}",
   "monitorpage.cert_expired": "Abgelaufen am {date}",
+  "monitorpage.stale": "Aktualisieren fehlgeschlagen. Letzter Stand: {time}",
   "bookmark.check_type": "Art der Prüfung",
   "bookmark.check_auto": "Automatisch",
   "bookmark.check_http": "Nur HTTP",

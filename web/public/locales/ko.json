@@ -1274,6 +1274,7 @@
   "monitorpage.cert_valid": "{date}까지 유효",
   "monitorpage.cert_soon": "만료일 {date} · 남은 일수: {days}",
   "monitorpage.cert_expired": "{date}에 만료됨",
+  "monitorpage.stale": "새로고침하지 못했습니다. 마지막으로 읽은 시각: {time}",
   "bookmark.check_type": "확인 방식",
   "bookmark.check_auto": "자동",
   "bookmark.check_http": "HTTP만",

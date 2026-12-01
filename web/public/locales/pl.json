@@ -1274,6 +1274,7 @@
   "monitorpage.cert_valid": "Ważny do {date}",
   "monitorpage.cert_soon": "Wygasa {date} · pozostałe dni: {days}",
   "monitorpage.cert_expired": "Wygasł {date}",
+  "monitorpage.stale": "Nie udało się odświeżyć. Ostatni odczyt: {time}",
   "bookmark.check_type": "Sposób sprawdzania",
   "bookmark.check_auto": "Automatyczne",
   "bookmark.check_http": "Tylko HTTP",

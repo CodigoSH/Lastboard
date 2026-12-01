@@ -1274,6 +1274,7 @@
   "monitorpage.cert_valid": "{date} تک کارآمد",
   "monitorpage.cert_soon": "ختم ہوگا: {date} · باقی دن: {days}",
   "monitorpage.cert_expired": "میعاد ختم: {date}",
+  "monitorpage.stale": "تازہ نہیں کیا جا سکا۔ آخری ریڈنگ: {time}",
   "bookmark.check_type": "جانچ کا طریقہ",
   "bookmark.check_auto": "خودکار",
   "bookmark.check_http": "صرف HTTP",

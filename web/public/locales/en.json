@@ -1274,6 +1274,7 @@
   "monitorpage.cert_valid": "Valid until {date}",
   "monitorpage.cert_soon": "Expires on {date} · days left: {days}",
   "monitorpage.cert_expired": "Expired on {date}",
+  "monitorpage.stale": "Could not refresh. Last reading: {time}",
   "bookmark.check_type": "How it is checked",
   "bookmark.check_auto": "Automatic",
   "bookmark.check_http": "HTTP only",

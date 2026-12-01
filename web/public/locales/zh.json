@@ -1274,6 +1274,7 @@
   "monitorpage.cert_valid": "有效期至 {date}",
   "monitorpage.cert_soon": "{date} 过期 · 剩余天数：{days}",
   "monitorpage.cert_expired": "已于 {date} 过期",
+  "monitorpage.stale": "无法刷新。上次读取：{time}",
   "bookmark.check_type": "检查方式",
   "bookmark.check_auto": "自动",
   "bookmark.check_http": "仅 HTTP",

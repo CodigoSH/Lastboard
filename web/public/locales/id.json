@@ -1274,6 +1274,7 @@
   "monitorpage.cert_valid": "Berlaku hingga {date}",
   "monitorpage.cert_soon": "Kedaluwarsa pada {date} · sisa hari: {days}",
   "monitorpage.cert_expired": "Kedaluwarsa pada {date}",
+  "monitorpage.stale": "Tidak dapat menyegarkan. Pembacaan terakhir: {time}",
   "bookmark.check_type": "Cara pemeriksaan",
   "bookmark.check_auto": "Otomatis",
   "bookmark.check_http": "Hanya HTTP",

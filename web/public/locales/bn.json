@@ -1274,6 +1274,7 @@
   "monitorpage.cert_valid": "{date} পর্যন্ত বৈধ",
   "monitorpage.cert_soon": "মেয়াদ শেষ হবে: {date} · বাকি দিন: {days}",
   "monitorpage.cert_expired": "{date} তারিখে মেয়াদ শেষ",
+  "monitorpage.stale": "রিফ্রেশ করা যায়নি। সর্বশেষ রিডিং: {time}",
   "bookmark.check_type": "যাচাইয়ের ধরন",
   "bookmark.check_auto": "স্বয়ংক্রিয়",
   "bookmark.check_http": "শুধু HTTP",

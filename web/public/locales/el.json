@@ -1274,6 +1274,7 @@
   "monitorpage.cert_valid": "Ισχύει έως {date}",
   "monitorpage.cert_soon": "Λήγει στις {date} · ημέρες που απομένουν: {days}",
   "monitorpage.cert_expired": "Έληξε στις {date}",
+  "monitorpage.stale": "Η ανανέωση απέτυχε. Τελευταία ανάγνωση: {time}",
   "bookmark.check_type": "Τρόπος ελέγχου",
   "bookmark.check_auto": "Αυτόματα",
   "bookmark.check_http": "Μόνο HTTP",
