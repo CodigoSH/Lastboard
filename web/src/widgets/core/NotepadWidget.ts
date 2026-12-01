@@ -10,6 +10,7 @@
 import { dashboardStore } from '../../store/dashboardStore';
 import { GuardedNote, storedNoteText } from './notepadSync';
 import { boardNoteIO } from './boardNoteIO';
+import { noteDrafts, type NoteDraft } from './noteDrafts';
 import { saveErrorMessage } from '../../services/saveError';
 import { adoptSharedStyles } from '../../services/sharedStyles';
 import { i18n } from '../../services/i18n';
@@ -452,6 +453,7 @@ export class NotepadWidget extends HTMLElement {
         window.removeEventListener('beforeunload', this._boundBeforeUnload);
         if (this._unsubscribeI18n) this._unsubscribeI18n();
         if (this._unsubscribeStore) this._unsubscribeStore();
+        if (this._isDirty && this._editor) noteDrafts.hold(this._itemId, { text: this._editor.innerHTML, note: this._note });
     }
 
     attributeChangedCallback(name: string, _old: string, val: string) {
@@ -809,7 +811,7 @@ export class NotepadWidget extends HTMLElement {
         if (this._isLocked && this._isDirty) this.save();
     }
 
-    private updateLockState() {
+    private updateLockState(takeFocus = true) {
         if (this._editor) this._editor.contentEditable = this._isLocked ? 'false' : 'true';
 
         const lockBtn = this.shadowRoot?.querySelector('#lock-btn');
@@ -825,7 +827,7 @@ export class NotepadWidget extends HTMLElement {
         if (this._editorContainer) this._editorContainer.classList.toggle('locked', this._isLocked);
 
         // Auto-focus when unlocking
-        if (!this._isLocked && this._editor) {
+        if (takeFocus && !this._isLocked && this._editor) {
             setTimeout(() => {
                 this._editor?.focus();
                 // Ensure caret is at the end or start? standard focus usually puts it at start or selects all. 
@@ -1083,6 +1085,12 @@ export class NotepadWidget extends HTMLElement {
 
     private async loadContent() {
         if (!this._itemId) return;
+        // Only an editor with somewhere to show it: the grid also makes copies it never draws.
+        const draft = this._editor ? noteDrafts.take(this._itemId) : undefined;
+        if (draft) {
+            this.restore(draft);
+            return;
+        }
         const item = this.currentItem();
         if (!item) return;
         const stored = storedNoteText(item.content);
@@ -1091,6 +1099,20 @@ export class NotepadWidget extends HTMLElement {
         if (this._editor && this._editor.innerHTML !== html) {
             this._editor.innerHTML = html;
         }
+        this.checkPlaceholder();
+    }
+
+    /**
+     * Back as it was left: open, because locked would read as saved. It does not
+     * take the focus, as the person may be typing somewhere else.
+     */
+    private restore(draft: NoteDraft) {
+        if (!this._editor) return;
+        this._note = draft.note;
+        this._editor.innerHTML = notepadSanitizer.sanitize(draft.text);
+        this._isDirty = true;
+        this._isLocked = false;
+        this.updateLockState(false);
         this.checkPlaceholder();
     }
 
@@ -1116,6 +1138,7 @@ export class NotepadWidget extends HTMLElement {
 
         try {
             const saved = await this._note.save(html, boardNoteIO(this._itemId, (content, text) => WidgetContentHelper.setNotepadText(content, text)));
+            if (saved) noteDrafts.saved(this._itemId, html);
             // What was typed while the save was on its way is still unsaved.
             if (saved && this._editor.innerHTML === html) this._isDirty = false;
         } catch (err) {

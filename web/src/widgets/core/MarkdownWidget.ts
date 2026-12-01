@@ -9,6 +9,7 @@ import { accessAllows } from '../../services/access';
 import { userStore } from '../../store/userStore';
 import { GuardedNote, storedNoteText } from './notepadSync';
 import { boardNoteIO } from './boardNoteIO';
+import { noteDrafts, type NoteDraft } from './noteDrafts';
 import { saveErrorMessage } from '../../services/saveError';
 
 // ============================================================================
@@ -57,6 +58,7 @@ export class MarkdownWidget extends HTMLElement {
     disconnectedCallback() {
         window.removeEventListener('beforeunload', this._boundBeforeUnload);
         this._unsubscribeStore?.();
+        if (this._isDirty && this._editor) noteDrafts.hold(this._itemId, { text: this._editor.value, note: this._note });
     }
 
     attributeChangedCallback(name: string, oldValue: string, newValue: string) {
@@ -382,6 +384,15 @@ export class MarkdownWidget extends HTMLElement {
 
     private toggleLock() {
         this._isLocked = !this._isLocked;
+        this.showLockState(true);
+
+        // Save if locking
+        if (this._isLocked && this._isDirty) {
+            this.save();
+        }
+    }
+
+    private showLockState(takeFocus: boolean) {
         this.toggleAttribute('writing', !this._isLocked);
 
         // Update Editor State
@@ -416,16 +427,11 @@ export class MarkdownWidget extends HTMLElement {
                 this._togglePreviewBtn.classList.remove('active');
             }
             // Auto focus
-            this._editor?.focus();
+            if (takeFocus) this._editor?.focus();
         }
 
         // Apply visual changes
         this.applyViewState();
-
-        // Save if locking
-        if (this._isLocked && this._isDirty) {
-            this.save();
-        }
     }
 
     private currentItem() {
@@ -434,6 +440,12 @@ export class MarkdownWidget extends HTMLElement {
 
     private loadContent() {
         if (!this._itemId) return;
+        // Only an editor with somewhere to show it: the grid also makes copies it never draws.
+        const draft = this._editor ? noteDrafts.take(this._itemId) : undefined;
+        if (draft) {
+            this.restore(draft);
+            return;
+        }
         const item = this.currentItem();
 
         // Not drawn yet: connectedCallback reads it again once there is an editor.
@@ -445,6 +457,19 @@ export class MarkdownWidget extends HTMLElement {
 
         // Apply visibility state initially based on the lock defaults
         this.applyViewState();
+    }
+
+    /**
+     * Back as it was left: open, because locked would read as saved. It does not
+     * take the focus, as the person may be typing somewhere else.
+     */
+    private restore(draft: NoteDraft) {
+        if (!this._editor) return;
+        this._note = draft.note;
+        this._editor.value = draft.text;
+        this._isDirty = true;
+        this._isLocked = false;
+        this.showLockState(false);
     }
 
     /** Follows the stored text, and never replaces unsaved edits. */
@@ -464,6 +489,7 @@ export class MarkdownWidget extends HTMLElement {
 
         try {
             const saved = await this._note.save(text, boardNoteIO(this._itemId, (content, next) => WidgetContentHelper.setMarkdownText(content, next)));
+            if (saved) noteDrafts.saved(this._itemId, text);
             // What was typed while the save was on its way is still unsaved.
             if (saved && this._editor.value === text) this._isDirty = false;
         } catch (err) {

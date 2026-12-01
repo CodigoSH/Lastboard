@@ -1,6 +1,7 @@
 import { dashboardService } from '../services/dashboardService';
 import { retryOnRateLimit } from '../services/retryOnRateLimit';
 import { demoService } from '../services/demoService';
+import { noteDrafts } from '../widgets/core/noteDrafts';
 import { Dashboard, GridItem } from '../types';
 
 type Listener = (state: DashboardState) => void;
@@ -781,8 +782,10 @@ class DashboardStore {
     async deleteItem(id: number, opts: { keepChildren?: boolean } = {}) {
         // --- DEMO MODE ---
         if (this.isDemo()) {
+            const gone = this.goingWith(id, !!opts.keepChildren);
             this.state.items = this.releasedOrRemoved(id, !!opts.keepChildren);
             await demoService.deleteItem(id, opts);
+            gone.forEach(each => noteDrafts.forget(each));
             this.notify();
             return;
         }
@@ -804,6 +807,7 @@ class DashboardStore {
             // A section owns what is inside it and the server removes those with it, so they leave
             // this list too; left here they would still be counted, searched and checked until a reload.
             const inside = this.state.items.filter(item => item.parent_id === id);
+            const gone = this.goingWith(id, !!opts.keepChildren);
             this.state.items = this.releasedOrRemoved(id, !!opts.keepChildren);
             this.saveToLocalStorage();
             this.notify();
@@ -811,6 +815,8 @@ class DashboardStore {
             // Sync with backend
             try {
                 await dashboardService.deleteItem(id, opts);
+                // A note deleted with unsaved text has nothing left to wait for.
+                gone.forEach(each => noteDrafts.forget(each));
             } catch (apiError) {
                 // Rollback on failure
                 console.error('[DashboardStore] Failed to delete item, rolling back', apiError);
@@ -823,6 +829,12 @@ class DashboardStore {
         } catch (error) {
             console.error('[DashboardStore] Error deleting item', error);
         }
+    }
+
+    /** What deleting `id` removes: the item, and what is inside it unless that stays. */
+    private goingWith(id: number, keepChildren: boolean): number[] {
+        const inside = keepChildren ? [] : this.state.items.filter(item => item.parent_id === id);
+        return [id, ...inside.map(item => item.id)];
     }
 
     /** The list without `id`, and without what is inside it, or with that put on the board at the cells it was drawn on. */
