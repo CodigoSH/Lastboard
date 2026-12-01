@@ -212,7 +212,7 @@ func sleep(ctx context.Context, d time.Duration) bool {
 // homelab update cadence) never pruned at all, and history grew unbounded.
 func (m *MonitorScheduler) pruneLoop(ctx context.Context) {
 	for {
-		if n, err := m.store.Prune(monitorRetentionDays); err != nil {
+		if n, err := m.store.Prune(ctx, monitorRetentionDays); err != nil {
 			slog.Error("monitor: prune failed", "error", err)
 		} else if n > 0 {
 			slog.Info("monitor: pruned old history", "rows", n)

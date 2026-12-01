@@ -86,7 +86,7 @@ func TestMonitorStorePrune(t *testing.T) {
 		t.Fatalf("insert old: %v", err)
 	}
 
-	removed, err := store.Prune(30)
+	removed, err := store.Prune(context.Background(), 30)
 	if err != nil {
 		t.Fatalf("prune: %v", err)
 	}

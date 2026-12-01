@@ -442,7 +442,7 @@ func TestTheHourlyCountsFollowTheChecksWhateverHappensToThem(t *testing.T) {
 		}
 	}
 	same("after recording")
-	if n, err := store.Prune(30); err != nil || n == 0 {
+	if n, err := store.Prune(context.Background(), 30); err != nil || n == 0 {
 		t.Fatalf("prune removed %d (%v): nothing aged out to compare", n, err)
 	}
 	same("after pruning by age")

@@ -52,17 +52,39 @@ func (s *MonitorStore) Record(itemID int, up bool, latencyMs *int, statusCode in
 	return err
 }
 
+// pruneBatch is how many checks one write of the prune removes.
+const pruneBatch = 5000
+
+// pruneRest is how long the prune waits between two writes. Without it, the next
+// batch takes the write lock back before a write that is waiting asks for it
+// again. 100 ms is the longest SQLite leaves between two of those tries.
+var pruneRest = 100 * time.Millisecond
+
 // Prune deletes checks older than the retention window and returns how many
-// rows were removed. Meant to run on a daily tick.
-func (s *MonitorStore) Prune(days int) (int64, error) {
-	res, err := s.DB.Exec(
-		`DELETE FROM monitor_checks WHERE checked_at < datetime('now', ?)`,
-		fmt.Sprintf("-%d days", days),
-	)
-	if err != nil {
-		return 0, err
+// rows were removed. Meant to run on a daily tick. Removed in one statement, a
+// day of many services held the write lock for long enough, on a slow disk, for
+// the checks recorded meanwhile to give up; so it goes in batches. When ctx ends
+// it stops between two of them, and the next run removes the rest.
+func (s *MonitorStore) Prune(ctx context.Context, days int) (int64, error) {
+	var removed int64
+	for {
+		res, err := s.DB.Exec(
+			`DELETE FROM monitor_checks WHERE id IN
+				(SELECT id FROM monitor_checks WHERE checked_at < datetime('now', ?) LIMIT ?)`,
+			fmt.Sprintf("-%d days", days), pruneBatch,
+		)
+		if err != nil {
+			return removed, err
+		}
+		n, err := res.RowsAffected()
+		removed += n
+		if err != nil || n < pruneBatch {
+			return removed, err
+		}
+		if !sleep(ctx, pruneRest) {
+			return removed, nil
+		}
 	}
-	return res.RowsAffected()
 }
 
 // MonitoredItem is a bookmark opted into status checking: its id (the monitor
