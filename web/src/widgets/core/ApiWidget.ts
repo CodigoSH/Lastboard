@@ -77,6 +77,11 @@ function extractPath(data: any, path: string): any {
 
 const MIN_REFRESH_SEC = 15;
 
+/** What goes into a request and how often it is made. The widget asks again only when this changes. */
+function fetchKey(c: ApiConfig): string {
+    return JSON.stringify([c.url, c.method, c.headers, c.secret_headers, c.arrayPath, c.mappings, c.refreshSec]);
+}
+
 function humanBytes(n: number): string {
     if (!isFinite(n)) return String(n);
     const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
@@ -137,7 +142,7 @@ class ApiWidget extends HTMLElement {
 
             const prevKey = this._fetchKey;
             this._config = data;
-            this._fetchKey = JSON.stringify([data.url, data.method, data.headers, data.secret_headers, data.arrayPath, data.mappings, data.refreshSec]);
+            this._fetchKey = fetchKey(data);
 
             if (this._fetchKey !== prevKey) {
                 this._scheduleRefresh();
@@ -165,7 +170,7 @@ class ApiWidget extends HTMLElement {
             const data = typeof item.content === 'string' ? JSON.parse(item.content) : item.content;
             if (data.widgetId === 'api') {
                 this._config = data;
-                this._fetchKey = JSON.stringify([data.url, data.method, data.headers, data.arrayPath, data.mappings, data.refreshSec]);
+                this._fetchKey = fetchKey(data);
             }
         } catch { /* ignore */ }
     }
