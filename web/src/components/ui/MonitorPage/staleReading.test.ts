@@ -1,85 +1,20 @@
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
-import { install, StandIns } from '../../../testing/standIns';
+import { monitorPageBench, MonitorPageBench } from '../../../testing/monitorPage';
 import { forgetReadings, holdReading } from '../../../services/infraReadings';
 import { HELD_MS } from '../../../services/monitorPage';
 
 // A refresh that fails leaves the last services on screen. The page and its side panel have to say that what
 // they show was not read now, and when it was.
 
-/** The page's shadow root: an element for each id of the markup last written to it, each keeping what is written in it. */
-class FakeHost {
-    shadowRoot: any = null;
-    attributes_ = new Set<string>();
-    parts = new Map<string, { writes: number; html: string }>();
-    setAttribute(name: string) { this.attributes_.add(name); }
-    removeAttribute(name: string) { this.attributes_.delete(name); }
-    hasAttribute(name: string) { return this.attributes_.has(name); }
-    toggleAttribute(name: string, on: boolean) { if (on) this.setAttribute(name); else this.removeAttribute(name); }
-    attachShadow() {
-        const host = this;
-        let markup = '';
-        const part = () => {
-            const el = {
-                writes: 0, html: '', scrollTop: 0, firstChild: null,
-                set innerHTML(v: string) { el.writes++; el.html = v; },
-                get innerHTML() { return el.html; },
-                classList: { add() {}, remove() {}, toggle() {} },
-                querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, setAttribute() {},
-                contains: () => false,
-            };
-            return el;
-        };
-        this.shadowRoot = {
-            adoptedStyleSheets: [], activeElement: null,
-            set innerHTML(v: string) { markup = v; host.parts.clear(); },
-            addEventListener() {}, removeEventListener() {},
-            getElementById: (id: string) => {
-                if (!markup.includes(`id="${id}"`)) return null;
-                if (!host.parts.has(id)) host.parts.set(id, part());
-                return host.parts.get(id);
-            },
-            querySelector: () => null, querySelectorAll: () => [],
-        };
-        return this.shadowRoot;
-    }
-}
-
-const NAMES = ['HTMLElement', 'customElements', 'history'] as const;
-const before = NAMES.map(n => [n, Object.getOwnPropertyDescriptor(globalThis, n)] as const);
-let browser: StandIns;
-let Page: new () => any;
-let i18n: any;
+let bench: MonitorPageBench;
 const pages: any[] = [];
 
-beforeAll(async () => {
-    browser = install();
-    Object.assign((globalThis as any).location, { pathname: '/', search: '', hash: '' });
-    const tags = new Map<string, new () => any>();
-    const define = (name: string, value: unknown) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
-    define('HTMLElement', FakeHost);
-    define('customElements', { define: (tag: string, c: new () => any) => { tags.set(tag, c); }, get: (tag: string) => tags.get(tag) });
-    define('history', { pushState() {}, replaceState() {}, go() {}, back() {} });
-    // The name is new each time: a module is evaluated once in a run, and its element has to be defined here.
-    await import(`./MonitorPage.ts?stale-${Math.random()}`);
-    Page = tags.get('monitor-page')!;
-    ({ i18n } = await import('../../../services/i18n'));
-    // The store schedules an update check two seconds on; it has to run while the stand-ins are in place.
-    await new Promise(r => setTimeout(r, 2100));
-    // What is said and with what, whatever the dictionary holds.
-    i18n.t = (key: string, params?: object) => (params ? `${key} ${JSON.stringify(params)}` : key);
-});
+beforeAll(async () => { bench = await monitorPageBench(); });
 afterEach(() => {
     for (const page of pages.splice(0)) page.close();
     forgetReadings();
 });
-afterAll(() => {
-    // The stub was set on the translator itself, over the class's own method.
-    delete i18n.t;
-    for (const [name, d] of before) {
-        if (d) Object.defineProperty(globalThis, name, d); else delete (globalThis as any)[name];
-    }
-    browser.restore();
-});
+afterAll(() => bench.restore());
 
 const ROW = { item_id: 1, name: 'plex', status: 'up', uptime_pct: 100, url: 'plex.lan', board: '' };
 const settle = () => new Promise<void>(r => setTimeout(r, 20));
@@ -88,12 +23,12 @@ const at = (iso: string) => spyOn(Date, 'now').mockReturnValue(Date.parse(iso));
 /** A page and a server that answers the services, or nothing at all. */
 function monitor() {
     const server = { down: false };
-    browser.setFetch(async (url) => {
+    bench.browser.setFetch(async (url) => {
         if (server.down) throw new TypeError('network down');
         if (url.includes('/api/monitor/overview')) return new Response(JSON.stringify([ROW]), { status: 200 });
         return new Response('{}', { status: 200 });
     });
-    const page = new Page();
+    const page = new bench.Page();
     pages.push(page);
     page.build();
     const part = (id: string) => page.shadowRoot.getElementById(id);
@@ -209,7 +144,7 @@ describe('a page opened again while its reading is old', () => {
         await m.refresh();
         m.page.close();
         clock.mockReturnValue(Date.parse('2026-03-04T10:00:00Z') + HELD_MS * 3);
-        browser.setFetch(() => new Promise<Response>(() => {}));
+        bench.browser.setFetch(() => new Promise<Response>(() => {}));
         void m.page.open();
         expect(m.html('body')).toContain('general.loading');
         expect(m.notices()).toEqual(['', '']);

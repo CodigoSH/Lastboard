@@ -95,6 +95,12 @@ class MonitorPage extends HTMLElement {
     private histories = new Map<string, History>();
     /** When each history was read, to ask again only when the range changes fast enough to need it. */
     private historyAt = new Map<string, number>();
+    /**
+     * A service's outages over all that is kept, which the panel lists whatever range its chart is on; apart from
+     * the histories, so that a late answer cannot take the place of one. `sig` is what the service said when asked.
+     */
+    private panelOutages = new Map<number, { list: Outage[]; sig: string; at: number }>();
+    private panelOutagesAsked = new Set<number>();
     private loaded = false;
     private failed = false;
     /** Whether the latest reading of the services failed: what the page holds is then an earlier one. */
@@ -588,13 +594,19 @@ class MonitorPage extends HTMLElement {
                 } catch {
                     eventBus.emit(EVENTS.NOTIFY, { message: this.t('settings.save_error'), type: 'error' });
                 }
-                this.histories.clear(); this.historyAt.clear();
+                this.forgetHistories();
                 await this.load(true);
             },
         });
     }
 
     // ── Loading ──
+
+    private forgetHistories() {
+        this.histories.clear();
+        this.historyAt.clear();
+        this.panelOutages.clear();
+    }
 
     /**
      * The services come first and the page is drawn from them; the outages and the
@@ -616,7 +628,7 @@ class MonitorPage extends HTMLElement {
             this.failed = false;
             this.behind = false;
             if (this.board !== 'all' && !this.boards().includes(this.board)) this.board = 'all';
-            if (fresh) { this.histories.clear(); this.historyAt.clear(); }
+            if (fresh) this.forgetHistories();
         } catch {
             this.failed = this.rows.length === 0;
             this.behind = true;
@@ -687,6 +699,8 @@ class MonitorPage extends HTMLElement {
         if (!force && (this.historyBusy || (this.histories.has(key) && !historyDue(this.histRange, Date.now() - (this.historyAt.get(key) ?? 0))))) return;
         this.historyBusy = true;
         const seq = ++this.histSeq;
+        const range = this.histRange;
+        const sig = statusSignature([r]);
         try {
             const out = await apiService.get<{ checks: Check[]; incidents: Outage[]; latency?: LatencyPoint[]; total?: number; lite?: boolean }>(
                 `/api/monitor/history?item_id=${r.item_id}&range=${rangeParam(this.histRange)}&lite=1`);
@@ -698,6 +712,7 @@ class MonitorPage extends HTMLElement {
                 lite: out?.lite === true,
             });
             this.historyAt.set(key, Date.now());
+            if (range === '30 d') this.panelOutages.set(r.item_id, { list: this.histories.get(key)!.incidents, sig, at: Date.now() });
         } catch { /* the panel keeps what it had */ }
         this.historyBusy = false;
         if (seq !== this.histSeq || !this.hasAttribute('open')) return;
@@ -988,9 +1003,8 @@ class MonitorPage extends HTMLElement {
         } else {
             const r = this.current();
             const hist = r ? this.histories.get(`${r.item_id}:${this.histRange}`) : undefined;
-            const thirty = r ? this.histories.get(`${r.item_id}:30 d`) : undefined;
             if (this.modalKind === 'all-panel-outages') {
-                const list = (thirty ?? hist)?.incidents ?? [];
+                const list = (r && this.panelOutages.get(r.item_id)?.list) ?? hist?.incidents ?? [];
                 name = `${r?.name ?? ''} · ${t('monitor.incidents')}`; n = list.length;
                 html = outagesPanelHtml(list, t, fmt, true);
             } else {
@@ -1021,10 +1035,12 @@ class MonitorPage extends HTMLElement {
         if (hHtml !== this.last.dhead) { this.last.dhead = hHtml; head.innerHTML = hHtml; }
 
         const hist = this.histories.get(`${r.item_id}:${this.histRange}`);
-        const thirty = this.histories.get(`${r.item_id}:30 d`);
+        const held = this.panelOutages.get(r.item_id);
+        // Until they arrive, those of the range on hand.
+        const outages = held?.list ?? hist?.incidents ?? [];
         const tHtml = tabsHtml([
             { id: 'summary', label: t('dockerpage.tab_summary') },
-            { id: 'outages', label: t('monitor.incidents'), count: (thirty ?? hist)?.incidents.length || undefined, bad: r.status === 'down' },
+            { id: 'outages', label: t('monitor.incidents'), count: outages.length || undefined, bad: r.status === 'down' },
             { id: 'checks', label: t('monitorpage.tab_checks') },
         ], this.drawerTab, n => fmt.num(n));
         if (tHtml !== this.last.dtabs) { this.last.dtabs = tHtml; tabs.innerHTML = tHtml; }
@@ -1051,7 +1067,7 @@ class MonitorPage extends HTMLElement {
             }
             bHtml = summaryTabHtml({ row: r, chart, range: this.histRange, ranges: RANGES, setup: this.setup }, t, fmt);
         } else if (this.drawerTab === 'outages') {
-            bHtml = outagesPanelHtml((thirty ?? hist)?.incidents ?? [], t, fmt);
+            bHtml = outagesPanelHtml(outages, t, fmt);
         } else {
             bHtml = checksTabHtml(hist?.checks ?? [], (this.setup?.retention_days ?? 30) * 86400, t, fmt, false, hist?.total);
         }
@@ -1061,23 +1077,35 @@ class MonitorPage extends HTMLElement {
             body.innerHTML = bHtml;
             body.scrollTop = top;
         }
-        // The outages of the panel are asked for over the whole retention, once, when their tab is opened.
-        if (this.drawerTab === 'outages' && !thirty && this.histRange !== '30 d') void this.loadThirty(r.item_id);
+        // First asked for when their tab is opened; from then on they age as the outages of the page do, and the
+        // count on the tab with them.
+        if ((this.drawerTab === 'outages' || held) && outagesDue({
+            held: held?.sig ?? null, now: statusSignature([r]), ageMs: Date.now() - (held?.at ?? 0), anyDown: r.status === 'down',
+        })) void this.loadPanelOutages(r);
     }
 
     private edgeAt(ms: number): string {
         return i18n.formatDateTime(new Date(ms), this.histRange === '24 h' ? { timeStyle: 'short' } : { month: 'short', day: 'numeric' });
     }
 
-    private async loadThirty(id: number) {
-        const key = `${id}:30 d`;
-        // A placeholder first, so painting the tab does not ask again while the answer is on its way.
-        this.histories.set(key, { checks: [], incidents: [] });
+    private async loadPanelOutages(r: ServiceRow) {
+        const id = r.item_id;
+        // Painting asks while the answer is on its way, too.
+        if (this.panelOutagesAsked.has(id)) return;
+        this.panelOutagesAsked.add(id);
+        const sig = statusSignature([r]);
         try {
             const out = await apiService.get<{ incidents: Outage[] }>(`/api/monitor/history?item_id=${id}&range=30d&lite=1`);
-            this.histories.set(key, { checks: [], incidents: Array.isArray(out?.incidents) ? out.incidents : [] });
-        } catch { this.histories.delete(key); return; }
-        if (this.hasAttribute('open') && this.sel === id) { this.last.dbody = ''; this.paintDrawer(); }
+            this.panelOutages.set(id, { list: Array.isArray(out?.incidents) ? out.incidents : [], sig, at: Date.now() });
+        } catch {
+            // What the panel had stays, and the next painting asks again: this one does not, or it would not stop.
+            return;
+        } finally {
+            this.panelOutagesAsked.delete(id);
+        }
+        if (!this.hasAttribute('open') || this.sel !== id) return;
+        this.paintDrawer();
+        this.paintModal();
     }
 }
 
