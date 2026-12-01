@@ -15,7 +15,6 @@ import { OneAtATime, planStatusCheck, questionsKey, statusesFrom, type Chunk } f
 const WAKE_DELAY_MS = 5000; // Time to wait after tab becomes visible before re-checking
 
 class StatusService {
-    private lastDashboardId: number | null = null;
     private unsubscribe: (() => void) | null = null;
     private interval: number | null = null;
     private wakeTimer: number | null = null;
@@ -25,16 +24,20 @@ class StatusService {
     start() {
         if (this.interval) return;
 
-        let lastQuestions = '';
+        // What the board on screen was last asked; null once it has to be asked again.
+        let lastQuestions: string | null = null;
 
         this.unsubscribe = dashboardStore.subscribe((state) => {
-            if (state.loading || state.items.length === 0) return;
-            const dashboardChanged = this.lastDashboardId !== state.currentDashboardId;
+            // A board being loaded arrives with no dots, whichever was there
+            // before: the same one too, left for an empty one or for one that
+            // had not arrived yet.
+            if (state.loading) {
+                lastQuestions = null;
+                return;
+            }
             const questions = questionsKey(state.items);
-            // A board just shown may hold colours from an earlier visit, and an
-            // edited bookmark the answer to what it asked before: ask again.
-            if (dashboardChanged || questions !== lastQuestions) {
-                this.lastDashboardId = state.currentDashboardId;
+            // An edited bookmark may hold the answer to what it asked before.
+            if (questions !== lastQuestions) {
                 lastQuestions = questions;
                 this.checkAll();
             }

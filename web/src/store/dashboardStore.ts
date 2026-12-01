@@ -364,7 +364,10 @@ class DashboardStore {
                 // Exclude status from the change comparison — it is UI-only state
                 // and comparing it against fresh backend items always shows as changed.
                 const strip = (arr: typeof items) => arr.map(({ status, ...rest }) => rest);
-                const hasChanged = JSON.stringify(strip(this.state.items)) !== JSON.stringify(strip(merged));
+                // The same items can still end the wait, or find the server
+                // again: the skeletons and the offline mark have to hear it.
+                const hasChanged = this.state.loading || this.state.isOffline
+                    || JSON.stringify(strip(this.state.items)) !== JSON.stringify(strip(merged));
 
                 this.state.items = merged;
                 this.state.isOffline = false;
