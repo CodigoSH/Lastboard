@@ -7,6 +7,8 @@ import { MarkdownParser } from '../../services/MarkdownParser';
 import { i18n } from '../../services/i18n';
 import { accessAllows } from '../../services/access';
 import { userStore } from '../../store/userStore';
+import { GuardedNote, storedNoteText } from './notepadSync';
+import { boardNoteIO } from './boardNoteIO';
 
 // ============================================================================
 // ICONS
@@ -23,6 +25,11 @@ export class MarkdownWidget extends HTMLElement {
     private _isPreviewMode: boolean = true;
     private _isLocked: boolean = true; // Default to locked (read-only)
     private _isDirty: boolean = false;
+    private _note = new GuardedNote();
+    private _unsubscribeStore: (() => void) | undefined;
+    private _boundBeforeUnload = (e: BeforeUnloadEvent) => {
+        if (this._isDirty) { e.preventDefault(); e.returnValue = ''; }
+    };
 
     private _editor: HTMLTextAreaElement | null = null;
     private _preview: HTMLDivElement | null = null;
@@ -41,6 +48,14 @@ export class MarkdownWidget extends HTMLElement {
     connectedCallback() {
         this.render();
         this.loadContent();
+        // Drawn from the copy this browser kept; the real one arrives afterwards.
+        this._unsubscribeStore = dashboardStore.subscribe(() => this.syncFromStore());
+        window.addEventListener('beforeunload', this._boundBeforeUnload);
+    }
+
+    disconnectedCallback() {
+        window.removeEventListener('beforeunload', this._boundBeforeUnload);
+        this._unsubscribeStore?.();
     }
 
     attributeChangedCallback(name: string, oldValue: string, newValue: string) {
@@ -412,35 +427,44 @@ export class MarkdownWidget extends HTMLElement {
         }
     }
 
-    private async loadContent() {
-        if (!this._itemId) return;
-        const state = dashboardStore.getState();
-        const item = state.items.find((i) => i.id === this._itemId);
+    private currentItem() {
+        return dashboardStore.getState().items.find((i) => i.id === this._itemId);
+    }
 
-        if (item) {
-            const content = WidgetContentHelper.getMarkdownText(item.content);
-            if (this._editor) this._editor.value = content;
+    private loadContent() {
+        if (!this._itemId) return;
+        const item = this.currentItem();
+
+        // Not drawn yet: connectedCallback reads it again once there is an editor.
+        if (item && this._editor) {
+            const stored = storedNoteText(item.content);
+            this._note.load(stored);
+            this._editor.value = stored ?? '';
         }
 
         // Apply visibility state initially based on the lock defaults
         this.applyViewState();
     }
 
-    private async save() {
-        if (!this._itemId || !this._editor) return;
+    /** Follows the stored text, and never replaces unsaved edits. */
+    private syncFromStore() {
+        if (!this._editor || !this._itemId) return;
+        const item = this.currentItem();
+        if (!item) return;
+        const newer = this._note.follow(storedNoteText(item.content), this._isDirty);
+        if (!newer) return;
+        this._editor.value = newer.text ?? '';
+        if (this._isPreviewMode) this.updatePreview();
+    }
 
-        const newText = this._editor.value;
+    private async save() {
+        if (!this._itemId || !this._editor || !this.currentItem()) return;
+        const text = this._editor.value;
 
         try {
-            const state = dashboardStore.getState();
-            const currentItem = state.items.find((i) => i.id === this._itemId);
-
-            if (currentItem) {
-                const newContent = WidgetContentHelper.setMarkdownText(currentItem.content, newText);
-                await dashboardStore.updateItem({ ...currentItem, content: newContent });
-
-                this._isDirty = false;
-            }
+            const saved = await this._note.save(text, boardNoteIO(this._itemId, (content, next) => WidgetContentHelper.setMarkdownText(content, next)));
+            // What was typed while the save was on its way is still unsaved.
+            if (saved && this._editor.value === text) this._isDirty = false;
         } catch (e) {
             console.error(e);
         }

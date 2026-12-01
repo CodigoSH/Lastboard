@@ -8,7 +8,8 @@
  */
 
 import { dashboardStore } from '../../store/dashboardStore';
-import { decideNoteSync, storedNoteText } from './notepadSync';
+import { GuardedNote, storedNoteText } from './notepadSync';
+import { boardNoteIO } from './boardNoteIO';
 import { adoptSharedStyles } from '../../services/sharedStyles';
 import { i18n } from '../../services/i18n';
 import { accessAllows } from '../../services/access';
@@ -421,8 +422,7 @@ export class NotepadWidget extends HTMLElement {
     private _boundBeforeUnload: (e: BeforeUnloadEvent) => void;
     private _unsubscribeI18n: (() => void) | undefined;
     private _unsubscribeStore: (() => void) | undefined;
-    /** The note as the server last had it, in the form the server compares: the raw stored text. */
-    private _baseText: string | null = null;
+    private _note = new GuardedNote();
 
     static get observedAttributes() { return ['item-id']; }
 
@@ -1084,8 +1084,9 @@ export class NotepadWidget extends HTMLElement {
         if (!this._itemId) return;
         const item = this.currentItem();
         if (!item) return;
-        this._baseText = storedNoteText(item.content);
-        const html = notepadSanitizer.sanitize(this._baseText ?? '');
+        const stored = storedNoteText(item.content);
+        this._note.load(stored);
+        const html = notepadSanitizer.sanitize(stored ?? '');
         if (this._editor && this._editor.innerHTML !== html) {
             this._editor.innerHTML = html;
         }
@@ -1102,64 +1103,23 @@ export class NotepadWidget extends HTMLElement {
         if (!this._editor || !this._itemId) return;
         const item = this.currentItem();
         if (!item) return;
-        const incoming = storedNoteText(item.content);
-        if (decideNoteSync(this._baseText, incoming, this._isDirty) !== 'show') return;
-        this._baseText = incoming;
-        this._editor.innerHTML = notepadSanitizer.sanitize(incoming ?? '');
+        const newer = this._note.follow(storedNoteText(item.content), this._isDirty);
+        if (!newer) return;
+        this._editor.innerHTML = notepadSanitizer.sanitize(newer.text ?? '');
         this.checkPlaceholder();
     }
 
     private async save() {
-        if (!this._itemId || !this._editor) return;
+        if (!this._itemId || !this._editor || !this.currentItem()) return;
         const html = this._editor.innerHTML;
 
         try {
-            const item = this.currentItem();
-            if (!item) return;
-            await this.saveGuarded(WidgetContentHelper.setNotepadText(item.content, html), html, 0);
+            const saved = await this._note.save(html, boardNoteIO(this._itemId, (content, text) => WidgetContentHelper.setNotepadText(content, text)));
+            // What was typed while the save was on its way is still unsaved.
+            if (saved && this._editor.innerHTML === html) this._isDirty = false;
         } catch (e) {
             console.error(e);
         }
-    }
-
-    /**
-     * Saves the note only if the server still has the one this widget started
-     * from. If it does not, another device saved first: nothing is written, the
-     * newer note is fetched, and the person decides — replacing it knowingly, or
-     * keeping what they typed here, unsaved, to copy from.
-     *
-     * The write sends the content alone. This used to send the whole item, so a
-     * save from an old copy also put back an old position and size.
-     */
-    private async saveGuarded(content: string, html: string, attempt: number): Promise<void> {
-        const outcome = await dashboardStore.updateItemGuarded(
-            { id: this._itemId, content },
-            { text: this._baseText },
-        );
-        if (outcome === 'saved') {
-            this._baseText = storedNoteText(content);
-            this._isDirty = false;
-            return;
-        }
-        if (outcome === 'offline') return;
-
-        // Conflict. Bring in what the other device saved, which the editor does not
-        // show (it holds unsaved edits), and ask before going any further.
-        await dashboardStore.fetchItems();
-        const modal = document.querySelector('confirmation-modal') as
-            { confirm(title: string, message: string): Promise<boolean> } | null;
-        const replace = attempt < 3 && modal
-            ? await modal.confirm(i18n.t('widget.notepad.conflict_title'), i18n.t('widget.notepad.conflict_message'))
-            : false;
-        if (!replace) {
-            if (window.notifier) window.notifier.show(i18n.t('widget.notepad.conflict_kept'), 'error');
-            return;
-        }
-        // Knowingly replacing: the base becomes the note that is there now, so a
-        // third save in the meantime asks again instead of being overwritten.
-        const there = this.currentItem();
-        this._baseText = there ? storedNoteText(there.content) : null;
-        await this.saveGuarded(content, html, attempt + 1);
     }
 
     private getSelection() {

@@ -23,6 +23,10 @@ There is no auto-save. Your text is written to the server when you:
 - **lock the widget**, if you changed anything, or
 - press **Ctrl+S** (**Cmd+S** on macOS) while it is unlocked.
 
+A text saved from another device or tab appears here the next time this page reads the board, unless you have unsaved changes: those are never replaced while you write. If a newer text is on the server when you save, nothing is written and Lastboard asks whether to replace it. If you close that question, what you typed stays on screen, unsaved, so you can copy it.
+
+While there are unsaved changes, the browser warns you before closing or reloading the page.
+
 ## Supported Syntax
 
 Lastboard renders Markdown with its own small parser, not a full Markdown implementation. What it understands:
