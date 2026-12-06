@@ -2497,7 +2497,10 @@ class SettingsContent extends HTMLElement {
 
         } catch (e) {
             console.error('Reset error', e);
-            if (window.notifier) window.notifier.show(i18n.t('notifier.reset_error'), 'error');
+            // A password the server refused says so; only the rest is "your connection".
+            const reason = (e as Error).message;
+            const named = reason === 'error.current_password_incorrect' || reason === 'auth.too_many_attempts';
+            if (window.notifier) window.notifier.show(i18n.t(named ? reason : 'notifier.reset_error'), 'error');
         }
     }
 

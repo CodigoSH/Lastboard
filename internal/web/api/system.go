@@ -49,7 +49,7 @@ func (h *SystemHandler) FactoryReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !confirmOwnPassword(w, r, h.DB, input.Password, "general.invalid_input") {
+	if !confirmOwnPassword(w, r, h.DB, input.Password, "error.current_password_incorrect") {
 		return
 	}
 

@@ -2,6 +2,7 @@ package api_test
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -90,6 +91,11 @@ func TestFactoryReset_WrongPassword(t *testing.T) {
 
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Errorf("expected 401 for wrong password, got %d", resp.StatusCode)
+	}
+	// The screen says why from this text: a wrong password is not "invalid input".
+	got, _ := io.ReadAll(resp.Body)
+	if strings.TrimSpace(string(got)) != "error.current_password_incorrect" {
+		t.Errorf("the reply to a wrong password is %q, want error.current_password_incorrect", got)
 	}
 }
 
