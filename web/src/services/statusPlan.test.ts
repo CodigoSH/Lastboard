@@ -205,8 +205,14 @@ describe('statusesFrom', () => {
         ]);
     });
 
-    it('takes a short or broken answer as down where it says nothing', () => {
-        expect(statusesFrom(chunk, ['up']).map(s => s.status)).toEqual(['up', 'up', 'down', 'down']);
-        expect(statusesFrom(chunk, { 'http://same': 'up' }).map(s => s.status)).toEqual(['down', 'down', 'down', 'down']);
+    it('takes a list that is not one answer for each place as no answer', () => {
+        expect(statusesFrom(chunk, [])).toBeNull();
+        expect(statusesFrom(chunk, ['up'])).toBeNull();
+        expect(statusesFrom(chunk, ['up', 'up', 'up', 'up'])).toBeNull();
+        expect(statusesFrom(chunk, { 'http://same': 'up' })).toBeNull();
+    });
+
+    it('takes a place whose answer is not a word as down', () => {
+        expect(statusesFrom(chunk, ['up', 7, null])!.map(s => s.status)).toEqual(['up', 'up', 'down', 'down']);
     });
 });

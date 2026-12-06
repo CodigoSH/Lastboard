@@ -115,13 +115,15 @@ export function planStatusCheck(items: CheckableItem[], chunkSize = CHUNK_SIZE):
 
 /**
  * What one group's answer means for its bookmarks: the answer at each place is
- * the one for the bookmarks at that place. An answer that is missing or short
- * leaves those places down, as an answer that is not "up" always has.
+ * the one for the bookmarks at that place. Only a list with one answer for each
+ * place is the server's answer to this group; anything else (an empty list, a
+ * short one) is what something in front of the server can say, and is no answer
+ * at all, so it gives null and every place stays as it was.
  */
-export function statusesFrom(chunk: Chunk, answers: unknown): { id: number; status: 'up' | 'down' | undefined }[] {
-    const list = Array.isArray(answers) ? answers : [];
+export function statusesFrom(chunk: Chunk, answers: unknown): { id: number; status: 'up' | 'down' | undefined }[] | null {
+    if (!Array.isArray(answers) || answers.length !== chunk.ids.length) return null;
     return chunk.ids.flatMap((ids, i) => {
-        const status = statusFromAnswer(typeof list[i] === 'string' ? list[i] : undefined);
+        const status = statusFromAnswer(typeof answers[i] === 'string' ? answers[i] : undefined);
         return ids.map(id => ({ id, status }));
     });
 }

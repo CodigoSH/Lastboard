@@ -107,7 +107,7 @@ class StatusService {
             // Only the server's list says anything about a service. A request that is
             // refused or lost, or that something in front of the server answers, does not.
             const answers: unknown = await dashboardService.checkHealthEach(chunk.urls, chunk.checks).catch(() => null);
-            dashboardStore.setItemStatuses(Array.isArray(answers) ? statusesFrom(chunk, answers) : this.stillWaiting(chunk));
+            dashboardStore.setItemStatuses(statusesFrom(chunk, answers) ?? this.stillWaiting(chunk));
         }));
     }
 

@@ -56,6 +56,8 @@ const FAILURES: Array<[string, () => Promise<Response>]> = [
     ["a proxy's sign-in page", text('<!doctype html><title>Sign in</title>', 200)],
     ['an empty success', text('', 200)],
     ['a success that is not a list', json({ message: 'maintenance' })],
+    ['a list with nothing in it', json([])],
+    ['a list shorter than the question', json(['up'])],
     ['no network', async () => { throw new TypeError('Failed to fetch'); }],
 ];
 
