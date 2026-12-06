@@ -45,8 +45,8 @@ class UpdateService {
         if (window.LASTBOARD_CONFIG?.demo_mode === true) {
             return {
                 available: false,
-                current_version: 'v1.11.1-Beta.02', // Mock version for demo
-                latest_version: 'v1.11.1-Beta.02',
+                current_version: 'v1.11.1', // Mock version for demo
+                latest_version: 'v1.11.1',
                 is_docker: true // The public demo runs in Docker → show the Docker notice, not the updater
             };
         }
