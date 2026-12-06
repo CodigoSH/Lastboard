@@ -13,7 +13,19 @@ class AppButton extends HTMLElement {
 
     connectedCallback() {
         this.render();
+        // The button inside is off, but a click on a disabled one lands on this element, so it is stopped here,
+        // before anything listening on the element sees it: a button that is off does nothing.
+        this.addEventListener('click', (e) => {
+            if (this.isOff()) {
+                e.stopImmediatePropagation();
+                e.preventDefault();
+            }
+        }, true);
         this.addEventListener('click', this.handleClick.bind(this));
+    }
+
+    private isOff(): boolean {
+        return this._loading || this.hasAttribute('disabled');
     }
 
     handleClick() {
@@ -51,7 +63,7 @@ class AppButton extends HTMLElement {
         const variant = this.getAttribute('variant') || 'ghost';
         // Simple loading text replacement for now
         const content = this._loading ? i18n.t('general.loading') : '<slot></slot>';
-        const off = this._loading || this.hasAttribute('disabled');
+        const off = this.isOff();
 
         this.shadowRoot!.innerHTML = `
             <style>${css}</style>

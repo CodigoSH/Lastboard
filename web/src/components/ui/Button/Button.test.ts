@@ -8,7 +8,10 @@ class FakeHost {
     shadowRoot: any = null;
     private attributes_ = new Map<string, string>();
     attachShadow() { this.shadowRoot = { innerHTML: '' }; return this.shadowRoot; }
-    addEventListener() {}
+    listeners: Array<{ fn: (e: any) => void; capture: boolean }> = [];
+    addEventListener(_: string, fn: (e: any) => void, capture?: boolean) { this.listeners.push({ fn, capture: capture === true }); }
+    submits = 0;
+    closest() { return { requestSubmit: () => { this.submits++; } }; }
     getAttribute(name: string) { return this.attributes_.get(name) ?? null; }
     hasAttribute(name: string) { return this.attributes_.has(name); }
     toggleAttribute(name: string, on: boolean) {
@@ -58,4 +61,27 @@ test('one drawn as disabled starts that way', () => {
     el.toggleAttribute('disabled', true);
     el.connectedCallback();
     expect(isOff(el)).toBe(true);
+});
+
+/** A click as the host sees it: what the listeners that were added after the button's own get to see of it. */
+const click = (el: any) => {
+    const event = { stopped: false, prevented: false, stopImmediatePropagation() { this.stopped = true; }, preventDefault() { this.prevented = true; } };
+    for (const l of el.listeners) { if (!event.stopped) l.fn(event); }
+    return event;
+};
+
+test('a click on a disabled or loading button goes no further and sends nothing', () => {
+    const el = new Button();
+    el.setAttribute?.('type', 'submit');
+    el.getAttribute = (n: string) => (n === 'type' ? 'submit' : null);
+    el.connectedCallback();
+    expect(click(el).stopped).toBe(false);
+    expect(el.submits).toBe(1);
+
+    el.toggleAttribute('disabled', true);
+    expect(click(el).stopped).toBe(true);
+    el.toggleAttribute('disabled', false);
+    el.loading = true;
+    expect(click(el).stopped).toBe(true);
+    expect(el.submits).toBe(1);
 });
