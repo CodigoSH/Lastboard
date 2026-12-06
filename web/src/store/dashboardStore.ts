@@ -824,8 +824,10 @@ class DashboardStore {
             const gone = this.goingWith(id, !!opts.keepChildren);
             this.state.items = this.releasedOrRemoved(id, !!opts.keepChildren);
             await demoService.deleteItem(id, opts);
-            gone.forEach(each => noteDrafts.forget(each));
+            // Told first: an editor taken off the page by it holds its text on the way out, and that is
+            // what is forgotten next.
             this.notify();
+            gone.forEach(each => noteDrafts.forget(each));
             return;
         }
 
