@@ -194,3 +194,29 @@ func TestAnUnreadableListOfChannelsKeepsWhatWasToldWhenTheServiceRecovers(t *tes
 		t.Errorf("a readable list with no channel on left what was told: %v", told)
 	}
 }
+
+// A certificate warning counts as told only to the destination it went to: a
+// channel pointed somewhere else has not heard of it. A bookmark pointed at
+// another address with the same certificate hears it again too.
+func TestACertificateWarningIsToldAgainToAChannelPointedElsewhere(t *testing.T) {
+	r, h1, h2 := newAlertRig(t), newAlertHook(t), newAlertHook(t)
+	seen := seenCert{expires: time.Now().Add(10 * 24 * time.Hour)}
+	eval := func(cfg notifyConfig) {
+		t.Helper()
+		r.m.evalCert(context.Background(), r.item, seen, cfg)
+		r.settle()
+	}
+	eval(channels(1, h1))
+	eval(channels(1, h1))
+	r.want(h1, "certificate_expiring", "the same channel twice")
+	eval(channels(1, h2)) // the same channel id, a new address
+	r.want(h2, "certificate_expiring", "the channel was pointed somewhere else")
+	r.later()
+	eval(channels(1, h2))
+	r.want(h2, "certificate_expiring", "told once, not at every check, after the move")
+
+	r.later()
+	r.item.URL = "https://other.example" // the same certificate, served at another address
+	eval(channels(1, h2))
+	r.want(h2, "certificate_expiring certificate_expiring", "the bookmark was pointed at another address")
+}

@@ -245,10 +245,16 @@ func (m *MonitorScheduler) evalCert(ctx context.Context, it MonitoredItem, seen 
 	}
 	notice := cfg.certNotice(name, certDaysLeft(expires, now), expires, stage == certExpired)
 	for _, t := range targets {
-		if _, knows := told[t.Channel]; knows {
+		// Told to this destination: a channel pointed elsewhere has not heard of it. A bookmark
+		// pointed at another address is already dealt with, as SaveCert drops what was told of it.
+		if news, knows := told[t.Channel]; knows && news.dest == destOf(t) {
 			continue
 		}
 		m.deliver(ctx, it, t, t.Channel+"|"+what, notice, func() error {
+			// What it was told before was about another destination or address: replace it.
+			if err := m.store.ForgetTold(it.ID, t.Channel, what); err != nil {
+				return err
+			}
 			return m.store.MarkTold(it.ID, t.Channel, what, time.Time{}, it.URL, destOf(t))
 		})
 	}
