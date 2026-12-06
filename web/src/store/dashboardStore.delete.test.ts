@@ -12,7 +12,7 @@ beforeAll(async () => {
     // place: run later it would import the user store with no browser around, and that failure stays cached
     // for every test that imports it after.
     await import('./dashboardStore');
-    await new Promise(r => setTimeout(r, 2100));
+    await browser.updateCheckDone();
 });
 // The store is one object for the whole run: what these tests put in it, and in the cache it writes, is taken out
 // again, or the next file that expects an empty board finds this one's.

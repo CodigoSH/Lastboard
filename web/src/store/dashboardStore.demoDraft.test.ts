@@ -9,7 +9,7 @@ let browser: StandIns;
 beforeAll(async () => {
     browser = install();
     await import('./dashboardStore');
-    await new Promise(r => setTimeout(r, 2100));
+    await browser.updateCheckDone();
 });
 afterAll(() => { browser.restore(); });
 

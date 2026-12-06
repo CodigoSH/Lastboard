@@ -10,9 +10,17 @@
  * a socket). A test that imports one must `await settle()` before it ends, so
  * that work finishes while these stand-ins are still in place instead of failing
  * later inside whichever test happens to be running.
+ *
+ * One of those jobs is a release check the dashboard store schedules two seconds
+ * after it starts. Waiting that long in every file was most of the time the
+ * front-end tests took, so while the stand-ins are in place a timer of exactly
+ * that length goes off at once, and `updateCheckDone()` waits for what it started.
  */
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
+
+/** How long the dashboard store waits before it asks whether a release is out. */
+const UPDATE_CHECK_DELAY_MS = 2000;
 
 const NAMES = ['window', 'document', 'localStorage', 'location', 'navigator', 'fetch', 'WebSocket', 'LASTBOARD_CONFIG'] as const;
 
@@ -22,6 +30,8 @@ export interface StandIns {
     setFetch(fn: Fetch): void;
     /** Waits for the translations the stores started loading. */
     settle(): Promise<void>;
+    /** Waits for the release check a store scheduled on import, which these stand-ins run at once. */
+    updateCheckDone(): Promise<void>;
     restore(): void;
 }
 
@@ -29,6 +39,14 @@ export function install(): StandIns {
     const g = globalThis as any;
     const before = new Map<string, PropertyDescriptor | undefined>();
     for (const name of NAMES) before.set(name, Object.getOwnPropertyDescriptor(g, name));
+
+    // The release check's two seconds are not waited: it goes off at once and is kept to be awaited.
+    const realSetTimeout = g.setTimeout;
+    const checks: Promise<unknown>[] = [];
+    g.setTimeout = (fn: (...a: unknown[]) => unknown, ms?: number, ...args: unknown[]) =>
+        ms === UPDATE_CHECK_DELAY_MS
+            ? realSetTimeout(() => { checks.push(Promise.resolve().then(() => fn(...args))); }, 0)
+            : realSetTimeout(fn, ms, ...args);
 
     const define = (name: string, value: unknown) =>
         Object.defineProperty(g, name, { value, configurable: true, writable: true, enumerable: true });
@@ -71,7 +89,12 @@ export function install(): StandIns {
             await i18n.ensureInitialized();
             await new Promise(r => setTimeout(r, 50)); // the socket the stores open on import
         },
+        async updateCheckDone() {
+            await new Promise(r => realSetTimeout(r, 0)); // after the timer above has gone off
+            await Promise.all(checks.splice(0));
+        },
         restore() {
+            g.setTimeout = realSetTimeout;
             for (const name of NAMES) {
                 const d = before.get(name);
                 if (d) Object.defineProperty(g, name, d); else delete g[name];

@@ -93,7 +93,7 @@ beforeAll(async () => {
     const grid = tags.get('bookmark-grid').prototype;
     patch = (live, next) => grid._patchChildren.call(Object.create(grid), live, next);
     // The stores schedule work on import that has to run while the stand-ins are in place.
-    await new Promise(r => setTimeout(r, 2100));
+    await browser.updateCheckDone();
 });
 afterAll(() => {
     for (const [name, d] of before) {

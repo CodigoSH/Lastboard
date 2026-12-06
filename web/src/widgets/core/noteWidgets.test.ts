@@ -71,8 +71,8 @@ beforeAll(async () => {
     // file importing them first would have defined them where this one cannot see them.
     // The name is new each time, for a run that repeats the file.
     for (const file of ['./NotepadWidget.ts', './MarkdownWidget.ts']) await import(`${file}?notes-${Math.random()}`);
-    // The store schedules an update check two seconds on; it has to run while the stand-ins are in place.
-    await new Promise(r => setTimeout(r, 2100));
+    // The store schedules an update check two seconds on; the stand-ins run it at once, and it has to finish while they are in place.
+    await browser.updateCheckDone();
 });
 afterAll(() => {
     sanitizers.forEach(put => put());

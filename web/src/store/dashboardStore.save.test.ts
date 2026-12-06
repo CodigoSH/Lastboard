@@ -7,9 +7,9 @@ import { install, StandIns } from '../testing/standIns';
 let browser: StandIns;
 beforeAll(async () => {
     browser = install();
-    // Importing the store schedules an update check two seconds on; it has to run while the stand-ins are in place.
+    // Importing the store schedules an update check two seconds on; the stand-ins run it at once, and it has to finish while they are in place.
     await import('./dashboardStore');
-    await new Promise(r => setTimeout(r, 2100));
+    await browser.updateCheckDone();
 });
 afterEach(async () => {
     const { dashboardStore } = await import('./dashboardStore');

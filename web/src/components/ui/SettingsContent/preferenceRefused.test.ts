@@ -49,8 +49,8 @@ beforeAll(async () => {
     ThemeService.apply = (choice: any) => { themes.push(choice); };
     i18n.setLanguage = (async (code: string) => { languages.push(code); }) as typeof i18n.setLanguage;
     restoreSpies = () => { ThemeService.apply = applyTheme; i18n.setLanguage = setLanguage; };
-    // The store schedules an update check two seconds on; it has to run while the stand-ins are in place.
-    await new Promise(r => setTimeout(r, 2100));
+    // The store schedules an update check two seconds on; the stand-ins run it at once, and it has to finish while they are in place.
+    await browser.updateCheckDone();
 });
 afterAll(() => {
     // The store is one for the whole run: a panel left listening would be drawn by the tests of other files.

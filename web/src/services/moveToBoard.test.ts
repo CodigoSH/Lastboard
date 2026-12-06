@@ -12,8 +12,8 @@ const original = new Map<string, unknown>();
 beforeAll(async () => {
     browser = install();
     await import('../store/dashboardStore');
-    // Importing the store schedules an update check two seconds on; it has to run while the stand-ins are in place.
-    await new Promise(r => setTimeout(r, 2100));
+    // Importing the store schedules an update check two seconds on; the stand-ins run it at once, and it has to finish while they are in place.
+    await browser.updateCheckDone();
     const { dashboardService } = await import('./dashboardService');
     for (const name of SERVICE) original.set(name, (dashboardService as any)[name]);
 });

@@ -27,8 +27,8 @@ beforeAll(async () => {
     define('history', { state: null, pushState() {}, replaceState() {}, back() {}, go() {} });
     await import(`./ProxmoxPage.ts?inventory-${Math.random()}`);
     Page = tags.get('proxmox-page')!;
-    // The store schedules an update check two seconds on; it has to run while the stand-ins are in place.
-    await new Promise(r => setTimeout(r, 2100));
+    // The store schedules an update check two seconds on; the stand-ins run it at once, and it has to finish while they are in place.
+    await browser.updateCheckDone();
 });
 afterAll(() => {
     for (const [name, d] of before) {

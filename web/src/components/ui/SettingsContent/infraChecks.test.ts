@@ -75,8 +75,8 @@ beforeAll(async () => {
     const { forgetDockerSettings } = await import('../../../services/dockerHosts');
     const { forgetReadings } = await import('../../../services/infraReadings');
     forget = () => { forgetDockerSettings(); forgetReadings(); };
-    // The store schedules an update check two seconds on; it has to run while the stand-ins are in place.
-    await new Promise(r => setTimeout(r, 2100));
+    // The store schedules an update check two seconds on; the stand-ins run it at once, and it has to finish while they are in place.
+    await browser.updateCheckDone();
 });
 afterEach(() => forget());
 afterAll(() => {

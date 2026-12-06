@@ -16,8 +16,8 @@ beforeAll(async () => {
     ({ template: editor } = await import('../../ui/AddBookmarkModal/AddBookmarkModal.template'));
     ({ appearanceControlsTemplate: appearance } = await import('../../ui/WidgetConfigModal/WidgetConfigModal.template'));
     ({ userStore: users } = await import('../../../store/userStore'));
-    // The store schedules an update check two seconds on; it has to run while the stand-ins are in place.
-    await new Promise(r => setTimeout(r, 2100));
+    // The store schedules an update check two seconds on; the stand-ins run it at once, and it has to finish while they are in place.
+    await browser.updateCheckDone();
     users.getUser = () => ({ role: 'admin' });
 });
 afterAll(() => {

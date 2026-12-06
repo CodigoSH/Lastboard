@@ -20,7 +20,7 @@ describe('dashboardStore when the server is unreachable', () => {
         // to run here, while the stand-ins are in place: run later it would import
         // userStore with no browser around, and that failure stays cached for every
         // test that imports it after.
-        await new Promise(r => setTimeout(r, 2100));
+        await browser.updateCheckDone();
 
         const state = dashboardStore.getState();
         expect(state.isOffline).toBe(true);
