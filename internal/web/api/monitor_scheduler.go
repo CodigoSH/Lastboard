@@ -309,7 +309,12 @@ func (m *MonitorScheduler) notifyCfg(userID int) notifyConfig {
 	var cfg notifyConfig
 	var rest []notifyConfig
 	first := true
-	for _, ch := range channelsOf(NewUserSettings(m.store.DB), userID) {
+	list, err := readChannels(NewUserSettings(m.store.DB), userID)
+	if err != nil {
+		slog.Error("monitor: the list of channels could not be read", "user", userID, "error", err)
+		common.ChannelsUnread = true
+	}
+	for _, ch := range list {
 		if !ch.takesAlerts() {
 			continue
 		}

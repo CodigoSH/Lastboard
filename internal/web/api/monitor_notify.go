@@ -49,6 +49,10 @@ type notifyConfig struct {
 	Channel string
 	Others  []notifyConfig
 
+	// ChannelsUnread is set when the account's list of channels could not be read: which are on is then
+	// not known, and an account with none on must not be told apart from it.
+	ChannelsUnread bool
+
 	// Lang, Texts and Catalog are where the wording of an alert comes from: the language of the
 	// account, any text it wrote for itself, and the translations. A config without them says
 	// everything in English, which is how a channel that has never heard of them behaves.

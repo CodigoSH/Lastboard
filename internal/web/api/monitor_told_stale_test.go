@@ -165,3 +165,32 @@ func TestTheLoopDropsTheOutagesOfAnAccountNotWatched(t *testing.T) {
 		t.Errorf("an account out of 24/7 kept what it was told: %v", told)
 	}
 }
+
+// A list of channels that cannot be read says nothing about which channels are
+// on, so the service coming back must not make the account forget what its
+// channels were told: they would never hear of the recovery, and the next outage
+// would be sent as a new one.
+func TestAnUnreadableListOfChannelsKeepsWhatWasToldWhenTheServiceRecovers(t *testing.T) {
+	r := newAlertRig(t)
+	uid := r.item.UserID
+	if err := r.store.MarkTold(r.item.ID, "cha", toldDown, time.Now(), r.item.URL, "webhook|x"); err != nil {
+		t.Fatal(err)
+	}
+	if err := NewUserSettings(r.db).Set(uid, keyMonChannels, "{not json"); err != nil {
+		t.Fatal(err)
+	}
+	cfg := r.m.notifyCfg(uid).gate(true)
+	r.check(true, cfg)
+	if told, _ := r.store.Told(r.item.ID, toldDown); len(told) != 1 {
+		t.Fatalf("the service came back while the channels could not be read and what was told was dropped: %v", told)
+	}
+
+	// Once the list reads again and has no channel on, the cleanup is the usual one.
+	if err := saveChannels(NewUserSettings(r.db), uid, nil); err != nil {
+		t.Fatal(err)
+	}
+	r.check(true, r.m.notifyCfg(uid).gate(true))
+	if told, _ := r.store.Told(r.item.ID, toldDown); len(told) != 0 {
+		t.Errorf("a readable list with no channel on left what was told: %v", told)
+	}
+}

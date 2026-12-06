@@ -102,21 +102,35 @@ func legacyChannel(store *UserSettings, uid int) (notifyChannel, bool) {
 	return ch, true
 }
 
-// channelsOf is an account's channels: its list when it has saved one, and until then the one channel
-// of its older settings, so nothing waits for a migration to be heard.
-func channelsOf(store *UserSettings, uid int) []notifyChannel {
-	if raw, has := store.Get(uid, keyMonChannels); has {
+// readChannels is an account's channels: its list when it has saved one, and until then the one channel
+// of its older settings, so nothing waits for a migration to be heard. It fails when the list is there but
+// cannot be read, which is not the same as an account with no channels.
+func readChannels(store *UserSettings, uid int) ([]notifyChannel, error) {
+	raw, has, err := store.Lookup(uid, keyMonChannels)
+	if err != nil {
+		return nil, err
+	}
+	if has {
 		var out []notifyChannel
 		if err := json.Unmarshal([]byte(raw), &out); err != nil {
-			slog.Error("monitor: the list of channels could not be read", "user", uid, "error", err)
-			return nil
+			return nil, err
 		}
-		return out
+		return out, nil
 	}
 	if ch, ok := legacyChannel(store, uid); ok {
-		return []notifyChannel{ch}
+		return []notifyChannel{ch}, nil
 	}
-	return nil
+	return nil, nil
+}
+
+// channelsOf is readChannels for the screens, which show an account with none rather than an error.
+func channelsOf(store *UserSettings, uid int) []notifyChannel {
+	out, err := readChannels(store, uid)
+	if err != nil {
+		slog.Error("monitor: the list of channels could not be read", "user", uid, "error", err)
+		return nil
+	}
+	return out
 }
 
 func saveChannels(store *UserSettings, uid int, list []notifyChannel) error {

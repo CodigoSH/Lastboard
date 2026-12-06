@@ -66,7 +66,9 @@ func (m *MonitorScheduler) stateOf(it MonitoredItem) *itemAlert {
 // recovery, and the channel hears of what is going on now. Once the service is
 // up, what was told to a channel that no longer gets alerts is dropped too: it
 // will not hear of the recovery, so it must not be left waiting for it, or the
-// next outage would find it "told" and be kept from it.
+// next outage would find it "told" and be kept from it. That holds only when
+// the account's list of channels was read: one that could not be says nothing
+// about which are on, so what was told is kept for the next cycle.
 func (m *MonitorScheduler) evalAlertCode(ctx context.Context, it MonitoredItem, up bool, code int, cfg notifyConfig) {
 	targets := cfg.targets()
 	now := time.Now()
@@ -111,7 +113,7 @@ func (m *MonitorScheduler) evalAlertCode(ctx context.Context, it MonitoredItem, 
 	for channel, news := range told {
 		t, targeted := current[channel]
 		stale := news.address != it.URL || (targeted && news.dest != destOf(t))
-		if stale || (up && !targeted) {
+		if stale || (up && !targeted && !cfg.ChannelsUnread) {
 			if err := m.store.ForgetTold(it.ID, channel, toldDown); err != nil {
 				slog.Error("monitor: dropping what no longer holds", "item", it.ID, "channel", channel, "error", err)
 				return
