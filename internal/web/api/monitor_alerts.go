@@ -169,7 +169,9 @@ func (m *MonitorScheduler) deliver(ctx context.Context, it MonitoredItem, t noti
 	m.sends.Add(1)
 	go func() {
 		defer m.sends.Done()
-		err := sendNotice(ctx, t, notice)
+		// Stopping the server cancels ctx, but this alert is let finish (its request has its own limit): cut off,
+		// a channel could take it and it never be noted, and it would be sent again after the restart.
+		err := sendNotice(context.WithoutCancel(ctx), t, notice)
 		recordChannelResult(NewUserSettings(m.store.DB), it.UserID, t.Channel, err)
 		if err != nil {
 			slog.Error("monitor: alert failed, it will be sent again", "item", it.ID, "channel", t.Channel, "error", withoutAddress(err))
