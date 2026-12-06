@@ -147,6 +147,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* A narrow tile keeps the name and the first reading and drops the bars; a very narrow one keeps the name alone. */
 @container (max-width: 330px) { .sh-ms .sh-bar { display: none; } .sh-ms .sh-m { max-width: none; flex: none; } .sh-ms .sh-m__top i { display: none; } }
+/* Three readings need about 430px to keep their labels; below that the labels go and the bars stay, or the neighbours run together. */
+@container (max-width: 440px) { .sh-ms:has(.sh-m:nth-child(3)) .sh-m__top i { display: none; } }
 @container (max-width: 230px) { .sh-ms .sh-m:not(:first-child) { display: none; } .sh-sum .sh-m:not(:first-child) { display: none; } }
 
 .sh-beats { grid-column: 2 / -1; display: flex; gap: 1px; height: 6px; margin-top: 5px; }

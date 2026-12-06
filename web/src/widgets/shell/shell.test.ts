@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { rowHtml, shellHtml, type ShellRow } from './shell';
+import { rowHtml, shellHtml, SHELL_CSS, type ShellRow } from './shell';
 
 const row = (over: Partial<ShellRow> = {}): ShellRow => ({ sel: 'guest|h1|100', face: '', name: 'plex', tone: 'ok', metrics: [{ label: 'CPU', text: '12%', pct: 12 }], ...over });
 const evil = '<img src=x onerror=alert(1)>';
@@ -55,5 +55,11 @@ describe('the body of an infrastructure widget', () => {
     test('a thing whose service went down with it is marked on its edge', () => {
         expect(rowHtml(row({ flag: true }))).toContain('sh-row--flag');
         expect(rowHtml(row())).not.toContain('sh-row--flag');
+    });
+});
+
+describe('a row with three readings in a narrow tile', () => {
+    test('drops the labels before the readings run into each other', () => {
+        expect(SHELL_CSS).toMatch(/@container \(max-width: 440px\) \{ \.sh-ms:has\(\.sh-m:nth-child\(3\)\) \.sh-m__top i \{ display: none; \} \}/);
     });
 });
