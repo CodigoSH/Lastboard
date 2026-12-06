@@ -80,6 +80,8 @@ export class ConfirmationModal extends HTMLElement {
     }
 
     private async ask(title: string, message: string, toggle: ConfirmationToggle | null): Promise<{ confirmed: boolean; on: boolean }> {
+        // One question at a time is shown: one still open is answered no, or its caller would wait for ever.
+        this.resolvePromise?.(false);
         this.titleText = title;
         this.messageText = message;
         this.toggle = toggle;
