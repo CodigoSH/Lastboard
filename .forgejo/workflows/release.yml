@@ -18,9 +18,32 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # setup-go's own cache stays off, for the reason ci.yml gives: its key is written one way
+      # when it is saved and another when it is looked for, so it never hit, and every release
+      # spent half a minute packing and uploading 200 MB it would not find next time. The cache
+      # below is looked for and saved under a key written here, and saved only when it changes.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        id: setup-go
         with:
           go-version: '1.27.4'
+          cache: false
+
+      - name: Locate the Go caches
+        id: gocache
+        run: |
+          echo "build=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+          echo "mod=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+
+      # Its own entry, not ci.yml's: these builds are cross-compiled with -trimpath and the
+      # time zone tag, and Go keeps a separate object for each setting.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ steps.gocache.outputs.build }}
+            ${{ steps.gocache.outputs.mod }}
+          key: go-release-${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.sum') }}
+          restore-keys: |
+            go-release-${{ steps.setup-go.outputs.go-version }}-
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
