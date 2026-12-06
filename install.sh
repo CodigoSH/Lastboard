@@ -261,7 +261,8 @@ fi
 
 # Ask for release channel preference
 RELEASE_CHANNEL="stable"
-if [ -c /dev/tty ]; then
+# Opened, not just looked for: /dev/tty can exist where there is no terminal.
+if (exec 3< /dev/tty) 2>/dev/null; then
     if [ "$IS_UPDATE" = false ]; then
         echo -n "  Desired Port [8080]: "
         read -r INPUT_PORT < /dev/tty
