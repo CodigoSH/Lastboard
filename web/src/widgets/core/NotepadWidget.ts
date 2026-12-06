@@ -1114,6 +1114,12 @@ export class NotepadWidget extends HTMLElement {
         this._isLocked = false;
         this.updateLockState(false);
         this.checkPlaceholder();
+        // A save that was on its way when the tile was moved is the old editor's, and it finishes for the note
+        // this one now holds: if it stored what is shown, there is nothing left unsaved.
+        const shown = this._editor.innerHTML;
+        void this._note.settled().then(() => {
+            if (this._editor && this._editor.innerHTML === shown && this._note.stores(draft.text)) this._isDirty = false;
+        });
     }
 
     /**

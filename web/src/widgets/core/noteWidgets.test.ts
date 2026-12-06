@@ -228,6 +228,47 @@ for (const kind of KINDS) {
             next.disconnectedCallback();
         });
 
+        test('moved while it is being saved, comes back saved once the save is done', async () => {
+            const w = await world();
+            let finish!: () => void;
+            w.answer = new Promise<void>(r => { finish = r; });
+            const first = w.draw();
+            pressLock(first);
+            type(first, 'typed');
+            pressLock(first); // locking saves it
+            await settle();
+            first.disconnectedCallback(); // the tile is moved while the save is on its way
+
+            const next = w.draw();
+            await settle();
+            expect(next._isDirty).toBe(true); // not known to be saved yet
+            finish();
+            await settle();
+            expect(w.server).toBe('typed');
+            expect(next._isDirty).toBe(false);
+            next.disconnectedCallback();
+        });
+
+        test('moved while it is being saved, and typed in since, is still unsaved after the save', async () => {
+            const w = await world();
+            let finish!: () => void;
+            w.answer = new Promise<void>(r => { finish = r; });
+            const first = w.draw();
+            pressLock(first);
+            type(first, 'typed');
+            pressLock(first);
+            await settle();
+            first.disconnectedCallback();
+
+            const next = w.draw();
+            await settle();
+            type(next, 'typed more');
+            finish();
+            await settle();
+            expect(next._isDirty).toBe(true);
+            next.disconnectedCallback();
+        });
+
         test('does not replace a note saved elsewhere while it was away', async () => {
             const w = await world();
             const first = w.draw();

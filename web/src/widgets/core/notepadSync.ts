@@ -56,6 +56,16 @@ export class GuardedNote {
         this.base = text;
     }
 
+    /** Resolves once the saves started so far are over, however they ended. */
+    settled(): Promise<unknown> {
+        return this.queue;
+    }
+
+    /** Whether `text` is what the server holds, as far as this widget knows. */
+    stores(text: string): boolean {
+        return this.base === text;
+    }
+
     /** The newer note to show, or undefined when the editor stays as it is. */
     follow(incoming: string | null, dirty: boolean): { text: string | null } | undefined {
         if (decideNoteSync(this.base, incoming, dirty) !== 'show') return undefined;

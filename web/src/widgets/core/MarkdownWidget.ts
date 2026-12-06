@@ -470,6 +470,12 @@ export class MarkdownWidget extends HTMLElement {
         this._isDirty = true;
         this._isLocked = false;
         this.showLockState(false);
+        // A save that was on its way when the tile was moved is the old editor's, and it finishes for the note
+        // this one now holds: if it stored what is shown, there is nothing left unsaved.
+        const shown = this._editor.value;
+        void this._note.settled().then(() => {
+            if (this._editor && this._editor.value === shown && this._note.stores(draft.text)) this._isDirty = false;
+        });
     }
 
     /** Follows the stored text, and never replaces unsaved edits. */
