@@ -731,3 +731,34 @@ func TestAKeptConnectionToASocketServesNoInternetOnlyRequest(t *testing.T) {
 		t.Errorf("an internet-only request was answered by the socket: %v", err)
 	}
 }
+
+// A container that ignores SIGTERM is killed by the daemon after its grace
+// period (ten seconds by default), and only then does the daemon answer the
+// stop. Giving up on that answer at the time of a read reported an error for a
+// container that did stop; an order waits longer than a question does.
+func TestAnOrderToAContainerOutlastsTheTimeOfAQuestion(t *testing.T) {
+	oldCall, oldOrder := dockerCallTimeout, dockerOrderTimeout
+	dockerCallTimeout, dockerOrderTimeout = 100*time.Millisecond, 5*time.Second
+	t.Cleanup(func() { dockerCallTimeout, dockerOrderTimeout = oldCall, oldOrder })
+
+	slow := 400 * time.Millisecond
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(slow)
+		if strings.HasSuffix(r.URL.Path, "/json") {
+			w.Write([]byte("[]"))
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer srv.Close()
+
+	for _, action := range []string{"stop", "restart", "start"} {
+		if err := ContainerAction(context.Background(), srv.URL, "abc", action); err != nil {
+			t.Errorf("%s: gave up on a daemon that was still stopping the container: %v", action, err)
+		}
+	}
+	// The same wait on a question is still a failure: the longer time is for orders only.
+	if _, err := ListContainers(context.Background(), srv.URL); err == nil {
+		t.Error("a read that took longer than the time of a question was waited for")
+	}
+}

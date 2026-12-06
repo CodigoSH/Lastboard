@@ -172,6 +172,17 @@ func newDockerClient(hostURL string) (*http.Client, string, error) {
 	return client, base, nil
 }
 
+// dockerCallTimeout is how long a question to a daemon (a list, a reading) is
+// waited for. dockerOrderTimeout is for an order to a container: the daemon
+// answers a stop or a restart only once the container is down, and one that
+// ignores SIGTERM is killed after the daemon's ten seconds of grace, so an
+// answer within the time of a question would never come. Variables so the tests
+// do not have to wait for them.
+var (
+	dockerCallTimeout  = 10 * time.Second
+	dockerOrderTimeout = 60 * time.Second
+)
+
 // buildDockerClient returns a configured *http.Client and the base URL to use
 // for the given hostURL.
 //
@@ -190,7 +201,7 @@ func newDockerClient(hostURL string) (*http.Client, string, error) {
 // valid DOCKER_HOST values that this cannot reach, and saying so beats a
 // four-second timeout and "could not connect".
 func buildDockerClient(hostURL string) (*http.Client, string, error) {
-	const timeout = 10 * time.Second
+	timeout := dockerCallTimeout
 
 	// A Unix socket, wherever it lives.
 	unixClient := func(socket string) *http.Client {
@@ -602,6 +613,11 @@ func ContainerAction(ctx context.Context, hostURL, containerID, action string) e
 	if err != nil {
 		return fmt.Errorf("docker: build client: %w", err)
 	}
+
+	// The client is shared and its transport is kept; only the wait is longer.
+	order := *client
+	order.Timeout = dockerOrderTimeout
+	client = &order
 
 	target := fmt.Sprintf("%s/containers/%s/%s", base, url.PathEscape(containerID), action)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, nil)

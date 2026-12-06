@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 )
@@ -301,6 +302,7 @@ func (h *DockerHandler) Action(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "docker.unauthorized", http.StatusBadGateway)
 			return
 		}
+		slog.Warn("docker: the order was not carried out", "action", input.Action, "error", err)
 		http.Error(w, "docker.action_error", http.StatusBadGateway)
 		return
 	}
