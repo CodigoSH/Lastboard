@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { install, StandIns } from '../../../testing/standIns';
 
@@ -51,36 +52,62 @@ describe('the border of what is on the board', () => {
 
         test(`${kind} keeps the colour and width it was given`, () => {
             const html = board(items({ borderColor: '#EF4444', borderWidth: 2 }));
-            expect(html).toContain('border-color: #EF4444 !important;');
-            expect(html).toContain('border-width: 2px !important;');
+            expect(html).toContain('--edge: #EF4444;');
+            expect(html).toContain('--edge-w: 2px;');
         });
     }
 
     const styled = (content: object, isEditing = false) => board([item('bookmark', content)], isEditing);
 
     test('takes a short colour, one with transparency and a width written as text', () => {
-        expect(styled({ borderColor: '#abc' })).toContain('border-color: #abc !important;');
-        expect(styled({ borderColor: '#11223344' })).toContain('border-color: #11223344 !important;');
-        expect(styled({ borderWidth: '3' })).toContain('border-width: 3px !important;');
-        expect(styled({ borderWidth: 0 })).toContain('border-width: 0px !important;');
-        expect(styled({ borderWidth: 10 })).toContain('border-width: 10px !important;');
+        expect(styled({ borderColor: '#abc' })).toContain('--edge: #abc;');
+        expect(styled({ borderColor: '#11223344' })).toContain('--edge: #11223344;');
+        expect(styled({ borderWidth: '3' })).toContain('--edge-w: 3px;');
+        expect(styled({ borderWidth: 0 })).toContain('--edge-w: 0px;');
+        expect(styled({ borderWidth: 10 })).toContain('--edge-w: 10px;');
     });
 
     test('leaves the theme its border when the value is not a colour or a width', () => {
         for (const borderColor of ['red', 'var(--accent)', '#12', '#123456789', ' #fff', '#fff;', ['#fff'], 5, null, '']) {
-            expect(styled({ borderColor })).not.toContain('border-color');
+            expect(styled({ borderColor })).not.toContain('--edge:');
         }
         // An object whose toString is not a function cannot even be made text, and must not stop the board.
         for (const borderWidth of [11, 100, -1, 1.5, '2px', '12', '', null, true, {}, [2], { toString: 1 }]) {
-            expect(styled({ borderWidth })).not.toContain('border-width');
+            expect(styled({ borderWidth })).not.toContain('--edge-w:');
         }
     });
 
     test('draws neither for the default grey, nor any while editing', () => {
-        expect(styled({ borderColor: '#333333' })).not.toContain('border-color');
+        expect(styled({ borderColor: '#333333' })).not.toContain('--edge:');
         const editing = styled({ borderColor: '#ef4444', borderWidth: 2 }, true);
-        expect(editing).not.toContain('border-color');
-        expect(editing).not.toContain('border-width');
+        expect(editing).not.toContain('--edge:');
+        expect(editing).not.toContain('--edge-w:');
+    });
+});
+
+describe('the line round a tile and its pill', () => {
+    const css = readFileSync(`${import.meta.dir}/BookmarkGrid.css`, 'utf8');
+    /** The declarations of the rule with exactly this selector. */
+    const rule = (selector: string) => {
+        const at = css.indexOf(`\n${selector} {`);
+        expect(at).toBeGreaterThan(-1);
+        return css.slice(at, css.indexOf('\n}', at));
+    };
+    const LINE = 'border: var(--edge-w) var(--edge-style) var(--edge, var(--card-border, transparent));';
+
+    test('is drawn from the same values on the tile, the section and every pill', () => {
+        for (const s of ['.bookmark-grid__card', '.bookmark-grid__section', '.section-title', '.bookmark-grid__card .widget-title', '.bookmark-grid__card.label-section .bookmark-grid__label']) {
+            expect(rule(s)).toContain(LINE);
+            expect(rule(s)).toContain('0 0 0 var(--edge-ring) var(--edge, transparent)');
+        }
+    });
+
+    test('starts again at each tile, so what is inside a section does not take the section\'s', () => {
+        for (const s of ['.bookmark-grid__card', '.bookmark-grid__section']) expect(rule(s)).toContain('--edge: initial;');
+    });
+
+    test('turns to the accent while a text is open for writing, whatever colour it was given', () => {
+        expect(rule('.bookmark-grid__card:has(> [writing])')).toContain('--edge: var(--accent) !important;');
     });
 });
 

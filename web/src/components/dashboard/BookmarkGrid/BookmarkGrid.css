@@ -118,14 +118,21 @@
 /* Items positioned by coordinates */
 /* Items positioned by Flow (Order) or Coordinates (if we keep strict mode, but requested Flow) */
 .bookmark-grid__card {
+    /* The edge, once for the item and its pill. Set again on every item: a bookmark inside a section must not
+       take the section's. --edge is left empty here: no colour of its own, so the theme's. */
+    --edge: initial;
+    --edge-w: 1px;
+    --edge-style: solid;
+    --edge-ring: 0px;
+
     /* Items positioned by Coordinates (Strict) */
     grid-column: var(--x, auto) / span var(--w, 1);
     grid-row: var(--y, auto) / span var(--h, 1);
 
     width: 100%;
     background: var(--surface);
-    border: 1px solid var(--card-border, transparent);
-    box-shadow: var(--card-shadow);
+    border: var(--edge-w) var(--edge-style) var(--edge, var(--card-border, transparent));
+    box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent), var(--card-shadow);
     border-radius: var(--radius);
 
     /* Responsive Padding */
@@ -203,7 +210,7 @@
 .bookmark-grid__card.label-section .bookmark-grid__label {
     position: absolute;
     top: 0;
-    transform: translateY(calc(-50% - 1px));
+    transform: translateY(calc(-50% - max(1px, var(--edge-w) / 2)));
     /* EXACT MATCH */
     inset-inline: 12px;
     width: fit-content;
@@ -213,7 +220,7 @@
 
     /* Pill Style (Borrowed from .section-title) */
     background: var(--surface-solid);
-    border: 1px solid var(--card-border, transparent);
+    border: var(--edge-w) var(--edge-style) var(--edge, var(--card-border, transparent));
     border-radius: 12px;
     padding: 2px 8px;
     /* EXACT MATCH */
@@ -228,7 +235,7 @@
     line-height: 1.4;
     /* EXACT MATCH */
 
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent), 0 1px 3px rgba(0, 0, 0, 0.05);
     /* EXACT MATCH */
     z-index: 5;
 
@@ -260,15 +267,15 @@
    border the accent at the strength the tile's own border takes, the name stays
    quiet, and only the pill itself, hovered, lifts the name and the border a step. */
 .bookmark-grid__card.label-section:hover .bookmark-grid__label {
-    border-color: rgba(var(--accent-rgb), 0.3);
+    border-color: var(--edge, rgba(var(--accent-rgb), 0.3));
     color: var(--text-dim);
     background: var(--surface-solid);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent), 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 .bookmark-grid__card.label-section:hover .bookmark-grid__label:hover {
     color: var(--text-main);
-    border-color: rgba(var(--accent-rgb), 0.5);
+    border-color: var(--edge, rgba(var(--accent-rgb), 0.5));
 }
 
 /* A widget with a name: the same pill a bookmark or a section wears on its top
@@ -287,13 +294,13 @@
 .bookmark-grid__card .widget-title {
     position: absolute;
     top: 0;
-    transform: translateY(calc(-50% - 1px));
+    transform: translateY(calc(-50% - max(1px, var(--edge-w) / 2)));
     inset-inline: 12px;
     width: fit-content;
     max-width: calc(100% - 24px);
 
     background: var(--surface-solid);
-    border: 1px solid var(--card-border, transparent);
+    border: var(--edge-w) var(--edge-style) var(--edge, var(--card-border, transparent));
     border-radius: 12px;
     padding: 2px 8px;
 
@@ -305,7 +312,7 @@
     line-height: 1.4;
     color: var(--text-dim);
 
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent), 0 1px 3px rgba(0, 0, 0, 0.05);
     z-index: 5;
     white-space: nowrap;
     overflow: hidden;
@@ -332,15 +339,28 @@
 }
 
 .bookmark-grid__card[data-type="widget"].has-title:hover .widget-title {
-    border-color: rgba(var(--accent-rgb), 0.3);
+    border-color: var(--edge, rgba(var(--accent-rgb), 0.3));
     color: var(--text-dim);
     background: var(--surface-solid);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent), 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 .bookmark-grid__card[data-type="widget"].has-title:hover .widget-title:hover {
     color: var(--text-main);
-    border-color: rgba(var(--accent-rgb), 0.5);
+    border-color: var(--edge, rgba(var(--accent-rgb), 0.5));
+}
+
+/* Open for writing, the whole tile wears a thick accent edge, its pill included, so nobody walks away from a
+   text that is not saved. The part over its own border is a ring: outside the tile, it takes no space. */
+.bookmark-grid__card:has(> [writing]) {
+    --edge: var(--accent) !important;
+    --edge-ring: calc(3px - var(--edge-w));
+}
+
+/* A note is all text: it fills its tile to the top, and starts under the pill by itself. */
+.bookmark-grid__card[data-type="widget"].has-title:has(> :is(widget-notepad, widget-markdown)) {
+    padding-top: 0 !important;
+    --note-top: 14px;
 }
 
 /* A widget the account may not use stays on the board, quiet: one calm line
@@ -386,7 +406,7 @@
 }
 
 .bookmark-grid__card:hover {
-    border-color: rgba(var(--accent-rgb), 0.3);
+    border-color: var(--edge, rgba(var(--accent-rgb), 0.3));
     background: var(--surface-solid);
     /* Removed card lift, moved to icon */
 }
@@ -500,7 +520,9 @@
 /* Edit Mode Styles */
 :host(.edit-mode) .bookmark-grid__card,
 :host(.edit-mode) .bookmark-grid__section {
-    border: 2px dashed var(--accent) !important;
+    --edge: var(--accent);
+    --edge-w: 2px;
+    --edge-style: dashed;
     background: rgba(var(--accent-rgb), 0.15) !important;
     /* Increased opacity and forced priority */
     cursor: grab;
@@ -538,7 +560,7 @@
 :host(.edit-mode) .bookmark-grid__section:active {
     cursor: grabbing;
     background: rgba(0, 120, 212, 0.2);
-    border-style: solid;
+    --edge-style: solid;
 }
 
 /* Edit Mode Grid Guide - (Visuals removed for cleanliness) */
@@ -634,11 +656,18 @@
 /* Section (Resizable Box) - Premium Glassmorphism */
 /* Section (Resizable Box) - Premium Glassmorphism */
 .bookmark-grid__section {
+    /* The edge, once for the item and its pill. Set again on every item: a bookmark inside a section must not
+       take the section's. --edge is left empty here: no colour of its own, so the theme's. */
+    --edge: initial;
+    --edge-w: 1px;
+    --edge-style: solid;
+    --edge-ring: 0px;
+
     background: var(--surface);
     backdrop-filter: var(--glass-blur);
     -webkit-backdrop-filter: var(--glass-blur);
-    border: 1px solid var(--card-border, transparent);
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.05);
+    border: var(--edge-w) var(--edge-style) var(--edge, var(--card-border, transparent));
+    box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent), 0 4px 24px rgba(0, 0, 0, 0.05);
     border-radius: var(--radius);
     grid-column: var(--x) / span var(--w);
     grid-row: var(--y) / span var(--h);
@@ -658,14 +687,14 @@
 }
 
 .bookmark-grid__section:hover {
-    border-color: rgba(var(--accent-rgb), 0.3);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    border-color: var(--edge, rgba(var(--accent-rgb), 0.3));
+    box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent), 0 8px 32px rgba(0, 0, 0, 0.1);
 }
 
 .section-title {
     position: absolute;
     top: 0;
-    transform: translateY(calc(-50% - 1px));
+    transform: translateY(calc(-50% - max(1px, var(--edge-w) / 2)));
     /* Lift half-way up to interrupt border */
     inset-inline: 12px;
     display: block;
@@ -681,12 +710,12 @@
     font-family: var(--font-mono, monospace);
 
     /* Premium "Button/Pill" Look */
-    border: 1px solid var(--card-border, transparent);
+    border: var(--edge-w) var(--edge-style) var(--edge, var(--card-border, transparent));
     border-radius: 12px;
     padding: 2px 8px;
     background: var(--surface-solid);
     /* Opaque match to hide border line behind */
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent), 0 1px 3px rgba(0, 0, 0, 0.05);
     line-height: 1.4;
 
     /* Professional Truncation */
@@ -708,16 +737,16 @@
 
 /* Hover state for title to match section consistency */
 .bookmark-grid__section:hover .section-title {
-    border-color: rgba(var(--accent-rgb), 0.3);
+    border-color: var(--edge, rgba(var(--accent-rgb), 0.3));
     color: var(--text-dim);
     background: var(--surface-solid);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent), 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 .bookmark-grid__section:hover .section-title:hover {
     /* Allow individual highlight if interacting directly */
     color: var(--text-main);
-    border-color: rgba(var(--accent-rgb), 0.5);
+    border-color: var(--edge, rgba(var(--accent-rgb), 0.5));
 }
 
 /* Ghost Styles */
@@ -769,7 +798,7 @@
 .bookmark-grid__nested-content .bookmark-grid__card {
     padding: 6% 4% !important;
     background: transparent;
-    box-shadow: none;
+    box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     aspect-ratio: auto !important;
@@ -780,7 +809,17 @@
 
 .bookmark-grid__nested-content .bookmark-grid__card:hover {
     background: var(--surface-solid);
-    box-shadow: var(--shadow-sm);
+    box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent), var(--shadow-sm);
+}
+
+/* A pill on a bookmark's border is whole here too, and the first row leaves it room under the section's own. */
+.bookmark-grid__nested-content .bookmark-grid__card.label-section {
+    overflow: visible !important;
+}
+
+.bookmark-grid__nested-content:has(> .label-section) {
+    box-sizing: border-box;
+    padding-top: 10px;
 }
 
 /* Icon container: shrinkable so label always fits */
@@ -866,10 +905,10 @@
     border-color: var(--accent);
 }
 
-.bookmark-grid__card.is-selected,
-.bookmark-grid__section.is-selected {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+:host(.edit-mode) .bookmark-grid__card.is-selected,
+:host(.edit-mode) .bookmark-grid__section.is-selected {
+    --edge-style: solid;
+    --edge-ring: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

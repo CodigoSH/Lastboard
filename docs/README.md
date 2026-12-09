@@ -55,7 +55,7 @@ The dashboard itself: a grid you arrange, and the tiles on it.
 
 Ten widgets ship in the box. Each one starts its **General** tab with a **Title**: a name shown on the
 tile's top border, like the one a section wears. Leave it empty and the tile wears no name. Each one
-also has a **Personalize** tab with a border color and border width, on top of its own options.
+also has a **Personalize** tab with a border color and border width, which go round the name too, on top of its own options.
 
 | Widget | What it does | Configuration |
 | :--- | :--- | :--- |

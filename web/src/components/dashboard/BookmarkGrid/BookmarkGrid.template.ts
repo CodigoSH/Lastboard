@@ -11,14 +11,17 @@ import { resolveIconUrl } from '../../../services/iconUrl';
 import { userStore } from '../../../store/userStore';
 import { cleanWidgetTitle, widgetTakesPill } from '../../../services/widgetTitle';
 
-/** The border a card was given, as declarations for its style attribute. While editing, none is drawn. */
+/**
+ * The border an item was given, as the variables its edge is drawn from: its own border and its pill's read the
+ * same ones, so the line goes round both. While editing, none is given.
+ */
 const borderStyle = (data: { borderColor?: unknown; borderWidth?: unknown }, isEditing: boolean) => {
     if (isEditing) return '';
     const color = safeColor(data.borderColor);
     const width = safeBorderWidth(data.borderWidth);
     return [
-        color && color !== '#333333' ? `border-color: ${color} !important;` : '',
-        width !== undefined ? `border-width: ${width}px !important;` : '',
+        color && color !== '#333333' ? `--edge: ${color};` : '',
+        width !== undefined ? `--edge-w: ${width}px;` : '',
     ].join(' ');
 };
 

@@ -49,7 +49,7 @@ A dialog opens with two tabs, **General** and **Personalize**.
 The **Personalize** tab controls the tile's appearance:
 
 - **Border Color**: The accent/border color of the tile.
-- **Border Width**: How thick the tile's border is — **Thin**, **Regular** or **Thick**.
+- **Border Width**: How thick the tile's border is — **Thin**, **Regular** or **Thick**. A label on the top border takes the same color and width.
 
 ### Choosing an icon
 
