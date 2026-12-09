@@ -1,4 +1,4 @@
-import { escapeHtml as e } from '../../services/escape';
+import { escapeHtml as e, safeUrl } from '../../services/escape';
 import type { Action, Chart, KPI, List, Runs, Schema, Status, Table, View } from './serviceTypes';
 
 /**
@@ -105,8 +105,9 @@ function barsSvg(c: Chart): string {
 }
 
 /** A line broken where the service did not say, so a missing reading is a gap and not a fall to zero. */
-function segments(points: (number | null)[], max: number): string[][] {
-    const n = Math.max(points.length - 1, 1);
+function segments(points: (number | null)[], max: number, count: number): string[][] {
+    // The chart's own width in readings, not this line's: a shorter series stops short, as the pointer reads it.
+    const n = Math.max(count - 1, 1);
     const out: string[][] = [];
     let run: string[] = [];
     points.forEach((v, i) => {
@@ -125,8 +126,9 @@ function linesSvg(c: Chart): string {
     const max = Math.max(1, ...c.series.flatMap(s => s.points.filter((v): v is number => typeof v === 'number'))) * 1.05;
     let fill = '';
     let lines = '';
+    const count = Math.max(c.times.length, ...c.series.map(s => s.points.length), 1);
     c.series.forEach((s, si) => {
-        for (const seg of segments(s.points, max)) {
+        for (const seg of segments(s.points, max, count)) {
             // The first series is filled under, faintly: the reading that matters most.
             if (si === 0 && seg.length > 1) {
                 const x0 = seg[0].split(',')[0];
@@ -195,7 +197,7 @@ export function chartTipHtml(c: Chart, index: number, words: Words): string {
     const rows = c.series.map(s => `<div class="tt-row"><span class="k" style="--c:${colour(s.tone)}"></span>`
         // A figure reads left to right in every language: its unit stays after it.
         + `<span>${e(words.t(s.label))}</span><b dir="ltr">${pointValue(s.points[index], s.unit, words)}</b></div>`).join('');
-    return `${when ? `<div class="tt-when">${e(when)}</div>` : ''}${rows}`;
+    return `${when ? `<div class="tt-when" dir="auto">${e(when)}</div>` : ''}${rows}`;
 }
 
 export function chartHtml(c: Chart, words: Words, withAxis: boolean): string {
@@ -269,7 +271,7 @@ function buttonHtml(a: Action, frame: Frame, words: Words): string {
     const cls = ['act', a.accent ? 'acc' : '', frame.busy ? 'dis' : '', frame.open === a.id ? 'open' : ''].filter(Boolean).join(' ');
     return `<button type="button" class="${cls}" data-act="${e(a.id)}"${frame.busy ? ' disabled' : ''}`
         + (menu ? ` aria-haspopup="menu" aria-expanded="${frame.open === a.id}"` : '')
-        + `>${ICONS[a.icon || ''] || ''}${e(words.t(a.label))}${menu ? ' ▾' : ''}</button>`;
+        + `>${ICONS[a.icon || ''] || ''}${e(words.t(a.label))}${menu ? '<span aria-hidden="true"> ▾</span>' : ''}</button>`;
 }
 
 export function footHtml(view: View, schema: Schema, frame: Frame, words: Words): string {
@@ -286,7 +288,7 @@ export function footHtml(view: View, schema: Schema, frame: Frame, words: Words)
           + ` aria-haspopup="menu" aria-expanded="${frame.open === MORE}" title="${e(words.t('widget.service.more'))}"`
           + ` aria-label="${e(words.t('widget.service.more'))}"${frame.busy ? ' disabled' : ''}>⋯</button>`
         : '';
-    const link = full && view.link ? `<a href="${e(view.link)}" target="_blank" rel="noopener noreferrer">${e(words.t('widget.service.open'))}</a>` : '';
+    const link = full && view.link ? `<a href="${safeUrl(view.link)}" target="_blank" rel="noopener noreferrer">${e(words.t('widget.service.open'))}</a>` : '';
     return `<div class="foot">${lead}<span class="sp"></span>${full && view.note ? `<span class="note">${e(view.note)}</span>` : ''}`
         + `${buttons.map(a => buttonHtml(a, frame, words)).join('')}${more}${link}</div>`;
 }

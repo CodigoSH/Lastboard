@@ -68,3 +68,23 @@ describe('the label of a status dot', () => {
         });
     }
 });
+
+// The icon on a service widget's pill comes from what the widget stored: an address on this board or an
+// https one. "//host" is neither: it is another site's, whatever scheme the page was opened with.
+describe('the icon on a service widget pill', () => {
+    const service = (icon: string) => ({
+        id: 9, type: 'widget', x: 1, y: 1, w: 3, h: 2,
+        content: JSON.stringify({ widgetId: 'service', title: 'DNS', service: 'adguard', url: 'http://a.test', icon }),
+    });
+    const pill = (icon: string) => draw({ bookmarks: [service(icon)], isEditing: false, isLoading: false });
+
+    test('an https address is drawn', () => {
+        expect(pill('https://cdn.test/a.png')).toContain('class="widget-title__icon"');
+    });
+    test('an address on this board is drawn', () => {
+        expect(pill('/api/icon/a.png')).toContain('class="widget-title__icon"');
+    });
+    test('a protocol-relative address is not', () => {
+        expect(pill('//evil.test/a.png')).not.toContain('widget-title__icon');
+    });
+});

@@ -135,6 +135,31 @@ describe('what is drawn from a reading', () => {
     });
 });
 
+describe('what a service cannot make us draw wrong', () => {
+    test('a link that is not a web address is not a link', () => {
+        const html = footHtml(view({ link: 'javascript:alert(1)' }), schema, frame({ w: 4, h: 3 }), words);
+        expect(html).not.toContain('javascript:');
+        expect(html).toContain('href="#"');
+    });
+    test('a shorter series stops short on the same width the pointer reads', () => {
+        const c = { key: 'l', kind: 'lines' as const, title: 'T', times: [0, 1, 2, 3, 4],
+            series: [{ label: 'A', points: [1, 1, 1, 1, 1] }, { label: 'B', points: [1, 1, 1] }] };
+        const html = chartHtml(c, words, true);
+        const xs = [...html.matchAll(/<polyline class="line" points="([^"]+)"/g)].map(m => m[1].split(' ').map(p => Number(p.split(',')[0])));
+        expect(xs.length).toBe(2);
+        // Five readings span the width; three of them end at its middle.
+        expect(xs[1][xs[1].length - 1]).toBeCloseTo(xs[0][2], 0);
+        expect(xs[1][xs[1].length - 1]).toBeLessThan(xs[0][xs[0].length - 1]);
+    });
+    test('the arrow of a menu button is not read aloud', () => {
+        expect(footHtml(view(), schema, frame({ w: 4, h: 3 }), words)).toContain('<span aria-hidden="true"> ▾</span>');
+    });
+    test('the time over a chart is isolated from the words around it', () => {
+        const c = { key: 'l', kind: 'lines' as const, title: 'T', times: [0, 1], series: [{ label: 'A', points: [1, 2] }] };
+        expect(chartTipHtml(c, 0, words)).toContain('class="tt-when" dir="auto"');
+    });
+});
+
 describe('the buttons', () => {
     test('an account without the permission sees no button and no switch', () => {
         const html = bodyHtml(view(), schema, frame({ canAct: false }), words);
@@ -260,7 +285,7 @@ describe('pointing at a chart', () => {
         // Decimals as given: whole when the value is, one under a hundred.
         const words = { ...wordsBase, num: (v: number, d?: number) => v.toFixed(d ?? 0) };
         const at1 = chartTipHtml(lines, 1, words);
-        expect(at1).toContain('<div class="tt-when">');
+        expect(at1).toContain('<div class="tt-when" dir="auto">');
         expect(at1).toContain('<span>Down</span><b dir="ltr">87.5 Mb/s</b>');
         expect(at1).toContain('<b dir="ltr">—</b>');
         expect(chartTipHtml(lines, 0, words)).toContain('<span>Down</span><b dir="ltr">918 Mb/s</b>');

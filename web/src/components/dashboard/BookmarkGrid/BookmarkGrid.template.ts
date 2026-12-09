@@ -44,7 +44,8 @@ const cardControl = (id: number, isEditing: boolean, selecting: boolean, selecte
  *  address the board loads images from; anything else draws no icon. */
 const pillIcon = (widgetId: string, data: any) => {
     const icon = resolveIconUrl(widgetId === 'service' && typeof data?.icon === 'string' ? data.icon : '');
-    return /^(https:\/\/|\/)/.test(icon) ? `<img class="widget-title__icon" src="${esc(icon)}" alt="" draggable="false">` : '';
+    // A path on this board, or https: a "//host" address would be another site's, whatever scheme the page has.
+    return /^(https:\/\/|\/(?!\/))/.test(icon) ? `<img class="widget-title__icon" src="${esc(icon)}" alt="" draggable="false">` : '';
 };
 
 /**
