@@ -1,0 +1,873 @@
+{
+ "anchor": 1796829135388,
+ "schema": {
+  "id": "adguard",
+  "name": "AdGuard Home",
+  "icon": "adguard-home",
+  "url_hint": "http://192.168.1.2:3000",
+  "fields": [
+   {
+    "key": "credentials",
+    "kind": "secret",
+    "label": "widget.service.adguard.credentials",
+    "hint": "widget.service.adguard.credentials_hint"
+   },
+   {
+    "key": "rows",
+    "kind": "select",
+    "label": "widget.service.rows",
+    "default": "5",
+    "choices": [
+     {
+      "value": "5",
+      "label": "5"
+     },
+     {
+      "value": "10",
+      "label": "10"
+     }
+    ],
+    "group": "widget.service.group_lists"
+   }
+  ],
+  "options": [
+   {
+    "key": "queries",
+    "label": "widget.service.adguard.queries",
+    "group": "widget.service.group_figures",
+    "default": true
+   },
+   {
+    "key": "blocked",
+    "label": "widget.service.adguard.blocked",
+    "group": "widget.service.group_figures",
+    "default": true
+   },
+   {
+    "key": "share",
+    "label": "widget.service.adguard.share",
+    "group": "widget.service.group_figures",
+    "default": true
+   },
+   {
+    "key": "latency",
+    "label": "widget.service.adguard.latency_option",
+    "group": "widget.service.group_figures",
+    "default": true
+   },
+   {
+    "key": "safebrowsing",
+    "label": "widget.service.adguard.safebrowsing",
+    "group": "widget.service.group_figures",
+    "default": true
+   },
+   {
+    "key": "parental",
+    "label": "widget.service.adguard.parental",
+    "group": "widget.service.group_figures",
+    "default": true
+   },
+   {
+    "key": "safesearch",
+    "label": "widget.service.adguard.safesearch",
+    "group": "widget.service.group_figures",
+    "default": false
+   },
+   {
+    "key": "chart",
+    "label": "widget.service.adguard.chart_option",
+    "group": "widget.service.group_chart",
+    "default": true
+   },
+   {
+    "key": "top_blocked",
+    "label": "widget.service.adguard.top_blocked",
+    "group": "widget.service.group_lists",
+    "default": true
+   },
+   {
+    "key": "top_clients",
+    "label": "widget.service.adguard.top_clients",
+    "group": "widget.service.group_lists",
+    "default": true
+   },
+   {
+    "key": "top_queried",
+    "label": "widget.service.adguard.top_queried",
+    "group": "widget.service.group_lists",
+    "default": false
+   },
+   {
+    "key": "upstreams",
+    "label": "widget.service.adguard.upstreams_option",
+    "group": "widget.service.group_lists",
+    "default": false
+   },
+   {
+    "key": "status",
+    "label": "widget.service.adguard.status_option",
+    "group": "widget.service.group_foot",
+    "default": true
+   },
+   {
+    "key": "lists_rules",
+    "label": "widget.service.adguard.lists_rules",
+    "group": "widget.service.group_foot",
+    "default": true
+   },
+   {
+    "key": "version",
+    "label": "widget.service.version",
+    "group": "widget.service.group_foot",
+    "default": true
+   },
+   {
+    "key": "link",
+    "label": "widget.service.link",
+    "group": "widget.service.group_foot",
+    "default": true
+   },
+   {
+    "key": "act_pause",
+    "label": "widget.service.adguard.pause_option",
+    "group": "widget.service.group_actions",
+    "default": true
+   },
+   {
+    "key": "act_filters",
+    "label": "widget.service.adguard.filters_option",
+    "group": "widget.service.group_actions",
+    "default": true
+   }
+  ],
+  "actions": [
+   {
+    "id": "pause",
+    "label": "widget.service.adguard.pause",
+    "icon": "pause",
+    "choices": [
+     {
+      "value": "30000",
+      "label": "widget.service.adguard.for_30s"
+     },
+     {
+      "value": "60000",
+      "label": "widget.service.adguard.for_1m"
+     },
+     {
+      "value": "600000",
+      "label": "widget.service.adguard.for_10m"
+     },
+     {
+      "value": "3600000",
+      "label": "widget.service.adguard.for_1h"
+     },
+     {
+      "value": "28800000",
+      "label": "widget.service.adguard.for_8h"
+     },
+     {
+      "value": "86400000",
+      "label": "widget.service.adguard.for_24h"
+     },
+     {
+      "value": "0",
+      "label": "widget.service.adguard.for_ever",
+      "wide": true
+     }
+    ],
+    "menu": "widget.service.adguard.pause_menu",
+    "duration": true,
+    "option": "act_pause",
+    "confirm": {
+     "title": "widget.service.adguard.pause_title",
+     "text": "widget.service.adguard.pause_text",
+     "forever": "widget.service.adguard.pause_forever",
+     "button": "widget.service.adguard.pause_button"
+    },
+    "busy": "widget.service.adguard.pausing",
+    "done": "widget.service.adguard.paused_done"
+   },
+   {
+    "id": "resume",
+    "label": "widget.service.adguard.resume",
+    "icon": "play",
+    "accent": true,
+    "option": "act_pause",
+    "busy": "widget.service.adguard.resuming",
+    "done": "widget.service.adguard.resumed_done"
+   },
+   {
+    "id": "safebrowsing",
+    "label": "widget.service.adguard.safebrowsing",
+    "toggle": true,
+    "option": "act_filters",
+    "confirm": {
+     "title": "widget.service.adguard.safebrowsing_off_title",
+     "text": "widget.service.adguard.safebrowsing_off_text",
+     "button": "widget.service.adguard.turn_off"
+    },
+    "busy": "widget.service.adguard.switching",
+    "done": "widget.service.adguard.filters_done"
+   },
+   {
+    "id": "parental",
+    "label": "widget.service.adguard.parental",
+    "toggle": true,
+    "option": "act_filters",
+    "confirm": {
+     "title": "widget.service.adguard.parental_off_title",
+     "text": "widget.service.adguard.parental_off_text",
+     "button": "widget.service.adguard.turn_off"
+    },
+    "busy": "widget.service.adguard.switching",
+    "done": "widget.service.adguard.filters_done"
+   },
+   {
+    "id": "safesearch",
+    "label": "widget.service.adguard.safesearch",
+    "toggle": true,
+    "option": "act_filters",
+    "confirm": {
+     "title": "widget.service.adguard.safesearch_off_title",
+     "text": "widget.service.adguard.safesearch_off_text",
+     "button": "widget.service.adguard.turn_off"
+    },
+    "busy": "widget.service.adguard.switching",
+    "done": "widget.service.adguard.filters_done"
+   }
+  ],
+  "refresh": [
+   30,
+   60,
+   300
+  ],
+  "refresh_default": 60,
+  "toggles_title": "widget.service.adguard.filters"
+ },
+ "states": {
+  "on": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    },
+    {
+     "key": "safesearch",
+     "label": "widget.service.adguard.safesearch_short",
+     "value": 14,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      },
+      {
+       "label": "tracker.example.net",
+       "value": 803
+      },
+      {
+       "label": "metrics.example-phone.com",
+       "value": 612
+      },
+      {
+       "label": "adservice.google.com",
+       "value": 455
+      },
+      {
+       "label": "stats.example.org",
+       "value": 301
+      },
+      {
+       "label": "beacon.example.io",
+       "value": 188
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      },
+      {
+       "label": "192.168.1.52",
+       "value": 2310
+      },
+      {
+       "label": "192.168.1.60",
+       "value": 1287
+      },
+      {
+       "label": "192.168.1.71",
+       "value": 655
+      }
+     ]
+    },
+    {
+     "key": "top_queried",
+     "title": "widget.service.adguard.top_queried",
+     "items": [
+      {
+       "label": "connectivitycheck.gstatic.com",
+       "value": 3920
+      },
+      {
+       "label": "www.google.com",
+       "value": 2715
+      },
+      {
+       "label": "api.github.com",
+       "value": 1984
+      },
+      {
+       "label": "i.ytimg.com",
+       "value": 1650
+      },
+      {
+       "label": "cloudflare-dns.com",
+       "value": 1402
+      },
+      {
+       "label": "time.apple.com",
+       "value": 1218
+      },
+      {
+       "label": "registry-1.docker.io",
+       "value": 990
+      },
+      {
+       "label": "wikipedia.org",
+       "value": 640
+      },
+      {
+       "label": "codigosh.com",
+       "value": 512
+      },
+      {
+       "label": "spotify.com",
+       "value": 488
+      }
+     ]
+    },
+    {
+     "key": "upstreams",
+     "title": "widget.service.adguard.upstreams",
+     "items": [
+      {
+       "label": "https://cloudflare-dns.com:443/dns-query",
+       "value": 31012
+      },
+      {
+       "label": "https://dns.quad9.net:443/dns-query",
+       "value": 9876
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on",
+    "facts": [
+     {
+      "label": "widget.service.adguard.lists",
+      "value": 1
+     },
+     {
+      "label": "widget.service.adguard.rules",
+      "value": 202400
+     }
+    ]
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "pause",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   },
+   "link": "http://192.168.1.2:3000"
+  },
+  "paused": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    },
+    {
+     "key": "safesearch",
+     "label": "widget.service.adguard.safesearch_short",
+     "value": 14,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      },
+      {
+       "label": "tracker.example.net",
+       "value": 803
+      },
+      {
+       "label": "metrics.example-phone.com",
+       "value": 612
+      },
+      {
+       "label": "adservice.google.com",
+       "value": 455
+      },
+      {
+       "label": "stats.example.org",
+       "value": 301
+      },
+      {
+       "label": "beacon.example.io",
+       "value": 188
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      },
+      {
+       "label": "192.168.1.52",
+       "value": 2310
+      },
+      {
+       "label": "192.168.1.60",
+       "value": 1287
+      },
+      {
+       "label": "192.168.1.71",
+       "value": 655
+      }
+     ]
+    },
+    {
+     "key": "top_queried",
+     "title": "widget.service.adguard.top_queried",
+     "items": [
+      {
+       "label": "connectivitycheck.gstatic.com",
+       "value": 3920
+      },
+      {
+       "label": "www.google.com",
+       "value": 2715
+      },
+      {
+       "label": "api.github.com",
+       "value": 1984
+      },
+      {
+       "label": "i.ytimg.com",
+       "value": 1650
+      },
+      {
+       "label": "cloudflare-dns.com",
+       "value": 1402
+      },
+      {
+       "label": "time.apple.com",
+       "value": 1218
+      },
+      {
+       "label": "registry-1.docker.io",
+       "value": 990
+      },
+      {
+       "label": "wikipedia.org",
+       "value": 640
+      },
+      {
+       "label": "codigosh.com",
+       "value": 512
+      },
+      {
+       "label": "spotify.com",
+       "value": 488
+      }
+     ]
+    },
+    {
+     "key": "upstreams",
+     "title": "widget.service.adguard.upstreams",
+     "items": [
+      {
+       "label": "https://cloudflare-dns.com:443/dns-query",
+       "value": 31012
+      },
+      {
+       "label": "https://dns.quad9.net:443/dns-query",
+       "value": 9876
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "widget.service.adguard.paused",
+    "until": 1796829195303
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "resume",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   },
+   "link": "http://192.168.1.2:3000"
+  }
+ }
+}

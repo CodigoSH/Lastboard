@@ -34,8 +34,10 @@ type fake struct {
 	mu     sync.Mutex
 	got    []seen
 	status string
-	deny   int
-	html   bool
+	// stats is the stats capture; "" for the one taken from the container.
+	stats string
+	deny  int
+	html  bool
 }
 
 func (f *fake) requests() []seen {
@@ -49,8 +51,11 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	user, password, ok := r.BasicAuth()
 	f.mu.Lock()
 	f.got = append(f.got, seen{r.Method, r.URL.Path, r.Header.Get("Content-Type"), string(body), user, password, ok})
-	deny, html, statusFile := f.deny, f.html, f.status
+	deny, html, statusFile, statsFile := f.deny, f.html, f.status, f.stats
 	f.mu.Unlock()
+	if statsFile == "" {
+		statsFile = "stats.json"
+	}
 	if deny != 0 {
 		w.WriteHeader(deny)
 		return
@@ -61,7 +66,7 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	captures := map[string]string{
 		"/control/status":              statusFile,
-		"/control/stats":               "stats.json",
+		"/control/stats":               statsFile,
 		"/control/filtering/status":    "filtering_status.json",
 		"/control/safebrowsing/status": "safebrowsing_status.json",
 		"/control/parental/status":     "parental_status.json",

@@ -1,0 +1,4554 @@
+[
+ {
+  "state": "on",
+  "view": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on",
+    "facts": [
+     {
+      "label": "widget.service.adguard.lists",
+      "value": 1
+     },
+     {
+      "label": "widget.service.adguard.rules",
+      "value": 202400
+     }
+    ]
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "pause",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   },
+   "link": "http://192.168.1.2:3000"
+  }
+ },
+ {
+  "state": "paused",
+  "view": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "widget.service.adguard.paused",
+    "until": 1796829195304
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "resume",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   },
+   "link": "http://192.168.1.2:3000"
+  }
+ },
+ {
+  "state": "on",
+  "values": {
+   "rows": "10"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      },
+      {
+       "label": "tracker.example.net",
+       "value": 803
+      },
+      {
+       "label": "metrics.example-phone.com",
+       "value": 612
+      },
+      {
+       "label": "adservice.google.com",
+       "value": 455
+      },
+      {
+       "label": "stats.example.org",
+       "value": 301
+      },
+      {
+       "label": "beacon.example.io",
+       "value": 188
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      },
+      {
+       "label": "192.168.1.52",
+       "value": 2310
+      },
+      {
+       "label": "192.168.1.60",
+       "value": 1287
+      },
+      {
+       "label": "192.168.1.71",
+       "value": 655
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on",
+    "facts": [
+     {
+      "label": "widget.service.adguard.lists",
+      "value": 1
+     },
+     {
+      "label": "widget.service.adguard.rules",
+      "value": 202400
+     }
+    ]
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "pause",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   },
+   "link": "http://192.168.1.2:3000"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "queries": false
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on",
+    "facts": [
+     {
+      "label": "widget.service.adguard.lists",
+      "value": 1
+     },
+     {
+      "label": "widget.service.adguard.rules",
+      "value": 202400
+     }
+    ]
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "pause",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   },
+   "link": "http://192.168.1.2:3000"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "blocked": false
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on",
+    "facts": [
+     {
+      "label": "widget.service.adguard.lists",
+      "value": 1
+     },
+     {
+      "label": "widget.service.adguard.rules",
+      "value": 202400
+     }
+    ]
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "pause",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   },
+   "link": "http://192.168.1.2:3000"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "share": false
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on",
+    "facts": [
+     {
+      "label": "widget.service.adguard.lists",
+      "value": 1
+     },
+     {
+      "label": "widget.service.adguard.rules",
+      "value": 202400
+     }
+    ]
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "pause",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   },
+   "link": "http://192.168.1.2:3000"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "latency": false
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on",
+    "facts": [
+     {
+      "label": "widget.service.adguard.lists",
+      "value": 1
+     },
+     {
+      "label": "widget.service.adguard.rules",
+      "value": 202400
+     }
+    ]
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "pause",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   },
+   "link": "http://192.168.1.2:3000"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "safebrowsing": false
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on",
+    "facts": [
+     {
+      "label": "widget.service.adguard.lists",
+      "value": 1
+     },
+     {
+      "label": "widget.service.adguard.rules",
+      "value": 202400
+     }
+    ]
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "pause",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   },
+   "link": "http://192.168.1.2:3000"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "parental": false
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on",
+    "facts": [
+     {
+      "label": "widget.service.adguard.lists",
+      "value": 1
+     },
+     {
+      "label": "widget.service.adguard.rules",
+      "value": 202400
+     }
+    ]
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "pause",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   },
+   "link": "http://192.168.1.2:3000"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "safesearch": true
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    },
+    {
+     "key": "safesearch",
+     "label": "widget.service.adguard.safesearch_short",
+     "value": 14,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on",
+    "facts": [
+     {
+      "label": "widget.service.adguard.lists",
+      "value": 1
+     },
+     {
+      "label": "widget.service.adguard.rules",
+      "value": 202400
+     }
+    ]
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "pause",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   },
+   "link": "http://192.168.1.2:3000"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "chart": false
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on",
+    "facts": [
+     {
+      "label": "widget.service.adguard.lists",
+      "value": 1
+     },
+     {
+      "label": "widget.service.adguard.rules",
+      "value": 202400
+     }
+    ]
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "pause",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   },
+   "link": "http://192.168.1.2:3000"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "top_blocked": false
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on",
+    "facts": [
+     {
+      "label": "widget.service.adguard.lists",
+      "value": 1
+     },
+     {
+      "label": "widget.service.adguard.rules",
+      "value": 202400
+     }
+    ]
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "pause",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   },
+   "link": "http://192.168.1.2:3000"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "top_clients": false
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on",
+    "facts": [
+     {
+      "label": "widget.service.adguard.lists",
+      "value": 1
+     },
+     {
+      "label": "widget.service.adguard.rules",
+      "value": 202400
+     }
+    ]
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "pause",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   },
+   "link": "http://192.168.1.2:3000"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "top_queried": true
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      }
+     ]
+    },
+    {
+     "key": "top_queried",
+     "title": "widget.service.adguard.top_queried",
+     "items": [
+      {
+       "label": "connectivitycheck.gstatic.com",
+       "value": 3920
+      },
+      {
+       "label": "www.google.com",
+       "value": 2715
+      },
+      {
+       "label": "api.github.com",
+       "value": 1984
+      },
+      {
+       "label": "i.ytimg.com",
+       "value": 1650
+      },
+      {
+       "label": "cloudflare-dns.com",
+       "value": 1402
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on",
+    "facts": [
+     {
+      "label": "widget.service.adguard.lists",
+      "value": 1
+     },
+     {
+      "label": "widget.service.adguard.rules",
+      "value": 202400
+     }
+    ]
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "pause",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   },
+   "link": "http://192.168.1.2:3000"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "upstreams": true
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      }
+     ]
+    },
+    {
+     "key": "upstreams",
+     "title": "widget.service.adguard.upstreams",
+     "items": [
+      {
+       "label": "https://cloudflare-dns.com:443/dns-query",
+       "value": 31012
+      },
+      {
+       "label": "https://dns.quad9.net:443/dns-query",
+       "value": 9876
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on",
+    "facts": [
+     {
+      "label": "widget.service.adguard.lists",
+      "value": 1
+     },
+     {
+      "label": "widget.service.adguard.rules",
+      "value": 202400
+     }
+    ]
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "pause",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   },
+   "link": "http://192.168.1.2:3000"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "status": false
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": ""
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "pause",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   },
+   "link": "http://192.168.1.2:3000"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "lists_rules": false
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on"
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "pause",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   },
+   "link": "http://192.168.1.2:3000"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "version": false
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on",
+    "facts": [
+     {
+      "label": "widget.service.adguard.lists",
+      "value": 1
+     },
+     {
+      "label": "widget.service.adguard.rules",
+      "value": 202400
+     }
+    ]
+   },
+   "actions": [
+    "pause",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   },
+   "link": "http://192.168.1.2:3000"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "link": false
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on",
+    "facts": [
+     {
+      "label": "widget.service.adguard.lists",
+      "value": 1
+     },
+     {
+      "label": "widget.service.adguard.rules",
+      "value": 202400
+     }
+    ]
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "pause",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   }
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "act_pause": false
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on",
+    "facts": [
+     {
+      "label": "widget.service.adguard.lists",
+      "value": 1
+     },
+     {
+      "label": "widget.service.adguard.rules",
+      "value": 202400
+     }
+    ]
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "pause",
+    "safebrowsing",
+    "parental",
+    "safesearch"
+   ],
+   "toggles": {
+    "parental": false,
+    "safebrowsing": false,
+    "safesearch": false
+   },
+   "link": "http://192.168.1.2:3000"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "act_filters": false
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 58606
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 12229,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 20.86646418455448,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2086646418455448,
+     "full": true
+    },
+    {
+     "key": "latency",
+     "label": "widget.service.adguard.latency",
+     "value": 6.3,
+     "unit": "ms"
+    },
+    {
+     "key": "safebrowsing",
+     "label": "widget.service.adguard.safebrowsing_short",
+     "value": 3,
+     "full": true
+    },
+    {
+     "key": "parental",
+     "label": "widget.service.adguard.parental_short",
+     "value": 0,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1796745600000,
+      1796749200000,
+      1796752800000,
+      1796756400000,
+      1796760000000,
+      1796763600000,
+      1796767200000,
+      1796770800000,
+      1796774400000,
+      1796778000000,
+      1796781600000,
+      1796785200000,
+      1796788800000,
+      1796792400000,
+      1796796000000,
+      1796799600000,
+      1796803200000,
+      1796806800000,
+      1796810400000,
+      1796814000000,
+      1796817600000,
+      1796821200000,
+      1796824800000,
+      1796828400000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "points": [
+        1810,
+        1847,
+        1884,
+        1921,
+        1818,
+        1855,
+        1892,
+        2502,
+        2796,
+        3143,
+        3406,
+        3580,
+        3524,
+        3514,
+        3414,
+        3225,
+        2812,
+        2452,
+        1916,
+        1813,
+        1850,
+        1887,
+        1924,
+        1821
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "points": [
+        434,
+        417,
+        372,
+        346,
+        346,
+        405,
+        451,
+        582,
+        574,
+        574,
+        629,
+        752,
+        829,
+        833,
+        730,
+        603,
+        509,
+        494,
+        440,
+        434,
+        411,
+        365,
+        346,
+        353
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "googleads.g.doubleclick.net",
+       "value": 2210
+      },
+      {
+       "label": "app-measurement.com",
+       "value": 1873
+      },
+      {
+       "label": "pagead2.googlesyndication.com",
+       "value": 1532
+      },
+      {
+       "label": "telemetry.example-tv.com",
+       "value": 1290
+      },
+      {
+       "label": "ads.example.com",
+       "value": 977
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "192.168.1.20",
+       "value": 21894
+      },
+      {
+       "label": "192.168.1.31",
+       "value": 12750
+      },
+      {
+       "label": "192.168.1.12",
+       "value": 9433
+      },
+      {
+       "label": "192.168.1.45",
+       "value": 6021
+      },
+      {
+       "label": "192.168.1.10",
+       "value": 4980
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on",
+    "facts": [
+     {
+      "label": "widget.service.adguard.lists",
+      "value": 1
+     },
+     {
+      "label": "widget.service.adguard.rules",
+      "value": 202400
+     }
+    ]
+   },
+   "note": "v1.0.2",
+   "actions": [
+    "pause"
+   ],
+   "link": "http://192.168.1.2:3000"
+  }
+ }
+]

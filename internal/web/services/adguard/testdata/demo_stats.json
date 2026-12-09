@@ -1,0 +1,219 @@
+{
+ "time_units": "hours",
+ "top_queried_domains": [
+  {
+   "connectivitycheck.gstatic.com": 3920
+  },
+  {
+   "www.google.com": 2715
+  },
+  {
+   "api.github.com": 1984
+  },
+  {
+   "i.ytimg.com": 1650
+  },
+  {
+   "cloudflare-dns.com": 1402
+  },
+  {
+   "time.apple.com": 1218
+  },
+  {
+   "registry-1.docker.io": 990
+  },
+  {
+   "wikipedia.org": 640
+  },
+  {
+   "codigosh.com": 512
+  },
+  {
+   "spotify.com": 488
+  }
+ ],
+ "top_clients": [
+  {
+   "192.168.1.20": 21894
+  },
+  {
+   "192.168.1.31": 12750
+  },
+  {
+   "192.168.1.12": 9433
+  },
+  {
+   "192.168.1.45": 6021
+  },
+  {
+   "192.168.1.10": 4980
+  },
+  {
+   "192.168.1.52": 2310
+  },
+  {
+   "192.168.1.60": 1287
+  },
+  {
+   "192.168.1.71": 655
+  }
+ ],
+ "top_blocked_domains": [
+  {
+   "googleads.g.doubleclick.net": 2210
+  },
+  {
+   "app-measurement.com": 1873
+  },
+  {
+   "pagead2.googlesyndication.com": 1532
+  },
+  {
+   "telemetry.example-tv.com": 1290
+  },
+  {
+   "ads.example.com": 977
+  },
+  {
+   "tracker.example.net": 803
+  },
+  {
+   "metrics.example-phone.com": 612
+  },
+  {
+   "adservice.google.com": 455
+  },
+  {
+   "stats.example.org": 301
+  },
+  {
+   "beacon.example.io": 188
+  }
+ ],
+ "top_upstreams_responses": [
+  {
+   "https://cloudflare-dns.com:443/dns-query": 31012
+  },
+  {
+   "https://dns.quad9.net:443/dns-query": 9876
+  }
+ ],
+ "top_upstreams_avg_time": [
+  {
+   "https://cloudflare-dns.com:443/dns-query": 0.0218
+  },
+  {
+   "https://dns.quad9.net:443/dns-query": 0.0294
+  }
+ ],
+ "dns_queries": [
+  1810,
+  1847,
+  1884,
+  1921,
+  1818,
+  1855,
+  1892,
+  2502,
+  2796,
+  3143,
+  3406,
+  3580,
+  3524,
+  3514,
+  3414,
+  3225,
+  2812,
+  2452,
+  1916,
+  1813,
+  1850,
+  1887,
+  1924,
+  1821
+ ],
+ "blocked_filtering": [
+  434,
+  417,
+  372,
+  346,
+  346,
+  405,
+  451,
+  582,
+  574,
+  574,
+  629,
+  752,
+  829,
+  833,
+  730,
+  603,
+  509,
+  494,
+  440,
+  434,
+  411,
+  365,
+  346,
+  353
+ ],
+ "replaced_safebrowsing": [
+  0,
+  0,
+  0,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0
+ ],
+ "replaced_parental": [
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0
+ ],
+ "num_dns_queries": 58606,
+ "num_blocked_filtering": 12229,
+ "num_replaced_safebrowsing": 3,
+ "num_replaced_safesearch": 14,
+ "num_replaced_parental": 0,
+ "avg_processing_time": 0.0063
+}

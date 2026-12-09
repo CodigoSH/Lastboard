@@ -181,8 +181,7 @@ fav(2, 12, 3, 'github', 'GitHub', 'https://github.com');
 // services fit.
 widget(2, 1, 4, 5, 2, { widgetId: 'monitor', title: 'Service status', refreshSec: 60, items: [] });
 
-// Two API widgets, one per view: rows on the left, figures on the right. The
-// demo had only ever shown the widget's metric view.
+// An API widget in its list view: rows a service answers with.
 widget(2, 6, 4, 4, 2, {
     widgetId: 'api',
     preset: '',
@@ -198,24 +197,32 @@ widget(2, 6, 4, 4, 2, {
     ],
     refreshSec: 120,
 });
-widget(2, 10, 4, 2, 1, {
-    widgetId: 'api',
-    preset: 'adguard',
+
+// Row 6 — the two services that have a widget of their own, side by side: read
+// and controlled from the board (pausing, the switches and a test run work for as
+// long as the visit lasts, see demoServices).
+widget(2, 1, 6, 6, 2, {
+    widgetId: 'service',
+    service: 'adguard',
     title: 'AdGuard',
-    url: 'http://10.0.0.2:3000/control/stats',
-    method: 'GET',
-    headers: {},
-    viewMode: 'metrics',
-    mappings: [
-        { label: 'Queries', path: 'num_dns_queries', format: 'number' },
-        { label: 'Blocked', path: 'num_blocked_filtering', format: 'number' },
-    ],
-    refreshSec: 60,
+    icon: 'adguard-home',
+    url: 'http://192.168.1.2:3000',
+    values: {},
+    show: {},
+});
+widget(2, 7, 6, 6, 2, {
+    widgetId: 'service',
+    service: 'myspeed',
+    title: 'Internet',
+    icon: 'myspeed',
+    url: 'http://192.168.1.2:5216',
+    values: {},
+    show: {},
 });
 
 // The hypervisor, under the things it runs. It sits beside the Docker widget
 // on purpose: one lists containers, the other lists the machines those
 // containers live in — and only this one can say the node is short of memory.
-widget(2, 10, 5, 3, 2, { widgetId: 'proxmox', title: 'Hypervisor', refreshSec: 30, showNode: true });
+widget(2, 10, 4, 3, 2, { widgetId: 'proxmox', title: 'Hypervisor', refreshSec: 30, showNode: true });
 
 export const DEFAULT_ITEMS: GridItem[] = items;
