@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"math"
 	"net/http"
@@ -369,5 +370,39 @@ func TestItIsRegistered(t *testing.T) {
 		if !found {
 			t.Errorf("%s is shown by option %q, which does not exist", a.ID, a.Option)
 		}
+	}
+}
+
+// A service that answers nothing where the settings should be is not the one
+// this widget is for: the action says so, it does not write into nothing.
+func TestSafeSearchOnAServiceThatAnswersNothingIsRefused(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte("null"))
+	}))
+	defer srv.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := (adapter{}).Act(ctx, config(srv.URL, nil), "safesearch", "on"); !errors.Is(err, services.ErrUnsupported) {
+		t.Errorf("safesearch on a reply of null: %v, want unsupported", err)
+	}
+}
+
+// A reply made of nothing but readings is not a day of statistics.
+func TestAnActivityOfMoreReadingsThanAChartCanUseIsRefused(t *testing.T) {
+	f, url := newFake(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/control/stats" {
+			n := services.MaxPoints + 1
+			fmt.Fprintf(w, `{"dns_queries":[%s0],"blocked_filtering":[0],"time_units":"hours"}`, strings.Repeat("0,", n-1))
+			return
+		}
+		f.ServeHTTP(w, r)
+	}))
+	defer srv.Close()
+	_ = url
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if _, err := (adapter{}).Read(ctx, config(srv.URL, nil)); !errors.Is(err, services.ErrUnsupported) {
+		t.Errorf("a day of %d readings: %v, want unsupported", services.MaxPoints+1, err)
 	}
 }

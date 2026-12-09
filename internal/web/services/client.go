@@ -40,6 +40,11 @@ var client = &http.Client{
 // exhaust memory.
 const maxBody = 2 * 1024 * 1024
 
+// MaxPoints is the most readings one chart or list may bring. A real service
+// brings tens or hundreds; a reply made of nothing but readings would otherwise
+// become a heap allocation each, kept for as long as the reading is.
+const MaxPoints = 2000
+
 // Request is one call to a service, relative to the widget's address.
 type Request struct {
 	Method string
@@ -68,6 +73,11 @@ func Base(raw string) (string, error) {
 		return "", ErrBadURL
 	}
 	if util.IsCloudMetadataHost(u.Hostname()) {
+		return "", ErrBadURL
+	}
+	// A credential in the address would be kept in the widget, exported with the
+	// board and shown in its link: credentials have a field of their own.
+	if u.User != nil {
 		return "", ErrBadURL
 	}
 	u.RawQuery, u.Fragment = "", ""
@@ -114,9 +124,14 @@ func Call(ctx context.Context, base string, r Request) (Reply, error) {
 		return Reply{}, ErrUnreachable
 	}
 	defer resp.Body.Close()
-	b, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
+	b, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
 	if err != nil {
 		return Reply{}, ErrUnreachable
+	}
+	// A reply cut at the limit is not a reply: it is said, not left to fail as
+	// a document that does not parse.
+	if len(b) > maxBody {
+		return Reply{}, ErrUnsupported
 	}
 	return Reply{Status: resp.StatusCode, Body: b}, nil
 }

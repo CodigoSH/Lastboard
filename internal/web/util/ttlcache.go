@@ -38,6 +38,9 @@ func (c *TTLCache[K, V]) Get(k K) (V, error, bool) {
 	defer c.mu.Unlock()
 	e, ok := c.m[k]
 	if !ok || time.Since(e.at) >= c.ttl {
+		// What is older than the cache keeps things is dropped, not left for the
+		// map to be emptied some day.
+		delete(c.m, k)
 		var zero V
 		return zero, nil, false
 	}
@@ -48,10 +51,16 @@ func (c *TTLCache[K, V]) Get(k K) (V, error, bool) {
 func (c *TTLCache[K, V]) Put(k K, v V, err error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	now := time.Now()
+	for old, e := range c.m {
+		if now.Sub(e.at) >= c.ttl {
+			delete(c.m, old)
+		}
+	}
 	if len(c.m) > c.max {
 		c.m = map[K]ttlEntry[V]{}
 	}
-	c.m[k] = ttlEntry[V]{at: time.Now(), v: v, err: err}
+	c.m[k] = ttlEntry[V]{at: now, v: v, err: err}
 }
 
 // Forget drops every entry match says yes to: what a change made stale.

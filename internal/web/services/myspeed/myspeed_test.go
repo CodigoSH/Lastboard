@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -190,7 +191,7 @@ func TestAReadingIsWhatMySpeedSaid(t *testing.T) {
 		if s.password != "s3cret" {
 			t.Errorf("%s went without the password", s.path)
 		}
-		if s.path == "/api/speedtests" && s.query != "hours=168&limit=5000" {
+		if s.path == "/api/speedtests" && s.query != "hours=168&limit=2000" {
 			t.Errorf("the tests of seven days, every one: %q", s.query)
 		}
 	}
@@ -209,7 +210,7 @@ func TestASlowLineKeepsItsTenths(t *testing.T) {
 }
 
 func TestThePeriodIsTheOneChosen(t *testing.T) {
-	for period, want := range map[string]string{"1d": "hours=24&limit=5000", "30d": "hours=720&limit=5000", "nonsense": "hours=168&limit=5000"} {
+	for period, want := range map[string]string{"1d": "hours=24&limit=2000", "30d": "hours=720&limit=2000", "nonsense": "hours=168&limit=2000"} {
 		f, url := newFake(t)
 		c := config(url, nil)
 		c.Values = map[string]string{"period": period}
@@ -379,5 +380,24 @@ func TestEveryTextHasItsTranslations(t *testing.T) {
 func TestItIsRegistered(t *testing.T) {
 	if _, ok := services.Get("myspeed"); !ok {
 		t.Fatal("myspeed is not registered")
+	}
+}
+
+// A reply made of nothing but tests is not a period of speed tests.
+func TestMoreTestsThanTheLimitAskedForAreRefused(t *testing.T) {
+	f, _ := newFake(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/speedtests" {
+			one := `{"created":"2026-01-01T00:00:00Z"}`
+			w.Write([]byte("[" + strings.Repeat(one+",", services.MaxPoints) + one + "]"))
+			return
+		}
+		f.ServeHTTP(w, r)
+	}))
+	defer srv.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if _, err := (adapter{}).Read(ctx, config(srv.URL, nil)); !errors.Is(err, services.ErrUnsupported) {
+		t.Errorf("%d tests: %v, want unsupported", services.MaxPoints+1, err)
 	}
 }

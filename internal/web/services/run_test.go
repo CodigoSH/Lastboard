@@ -1,0 +1,114 @@
+package services
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+// counting is an adapter that says how many times it was read, and fails when
+// told to.
+type counting struct {
+	reads atomic.Int32
+	fail  error
+}
+
+func (*counting) Schema() Schema { return Schema{ID: "counting"} }
+func (a *counting) Read(ctx context.Context, c Config) (View, error) {
+	a.reads.Add(1)
+	if a.fail != nil {
+		return View{}, a.fail
+	}
+	return View{Note: "ok"}, nil
+}
+func (*counting) Act(ctx context.Context, c Config, action, value string) error { return nil }
+
+func cfg(url string) Config {
+	return Config{URL: url, Secrets: map[string]string{"password": "s3cret"}}
+}
+
+func TestACancelledReadIsNotKeptAsTheServicesAnswer(t *testing.T) {
+	a := &counting{fail: ErrUnreachable}
+	url := "http://192.0.2.10:1/cancelled"
+	gone, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := Read(gone, a, cfg(url)); !errors.Is(err, ErrUnreachable) {
+		t.Fatalf("read: %v", err)
+	}
+	// The next reader, who did not give up, asks the service itself.
+	a.fail = nil
+	if v, err := Read(context.Background(), a, cfg(url)); err != nil || v.Note != "ok" {
+		t.Fatalf("the next reader was given the failure of a request that was cancelled: %v %v", v, err)
+	}
+	if a.reads.Load() != 2 {
+		t.Errorf("%d reads, want 2", a.reads.Load())
+	}
+	// A failure of the service itself is kept for the few seconds, as before.
+	b := &counting{fail: ErrUnreachable}
+	url = "http://192.0.2.10:1/down"
+	Read(context.Background(), b, cfg(url))
+	Read(context.Background(), b, cfg(url))
+	if b.reads.Load() != 1 {
+		t.Errorf("a failure of the service was asked again at once: %d reads", b.reads.Load())
+	}
+}
+
+func TestATriedConfigurationIsNotKept(t *testing.T) {
+	a := &counting{}
+	url := "http://192.0.2.10:1/tried"
+	Try(context.Background(), a, cfg(url))
+	if _, err := Read(context.Background(), a, cfg(url)); err != nil {
+		t.Fatal(err)
+	}
+	if a.reads.Load() != 2 {
+		t.Errorf("what was tried was kept for the next reader: %d reads", a.reads.Load())
+	}
+}
+
+func TestTheKeptReadingsKeyDoesNotHoldTheCredential(t *testing.T) {
+	k := askFor(context.Background(), "x", "http://h", cfg("http://h"))
+	if strings.Contains(k.config, "s3cret") {
+		t.Errorf("the key holds the credential: %q", k.config)
+	}
+	other := cfg("http://h")
+	other.Secrets = map[string]string{"password": "different"}
+	if askFor(context.Background(), "x", "http://h", other) == k {
+		t.Error("another credential is the same reading")
+	}
+}
+
+func TestAnAddressWithACredentialInItIsRefused(t *testing.T) {
+	for _, raw := range []string{"http://admin:pw@192.168.1.2:3000", "https://admin@host/"} {
+		if _, err := Base(raw); !errors.Is(err, ErrBadURL) {
+			t.Errorf("%s: %v, want invalid_url", raw, err)
+		}
+	}
+	if got, err := Base(" http://192.168.1.2:3000/ "); err != nil || got != "http://192.168.1.2:3000" {
+		t.Errorf("a plain address: %q %v", got, err)
+	}
+}
+
+func TestAReplyLargerThanTheLimitIsSaidNotCut(t *testing.T) {
+	big := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/exact" {
+			w.Write([]byte(strings.Repeat("a", maxBody)))
+			return
+		}
+		fmt.Fprint(w, `[`+strings.Repeat("0,", maxBody)+`0]`)
+	}))
+	defer big.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if _, err := Call(ctx, big.URL, Request{Path: "/big"}); !errors.Is(err, ErrUnsupported) {
+		t.Errorf("a reply past the limit: %v, want unsupported", err)
+	}
+	if r, err := Call(ctx, big.URL, Request{Path: "/exact"}); err != nil || len(r.Body) != maxBody {
+		t.Errorf("a reply exactly at the limit: %v, %d bytes", err, len(r.Body))
+	}
+}

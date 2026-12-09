@@ -51,3 +51,26 @@ func TestTTLCacheForgetsWhatAChangeMadeStale(t *testing.T) {
 		t.Error("an entry nobody asked to forget is gone")
 	}
 }
+
+// What is older than the cache keeps things is dropped as it is found or as
+// the next thing is put, not left in the map until it is emptied some day.
+func TestTTLCacheDropsWhatHasExpired(t *testing.T) {
+	c := NewTTLCache[string, int](20*time.Millisecond, 100)
+	c.Put("a", 1, nil)
+	c.Put("b", 2, nil)
+	time.Sleep(30 * time.Millisecond)
+	c.Get("a") // found out of date: gone
+	c.mu.Lock()
+	_, kept := c.m["a"]
+	c.mu.Unlock()
+	if kept {
+		t.Error("an entry found out of date was kept")
+	}
+	c.Put("c", 3, nil) // b is out of date too: the put sweeps it
+	c.mu.Lock()
+	n := len(c.m)
+	c.mu.Unlock()
+	if n != 1 {
+		t.Errorf("%d entries kept, want only the one just put", n)
+	}
+}

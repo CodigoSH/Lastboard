@@ -2,6 +2,8 @@ package services
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"time"
 
@@ -36,24 +38,44 @@ func askFor(ctx context.Context, service, base string, c Config) ask {
 	// Values, choices and secrets, in one comparable string. json.Marshal sorts
 	// map keys, so the same configuration always gives the same text.
 	b, _ := json.Marshal([]any{c.Values, c.Show, c.Secrets})
-	return ask{service, base, string(b), util.IsInternetOnly(ctx)}
+	// Hashed: the key holds the credentials, and a map that is dumped or printed
+	// would show them.
+	sum := sha256.Sum256(b)
+	return ask{service, base, hex.EncodeToString(sum[:]), util.IsInternetOnly(ctx)}
 }
 
 // Read reads a service through the cache.
 func Read(ctx context.Context, a Adapter, c Config) (View, error) {
+	return read(ctx, a, c, true)
+}
+
+// Try reads a service that may not be saved yet, to say whether it answers.
+// What it brings is for the one who asked: it is not kept for the next reader.
+func Try(ctx context.Context, a Adapter, c Config) (View, error) {
+	return read(ctx, a, c, false)
+}
+
+func read(ctx context.Context, a Adapter, c Config, cached bool) (View, error) {
 	base, err := Base(c.URL)
 	if err != nil {
 		return View{}, err
 	}
 	c.URL = base
 	key := askFor(ctx, a.Schema().ID, base, c)
-	if v, err, ok := readCache.Get(key); ok {
-		return v, err
+	if cached {
+		if v, err, ok := readCache.Get(key); ok {
+			return v, err
+		}
 	}
+	parent := ctx
 	ctx, cancel := context.WithTimeout(ctx, ReadTimeout)
 	defer cancel()
 	v, err := a.Read(ctx, c)
-	readCache.Put(key, v, err)
+	// Whoever asked giving up says nothing about the service: a failure that is
+	// only that must not be shown to the next reader as the service's own.
+	if cached && parent.Err() == nil {
+		readCache.Put(key, v, err)
+	}
 	return v, err
 }
 

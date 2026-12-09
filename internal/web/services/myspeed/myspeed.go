@@ -186,9 +186,12 @@ func (a adapter) Read(ctx context.Context, c services.Config) (services.View, er
 		hours = periods["7d"]
 	}
 	var tests []test
-	q := url.Values{"hours": {strconv.Itoa(hours)}, "limit": {"5000"}}
+	q := url.Values{"hours": {strconv.Itoa(hours)}, "limit": {strconv.Itoa(services.MaxPoints)}}
 	if err := cn.get(ctx, "/api/speedtests", q, &tests); err != nil {
 		return services.View{}, err
+	}
+	if len(tests) > services.MaxPoints {
+		return services.View{}, services.ErrUnsupported
 	}
 	for i := range tests {
 		t, err := time.Parse(time.RFC3339, tests[i].Created)

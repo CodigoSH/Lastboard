@@ -240,6 +240,9 @@ func (a adapter) Read(ctx context.Context, c services.Config) (services.View, er
 	add("parental", services.KPI{Label: k("parental_short"), Value: services.Num(sx.Parental), Full: true})
 	add("safesearch", services.KPI{Label: k("safesearch_short"), Value: services.Num(sx.SafeSearch), Full: true})
 
+	if len(sx.QuerySeries) > services.MaxPoints || len(sx.BlockSeries) > services.MaxPoints {
+		return services.View{}, services.ErrUnsupported
+	}
 	if shows("chart") && len(sx.QuerySeries) > 0 {
 		v.Charts = []services.Chart{activity(sx, now)}
 	}
@@ -363,6 +366,10 @@ func (adapter) Act(ctx context.Context, c services.Config, action, value string)
 		var settings map[string]any
 		if err := cn.get(ctx, "/control/safesearch/status", &settings); err != nil {
 			return err
+		}
+		// A service that answers nothing here is not the one this widget is for.
+		if settings == nil {
+			return services.ErrUnsupported
 		}
 		settings["enabled"] = value == "on"
 		b, _ := json.Marshal(settings)
