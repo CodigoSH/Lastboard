@@ -37,7 +37,7 @@ The dashboard itself: a grid you arrange, and the tiles on it.
   travel with it: move the section to another dashboard and its contents go too. Delete a
   section and what is inside goes with it — or turn on **Only the section** in the
   confirmation to keep the contents on the board, where they are.
-- **Widgets** — nine of them, listed below, each resizable and configurable in place.
+- **Widgets** — ten of them, listed below, each resizable and configurable in place.
 - **Multiple dashboards per user**, each with its own layout and items, switched from the top
   bar, reorderable, and with one marked as the one that opens first.
 - **Move items between dashboards** — one at a time from a tile's menu, or many at once with
