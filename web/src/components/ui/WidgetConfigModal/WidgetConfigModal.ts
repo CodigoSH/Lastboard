@@ -10,14 +10,12 @@ import { apiService } from '../../../services/apiService';
 import { eventBus, EVENTS } from '../../../services/EventBus';
 import '../Select/Select';
 import type { AppSelect } from '../Select/Select';
-import type { SelectOption } from '../Select/Select.template';
 import '../ColorPicker/ColorPicker';
 import css from './WidgetConfigModal.css' with { type: 'text' };
 import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { appearanceControlsTemplate, widgetTitleField } from './WidgetConfigModal.template';
 import { PLAIN_FORMS, sectionForm } from './WidgetConfigModal.forms.template';
 import { setupPasswordToggles } from '../../../services/passwordToggle';
-import { API_PRESETS, getPreset } from '../../../widgets/apiPresets';
 import { cleanWidgetTitle, widgetTakesPill } from '../../../services/widgetTitle';
 import { bindRowReorder } from '../../../services/rowReorder';
 import { arrangeBy, mergeOrder } from '../../../services/rowOrder';
@@ -28,15 +26,15 @@ import { metricsFieldHtml, readCommonFields, seeAllFieldHtml } from '../../../wi
 import { readMetrics, showsSeeAll, type Metric } from '../../../widgets/shell/metrics';
 import { arrangedIds, guestKey, inGuestOrder, isGuestShown, settleGuestOrder, settleGuests, type GuestRow } from '../../../services/proxmoxGuests';
 import { listWidgetSecrets, saveWidgetSecrets } from '../../../services/widgetSecrets';
-import { secretsPatch, secretsSave, SECRET_AGAIN, SECRET_MASK, type SecretsSave } from '../../../services/secretField';
+import { secretsPatch, secretsSave, SECRET_AGAIN, type SecretsSave } from '../../../services/secretField';
 import { fetchDockerSettings, hostIdsToStore, type AccountDockerHost } from '../../../services/dockerHosts';
-import { HEADER_NAME, planApiSecrets } from '../../../widgets/apiSecrets';
 import { testRemoteStats } from '../../../services/remoteStats';
 import { telemetrySources } from '../../../services/access';
 import { userStore } from '../../../store/userStore';
 import { remoteKeep, telemetrySource } from '../../../widgets/core/remoteTelemetry';
 import { isEnter } from '../../../services/imeKeys';
 import { saveNoteSettings } from '../../../widgets/core/boardNoteIO';
+import { initApiForm, initApiSecrets, readApiForm } from './ApiForm';
 import { initServiceForm, readServiceForm, serviceConnectionTemplate, serviceShowTemplate } from './ServiceForm';
 import {
     applySourceVisibility, describeTest, readSourceSettings, savedSecretBoxes, secretChanges,
@@ -248,106 +246,7 @@ class WidgetConfigModal extends HTMLElement {
             } else if (widgetId === 'docker') {
                 this.setupDockerEvents();
             } else if (widgetId === 'api') {
-                const methodSel = this.shadowRoot.getElementById('api-method') as AppSelect | null;
-                if (methodSel) methodSel.options = [
-                    { value: 'GET', label: 'GET' },
-                    { value: 'POST', label: 'POST' },
-                ];
-                const viewSel = this.shadowRoot.getElementById('api-view') as AppSelect | null;
-                if (viewSel) {
-                    viewSel.options = [
-                        { value: 'metrics', label: i18n.t('widget.api.view_metrics') || 'Metrics' },
-                        { value: 'list', label: i18n.t('widget.api.view_list') || 'List' },
-                    ];
-                    // The array path only means anything in list view.
-                    viewSel.addEventListener('change', () => {
-                        const group = this.shadowRoot?.getElementById('api-array-group');
-                        if (group) group.style.display = viewSel.value === 'list' ? 'flex' : 'none';
-                    });
-                }
-
-                const refreshSel = this.shadowRoot.getElementById('api-refresh') as AppSelect | null;
-                if (refreshSel) refreshSel.options = [
-                    { value: '30', label: '30s' },
-                    { value: '60', label: '1m' },
-                    { value: '300', label: '5m' },
-                    { value: '600', label: '10m' },
-                ];
-
-                const presetSel = this.shadowRoot.getElementById('api-preset') as AppSelect | null;
-                if (presetSel) {
-                    // Advanced first, then presets grouped under category headers.
-                    const catOrder = ['media', 'network', 'infra', 'files', 'downloads', 'dev'];
-                    const opts: SelectOption[] = [
-                        { value: '', label: i18n.t('widget.api.preset_custom') || 'Advanced (custom)' },
-                    ];
-                    for (const cat of catOrder) {
-                        const inCat = API_PRESETS.filter(p => p.category === cat);
-                        if (!inCat.length) continue;
-                        opts.push({ value: '', label: i18n.t('widget.api.cat.' + cat), header: true });
-                        for (const p of inCat) opts.push({ value: p.id, label: p.name });
-                    }
-                    presetSel.options = opts;
-                    // The list is long enough that scanning it is slower than
-                    // typing the service name. Same wording as the status page
-                    // search, which does the same job.
-                    presetSel.searchable = true;
-                    presetSel.searchPlaceholder = i18n.t('monitor.search_placeholder');
-                }
-
-                // A widget just added has neither: picking a service that has
-                // its own widget makes it that widget, rather than a copy of it.
-                const fresh = !content.preset && !content.url;
-                const applyPresetUI = (id: string) => {
-                    const simple = this.shadowRoot!.getElementById('api-simple') as HTMLElement | null;
-                    const advanced = this.shadowRoot!.getElementById('api-advanced') as HTMLElement | null;
-                    const p = getPreset(id);
-                    if (p?.service && fresh) {
-                        void this.convertToService(p.service, false);
-                        return;
-                    }
-                    // Saved with the preset: offered, never done on its own.
-                    const offer = this.shadowRoot!.getElementById('api-service-offer') as HTMLElement | null;
-                    if (offer) {
-                        offer.hidden = !(p?.service && content.preset === p.id);
-                        const text = this.shadowRoot!.getElementById('api-service-offer-text');
-                        if (text && p) text.textContent = i18n.t('widget.api.convert_offer', { name: p.name });
-                    }
-                    if (simple) simple.style.display = p ? 'block' : 'none';
-                    if (advanced) advanced.style.display = p ? 'none' : 'grid';
-                    // Only the advanced form needs the two-column layout; the
-                    // preset form is four fields and looks lost when stretched.
-                    this.shadowRoot!.getElementById('modal')?.classList.toggle('dialog--wide', !p);
-                    if (p) {
-                        const keyLabel = this.shadowRoot!.getElementById('api-key-label');
-                        const keyHint = this.shadowRoot!.getElementById('api-key-hint');
-                        const keyGroup = this.shadowRoot!.getElementById('api-key-group') as HTMLElement | null;
-                        const baseInput = this.shadowRoot!.getElementById('api-baseurl') as HTMLInputElement | null;
-                        if (keyLabel) keyLabel.textContent = i18n.t(p.keyLabelKey);
-                        if (keyHint) keyHint.textContent = p.keyHintKey ? i18n.t(p.keyHintKey) : '';
-                        if (keyGroup) keyGroup.style.display = p.needsKey ? 'block' : 'none';
-                        if (baseInput) baseInput.placeholder = p.urlPlaceholder;
-
-                        // Third field: only the presets that address a specific
-                        // node/entity/page ask for it.
-                        const extraGroup = this.shadowRoot!.getElementById('api-extra-group') as HTMLElement | null;
-                        const extraLabel = this.shadowRoot!.getElementById('api-extra-label');
-                        const extraHint = this.shadowRoot!.getElementById('api-extra-hint');
-                        const extraInput = this.shadowRoot!.getElementById('api-extra') as HTMLInputElement | null;
-                        if (extraGroup) extraGroup.style.display = p.extraLabelKey ? 'block' : 'none';
-                        if (extraLabel && p.extraLabelKey) extraLabel.textContent = i18n.t(p.extraLabelKey);
-                        if (extraHint) extraHint.textContent = p.extraHintKey ? i18n.t(p.extraHintKey) : '';
-                        if (extraInput) extraInput.placeholder = p.extraPlaceholder || '';
-                    }
-                };
-                if (presetSel) {
-                    presetSel.addEventListener('change', (e: any) => applyPresetUI(e.detail));
-                    applyPresetUI(presetSel.value || '');
-                }
-                this.shadowRoot.getElementById('api-service-convert')?.addEventListener('click', () => {
-                    const p = getPreset(content.preset);
-                    if (p?.service) void this.convertToService(p.service, true, p.name);
-                });
+                initApiForm(this.shadowRoot, content, { convert: (service, ask, name) => void this.convertToService(service, ask, name) });
             }
         }
 
@@ -620,83 +519,7 @@ class WidgetConfigModal extends HTMLElement {
 
     /** False when a secret would not save: the form stays open and nothing is written. */
     private async readApi(newContent: Record<string, any>): Promise<boolean> {
-        const val = (id: string) => (this.shadowRoot?.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement)?.value ?? '';
-        const presetId = val('api-preset');
-
-        if (presetId) {
-            // Guided preset: compose the whole config from base URL + key.
-            const preset = getPreset(presetId);
-            const base = val('api-baseurl').trim();
-            // The key is never in the content: what the box holds is only
-            // whether there is one, and the server fills the templates in.
-            const hasKey = val('api-key') !== '';
-            const extra = val('api-extra').trim();
-            if (preset) {
-                const cfg = preset.build(base, hasKey, extra);
-                newContent.preset = presetId;
-                newContent.baseUrl = base;
-                delete newContent.apiKey;
-                delete newContent.secret_headers;
-                newContent.apiExtra = extra;
-                newContent.url = cfg.url;
-                newContent.method = cfg.method || 'GET';
-                newContent.headers = cfg.headers || {};
-                newContent.arrayPath = cfg.arrayPath || '';
-                // Presets that point at an array are list widgets; state it
-                // rather than leaving the widget to infer it.
-                newContent.viewMode = cfg.arrayPath ? 'list' : 'metrics';
-                newContent.mappings = cfg.mappings || [];
-                newContent.refreshSec = cfg.refreshSec || 60;
-            }
-        } else {
-            // Advanced (manual). Names stay in the widget; values are secrets.
-            const mappings: { label: string; path: string; format?: string }[] = [];
-            val('api-fields').split('\n').forEach(line => {
-                if (!line.trim()) return;
-                const eq = line.indexOf('=');
-                if (eq < 0) return;
-                const label = line.slice(0, eq).trim();
-                let rest = line.slice(eq + 1).trim();
-                let format: string | undefined;
-                const pipe = rest.lastIndexOf('|');
-                if (pipe >= 0) {
-                    format = rest.slice(pipe + 1).trim().toLowerCase() || undefined;
-                    rest = rest.slice(0, pipe).trim();
-                }
-                if (rest) mappings.push({ label, path: rest, format });
-            });
-            newContent.preset = '';
-            newContent.url = val('api-url').trim();
-            newContent.method = val('api-method') || 'GET';
-            delete newContent.headers;
-            delete newContent.apiKey;
-            newContent.viewMode = val('api-view') === 'list' ? 'list' : 'metrics';
-            // Only meaningful in list view; clearing it keeps the saved config
-            // honest about what the widget will render.
-            newContent.arrayPath = newContent.viewMode === 'list' ? val('api-array').trim() : '';
-            newContent.mappings = mappings;
-            newContent.refreshSec = parseInt(val('api-refresh')) || 60;
-        }
-
-        const root = this.shadowRoot!;
-        const keyBox = root.getElementById('api-key') as HTMLInputElement | null;
-        const plan = planApiSecrets({
-            preset: !!presetId,
-            rows: Array.from(root.querySelectorAll<HTMLElement>('.header-row')).map(row => {
-                const name = (row.querySelector('.api-header-name') as HTMLInputElement).value.trim();
-                const box = row.querySelector('.api-header-value') as HTMLInputElement;
-                // Dots only mean "saved" for the name they were saved under.
-                return { name, raw: box.value, saved: box.dataset.saved === '1' && box.dataset.name === name };
-            }).filter(r => r.name === '' || HEADER_NAME.test(r.name)),
-            keyRaw: keyBox?.value ?? '',
-            keySaved: keyBox?.dataset.saved === '1',
-            previousHeaderNames: this._savedHeaderNames(),
-            hadKey: keyBox?.dataset.saved === '1',
-            usesKey: JSON.stringify([newContent.url, newContent.headers]).includes('{{key'),
-        });
-        if (plan.headerNames.length) newContent.secret_headers = plan.headerNames;
-        else delete newContent.secret_headers;
-        return this._saveSecrets(secretsSave(plan.patch, plan.keep, newContent.url));
+        return this._saveSecrets(readApiForm(this.shadowRoot!, newContent, this._savedHeaderNames()));
     }
 
     /** False when there is nothing to save yet (no service chosen) or a secret would not save. */
@@ -972,31 +795,9 @@ class WidgetConfigModal extends HTMLElement {
      */
     private initApiSecrets() {
         this._savedUnknown = false;
-        const root = this.shadowRoot;
-        const key = root?.getElementById('api-key') as HTMLInputElement | null;
-        if (!root || !key || !this.currentItem) return;
-        root.addEventListener('focusin', (e) => {
-            const el = e.target as HTMLInputElement | null;
-            if (el?.matches?.('input[data-secret]')) el.select();
-        });
-        this._holdSave(true);
-        // An answer for a form that has been drawn again, another widget's among them, is dropped.
-        const stale = () => root.getElementById('api-key') !== key;
-        // What was typed while the answer was awaited stays as typed.
-        const markSaved = (box: HTMLInputElement) => { box.dataset.saved = '1'; if (!box.value) box.value = SECRET_MASK; };
-        listWidgetSecrets(this.currentItem.id).then(({ names: saved }) => {
-            if (stale()) return;
-            const has = new Set(saved);
-            if (has.has('key')) markSaved(key);
-            root.querySelectorAll<HTMLElement>('.header-row').forEach(row => {
-                const name = (row.querySelector('.api-header-name') as HTMLInputElement).value.trim();
-                const box = row.querySelector('.api-header-value') as HTMLInputElement;
-                if (name && has.has(`header.${name.toLowerCase()}`)) { markSaved(box); box.dataset.name = name; }
-            });
-            this._holdSave(false);
-        }).catch(() => {
-            if (!stale()) this._showSaveError(i18n.t('widget.api.secrets_unknown'));
-        });
+        if (this.shadowRoot && this.currentItem) {
+            initApiSecrets(this.shadowRoot, this.currentItem.id, { hold: held => this._holdSave(held), error: message => this._showSaveError(message) });
+        }
     }
 
     /** Turns Save off, or back on: while it is off nothing is saved, by the button or otherwise. */
