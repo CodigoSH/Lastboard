@@ -19,7 +19,7 @@ Add a widget and pick **Service**. The settings open on three tabs.
 
 ![Service widget settings](../assets/w-p-service.png)
 
-**Connection.** The tile's **title**, shown on its top border. Then choose the service, type its **address** (`http://192.168.1.2:3000`: the scheme, host and port, no path) and the credential the service asks for. **Test** reads the service once with what you typed and says *Connected* with its name and version, or what went wrong. Nothing is saved until you press **Save**.
+**Connection.** The tile's **title**, shown on its top border. Then choose the service, type its **address** (`http://192.168.1.2:3000`: the scheme, host and port, no path and no user name or password in it) and the credential the service asks for. **Test** reads the service once with what you typed and says *Connected* with its name and version, or what went wrong. Nothing is saved until you press **Save**.
 
 **What to show.** Every block of the tile has a switch, grouped as the tile is: figures, chart, lists, footer and actions. Some services add a choice of their own here, such as how many rows a list has or which period a chart covers. **Refresh every** sets how often the widget reads the service again.
 
@@ -39,7 +39,7 @@ The **footer** says what the service is doing — *Protection on*, *Automatic te
 
 ## The buttons
 
-Buttons sit in the footer. A button that changes something you would not want changed by accident asks first, saying what will happen and to what: pausing protection says until when it lasts. While the service does it, the footer shows what is under way; when it is done a notice says so, and the tile shows the new state straight away. If the service refuses, the notice says why.
+Buttons sit in the footer. A button that changes something you would not want changed by accident asks first, saying what will happen and to what: pausing protection says until when it lasts. While the service does it, the footer shows what is under way; when it is done a notice says so, and the tile shows the new state straight away. If the service refuses, the notice says why. A widget does one thing at a time: while a speed test runs, another press on the same widget is refused. A button you chose not to show in the settings is refused too, if asked directly.
 
 Buttons are shown only to accounts with the **Control services from their widgets** permission (see [Users](../using/preferences.md#users-administrator-only)), which needs *use API widgets*. Without it the tile shows the same reading with no buttons, and the server refuses the action even if asked directly. A one-row tile has no buttons: there is no footer to put them in.
 
@@ -59,7 +59,7 @@ The tile says what it is and where to fix it, instead of empty figures:
 | :--- | :--- |
 | **Not set up** | No service or address yet. Open the settings. |
 | **Credentials needed** / **Credentials rejected** | The service wants a credential, or did not accept the one saved. Check it in the settings. |
-| **Invalid address** | The address is not `http://` or `https://` with a host. |
+| **Invalid address** | The address is not `http://` or `https://` with a host, or has a user name or password in it: the credential has its own field. |
 | **Not responding** | The service did not answer. The tile says how long ago the last reading was, and keeps trying. |
 | **Version not supported** | The service answered in a way the widget cannot read. |
 | **On your local network** | The account may not make the server reach the local network. |

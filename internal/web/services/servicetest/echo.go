@@ -21,10 +21,11 @@ func init() { services.Register(echo{}) }
 func (echo) Schema() services.Schema {
 	return services.Schema{
 		ID: ID, Name: "Echo",
-		Fields: []services.Field{{Key: "password", Kind: services.FieldSecret, Label: "x"}},
+		Fields:  []services.Field{{Key: "password", Kind: services.FieldSecret, Label: "x"}},
+		Options: []services.Option{{Key: "act_run", Label: "x", Default: true}},
 		Actions: []services.Action{
 			{ID: "pause", Label: "x", Confirm: &services.Confirm{Title: "x", Text: "x", Button: "x"}, Choices: []services.Choice{{Value: "60000", Label: "x"}}},
-			{ID: "run", Label: "x"},
+			{ID: "run", Label: "x", Option: "act_run"},
 			{ID: "filter", Label: "x", Toggle: true},
 		},
 	}

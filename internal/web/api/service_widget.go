@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"sync"
 
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/middleware"
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/services"
@@ -18,18 +19,45 @@ import (
 type ServiceWidgetHandler struct {
 	DB      *sql.DB
 	secrets *WidgetSecrets
+	acting  actionGate
 }
 
 func NewServiceWidgetHandler(db *sql.DB) *ServiceWidgetHandler {
-	return &ServiceWidgetHandler{DB: db, secrets: NewWidgetSecrets(db)}
+	return &ServiceWidgetHandler{DB: db, secrets: NewWidgetSecrets(db), acting: actionGate{running: map[int]bool{}}}
+}
+
+// actionGate lets one action at a time run for a widget: a speed test lasts up
+// to a minute and a half, and a script holding the session asking for it many times
+// a second would otherwise pin a connection and a goroutine for each.
+type actionGate struct {
+	mu      sync.Mutex
+	running map[int]bool
+}
+
+// start says whether the widget's action may begin now, and notes that it did.
+func (g *actionGate) start(id int) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.running[id] {
+		return false
+	}
+	g.running[id] = true
+	return true
+}
+
+func (g *actionGate) finish(id int) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	delete(g.running, id)
 }
 
 // serviceContent is the part of a service widget's content the server reads.
 type serviceContent struct {
-	Service string            `json:"service"`
-	URL     string            `json:"url"`
-	Values  map[string]string `json:"values"`
-	Show    map[string]bool   `json:"show"`
+	WidgetID string            `json:"widgetId"`
+	Service  string            `json:"service"`
+	URL      string            `json:"url"`
+	Values   map[string]string `json:"values"`
+	Show     map[string]bool   `json:"show"`
 }
 
 func (c serviceContent) config() services.Config {
@@ -64,19 +92,22 @@ func failure(err error) string {
 }
 
 // owned loads a service widget the caller owns. Anything else — another
-// person's widget, another kind of widget — is not found.
-func (h *ServiceWidgetHandler) owned(r *http.Request, id int) (serviceContent, bool) {
+// person's widget, another kind of widget — is not found; a database that cannot
+// answer is an error, not a widget that is not there.
+func (h *ServiceWidgetHandler) owned(r *http.Request, id int) (c serviceContent, found bool, err error) {
 	var content sql.NullString
-	if h.DB.QueryRowContext(r.Context(),
+	switch err := h.DB.QueryRowContext(r.Context(),
 		`SELECT content FROM items WHERE id = ? AND user_id = ? AND type = 'widget'`,
-		id, middleware.GetUserIDFromContext(r)).Scan(&content) != nil {
-		return serviceContent{}, false
+		id, middleware.GetUserIDFromContext(r)).Scan(&content); {
+	case errors.Is(err, sql.ErrNoRows):
+		return serviceContent{}, false, nil
+	case err != nil:
+		return serviceContent{}, false, err
 	}
-	var c serviceContent
-	if json.Unmarshal([]byte(content.String), &c) != nil || c.Service == "" {
-		return serviceContent{}, false
+	if json.Unmarshal([]byte(content.String), &c) != nil || c.WidgetID != "service" || c.Service == "" {
+		return serviceContent{}, false, nil
 	}
-	return c, true
+	return c, true, nil
 }
 
 // stored is the widget's saved secrets the service uses, each only if it was
@@ -120,8 +151,12 @@ func (h *ServiceWidgetHandler) Get(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "error.invalid_id", http.StatusBadRequest)
 		return
 	}
-	c, ok := h.owned(r, id)
-	if !ok {
+	c, found, err := h.owned(r, id)
+	if err != nil {
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	}
+	if !found {
 		http.Error(w, "error.not_found", http.StatusNotFound)
 		return
 	}
@@ -171,7 +206,12 @@ func (h *ServiceWidgetHandler) Test(w http.ResponseWriter, r *http.Request) {
 	}
 	secrets := map[string]string{}
 	if in.ID > 0 {
-		if _, owned := h.owned(r, in.ID); owned {
+		_, owned, err := h.owned(r, in.ID)
+		if err != nil {
+			http.Error(w, "general.db_error", http.StatusInternalServerError)
+			return
+		}
+		if owned {
 			stored, ok, err := h.stored(in.ID, a.Schema(), in.Config.URL, in.Secrets)
 			if err != nil {
 				http.Error(w, "general.db_error", http.StatusInternalServerError)
@@ -191,7 +231,7 @@ func (h *ServiceWidgetHandler) Test(w http.ResponseWriter, r *http.Request) {
 	}
 	cfg := in.Config.config()
 	cfg.Secrets = secrets
-	view, err := services.Read(r.Context(), a, cfg)
+	view, err := services.Try(r.Context(), a, cfg)
 	if err != nil {
 		writeServiceReply(w, serviceReply{Error: failure(err)})
 		return
@@ -217,8 +257,12 @@ func (h *ServiceWidgetHandler) Action(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
 		return
 	}
-	c, ok := h.owned(r, id)
-	if !ok {
+	c, found, err := h.owned(r, id)
+	if err != nil {
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	}
+	if !found {
 		http.Error(w, "error.not_found", http.StatusNotFound)
 		return
 	}
@@ -243,6 +287,16 @@ func (h *ServiceWidgetHandler) Action(w http.ResponseWriter, r *http.Request) {
 	}
 	cfg := c.config()
 	cfg.Secrets = secrets
+	// A button its owner chose not to show is not one to press, by hand or script.
+	if action.Option != "" && !cfg.Shows(a.Schema(), action.Option) {
+		writeServiceReply(w, serviceReply{Error: services.ErrRefused.Error()})
+		return
+	}
+	if !h.acting.start(id) {
+		writeServiceReply(w, serviceReply{Error: services.ErrRefused.Error()})
+		return
+	}
+	defer h.acting.finish(id)
 	if err := services.Act(r.Context(), a, cfg, action.ID, in.Value); err != nil {
 		writeServiceReply(w, serviceReply{Error: failure(err)})
 		return

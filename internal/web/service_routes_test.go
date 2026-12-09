@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"git.codigosh.com/CodigoSH/Lastboard/internal/core/access"
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/api"
@@ -270,5 +271,105 @@ func TestAnInternetOnlyMembersServiceWidgetDoesNotRideAnOpenConnection(t *testin
 	}
 	if after, _, _ := echo.seen(); after != before {
 		t.Fatalf("the internet-only member's read reached the local server over an open connection")
+	}
+}
+
+// What is tried in the form is for the one who tried it: the widget's next
+// reading asks the service itself.
+func TestATriedConfigurationIsNotWhatTheWidgetShowsNext(t *testing.T) {
+	echo := newEchoServer(t)
+	srv := newTestServer(t, true)
+	owner := asMember(t, srv, "owner", access.Homelab())
+	id := serviceWidget(t, srv, "owner", echo.URL, "")
+
+	w := owner(http.MethodPost, "/api/widget/service/test", fmt.Sprintf(`{"config":{"service":%q,"url":%q}}`, servicetest.ID, echo.URL))
+	if ok, e, hits := serviceReplyOf(t, w); !ok || hits != 1 {
+		t.Fatalf("the test: ok=%v error=%q hits=%v", ok, e, hits)
+	}
+	if _, _, hits := serviceReplyOf(t, owner(http.MethodGet, fmt.Sprintf("/api/widget/%d/service", id), "")); hits != 2 {
+		t.Errorf("the widget was shown what the form's test brought (hits %v)", hits)
+	}
+}
+
+// A button its owner chose not to show is not pressed by hand either.
+func TestAHiddenButtonIsNotPressedByHand(t *testing.T) {
+	echo := newEchoServer(t)
+	srv := newTestServer(t, true)
+	owner := asMember(t, srv, "owner", access.Homelab())
+	id := serviceWidget(t, srv, "owner", echo.URL, "")
+	act := fmt.Sprintf("/api/widget/%d/service/action", id)
+
+	if ok, e, _ := serviceReplyOf(t, owner(http.MethodPost, act, `{"action":"run"}`)); !ok {
+		t.Fatalf("a shown button: %s", e)
+	}
+	hidden, _ := json.Marshal(map[string]any{"widgetId": "service", "service": servicetest.ID, "url": echo.URL, "show": map[string]bool{"act_run": false}})
+	if _, err := srv.DB.Exec(`UPDATE items SET content = ? WHERE id = ?`, string(hidden), id); err != nil {
+		t.Fatal(err)
+	}
+	if ok, e, _ := serviceReplyOf(t, owner(http.MethodPost, act, `{"action":"run"}`)); ok || e != "refused" {
+		t.Errorf("a hidden button: ok=%v error=%q, want refused", ok, e)
+	}
+	if _, _, acts := echo.seen(); len(acts) != 1 {
+		t.Errorf("the service was asked %d times, want 1", len(acts))
+	}
+}
+
+// A speed test lasts up to a minute and a half: a second request for it, from
+// a script or a second tab, is refused while the first is still running.
+func TestAWidgetDoesOneActionAtATime(t *testing.T) {
+	started := make(chan struct{}, 4)
+	release := make(chan struct{})
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/act" {
+			started <- struct{}{}
+			<-release
+		}
+	}))
+	t.Cleanup(slow.Close)
+	srv := newTestServer(t, true)
+	owner := asMember(t, srv, "owner", access.Homelab())
+	id := serviceWidget(t, srv, "owner", slow.URL, "")
+	act := fmt.Sprintf("/api/widget/%d/service/action", id)
+
+	first := make(chan *httptest.ResponseRecorder, 1)
+	go func() { first <- owner(http.MethodPost, act, `{"action":"run"}`) }()
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the first action never reached the service")
+	}
+	second := make(chan *httptest.ResponseRecorder, 1)
+	go func() { second <- owner(http.MethodPost, act, `{"action":"run"}`) }()
+	select {
+	case w := <-second:
+		if ok, e, _ := serviceReplyOf(t, w); ok || e != "refused" {
+			t.Errorf("a second action while the first runs: ok=%v error=%q, want refused", ok, e)
+		}
+	case <-time.After(3 * time.Second):
+		t.Error("a second action while the first runs was let through to the service")
+	}
+	close(release)
+	if ok, e, _ := serviceReplyOf(t, <-first); !ok {
+		t.Fatalf("the first action: %s", e)
+	}
+	// Free again once it is done.
+	if ok, e, _ := serviceReplyOf(t, owner(http.MethodPost, act, `{"action":"run"}`)); !ok {
+		t.Errorf("an action after the first finished: %s", e)
+	}
+}
+
+// Only a widget of the service kind is one: another kind of widget that carries
+// the same word in its content is not found.
+func TestAWidgetOfAnotherKindIsNotAServiceWidget(t *testing.T) {
+	echo := newEchoServer(t)
+	srv := newTestServer(t, true)
+	owner := asMember(t, srv, "owner", access.Homelab())
+	id := serviceWidget(t, srv, "owner", echo.URL, "")
+	other, _ := json.Marshal(map[string]any{"widgetId": "api", "service": servicetest.ID, "url": echo.URL})
+	if _, err := srv.DB.Exec(`UPDATE items SET content = ? WHERE id = ?`, string(other), id); err != nil {
+		t.Fatal(err)
+	}
+	if w := owner(http.MethodGet, fmt.Sprintf("/api/widget/%d/service", id), ""); w.Code != http.StatusNotFound {
+		t.Errorf("an API widget read as a service: %d, want 404", w.Code)
 	}
 }
