@@ -1,6 +1,6 @@
 # MySpeed
 
-The [Service widget](service.md) for MySpeed shows your internet connection's speed as MySpeed measures it — the last test and how the period went — and lets you run a test or pause the automatic ones from the board.
+The [Service widget](../widgets/service.md) for MySpeed shows your internet connection's speed as MySpeed measures it — the last test and how the period went — and lets you run a test or pause the automatic ones from the board.
 
 ![MySpeed widget](../assets/w-myspeed.png)
 
@@ -36,7 +36,7 @@ The **footer** says when the last test was — *16 min ago* — while the tests 
 
 **Pause** stops the automatic tests until you resume them. It asks first. While they are paused the button becomes **Resume**.
 
-Each can be hidden in **What to show → Actions**. Buttons are shown only to accounts that may control services (see [The buttons](service.md#the-buttons)), and only with the password.
+Each can be hidden in **What to show → Actions**. Buttons are shown only to accounts that may control services (see [The buttons](../widgets/service.md#the-buttons)), and only with the password.
 
 ## Refresh
 

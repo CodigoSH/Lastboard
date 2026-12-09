@@ -6,10 +6,12 @@ The Service widget reads a self-hosted service through that service's own API an
 
 ## Services it knows
 
+The list of widgets to add has no card for AdGuard Home or MySpeed: they are not widgets of their own. They are **services** of this one. Add a **Service** widget and choose the service in its settings; each service has its own page below, in the *Services* section of these docs.
+
 | Service | What it reads | What it can do |
 | :--- | :--- | :--- |
-| [AdGuard Home](adguard-home.md) | Queries, blocked share, response time, activity chart, top lists, lists and rules | Pause protection for a while or until you turn it back on; switch safe browsing, parental control and safe search |
-| [MySpeed](myspeed.md) | The last test, a chart of the period, minimum, average and maximum, tests and failures | Run a test now; pause and resume the automatic tests |
+| [AdGuard Home](../services/adguard-home.md) | Queries, blocked share, response time, activity chart, top lists, lists and rules | Pause protection for a while or until you turn it back on; switch safe browsing, parental control and safe search |
+| [MySpeed](../services/myspeed.md) | The last test, a chart of the period, minimum, average and maximum, tests and failures | Run a test now; pause and resume the automatic tests |
 
 For anything else, the [API widget](api.md) reads any JSON endpoint.
 

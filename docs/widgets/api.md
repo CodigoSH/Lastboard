@@ -96,11 +96,10 @@ A missing value renders as `—`.
 
 Presets fill in the endpoint and authentication for you.
 
-> **AdGuard Home has a widget of its own.** The [Service widget](service.md) reads more of it — the activity chart, the top lists, the state of protection — and can pause it or switch its filters from the board. An API widget made with the AdGuard Home preset offers to become one, keeping its address, credential, place and size: see [Coming from the API widget](service.md#coming-from-the-api-widget).
+> **Services with their own tile are not presets.** AdGuard Home and MySpeed are added as a [Service widget](service.md), which reads more of them and can control them from the board. A service gets a preset here only until it has one. An API widget saved earlier with the AdGuard Home preset keeps working and offers to become a Service widget, keeping its address, credential, place and size: see [Coming from the API widget](service.md#coming-from-the-api-widget).
 
 | Service | Category | Credential | Shows |
 | :--- | :--- | :--- | :--- |
-| **AdGuard Home** | Network | `user:password` | DNS queries, blocked |
 | **Paperless-ngx** | Files | API token | Documents, inbox |
 | **Immich** | Media | API key | Photos, videos |
 | **Jellyfin** | Media | API key | Movies, series |

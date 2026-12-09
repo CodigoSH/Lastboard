@@ -1,6 +1,6 @@
 # AdGuard Home
 
-The [Service widget](service.md) for AdGuard Home shows how your network's DNS filtering is doing and lets you pause it or switch its filters from the board, without opening AdGuard Home.
+The [Service widget](../widgets/service.md) for AdGuard Home shows how your network's DNS filtering is doing and lets you pause it or switch its filters from the board, without opening AdGuard Home.
 
 ![AdGuard Home widget](../assets/w-adguard.png)
 
@@ -40,7 +40,7 @@ The **footer** says *Protection on*, *Protection paused* (with when it comes bac
 
 **Filters.** The **⋯** button opens *AdGuard filters*, with a switch for **safe browsing**, **parental control** and **safe search**. Turning one off asks first, saying what will no longer be blocked; turning one on does not.
 
-Each group can be hidden in **What to show → Actions**: *Pause protection*, and *Safe browsing, parental control and safe search*. Buttons are shown only to accounts that may control services (see [The buttons](service.md#the-buttons)).
+Each group can be hidden in **What to show → Actions**: *Pause protection*, and *Safe browsing, parental control and safe search*. Buttons are shown only to accounts that may control services (see [The buttons](../widgets/service.md#the-buttons)).
 
 ## Refresh
 
@@ -48,4 +48,4 @@ Every 30 seconds, every minute (the default), or every 5 minutes.
 
 ## Coming from the API widget
 
-An [API widget](api.md) made with the AdGuard Home preset offers to become this widget, keeping its address, its credential, its place and its size. See [Coming from the API widget](service.md#coming-from-the-api-widget).
+An [API widget](../widgets/api.md) made with the AdGuard Home preset offers to become this widget, keeping its address, its credential, its place and its size. See [Coming from the API widget](../widgets/service.md#coming-from-the-api-widget).
