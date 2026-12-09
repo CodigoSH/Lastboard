@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/tls"
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
@@ -107,6 +108,9 @@ func Call(ctx context.Context, base string, r Request) (Reply, error) {
 	}
 	resp, err := client.Do(req)
 	if err != nil {
+		if errors.Is(err, util.ErrLocalAddress) {
+			return Reply{}, ErrLocalNetwork
+		}
 		return Reply{}, ErrUnreachable
 	}
 	defer resp.Body.Close()

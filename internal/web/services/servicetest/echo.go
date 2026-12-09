@@ -23,8 +23,9 @@ func (echo) Schema() services.Schema {
 		ID: ID, Name: "Echo",
 		Fields: []services.Field{{Key: "password", Kind: services.FieldSecret, Label: "x"}},
 		Actions: []services.Action{
-			{ID: "pause", Label: "x", Confirm: true, Choices: []services.Choice{{Value: "60000", Label: "x"}}},
+			{ID: "pause", Label: "x", Confirm: &services.Confirm{Title: "x", Text: "x", Button: "x"}, Choices: []services.Choice{{Value: "60000", Label: "x"}}},
 			{ID: "run", Label: "x"},
+			{ID: "filter", Label: "x", Toggle: true},
 		},
 	}
 }

@@ -43,6 +43,12 @@ type Schema struct {
 	Fields  []Field  `json:"fields"`
 	Options []Option `json:"options"`
 	Actions []Action `json:"actions"`
+	// How often the widget may ask, in seconds, and how often it does unless
+	// its owner chooses: a speed test changes twice an hour, DNS counts do not.
+	Refresh        []int `json:"refresh"`
+	RefreshDefault int   `json:"refresh_default"`
+	// The heading of the "⋯" menu that holds the toggle actions.
+	TogglesTitle string `json:"toggles_title,omitempty"`
 }
 
 // FieldKind is how a field is asked for.
@@ -63,12 +69,21 @@ type Field struct {
 	Hint    string    `json:"hint,omitempty"`
 	Default string    `json:"default,omitempty"`
 	Choices []Choice  `json:"choices,omitempty"`
+	// Optional: the service works without it (a password that may not be set).
+	Optional bool `json:"optional,omitempty"`
+	// Group: a choice about what is shown (rows per list, the period), drawn in
+	// that group of the "what to show" tab. Without it the field is part of the
+	// connection.
+	Group string `json:"group,omitempty"`
 }
 
 // Choice is one value a select field or an action can take.
 type Choice struct {
 	Value string `json:"value"`
 	Label string `json:"label"`
+	// Wide: the last, different choice of a menu ("until I turn it back on"),
+	// set apart across the menu's whole width.
+	Wide bool `json:"wide,omitempty"`
 }
 
 // Option is one thing the widget can show, switched on or off by its owner.
@@ -80,17 +95,45 @@ type Option struct {
 }
 
 // Action is one button. An action with choices takes one of them (how long to
-// pause for, on or off); the server refuses any other value.
+// pause for, on or off); the server refuses any other value. Every text is a
+// translation key; the ones said after or before the action may use {name}
+// (the widget's title), {choice} (the choice's label) and {until} (the time a
+// duration ends).
 type Action struct {
 	ID    string `json:"id"`
 	Label string `json:"label"`
-	// Confirm: it takes something away (protection, a schedule), so the page
-	// asks first. Giving it back, or asking for a test, is not asked.
-	Confirm bool     `json:"confirm"`
+	// Icon: "pause" or "play".
+	Icon string `json:"icon,omitempty"`
+	// Accent: it gives something back (turns protection on again), so it wears
+	// the accent.
+	Accent  bool     `json:"accent,omitempty"`
 	Choices []Choice `json:"choices,omitempty"`
+	// Menu: the heading of the menu its choices open in.
+	Menu string `json:"menu,omitempty"`
+	// Duration: the choices are milliseconds, "0" for no end, so the page can
+	// say when it comes back.
+	Duration bool `json:"duration,omitempty"`
 	// Toggle: the choices are "on" and "off", drawn as a switch in the "⋯" menu,
 	// its state in View.Toggles.
 	Toggle bool `json:"toggle,omitempty"`
+	// Option: the "what to show" option that shows this button.
+	Option string `json:"option,omitempty"`
+	// Confirm: it takes something away (protection, a schedule), so the page
+	// asks first. Giving it back, or asking for a test, is not asked.
+	Confirm *Confirm `json:"confirm,omitempty"`
+	// Busy: said in the foot while it runs ("Testing now…"), with the seconds.
+	Busy string `json:"busy,omitempty"`
+	// Done: said once it is done.
+	Done string `json:"done,omitempty"`
+}
+
+// Confirm is the question asked before an action. With a duration, Text is used
+// when it has an end and Forever when it has none.
+type Confirm struct {
+	Title   string `json:"title"`
+	Text    string `json:"text"`
+	Forever string `json:"forever,omitempty"`
+	Button  string `json:"button"`
 }
 
 // FindAction returns the declared action with this id.
@@ -103,8 +146,13 @@ func (s Schema) FindAction(id string) (Action, bool) {
 	return Action{}, false
 }
 
-// Accepts says whether value is one this action takes.
+// Accepts says whether value is one this action takes: a switch is turned
+// "on" or "off", an action with choices takes one of them, and any other takes
+// nothing.
 func (a Action) Accepts(value string) bool {
+	if a.Toggle {
+		return value == "on" || value == "off"
+	}
 	if len(a.Choices) == 0 {
 		return value == ""
 	}
@@ -187,6 +235,8 @@ type View struct {
 	Actions []string `json:"actions,omitempty"`
 	// The state of each toggle action.
 	Toggles map[string]bool `json:"toggles,omitempty"`
+	// Link: where "Open" goes, when its owner wants it shown.
+	Link string `json:"link,omitempty"`
 }
 
 // KPI is one figure. The first ones are what a small widget keeps.
@@ -252,6 +302,7 @@ type TableRow struct {
 
 // Runs is a mark per run of something periodic: true went well.
 type Runs struct {
+	Title  string `json:"title"`
 	Total  int    `json:"total"`
 	Failed int    `json:"failed"`
 	Marks  []bool `json:"marks"`
@@ -264,6 +315,14 @@ type Status struct {
 	// Until: when a pause ends. At: when the last thing happened. Unix ms.
 	Until int64 `json:"until,omitempty"`
 	At    int64 `json:"at,omitempty"`
+	// Facts said after the status, each as "label: value".
+	Facts []Fact `json:"facts,omitempty"`
+}
+
+// Fact is a figure said in the foot.
+type Fact struct {
+	Label string  `json:"label"`
+	Value float64 `json:"value"`
 }
 
 // Num is a figure as a View carries it.
@@ -279,6 +338,9 @@ var (
 	ErrAuthRejected = errors.New("auth_rejected")
 	ErrUnsupported  = errors.New("unsupported")
 	ErrBadURL       = errors.New("invalid_url")
+	// The service is on the local network and the account may only reach the
+	// internet.
+	ErrLocalNetwork = errors.New("local_network")
 	// The service understood the action and said no: paused, already running.
 	ErrRefused = errors.New("refused")
 	// The credential reads but may not change anything.

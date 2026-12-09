@@ -155,7 +155,8 @@ func TestAServiceWidgetReadsAndActsForItsOwnerOnly(t *testing.T) {
 	}
 
 	// Only what the service declares, with one of its choices.
-	for _, body := range []string{`{"action":"reboot"}`, `{"action":"pause","value":"5"}`, `{"action":"pause"}`, `{"action":"run","value":"x"}`} {
+	for _, body := range []string{`{"action":"reboot"}`, `{"action":"pause","value":"5"}`, `{"action":"pause"}`, `{"action":"run","value":"x"}`,
+		`{"action":"filter"}`, `{"action":"filter","value":"maybe"}`} {
 		if w := owner(http.MethodPost, act, body); w.Code != http.StatusBadRequest {
 			t.Errorf("%s: %d, want 400", body, w.Code)
 		}
@@ -177,6 +178,13 @@ func TestAServiceWidgetReadsAndActsForItsOwnerOnly(t *testing.T) {
 	}
 	if _, _, hits := serviceReplyOf(t, owner(http.MethodGet, read, "")); hits != 2 {
 		t.Errorf("after an action the widget showed the old reading (hits %v)", hits)
+	}
+	// A switch is turned on or off.
+	if ok, e, _ := serviceReplyOf(t, owner(http.MethodPost, act, `{"action":"filter","value":"off"}`)); !ok {
+		t.Fatalf("turning a switch off failed: %s", e)
+	}
+	if _, _, acts := echo.seen(); len(acts) != 2 || !strings.Contains(acts[1], `"value":"off"`) {
+		t.Errorf("the service got %v", acts)
 	}
 }
 
@@ -228,11 +236,11 @@ func TestAnInternetOnlyMembersServiceWidgetDoesNotReachTheLocalNetwork(t *testin
 	member := asMember(t, srv, "internetonly", g)
 	id := serviceWidget(t, srv, "internetonly", echo.URL, "")
 
-	if ok, e, _ := serviceReplyOf(t, member(http.MethodGet, fmt.Sprintf("/api/widget/%d/service", id), "")); ok || e != "unreachable" {
-		t.Errorf("read: ok=%v error=%q, want unreachable", ok, e)
+	if ok, e, _ := serviceReplyOf(t, member(http.MethodGet, fmt.Sprintf("/api/widget/%d/service", id), "")); ok || e != "local_network" {
+		t.Errorf("read: ok=%v error=%q, want local_network", ok, e)
 	}
-	if ok, e, _ := serviceReplyOf(t, member(http.MethodPost, fmt.Sprintf("/api/widget/%d/service/action", id), `{"action":"run"}`)); ok || e != "unreachable" {
-		t.Errorf("action: ok=%v error=%q, want unreachable", ok, e)
+	if ok, e, _ := serviceReplyOf(t, member(http.MethodPost, fmt.Sprintf("/api/widget/%d/service/action", id), `{"action":"run"}`)); ok || e != "local_network" {
+		t.Errorf("action: ok=%v error=%q, want local_network", ok, e)
 	}
 	if reads, pws, _ := echo.seen(); reads != 0 || len(pws) != 0 {
 		t.Fatalf("the local server was reached %d times for an internet-only member", len(pws))
@@ -257,8 +265,8 @@ func TestAnInternetOnlyMembersServiceWidgetDoesNotRideAnOpenConnection(t *testin
 		t.Fatalf("member with the local network: %s", e)
 	}
 	before, _, _ := echo.seen()
-	if ok, e, _ := serviceReplyOf(t, member(http.MethodGet, fmt.Sprintf("/api/widget/%d/service", mid), "")); ok || e != "unreachable" {
-		t.Errorf("internet-only member after an open connection: ok=%v error=%q, want unreachable", ok, e)
+	if ok, e, _ := serviceReplyOf(t, member(http.MethodGet, fmt.Sprintf("/api/widget/%d/service", mid), "")); ok || e != "local_network" {
+		t.Errorf("internet-only member after an open connection: ok=%v error=%q, want local_network", ok, e)
 	}
 	if after, _, _ := echo.seen(); after != before {
 		t.Fatalf("the internet-only member's read reached the local server over an open connection")
