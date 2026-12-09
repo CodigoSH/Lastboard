@@ -40,7 +40,7 @@ class FakeHost {
                 return parts.get(sel);
             },
             querySelectorAll: () => [],
-            // The foot and the tools menu live in the markup; none of them is drawn here.
+            // The tools menu lives in the markup; it is not drawn here.
             getElementById: () => null,
             getSelection: () => null,
         };

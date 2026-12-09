@@ -11,8 +11,7 @@ import { GuardedNote, storedNoteText } from './notepadSync';
 import { boardNoteIO } from './boardNoteIO';
 import { noteDrafts, type NoteDraft } from './noteDrafts';
 import { saveErrorMessage } from '../../services/saveError';
-import { drawNoteFoot, noteFontSize, NOTE_FRAME_CSS, noteShows, saveKeys, tightBlocks, watchNoteSize } from '../shell/noteFrame';
-import { shortSpan } from '../../services/serviceWidgets';
+import { markLock, noteFontSize, NOTE_FRAME_CSS, noteShows, tightBlocks, watchNoteSize } from '../shell/noteFrame';
 
 // ============================================================================
 // ICONS
@@ -29,12 +28,12 @@ export class MarkdownWidget extends HTMLElement {
     private _isPreviewMode: boolean = true;
     private _isLocked: boolean = true; // Default to locked (read-only)
     private _dirty: boolean = false;
-    /** Every change of it also redraws the foot, so what that says cannot lag behind the text. */
+    /** Every change of it also marks the lock, so what that says cannot lag behind the text. */
     private get _isDirty(): boolean { return this._dirty; }
-    private set _isDirty(v: boolean) { this._dirty = v; this._failed = false; this.updateFooter(); }
-    /** The last save did not go through: the foot offers to try again until something else is typed. */
+    private set _isDirty(v: boolean) { this._dirty = v; this._failed = false; this.updateLock(); }
+    /** The last save did not go through, and nothing was typed since. */
     private _failed = false;
-    private _clock: ReturnType<typeof setInterval> | undefined;
+
     private _unsubscribeI18n: (() => void) | undefined;
     private _lastLockTime = 0;
     private _stopSize: (() => void) | undefined;
@@ -61,9 +60,7 @@ export class MarkdownWidget extends HTMLElement {
     connectedCallback() {
         this.render();
         this.loadContent();
-        this._stopSize = watchNoteSize(this, () => { this.updateView(); this.updateFooter(); });
-        // "Saved 2 min ago" gets older on its own.
-        this._clock = setInterval(() => this.updateFooter(), 30_000);
+        this._stopSize = watchNoteSize(this, () => this.updateView());
         this._unsubscribeI18n = i18n.subscribe(() => this.applyWords());
         // Drawn from the copy this browser kept; the real one arrives afterwards.
         this._unsubscribeStore = dashboardStore.subscribe(() => this.syncFromStore());
@@ -73,7 +70,6 @@ export class MarkdownWidget extends HTMLElement {
     disconnectedCallback() {
         window.removeEventListener('beforeunload', this._boundBeforeUnload);
         this._stopSize?.();
-        clearInterval(this._clock);
         this._unsubscribeI18n?.();
         this._unsubscribeStore?.();
         if (this._isDirty && this._editor) noteDrafts.hold(this._itemId, { text: this._editor.value, note: this._note });
@@ -88,8 +84,6 @@ export class MarkdownWidget extends HTMLElement {
 
     private render() {
         if (!this.shadowRoot) return;
-
-        const lockClass = this._isLocked ? 'locked' : 'unlocked';
 
         this.shadowRoot.innerHTML = `
             <style>
@@ -108,91 +102,6 @@ export class MarkdownWidget extends HTMLElement {
                     --lb-text-dim: var(--text-dim, rgba(255,255,255,0.5));
                 }
 
-                /* While the text is open for writing the whole tile wears a thicker
-                   accent border, so nobody walks away from an editor that has not
-                   saved yet. An outline, not a border: it paints over the content. */
-                :host([writing]) {
-                    outline: 3px solid var(--lb-accent);
-                    outline-offset: -3px;
-                    border-radius: var(--radius, 12px);
-                }
-
-                /* Header Actions (Top Right) */
-                .header-actions {
-                    position: absolute;
-                    top: 8px;
-                    right: 16px;
-                    display: flex;
-                    gap: 6px; /* Closer gap */
-                    z-index: 10;
-                    opacity: 0;
-                    transition: opacity 0.2s ease;
-                }
-
-                :host(:hover) .header-actions {
-                    opacity: 1;
-                }
-                
-                :host(.locked) .header-actions {
-                    opacity: 1;
-                }
-
-                .action-btn {
-                    /* Match Notepad .dock-btn / .top-lock-btn style base */
-                    background: rgba(0, 0, 0, 0.2);
-                    border: 1px solid rgba(255, 255, 255, 0.05);
-                    color: var(--lb-text-dim);
-                    cursor: pointer;
-                    width: 28px; /* Match Notepad 28px */
-                    height: 28px;
-                    border-radius: 6px;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    transition: all 0.2s ease;
-                    backdrop-filter: blur(4px);
-                }
-
-                .action-btn:hover {
-                    background: rgba(255, 255, 255, 0.2);
-                    color: var(--lb-text-main);
-                    transform: scale(1.05); /* Match Notepad hover effect */
-                }
-
-                .action-btn.active {
-                    background: var(--lb-accent);
-                    color: #fff;
-                    border-color: var(--lb-accent);
-                }
-
-                /* Lock Button Specifics - Match Notepad .top-lock-btn */
-                .action-btn.lock-btn {
-                    /* Default (Unlocked/Edit Mode) -> Red/Alert hint */
-                    color: #ff453a; 
-                    background: rgba(255, 69, 58, 0.15); 
-                    border-color: rgba(255, 69, 58, 0.3);
-                }
-                .action-btn.lock-btn.locked {
-                    /* Locked (Safe Mode) -> Dim/Gray */
-                    color: var(--lb-text-dim); 
-                    background: rgba(0,0,0,0.2); 
-                    border-color: rgba(255,255,255,0.05);
-                }
-                .action-btn.lock-btn.locked:hover {
-                    background: rgba(255,255,255,0.1);
-                    color: var(--lb-text-main);
-                }
-
-                .action-btn svg {
-                    width: 14px; /* Match Notepad icon size */
-                    height: 14px;
-                }
-
-                /* Hide Lock Button in Edit Mode (Grid Editing) */
-                :host([data-editing="true"]) .action-btn.lock-btn {
-                    display: none !important;
-                }
-
                 /* One pane at a time, or the source and the preview side by side: data-view says which. */
                 .editor-container {
                     flex: 1;
@@ -205,7 +114,7 @@ export class MarkdownWidget extends HTMLElement {
                 .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
                 :host([data-view="preview"]) .pane.source, :host([data-view="source"]) .pane.drawn { display: none; }
                 :host([data-view="split"]) .pane.drawn { border-inline-start: 1px solid var(--border); }
-                .pane h4 { display: none; margin: 0; padding: 7px 14px 0; font: 400 9px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+                .pane h4 { display: none; margin: 0; padding: max(7px, var(--note-top, 0px)) 14px 0; font: 400 9px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
                 :host([data-view="split"]) .pane h4 { display: block; }
 
                 textarea.editor {
@@ -213,7 +122,7 @@ export class MarkdownWidget extends HTMLElement {
                     min-height: 0;
                     width: 100%;
                     margin: 0;
-                    padding: 8px 14px;
+                    padding: max(8px, var(--note-top, 0px)) 14px 8px;
                     box-sizing: border-box;
                     background: transparent !important;
                     border: none !important;
@@ -231,23 +140,24 @@ export class MarkdownWidget extends HTMLElement {
                 .preview {
                     flex: 1;
                     min-height: 0;
-                    padding: 8px 14px;
+                    padding: max(8px, var(--note-top, 0px)) 14px 8px;
                     box-sizing: border-box;
                     overflow-y: auto;
                 }
+                :host([data-view="split"]) :is(textarea.editor, .preview) { padding-top: 8px; }
                 .preview.locked { overflow-y: hidden; }
                 .preview.locked:hover { overflow-y: auto; }
                 .preview .checklist-item { display: flex; align-items: center; gap: 8px; margin: 1px 0; }
 
-                /* The frame that follows the tile's size (foot and fade), and how the text reads. */
+                /* The frame that follows the tile's size (lock and fade), and how the text reads. */
                 ${NOTE_FRAME_CSS}
             </style>
 
-            <div class="header-actions float-lock">
-                <button class="action-btn toggle-preview" style="${this._isLocked ? 'display:none' : ''}">
+            <div class="note-corner">
+                <button type="button" class="note-btn toggle-preview" style="${this._isLocked ? 'display:none' : ''}">
                     ${ICONS.preview}
                 </button>
-                ${accessAllows(userStore.getUser(), 'board_edit') ? `<button class="action-btn lock-btn ${lockClass}" title="${this._isLocked ? i18n.t('widget.markdown.tool.unlock') : i18n.t('widget.markdown.tool.lock')}">
+                ${this.mayWrite() ? `<button type="button" class="note-btn lock">
                     ${this._isLocked ? ICONS.lock : ICONS.unlock}
                 </button>` : ''}
             </div>
@@ -258,14 +168,12 @@ export class MarkdownWidget extends HTMLElement {
                 <div class="pane drawn"><h4 data-word="widget.markdown.show_preview"></h4>
                     <div class="preview prose fade-box"></div></div>
             </div>
-
-            <div class="foot" id="note-foot"></div>
         `;
 
         this._editor = this.shadowRoot.querySelector('.editor');
         this._preview = this.shadowRoot.querySelector('.preview');
-        this._headerActions = this.shadowRoot.querySelector('.header-actions');
-        this._lockBtn = this.shadowRoot.querySelector('.lock-btn');
+        this._headerActions = this.shadowRoot.querySelector('.note-corner');
+        this._lockBtn = this.shadowRoot.querySelector('.note-btn.lock');
         this._togglePreviewBtn = this.shadowRoot.querySelector('.toggle-preview');
 
         this.bindEvents();
@@ -275,22 +183,15 @@ export class MarkdownWidget extends HTMLElement {
     private bindEvents() {
         this._editor?.addEventListener('input', () => this.handleInput());
         this._preview?.addEventListener('scroll', () => this.updateMore());
-        const foot = this.shadowRoot?.querySelector('#note-foot');
-        foot?.addEventListener('click', (e) => {
-            const act = (e.target as Element).closest<HTMLElement>('[data-act]')?.dataset.act;
-            if (act === 'lock') this.pressLock();
-            else if (act === 'view' && !this._isLocked) this.togglePreview();
-            else if (act === 'save' && !this._isLocked) void this.save();
-        });
         this._editor?.addEventListener('keydown', (e) => this.handleKeydown(e));
 
         this._headerActions?.addEventListener('click', (e) => {
-            const btn = (e.target as Element).closest('.action-btn');
+            const btn = (e.target as Element).closest('.note-btn');
             if (!btn) return;
 
             if (btn.classList.contains('toggle-preview')) {
                 this.togglePreview();
-            } else if (btn.classList.contains('lock-btn')) {
+            } else if (btn.classList.contains('lock')) {
                 this.pressLock();
             }
         });
@@ -364,7 +265,7 @@ export class MarkdownWidget extends HTMLElement {
 
     /** What is on screen: the text as it reads, its source, or both when it is open and there is room. */
     private _view(): 'preview' | 'source' | 'split' {
-        if (!this._isLocked && this.hasAttribute('data-wide') && !this.hasAttribute('data-nofoot') && noteShows(this.settings(), 'split')) return 'split';
+        if (!this._isLocked && this.hasAttribute('data-wide') && noteShows(this.settings(), 'split')) return 'split';
         return this._isPreviewMode ? 'preview' : 'source';
     }
 
@@ -372,6 +273,8 @@ export class MarkdownWidget extends HTMLElement {
         const view = this._view();
         const before = this.getAttribute('data-view');
         this.setAttribute('data-view', view);
+        // Side by side there is nothing to switch.
+        if (this._togglePreviewBtn) this._togglePreviewBtn.style.display = this._isLocked || view === 'split' ? 'none' : '';
         if (view !== 'source' && view !== before) this.updatePreview();
         this.updateMore();
     }
@@ -402,32 +305,16 @@ export class MarkdownWidget extends HTMLElement {
             this._editor.disabled = this._isLocked;
         }
 
-        // Update Button UI
-        if (this._lockBtn) {
-            this._lockBtn.innerHTML = this._isLocked ? ICONS.lock : ICONS.unlock;
-            this._lockBtn.title = this._isLocked ? i18n.t('widget.markdown.tool.unlock') : i18n.t('widget.markdown.tool.lock');
-
-            if (this._isLocked) {
-                this._lockBtn.classList.add('locked');
-                this._lockBtn.classList.remove('unlocked');
-            } else {
-                this._lockBtn.classList.remove('locked');
-                this._lockBtn.classList.add('unlocked');
-            }
-        }
+        if (this._lockBtn) this._lockBtn.innerHTML = this._isLocked ? ICONS.lock : ICONS.unlock;
 
         // Handle Mode Switching
         if (this._isLocked) {
             // Locked = Preview Mode Force
             this._isPreviewMode = true;
-            if (this._togglePreviewBtn) this._togglePreviewBtn.style.display = 'none';
         } else {
             // Unlocked = Edit Mode Force
             this._isPreviewMode = false;
-            if (this._togglePreviewBtn) {
-                this._togglePreviewBtn.style.display = 'flex';
-                this._togglePreviewBtn.classList.remove('active');
-            }
+            this._togglePreviewBtn?.classList.remove('active');
             // Auto focus
             if (takeFocus) this._editor?.focus();
         }
@@ -491,11 +378,11 @@ export class MarkdownWidget extends HTMLElement {
         if (!newer) return;
         this._editor.value = newer.text ?? '';
         if (this._view() !== 'source') this.updatePreview();
-        this.updateFooter();
+        this.updateLock();
         this.updateMore();
     }
 
-    /** What the widget's settings hold, and when the text was last saved. */
+    /** What the widget's settings hold. */
     private settings(): Record<string, unknown> {
         return WidgetContentHelper.parse(this.currentItem()?.content ?? {});
     }
@@ -504,31 +391,25 @@ export class MarkdownWidget extends HTMLElement {
         return accessAllows(userStore.getUser(), 'board_edit');
     }
 
-    /** The foot says what state the text is in, and offers the preview, the save and the lock. */
-    private updateFooter() {
-        const content = this.settings();
-        drawNoteFoot(this.shadowRoot?.querySelector('#note-foot') ?? null, {
-            locked: this._isLocked, dirty: this._dirty, failed: this._failed, mayWrite: this.mayWrite(),
-            savedAt: Number(content.savedAt) || 0, now: Date.now(), keys: saveKeys(),
-            view: this._isLocked || this._view() === 'split' ? undefined : this._isPreviewMode ? 'source' : 'preview',
-        }, { t: (key, params) => i18n.t(key, params), span: shortSpan });
+    /** The lock says whether there is something to save. */
+    private updateLock() {
+        markLock(this._lockBtn, { locked: this._isLocked, dirty: this._dirty, failed: this._failed }, (key, params) => i18n.t(key, params));
     }
 
     /** The letter and the parts of the frame the settings ask for. */
     private applyLook() {
         const content = this.settings();
         this.setAttribute('data-font', noteFontSize(content.fontSize));
-        this.toggleAttribute('data-nofoot', !noteShows(content, 'foot'));
         this.toggleAttribute('data-sans', !noteShows(content, 'mono'));
         this.updateView();
-        this.updateFooter();
+        this.updateLock();
     }
 
     /** More text than the tile shows, with the text read-only: the last lines fade. */
     private updateMore() {
         const p = this._preview;
         if (!p) return;
-        this.toggleAttribute('data-more', this._isLocked && noteShows(this.settings(), 'fade') && p.scrollHeight - p.scrollTop - p.clientHeight > 2);
+        this.toggleAttribute('data-more', this._isLocked && p.scrollHeight - p.scrollTop - p.clientHeight > 2);
     }
 
     /** The words of the frame, in the language the board is in now. The text is the person's and stays. */
@@ -538,8 +419,7 @@ export class MarkdownWidget extends HTMLElement {
         if (this._editor) this._editor.placeholder = i18n.t('widget.markdown.placeholder');
         root.querySelectorAll<HTMLElement>('h4[data-word]').forEach((h) => { h.textContent = i18n.t(h.dataset.word!); });
         if (this._togglePreviewBtn) this._togglePreviewBtn.title = i18n.t('widget.markdown.tool.toggle_preview');
-        if (this._lockBtn) this._lockBtn.title = i18n.t(this._isLocked ? 'widget.markdown.tool.unlock' : 'widget.markdown.tool.lock');
-        this.updateFooter();
+        this.updateLock();
     }
 
     private async save() {
@@ -547,7 +427,7 @@ export class MarkdownWidget extends HTMLElement {
         const text = this._editor.value;
 
         try {
-            const saved = await this._note.save(text, boardNoteIO(this._itemId, (content, next) => WidgetContentHelper.merge(WidgetContentHelper.setMarkdownText(content, next), { savedAt: Date.now() })));
+            const saved = await this._note.save(text, boardNoteIO(this._itemId, (content, next) => WidgetContentHelper.setMarkdownText(content, next)));
             if (saved) noteDrafts.saved(this._itemId, text);
             // What was typed while the save was on its way is still unsaved.
             if (saved && this._editor.value === text) this._isDirty = false;
@@ -556,7 +436,7 @@ export class MarkdownWidget extends HTMLElement {
             window.notifier?.show(saveErrorMessage(err, (key, params) => i18n.t(key, params)), 'error');
             // Locked would read as saved.
             if (this._isLocked) this.toggleLock();
-            this.updateFooter();
+            this.updateLock();
         }
     }
 }

@@ -1,9 +1,9 @@
-import { escapeHtml as esc } from '../../services/escape';
 import { CONTROLS_CSS } from './controls';
 
 /**
- * The frame the two editors share, the notepad and Markdown: what their tile has room for, the foot that says
- * what state the text is in, how the text reads, and what their settings can choose.
+ * The frame the two editors share, the notepad and Markdown: what their tile has room for, what their lock says
+ * of the text, how it reads, and what their settings can choose. The tile is for the text: nothing here takes a
+ * line of it.
  *
  * The text, its saving and its guard against overwriting another device's note are the editors' own and are
  * not here. This only decides what is drawn around them, so it is pure and a test can look at the answers.
@@ -15,14 +15,11 @@ import { CONTROLS_CSS } from './controls';
 export interface NoteSize { width: number; height: number; cols: number; rows: number }
 
 /** Away from a board, a tile under this many pixels high is one row. */
-export const NOTE_FOOT_MIN_HEIGHT = 150;
-/** On a narrow board even two rows can be this low: the foot would leave no text. */
-export const NOTE_FOOT_LOWEST = 110;
+export const NOTE_TWO_ROWS_HEIGHT = 150;
 
-/** A tile one row high has no foot: its lock button floats over the corner instead. */
 export function noteRows({ height, rows }: NoteSize): 1 | 2 {
-    if (rows > 0) return rows >= 2 && height >= NOTE_FOOT_LOWEST ? 2 : 1;
-    return height < NOTE_FOOT_MIN_HEIGHT ? 1 : 2;
+    if (rows > 0) return rows >= 2 ? 2 : 1;
+    return height < NOTE_TWO_ROWS_HEIGHT ? 1 : 2;
 }
 
 /** What the toolbar shows in its row: the four everyday tools, the usual ones, or all of them. */
@@ -95,138 +92,45 @@ export function toolbarFolded(itemId: number): boolean {
     }
 }
 
-/** What each editor can show or hide, in the order its settings offer it. Everything is shown until it is turned off. */
-export const NOTE_PARTS = {
-    notepad: ['foot', 'tasks', 'fade'],
-    markdown: ['foot', 'split', 'mono', 'fade'],
-} as const;
-export type NotePart = (typeof NOTE_PARTS)[keyof typeof NOTE_PARTS][number];
+/** What a Markdown can turn off, in the order its settings offer it. Everything is on until then. */
+export const MARKDOWN_PARTS = ['split', 'mono'] as const;
 
-export function noteShows(content: unknown, part: NotePart): boolean {
+export function noteShows(content: unknown, part: (typeof MARKDOWN_PARTS)[number]): boolean {
     const show = (content as { show?: Record<string, unknown> } | null)?.show;
     return show?.[part] !== false;
 }
 
-/* ------------------------------------------------------------------ the foot */
+/* ------------------------------------------------------------------ the lock */
 
-export interface NoteFoot {
+export interface NoteState {
     locked: boolean;
     /** Open, with changes not yet stored. */
     dirty: boolean;
     /** The last save did not go through, and nothing was typed since. */
     failed: boolean;
-    /** When the text was last saved, in epoch milliseconds; 0 for a note saved before that was kept. */
-    savedAt: number;
-    now: number;
-    mayWrite: boolean;
-    tasks?: { done: number; total: number };
-    /** Markdown while it is open: what the switch leads to. Absent when there is nothing to switch. */
-    view?: 'preview' | 'source';
-    /** How the save keys are written here: ⌘S or Ctrl+S. */
-    keys: string;
 }
 
-export interface NoteWords {
-    t: (key: string, params?: Record<string, string>) => string;
-    /** A length of time in its largest unit. */
-    span: (seconds: number) => string;
-}
-
-/** How much the foot says, from everything to the least. The editor takes the first that fits its tile. */
-export const FOOT_LEVELS = ['full', 'keys', 'words', 'icons', 'least'] as const;
-export type FootLevel = (typeof FOOT_LEVELS)[number];
-
-/** A save this recent is the news: the foot says "Saved" where it has no room to say when. */
-const JUST_SAVED_MS = 60_000;
-
-const ICON = {
-    lock: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>',
-    unlock: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 5.8-1"/></svg>',
-    preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8z"/><circle cx="8" cy="8" r="2"/></svg>',
-    source: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5.5 4 1.5 8l4 4M10.5 4l4 4-4 4"/></svg>',
-    retry: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.7-4"/><path d="M13.5 1.5V4.5H10.5"/></svg>',
-    save: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2.5 8.5 6 12l7.5-8"/></svg>',
-} as const;
-
-/** What the foot says on its leading side: the state, and the tone of its dot. */
-export function noteState(s: NoteFoot, level: FootLevel, w: NoteWords): { text: string; tone: '' | 'ok' | 'un'; bad: boolean } {
-    const full = level === 'full';
-    if (!s.locked && s.failed) return { text: w.t('widget.note.state_failed'), tone: 'un', bad: true };
-    if (!s.locked && s.dirty) {
-        const text = w.t('widget.note.state_unsaved');
-        return { text: full ? `${text} · ${w.t('widget.note.save_hint', { keys: s.keys })}` : text, tone: 'un', bad: false };
-    }
-    const base = w.t(s.locked ? 'widget.note.state_locked' : 'widget.note.state_editing');
-    const tone = s.savedAt > 0 || !s.locked ? 'ok' : '';
-    if (s.savedAt <= 0) return { text: base, tone, bad: false };
-    // Negative when another device's clock runs ahead of this one's: that reads as just now.
-    const ago = (s.now - s.savedAt) / 1000;
-    if (full) {
-        const when = ago < 60 ? w.t('widget.service.just_now') : w.t('widget.service.ago', { time: w.span(ago) });
-        return { text: `${base} · ${w.t('widget.note.saved_when', { when })}`, tone, bad: false };
-    }
-    return { text: ago * 1000 < JUST_SAVED_MS ? w.t('widget.note.state_saved') : base, tone, bad: false };
-}
-
-function button(act: string, label: string, o: { icon?: string; only?: boolean; accent?: boolean; keys?: string; title?: string }): string {
-    const title = o.title ?? (o.only ? label : '');
-    return `<button type="button" class="act${o.accent ? ' acc' : ''}${o.only ? ' ico' : ''}" data-act="${act}"`
-        + `${title ? ` title="${esc(title)}"` : ''}${o.only ? ` aria-label="${esc(label)}"` : ''}>`
-        + `${o.icon ?? ''}${o.only ? '' : esc(label)}${o.keys ? ` <span dir="ltr">${esc(o.keys)}</span>` : ''}</button>`;
-}
-
-/** The inside of the foot. Reading: the state, the count of tasks and the way in. Writing: the state, Save and the way out. */
-export function noteFootHtml(s: NoteFoot, level: FootLevel, w: NoteWords): string {
-    const state = noteState(s, level, w);
-    const only = level === 'icons' || level === 'least';
-    const out = [
-        `<span class="dot ${state.tone || 'off'}"></span>`,
-        `<span class="st${state.bad ? ' bad' : ''}" role="status">${esc(state.text)}</span><span class="sp"></span>`,
-    ];
-    if (s.locked && s.tasks && s.tasks.total > 0) {
-        const n = { done: String(s.tasks.done), total: String(s.tasks.total) };
-        out.push(`<span class="nt">${esc(level === 'least' ? `${n.done}/${n.total}` : w.t('widget.note.tasks', n))}</span>`);
-    }
-    if (!s.locked && s.view) {
-        out.push(button('view', w.t(s.view === 'preview' ? 'widget.markdown.show_preview' : 'widget.markdown.show_source'), { icon: only ? ICON[s.view] : '', only }));
-    }
-    if (!s.mayWrite) return out.join('');
-    if (!s.locked && s.dirty) {
-        const least = level === 'least';
-        const keys = level === 'full' || level === 'keys' ? s.keys : '';
-        out.push(s.failed
-            ? button('save', w.t('general.retry'), { accent: true, only: least, icon: least ? ICON.retry : '' })
-            : button('save', w.t('widget.note.save'), { accent: true, only: least, icon: least ? ICON.save : '', keys, title: least ? `${w.t('widget.note.save')} (${s.keys})` : s.keys }));
-    }
-    out.push(s.locked
-        ? button('lock', w.t('widget.note.unlock'), { icon: ICON.lock, only })
-        : button('lock', w.t('widget.note.lock'), { icon: ICON.unlock, only }));
-    return out.join('');
+/**
+ * The lock is all the frame a note has, so it is also where its state is told: a dot on it while there is
+ * something to save, red when saving failed, and in its tooltip what that means and the keys that save.
+ */
+export function markLock(button: HTMLElement | null, s: NoteState, t: (key: string, params?: Record<string, string>) => string): void {
+    if (!button) return;
+    const pending = !s.locked && (s.failed || s.dirty);
+    const action = t(s.locked ? 'widget.notepad.tool.unlock' : 'widget.notepad.tool.lock');
+    const title = pending
+        ? `${t(s.failed ? 'widget.note.state_failed' : 'widget.note.state_unsaved')} · ${t('widget.note.save_hint', { keys: saveKeys() })}`
+        : action;
+    button.title = title;
+    button.setAttribute('aria-label', pending ? `${action}. ${title}` : action);
+    button.classList.toggle('locked', s.locked);
+    button.classList.toggle('unsaved', pending && !s.failed);
+    button.classList.toggle('failed', pending && s.failed);
 }
 
 /** How the save keys are written on this device. */
 export function saveKeys(platform = typeof navigator === 'undefined' ? '' : navigator.platform || navigator.userAgent): string {
     return /mac|iphone|ipad/i.test(platform) ? '⌘S' : 'Ctrl+S';
-}
-
-/**
- * Writes the foot, with as much as its width takes: the first level whose words are not cut. Drawn again only
- * when it says something else, and the button that had the keyboard's focus keeps it.
- */
-export function drawNoteFoot(foot: HTMLElement | null, s: NoteFoot, w: NoteWords): void {
-    if (!foot) return;
-    const focused = (foot.getRootNode?.() as ShadowRoot | undefined)?.activeElement as HTMLElement | null | undefined;
-    const act = focused && foot.contains(focused) ? focused.dataset.act : undefined;
-    for (const level of FOOT_LEVELS) {
-        const html = noteFootHtml(s, level, w);
-        if (foot.dataset.html !== html) {
-            foot.innerHTML = html;
-            foot.dataset.html = html;
-        }
-        const text = foot.querySelector('.st') as HTMLElement | null;
-        if (!text || (text.scrollWidth <= text.clientWidth && foot.scrollWidth <= foot.clientWidth)) break;
-    }
-    if (act) (foot.querySelector(`[data-act="${act}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
 }
 
 /* --------------------------------------------------------------- the preview */
@@ -268,28 +172,36 @@ export function watchNoteSize(host: HTMLElement, onChange?: () => void): () => v
     return () => ro.disconnect();
 }
 
-/** The frame's own rules, over the foot, buttons and menus every widget shares. Both editors adopt it in their stylesheet. */
+/** The frame's own rules, over the buttons and menus every widget shares. Both editors adopt it in their stylesheet. */
 export const NOTE_FRAME_CSS = `
 :host {
-    --ok: var(--success-color); --ok-rgb: var(--success-rgb);
-    --warn: var(--warning-color); --warn-rgb: var(--warning-rgb);
-    --danger: var(--danger-color);
     --note-fs: 13px;
 }
 :host([data-font="small"]) { --note-fs: 12px; }
 :host([data-font="large"]) { --note-fs: 15px; }
 ${CONTROLS_CSS}
-.foot { flex: none; min-height: 37px; border-radius: 0 0 var(--radius) var(--radius); }
-.foot .act + .act { margin-inline-start: -2px; }
-.foot .st.bad { color: var(--danger); }
-.foot .nt { opacity: .7; flex: none; }
-.dot.un { background: var(--warn); box-shadow: 0 0 0 3px rgba(var(--warn-rgb), .18); }
-.dot.off { background: var(--text-dim); box-shadow: none; }
-/* The foot is there from two rows up, unless the settings take it away. Where it is, nothing floats over the text. */
-:host(:not([data-rows="2"])) .foot, :host([data-nofoot]) .foot { display: none; }
-:host([data-rows="2"]:not([data-nofoot])) .float-lock { display: none !important; }
+/* One lock, an icon, in the same corner at every size. It comes with the pointer and stays while the note is open. */
+.note-corner { position: absolute; top: max(8px, var(--note-top, 0px)); inset-inline-end: 14px; z-index: 10; display: flex; gap: 6px; opacity: 0; transition: opacity .2s ease; }
+:host(:hover) .note-corner, :host([writing]) .note-corner, .note-corner:focus-within { opacity: 1; }
+/* Open, the text goes round the corner's buttons instead of under them. (A textarea cannot.) */
+:host([writing]) :is(.editor-container.fade-box, .preview)::before { content: ""; float: inline-end; width: 44px; height: 34px; }
+:host([writing]:not([data-view="split"])) .preview::before { width: 72px; }
 /* While the board is being arranged a click on a tile moves it: the way into the text waits. */
-:host([data-editing="true"]) .foot [data-act="lock"] { display: none; }
+:host([data-editing="true"]) .note-corner { display: none; }
+.note-btn {
+    position: relative; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0;
+    border: 1px solid var(--border); border-radius: 6px; background: var(--surface-solid); color: var(--text-dim); cursor: pointer; transition: color .2s, border-color .2s;
+}
+.note-btn svg { width: 14px; height: 14px; }
+.note-btn:hover { color: var(--text-main); border-color: rgba(var(--accent-rgb), .5); }
+.note-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.note-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.note-btn.lock:not(.locked) { color: var(--danger-color); border-color: var(--danger-color); }
+.note-btn:is(.unsaved, .failed)::after {
+    content: ""; position: absolute; top: -4px; inset-inline-end: -4px; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--warning-color); box-shadow: 0 0 0 2px var(--surface-solid);
+}
+.note-btn.failed::after { background: var(--danger-color); }
 :host([data-more]) .fade-box {
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 34px), transparent);
     mask-image: linear-gradient(to bottom, #000 calc(100% - 34px), transparent);

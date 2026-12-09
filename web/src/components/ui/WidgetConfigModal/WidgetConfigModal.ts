@@ -14,13 +14,13 @@ import '../ColorPicker/ColorPicker';
 import css from './WidgetConfigModal.css' with { type: 'text' };
 import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { appearanceControlsTemplate, widgetTitleField } from './WidgetConfigModal.template';
-import { noteShowForm, PLAIN_FORMS, sectionForm } from './WidgetConfigModal.forms.template';
+import { PLAIN_FORMS, sectionForm } from './WidgetConfigModal.forms.template';
 import { setupPasswordToggles } from '../../../services/passwordToggle';
 import { cleanWidgetTitle, widgetTakesPill } from '../../../services/widgetTitle';
 import { bindRowReorder } from '../../../services/rowReorder';
 import { arrangeBy, mergeOrder } from '../../../services/rowOrder';
 import { containerKey, entryOf, inChosenOrder, isShown, settleOrder, settleRows, type ContainerRow } from '../../../services/dockerContainers';
-import { NOTE_FONT_SIZES, NOTE_PARTS, NOTE_TOOLBARS, noteFontSize, noteToolbar, toolbarFolded } from '../../../widgets/shell/noteFrame';
+import { MARKDOWN_PARTS, NOTE_FONT_SIZES, NOTE_TOOLBARS, noteFontSize, noteToolbar, toolbarFolded } from '../../../widgets/shell/noteFrame';
 import { DEFAULT_TELEMETRY_INTERVAL, TELEMETRY_INTERVALS, telemetryInterval } from '../../../widgets/core/telemetryInterval';
 import { loadProxmox, type PxHost } from '../../../services/proxmoxApi';
 import { metricsFieldHtml, readCommonFields, seeAllFieldHtml } from '../../../widgets/shell/configFields';
@@ -474,7 +474,7 @@ class WidgetConfigModal extends HTMLElement {
         // A browser that folded the bar before this was a setting would read "nothing" as folded.
         const usual = toolbar === 'auto' && !toolbarFolded(this.currentItem!.id);
         if (widgetId !== 'notepad' || usual) delete newContent.toolbar; else newContent.toolbar = toolbar;
-        const hidden = NOTE_PARTS[widgetId].filter(p => (this.shadowRoot?.getElementById(`note-show-${p}`) as HTMLInputElement | null)?.checked === false);
+        const hidden = MARKDOWN_PARTS.filter(p => (this.shadowRoot?.getElementById(`note-show-${p}`) as HTMLInputElement | null)?.checked === false);
         if (hidden.length) newContent.show = Object.fromEntries(hidden.map(p => [p, false])); else delete newContent.show;
     }
 
@@ -738,7 +738,6 @@ class WidgetConfigModal extends HTMLElement {
             const appearance = () => appearanceControlsTemplate(this.premiumColors, this._selectedColor, this._selectedBorderWidth);
 
             const plain = PLAIN_FORMS.get(widgetId);
-            if (widgetId === 'notepad' || widgetId === 'markdown') return { general: plain!(content), show: noteShowForm(content), customization: appearance() };
             if (plain) return { general: plain(content), customization: appearance() };
             if (this.currentItem.type === 'section') return { general: sectionForm(content), customization: appearance() };
             if (widgetId === 'proxmox') return this.renderProxmoxForm(content);

@@ -151,22 +151,16 @@ for (const kind of ['notepad', 'markdown']) {
 
         test('stores what was switched off, and nothing once all of it is back on', async () => {
             const w = await opened(kind);
-            const fields: Record<string, { value?: string; checked?: boolean }> = { 'note-show-foot': { checked: false }, 'note-show-fade': { checked: true } };
+            const fields: Record<string, { value?: string; checked?: boolean }> = { 'note-show-split': { checked: false }, 'note-show-mono': { checked: true } };
             w.modal.shadowRoot.getElementById = (id: string) => fields[id] ?? null;
             await w.modal.save();
-            expect(w.server).toMatchObject({ show: { foot: false }, text: 'before' });
-            expect(w.server!.show).toEqual({ foot: false });
+            expect(w.server).toMatchObject({ show: { split: false }, text: 'before' });
+            expect(w.server!.show).toEqual({ split: false });
 
-            fields['note-show-foot'].checked = true;
+            fields['note-show-split'].checked = true;
             w.boardHas(w.server!);
             await w.modal.save();
             expect(w.server).not.toHaveProperty('show');
-        });
-
-        test('keeps when the text was saved: the settings are not the text', async () => {
-            const w = await opened(kind, { savedAt: 5 });
-            await w.modal.save();
-            expect(w.server).toMatchObject({ savedAt: 5 });
         });
 
         test('keeps a text saved elsewhere while the window was open', async () => {

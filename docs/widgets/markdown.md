@@ -12,11 +12,11 @@ Two modes in one widget. Locked, it shows the rendered result. Unlocked, it show
 
 The widget starts **locked**, showing the rendered text and nothing else.
 
-In a widget one row high, hover it and a lock button appears in its top-right corner, with a second button next to it while it is unlocked that switches between the source and the rendered preview. From two rows up, a **foot** along the bottom edge holds them instead, so nothing floats over the text: the lock, the **Preview** / **Source** switch and, when there are changes, **Save**. Press **Unlock** and the source appears in an editor, with a thick outline to remind you the text is open. Press **Lock** to go back to the rendered view, which also saves. A small widget shows these buttons as icons.
+Hover the widget and a small padlock appears in its top corner, the same one at every size. Press it and the source appears in an editor, with a thick accent border round the whole tile, its title included, to remind you the text is open. Press it again to go back to the rendered view, which also saves.
 
-From five columns wide, with the foot, an unlocked widget shows the **Source** on one side and the **Preview** on the other, and the preview follows every key; narrower, or on a board too narrow to read both, it shows the source alone, and the foot's **Preview** / **Source** switch changes between the two.
+From five columns wide and two rows high, an unlocked widget shows the **Source** on one side and the **Preview** on the other, and the preview follows every key. Smaller, or on a board too narrow to read both, it shows the source alone, and an eye button beside the padlock changes between the two.
 
-The foot says what state the text is in: **Locked**, **Editing** (open, nothing to save) **Unsaved** (open, with changes not yet stored) or **Not saved** (the last save failed). Where there is room it adds when the text was last saved, as in *Locked · saved 2 min ago*; a text last saved before version 1.12 says so after its next save. When the text is longer than the widget shows and it is locked, the last lines fade out; hover it and scroll to read the rest.
+The padlock stays in sight while the text is open, and tells you when there is something to save: a small orange dot on it means unsaved changes, a red one that the last save failed. Rest the pointer on it to read which. When the text is longer than the widget shows and it is locked, the last lines fade out; hover it and scroll to read the rest.
 
 The lock is hidden while the dashboard is in **Edit Mode** — move and resize the widget there, and write in it outside.
 
@@ -24,13 +24,12 @@ The lock is hidden while the dashboard is in **Edit Mode** — move and resize t
 
 There is no auto-save. Your text is written to the server when you:
 
-- **lock the widget**, if you changed anything,
-- press **Save** on the foot, which appears while there is something to save, or
+- **lock the widget**, if you changed anything, or
 - press **Ctrl+S** (**Cmd+S** on macOS) while it is unlocked.
 
 A text saved from another device or tab appears here the next time this page reads the board, unless you have unsaved changes: those are never replaced while you write. If a newer text is on the server when you save, nothing is written and Lastboard asks whether to replace it. If you close that question, what you typed stays on screen, unsaved, so you can copy it.
 
-If the save fails, because the server refuses it or cannot be reached, Lastboard says why and leaves the widget unlocked with your text in it, still unsaved. The foot says **Not saved** and offers **Retry**.
+If the save fails, because the server refuses it or cannot be reached, Lastboard says why and leaves the widget unlocked with your text in it, still unsaved. The dot on the padlock turns red until you save again or go on typing.
 
 While there are unsaved changes, the browser warns you before closing or reloading the page.
 
@@ -59,16 +58,14 @@ Link and image addresses have to be `http`, `https` or `mailto`. Anything else i
 
 ## Configuration Options
 
-The text is written in the widget itself; its settings are about how it looks. **General** holds the title and the letter size, **What to show** the parts around the text, and **Personalize** the border:
+The text is written in the widget itself; its settings are about how it looks. **General** holds the title, the letter size and how the source is shown, and **Personalize** the border:
 
 | Option | Default | Description |
 | :--- | :--- | :--- |
 | **Title** | None | A name shown on the tile's top border. Leave it empty for none. |
 | **Letter size** | Medium | Small, Medium or Large. |
-| **Footer with the state** | On | The foot. Without it the buttons appear in the corner when you hover the widget, and there is no split view. |
 | **Source and preview side by side if they fit** | On | The split view. |
 | **Source in a monospace font** | On | Off, the source uses the board's own letter. |
-| **Fade at the bottom when text is cut** | On | The last lines of a locked text that does not fit. |
 | **Border Color** | None | Border color for the widget's card. |
 | **Border Width** | Thin | Thin, Regular or Thick. |
 
