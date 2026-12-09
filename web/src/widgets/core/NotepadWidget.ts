@@ -18,8 +18,14 @@ import { accessAllows } from '../../services/access';
 import { userStore } from '../../store/userStore';
 import { WidgetContentHelper } from '../../services/widgetContentHelper';
 import { notepadSanitizer } from '../../services/htmlSanitizer';
+import { escapeHtml } from '../../services/escape';
 import { isEnter } from '../../services/imeKeys';
-import { applyNoteFooter, noteFontSize, noteFooterHTML, NOTE_FRAME_CSS, noteTier, noteToolbar, noteToolbarTier, toolShown, watchNoteSize, type NoteTier, type NoteToolbar, type ToolTier } from '../shell/noteFrame';
+import {
+    drawNoteFoot, noteFontSize, NOTE_FRAME_CSS, noteShows, noteToolbar, noteToolbarTier, saveKeys, toolbarFolded, toolShown, watchNoteSize,
+    type NoteTier, type NoteToolbar, type ToolTier,
+} from '../shell/noteFrame';
+import { placeOverButton, raiseTile } from '../shell/controls';
+import { shortSpan } from '../../services/serviceWidgets';
 
 // ============================================================================
 // ICONS (V14: Pro Minimalist - 1.5px Stroke, Lucide Style)
@@ -65,9 +71,6 @@ const ICONS = {
     lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
     unlock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>`,
     resize: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 9V6a2 2 0 0 0-2-2h-3"/><path d="M3 15v3a2 2 0 0 0 2 2h3"/><path d="M16 20h3a2 2 0 0 0 2-2v-3"/><path d="M8 4H5a2 2 0 0 0-2 2v3"/></svg>`,
-    dockMinimize: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`,
-    dockMaximize: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>`,
-    more: `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>`,
 };
 
 // ============================================================================
@@ -130,13 +133,11 @@ const CSS = `
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
-    
-    padding: 12px 14px !important;
+
+    padding: 8px 14px !important;
 
     min-height: 100%;
-    line-height: 1.6;
-    font-size: 0.95rem;
-    color: var(--lb-text);
+    box-sizing: border-box;
     caret-color: var(--lb-accent);
     position: relative; /* Context for absolute placeholder */
 }
@@ -145,52 +146,20 @@ const CSS = `
 .editor.is-empty::before {
     content: attr(data-placeholder);
     color: var(--lb-text-dim);
-    opacity: 0.4;
+    opacity: 0.6;
     pointer-events: none;
     position: absolute;
-    top: 12px;
-    left: 14px;
+    top: 8px;
+    inset-inline-start: 14px;
 }
 
 /* Hide placeholder when locked */
-:host(.locked) .editor::before,
-.editorContext.locked .editor::before,
 .editor-container.locked .editor::before {
     display: none !important;
 }
 
-.editor[contenteditable="false"] { opacity: 1; cursor: default; }
-
-
-.editor a { color: var(--lb-accent); text-decoration: underline; cursor: pointer; }
-.editor img { max-width: 100%; height: auto; border-radius: 8px; margin: 4px 0; }
-
-/* Blocks */
-.editor h1 { font-size: 1.7em; font-weight: 700; margin: 0.6em 0 0.3em 0; color: var(--lb-text); line-height: 1.2; }
-.editor h2 { font-size: 1.4em; font-weight: 600; margin: 0.6em 0 0.3em 0; color: var(--lb-text); opacity: 0.95; }
-.editor h3 { font-size: 1.15em; font-weight: 600; margin: 0.5em 0 0.3em 0; color: var(--lb-text); opacity: 0.9; }
-.editor p { margin: 0.5em 0; }
-.editor ul, .editor ol { margin: 0.5em 0; padding-left: 1.4em; color: var(--lb-text-dim); }
-.editor li { margin-bottom: 0.2em; padding-left: 0.2em; color: var(--lb-text); }
-.editor blockquote {
-    border-left: 3px solid var(--lb-accent);
-    margin: 0.8em 0;
-    padding: 6px 12px;
-    background: linear-gradient(90deg, rgba(var(--lb-accent-rgb), 0.1) 0%, transparent 100%);
-    color: var(--lb-text-dim);
-    font-style: italic;
-    border-radius: 0 6px 6px 0;
-}
-.editor pre {
-    background: rgba(0,0,0,0.3);
-    padding: 10px;
-    border-radius: 6px;
-    font-family: monospace;
-    overflow-x: auto;
-    border: 1px solid var(--lb-border);
-    margin: 0.8em 0;
-    font-size: 0.9em;
-}
+.editor[contenteditable="false"] { cursor: default; }
+.editor a { cursor: pointer; }
 
 /* The box is drawn, not typed. It used to be the ☐ character at 1.1em, and
    that glyph comes from whichever fallback font the system has: measured on
@@ -200,16 +169,10 @@ const CSS = `
    gets saved) but is transparent, and the box around it is CSS: one em square,
    so it follows the text size, with the tick drawn when .checked is set. */
 .checkbox-char {
-    position: relative;
     display: inline-block;
     vertical-align: middle;
-    box-sizing: border-box;
-    width: 1em;
-    height: 1em;
-    margin-inline-end: 0.45em;
+    margin-inline-end: 0.3em;
     margin-top: -0.15em;
-    border: 1.5px solid var(--lb-text-dim);
-    border-radius: 4px;
     color: transparent;
     font-size: inherit;
     line-height: 1;
@@ -224,122 +187,49 @@ const CSS = `
    margin the <div> does not. One rhythm for every checklist. */
 .editor :is(div, p):has(> .checkbox-char) { margin-block: 0; }
 .checkbox-char:hover { border-color: var(--lb-accent); }
-.checkbox-char.checked {
-    background: var(--lb-accent);
-    border-color: var(--lb-accent);
-}
-.checkbox-char.checked::after {
-    content: '';
-    position: absolute;
-    left: 34%;
-    top: 12%;
-    width: 28%;
-    height: 55%;
-    border: solid #fff;
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
-}
 
-/* ── Toolbar (docked to the widget's bottom edge, inside the card) ──── */
+/* ── Toolbar: a box of its own over the foot, one row in Automatic ──── */
 .glass-dock {
     flex-shrink: 0;
-
+    position: relative;
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
     align-items: center;
-    gap: 2px;
-
-    padding: 4px 6px;
-    padding-inline-end: 34px; /* the toggle's corner: 6 + 22 + 6 */
-    background: rgba(0, 0, 0, 0.18);
-    border-top: 1px solid var(--lb-border, rgba(255, 255, 255, 0.08));
-
-    transition: background 0.2s ease;
+    gap: 2px 0;
+    margin: 0 8px 8px;
+    padding: 4px;
+    background: var(--surface-solid);
+    border: 1px solid var(--card-border, var(--lb-border));
+    border-radius: 10px;
 }
-.glass-dock:hover, .glass-dock:focus-within {
-    background: rgba(0, 0, 0, 0.28);
-}
-.glass-dock.hidden {
-    display: none;
-}
-
-/* Minimized: the tools go and the dock takes no height, so the editor
-   reclaims all of it. Only the toggle stays, in the same corner it had. */
-.glass-dock.minimized {
-    padding: 0;
-    border: none;
-    background: none;
-    min-height: 0;
-}
-.glass-dock.minimized .dock-group {
-    display: none;
-}
-.glass-dock.minimized .dock-minimize-btn {
-    opacity: 1;
-    background: rgba(20, 20, 20, 0.6);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-/* ── Dock minimize button ─────────────────────────────────────── */
-/* Anchored to the widget's corner in BOTH states. It used to be the last
-   item of the wrapping toolbar, so it landed wherever the last row of tools
-   happened to end, then jumped to the corner once minimized - the control to
-   bring the tools back was never where the one to hide them had been. The
-   :host is the positioned box, so the corner is the widget's, not the
-   dock's, and the dock keeps room at its end so no tool slides under it. */
-.dock-minimize-btn {
-    position: absolute;
-    inset-inline-end: 6px;
-    bottom: 4px;
-    z-index: 100;
-    background: transparent;
-    border: none;
-    color: var(--lb-text-dim);
-    width: 22px;
-    height: 26px;
-    border-radius: 4px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    opacity: 0.5;
-    transition: all 0.1s;
-    padding: 0;
-}
-.dock-minimize-btn svg { width: 12px; height: 12px; }
-.dock-minimize-btn:hover {
-    background: rgba(255,255,255,0.08);
-    color: var(--lb-text);
-    opacity: 1;
-}
+.glass-dock.hidden { display: none; }
 
 .dock-group {
-    display: flex; align-items: center; gap: 0; 
-    padding: 0 2px;
-    border-right: 1px solid rgba(255,255,255,0.08); 
-    flex-shrink: 0; 
+    display: flex; align-items: center; gap: 1px;
+    padding: 0 4px;
+    border-inline-end: 1px solid var(--lb-border);
+    flex-shrink: 0;
 }
-.dock-group:last-child { border-right: none; }
+.dock-group.last { border-inline-end: 0; }
 
 .dock-btn {
     background: transparent; border: none; color: var(--lb-text-dim);
-    width: 26px; height: 26px; 
-    border-radius: 4px;
+    width: 24px; height: 22px;
+    border-radius: 6px;
     cursor: pointer;
     display: flex; align-items: center; justify-content: center;
-    transition: all 0.1s;
+    transition: background 0.1s, color 0.1s;
     flex-shrink: 0;
-    position: relative; 
+    position: relative;
+    padding: 0;
 }
 .dock-btn svg { width: 14px; height: 14px; }
-.dock-btn:hover { background: rgba(255,255,255,0.08); color: var(--lb-text); }
-.dock-btn input[type="color"] {
-    position: absolute; top:0; left:0; width:100%; height:100%; opacity:0; cursor:pointer;
-}
+.dock-btn:hover, .dock-btn.open { background: rgba(var(--accent-rgb), 0.10); color: var(--lb-text); }
+.dock-btn:focus-visible { outline: 2px solid var(--lb-accent); outline-offset: -1px; }
+/* Opened by its tool, from the row or from the menu: only the browser's picker is ever seen. */
+#color-picker { position: absolute; inset-inline-end: 12px; bottom: 4px; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.dock-more { width: auto; padding: 0 7px; gap: 4px; font: 600 10px/1 var(--font-sans); letter-spacing: 0.04em; text-transform: uppercase; }
+.dock-more::after { content: ""; border: 3.5px solid transparent; border-top-color: currentColor; border-bottom: 0; }
 
 /* ── Glass Modal ────────────────────────────────────────────────── */
 .glass-modal {
@@ -404,48 +294,54 @@ const CSS = `
 .img-resizer:hover { transform: scale(1.1); background: var(--lb-accent); }
 .img-resizer svg { width: 14px; height: 14px; }
 
-@keyframes pulse { 0% { opacity: 0.5; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0.5; transform: scale(0.9); } }
-
 /* ── The frame that follows the tile's size (foot, toolbar tiers, fade) ───────── */
 ${NOTE_FRAME_CSS}
-.glass-dock { position: relative; }
-.dock-more[hidden] { display: none; }
-:host([data-tier="full"]) .dock-more { display: none; }
-:host([data-tier="compact"]) .dock-group .dock-btn[data-t="e"],
-:host([data-tier="compact"]) .dock-group .dock-btn[data-t="f"],
-:host([data-tier="essential"]) .dock-group .dock-btn[data-t="f"] { display: none; }
-:host([data-tier="compact"]) .dock-group:not(:has(.dock-btn[data-t="c"])) { display: none; }
-:host([data-tier="essential"]) .dock-group:not(:has(.dock-btn[data-t="c"], .dock-btn[data-t="e"])) { display: none; }
-.dock-more-menu {
-    display: none; position: absolute; inset-inline-end: 34px; bottom: calc(100% + 8px); z-index: 60;
-    width: 148px; flex-wrap: wrap; gap: 2px; padding: 6px;
-    background: var(--surface-solid, #242424); border: 1px solid var(--lb-border, rgba(255,255,255,0.1));
-    border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.45);
-}
-.dock-more-menu.open { display: flex; }
-.dock-more-menu::after {
-    content: ""; position: absolute; top: 100%; inset-inline-end: 14px;
-    border: 6px solid transparent; border-top-color: var(--lb-border, rgba(255,255,255,0.1));
-}
-:host([data-rows="2"]) .dock-minimize-btn { bottom: 34px; }
-:host([data-font="small"]) .editor { font-size: 0.8rem; }
-:host([data-font="large"]) .editor { font-size: 1.2rem; }
+:host([data-bar="full"]) .dock-more { display: none; }
+:host([data-bar="compact"]) .dock-btn:is([data-t="e"], [data-t="f"]),
+:host([data-bar="essential"]) .dock-btn[data-t="f"] { display: none; }
+:host([data-bar="compact"]) .dock-group:not(.last):not(:has([data-t="c"])),
+:host([data-bar="essential"]) .dock-group:not(.last):not(:has([data-t="c"], [data-t="e"])) { display: none; }
+:host([data-tight]) .glass-dock { margin: 0 4px 4px; padding: 3px 1px; }
+:host([data-tight]) .dock-group { padding: 0 1px; gap: 0; }
+:host([data-tight]) .dock-btn:not(.dock-more) { width: 21px; }
+/* Only its arrow: the name is in its title. */
+:host([data-tight]) .dock-more { padding: 0 6px; font-size: 0; }
+/* An open menu leaves the tile. */
+:host([data-menu]) { overflow: visible !important; }
+:host([data-bar="full"]) .dock-group:has(+ .last) { border-inline-end: 0; }
 `;
+
+/** A tool of the bar: what it does, its icon, what it is called, and from which bar on it has a place in the row. */
+interface Tool { act: string; t: ToolTier; icon: keyof typeof ICONS; word: string }
+
+/** The bar's tools by group, in the order both the row and the "More" menu have them. */
+const TOOLS: Tool[][] = [
+    [{ act: 'undo', t: 'f', icon: 'undo', word: 'undo' }, { act: 'redo', t: 'f', icon: 'redo', word: 'redo' }],
+    [{ act: 'formatBlock:H1', t: 'e', icon: 'h1', word: 'h1' }, { act: 'formatBlock:H2', t: 'e', icon: 'h2', word: 'h2' }, { act: 'formatBlock:H3', t: 'f', icon: 'h3', word: 'h3' }],
+    [{ act: 'bold', t: 'c', icon: 'bold', word: 'bold' }, { act: 'italic', t: 'c', icon: 'italic', word: 'italic' }, { act: 'underline', t: 'e', icon: 'underline', word: 'underline' },
+        { act: 'strikeThrough', t: 'e', icon: 'strike', word: 'strike' }, { act: 'color', t: 'f', icon: 'color', word: 'color' }],
+    [{ act: 'insertUnorderedList', t: 'c', icon: 'list', word: 'bullet' }, { act: 'insertOrderedList', t: 'e', icon: 'ordered', word: 'number' }, { act: 'insertChecklist', t: 'c', icon: 'check', word: 'check' }],
+    [{ act: 'link', t: 'e', icon: 'link', word: 'link' }, { act: 'image', t: 'e', icon: 'image', word: 'image' }],
+    [{ act: 'justifyLeft', t: 'f', icon: 'alignLeft', word: 'left' }, { act: 'justifyCenter', t: 'f', icon: 'alignCenter', word: 'center' },
+        { act: 'justifyRight', t: 'f', icon: 'alignRight', word: 'right' }, { act: 'justifyFull', t: 'f', icon: 'alignJustify', word: 'justify' }],
+    [{ act: 'formatBlock:BLOCKQUOTE', t: 'f', icon: 'quote', word: 'quote' }, { act: 'formatBlock:PRE', t: 'f', icon: 'code', word: 'code' }, { act: 'removeFormat', t: 'f', icon: 'eraser_clean', word: 'clear' }],
+];
+const toolName = (tool: Tool) => i18n.t(`widget.notepad.tool.${tool.word}`);
+
+/** More tools than this do not fit one under the other over a small tile: the menu takes two columns. */
+const MENU_ONE_COLUMN = 8;
 
 export class NotepadWidget extends HTMLElement {
     private _itemId: number = 0;
     private _dirty: boolean = false;
     /** Every change of it also redraws the foot, so what that says cannot lag behind the note. */
     private get _isDirty(): boolean { return this._dirty; }
-    private set _isDirty(v: boolean) { this._dirty = v; this.updateFooter(); }
+    private set _isDirty(v: boolean) { this._dirty = v; this._failed = false; this.updateFooter(); }
     private _isLocked: boolean = true;
     private _lastLockTime: number = 0;
 
-    private _isDockMinimized: boolean = false;
-
     private _editor: HTMLDivElement | null = null;
     private _dock: HTMLDivElement | null = null;
-    private _minimizeBtn: HTMLButtonElement | null = null;
     private _editorContainer: HTMLDivElement | null = null;
     private _modal: HTMLDivElement | null = null;
     private _imgResizer: HTMLButtonElement | null = null;
@@ -457,12 +353,21 @@ export class NotepadWidget extends HTMLElement {
     private _note = new GuardedNote();
     private _stopSize: (() => void) | undefined;
     private _toolbar: NoteToolbar = 'auto';
-    private _moreOpen = false;
-    private _onOutside = (e: MouseEvent) => {
-        if (!this._moreOpen) return;
+    private _menu: HTMLElement | null = null;
+    /** The last save did not go through: the foot offers to try again until something else is typed. */
+    private _failed = false;
+    private _clock: ReturnType<typeof setInterval> | undefined;
+    private _onOutside = (e: Event) => {
+        if (!this._menu) return;
         const path = e.composedPath();
-        const root = this.shadowRoot;
-        if (root && !path.includes(root.getElementById('dock-more-menu')!) && !path.includes(root.getElementById('dock-more')!)) this.setMoreOpen(false);
+        if (!path.includes(this._menu) && !path.some((n) => (n as HTMLElement).id === 'dock-more')) this.closeMenu();
+    };
+
+    private _onEscape = (e: KeyboardEvent) => {
+        if (e.key !== 'Escape' || !this._menu) return;
+        e.stopPropagation();
+        this.closeMenu();
+        this._editor?.focus();
     };
 
     static get observedAttributes() { return ['item-id']; }
@@ -475,25 +380,28 @@ export class NotepadWidget extends HTMLElement {
     }
 
     connectedCallback() {
-        if (this._itemId) {
-            this._isDockMinimized = localStorage.getItem(`lb-notepad-dock-${this._itemId}`) === 'minimized';
-        }
         this.render();
         this.loadContent();
-        this._stopSize = watchNoteSize(this, () => { this.layoutTools(); this.updateMore(); }, () => this._toolbar);
+        this._stopSize = watchNoteSize(this, () => this.relayout());
+        // "Saved 2 min ago" gets older on its own.
+        this._clock = setInterval(() => this.updateFooter(), 30_000);
         document.addEventListener('mousedown', this._onOutside);
+        document.addEventListener('keydown', this._onEscape, true);
         // The note is read once when drawn, from the copy this browser kept, and
         // the real one arrives a moment later. Without listening, the widget kept
         // showing the old text until the next reload.
         this._unsubscribeStore = dashboardStore.subscribe(() => this.syncFromStore());
         window.addEventListener('beforeunload', this._boundBeforeUnload);
-        this._unsubscribeI18n = i18n.subscribe(() => { if (this._editor) this._editor.dataset.placeholder = i18n.t('widget.notepad.placeholder'); });
+        this._unsubscribeI18n = i18n.subscribe(() => this.applyWords());
     }
 
     disconnectedCallback() {
         window.removeEventListener('beforeunload', this._boundBeforeUnload);
         document.removeEventListener('mousedown', this._onOutside);
+        document.removeEventListener('keydown', this._onEscape, true);
         this._stopSize?.();
+        clearInterval(this._clock);
+        this.closeMenu();
         if (this._unsubscribeI18n) this._unsubscribeI18n();
         if (this._unsubscribeStore) this._unsubscribeStore();
         if (this._isDirty && this._editor) noteDrafts.hold(this._itemId, { text: this._editor.innerHTML, note: this._note });
@@ -516,7 +424,6 @@ export class NotepadWidget extends HTMLElement {
         // Inverted Lock Colors (Locked = Quiet, Unlocked = Alert)
         const lockClass = this._isLocked ? 'locked' : 'unlocked';
         const containerClass = this._isLocked ? 'locked' : '';
-        const dockClass = this._isLocked ? 'hidden' : (this._isDockMinimized ? 'minimized' : '');
 
         this.shadowRoot.innerHTML = `
             <style>
@@ -540,73 +447,27 @@ export class NotepadWidget extends HTMLElement {
                 }
 
                 /* Hide Lock Button in Edit Mode (Grid Editing) */
-                :host([data-editing="true"]) .top-lock-btn {
+                :host([data-editing="true"]) .float-lock {
                     display: none !important;
                 }
             </style>
             
-             ${this.mayWrite() ? `<button class="top-lock-btn ${lockClass}" id="lock-btn" title="${this._isLocked ? i18n.t('widget.notepad.tool.unlock') : i18n.t('widget.notepad.tool.lock')}">
+             ${this.mayWrite() ? `<button class="top-lock-btn float-lock ${lockClass}" id="lock-btn" title="${this._isLocked ? i18n.t('widget.notepad.tool.unlock') : i18n.t('widget.notepad.tool.lock')}">
                 ${this._isLocked ? ICONS.lock : ICONS.unlock}
             </button>` : ''}
 
             <div class="editor-container fade-box ${containerClass}">
-                <div class="editor" contenteditable="${!this._isLocked}" data-placeholder="${i18n.t('widget.notepad.placeholder')}"></div>
+                <div class="editor prose" contenteditable="${!this._isLocked}" data-placeholder="${i18n.t('widget.notepad.placeholder')}"></div>
             </div>
 
-            <div class="glass-dock ${dockClass}" id="glass-dock">
-                <div class="dock-group">
-                    <button class="dock-btn" data-fmt="undo" data-t="f" title="${i18n.t('widget.notepad.tool.undo')}">${ICONS.undo}</button>
-                    <button class="dock-btn" data-fmt="redo" data-t="f" title="${i18n.t('widget.notepad.tool.redo')}">${ICONS.redo}</button>
-                </div>
-
-                <div class="dock-group">
-                    <button class="dock-btn" data-fmt="formatBlock:H1" data-t="e" title="${i18n.t('widget.notepad.tool.h1')}" style="width:30px;">${ICONS.h1}</button>
-                    <button class="dock-btn" data-fmt="formatBlock:H2" data-t="e" title="${i18n.t('widget.notepad.tool.h2')}" style="width:30px;">${ICONS.h2}</button>
-                    <button class="dock-btn" data-fmt="formatBlock:H3" data-t="f" title="${i18n.t('widget.notepad.tool.h3')}" style="width:30px;">${ICONS.h3}</button>
-                </div>
-
-                <div class="dock-group">
-                    <button class="dock-btn" data-fmt="bold" data-t="c" title="${i18n.t('widget.notepad.tool.bold')}">${ICONS.bold}</button>
-                    <button class="dock-btn" data-fmt="italic" data-t="c" title="${i18n.t('widget.notepad.tool.italic')}">${ICONS.italic}</button>
-                    <button class="dock-btn" data-fmt="underline" data-t="e" title="${i18n.t('widget.notepad.tool.underline')}">${ICONS.underline}</button>
-                    <button class="dock-btn" data-fmt="strikeThrough" data-t="e" title="${i18n.t('widget.notepad.tool.strike')}">${ICONS.strike}</button>
-                    <button class="dock-btn" data-t="f" title="${i18n.t('widget.notepad.tool.color')}">
-                        ${ICONS.color}
-                        <input type="color" id="color-picker">
-                    </button>
-                </div>
-
-                <div class="dock-group">
-                    <button class="dock-btn" data-fmt="justifyLeft" data-t="f" title="${i18n.t('widget.notepad.tool.left')}">${ICONS.alignLeft}</button>
-                    <button class="dock-btn" data-fmt="justifyCenter" data-t="f" title="${i18n.t('widget.notepad.tool.center')}">${ICONS.alignCenter}</button>
-                    <button class="dock-btn" data-fmt="justifyRight" data-t="f" title="${i18n.t('widget.notepad.tool.right')}">${ICONS.alignRight}</button>
-                    <button class="dock-btn" data-fmt="justifyFull" data-t="f" title="${i18n.t('widget.notepad.tool.justify')}">${ICONS.alignJustify}</button>
-                </div>
-
-                <div class="dock-group">
-                     <button class="dock-btn" id="btn-link" data-t="e" data-act="link" title="${i18n.t('widget.notepad.tool.link')}">${ICONS.link}</button>
-                     <button class="dock-btn" id="btn-image" data-t="e" data-act="image" title="${i18n.t('widget.notepad.tool.image')}">${ICONS.image}</button>
-                </div>
-
-                <div class="dock-group">
-                    <button class="dock-btn" data-fmt="insertUnorderedList" data-t="c" title="${i18n.t('widget.notepad.tool.bullet')}">${ICONS.list}</button>
-                    <button class="dock-btn" data-fmt="insertOrderedList" data-t="e" title="${i18n.t('widget.notepad.tool.number')}">${ICONS.ordered}</button>
-                    <button class="dock-btn" data-fmt="insertChecklist" data-t="c" title="${i18n.t('widget.notepad.tool.check')}">${ICONS.check}</button>
-                </div>
-
-                <div class="dock-group">
-                    <button class="dock-btn" data-fmt="formatBlock:BLOCKQUOTE" data-t="f" title="${i18n.t('widget.notepad.tool.quote')}">${ICONS.quote}</button>
-                     <button class="dock-btn" data-fmt="formatBlock:PRE" data-t="f" title="${i18n.t('widget.notepad.tool.code')}">${ICONS.code}</button>
-                    <button class="dock-btn" data-fmt="removeFormat" data-t="f" title="${i18n.t('widget.notepad.tool.clear')}">${ICONS.eraser_clean}</button>
-                </div>
-
-                <button class="dock-btn dock-more" id="dock-more" type="button" aria-haspopup="true" aria-expanded="false" hidden title="${i18n.t('widget.note.more_tools')}">${ICONS.more}</button>
-                <div class="dock-more-menu" id="dock-more-menu"></div>
-
-                <button class="dock-minimize-btn" id="dock-minimize-btn" title="${i18n.t(this._isDockMinimized ? 'widget.notepad.tool.show_toolbar' : 'widget.notepad.tool.hide_toolbar')}">${this._isDockMinimized ? ICONS.dockMaximize : ICONS.dockMinimize}</button>
+            <div class="glass-dock hidden" id="glass-dock" role="toolbar">
+                ${TOOLS.map((group) => `<div class="dock-group">${group.map((tool) =>
+            `<button type="button" class="dock-btn" data-tool="${tool.act}" data-t="${tool.t}" data-word="${tool.word}">${ICONS[tool.icon]}</button>`).join('')}</div>`).join('')}
+                <div class="dock-group last"><button type="button" class="dock-btn dock-more" id="dock-more" aria-haspopup="true" aria-expanded="false"></button></div>
+                <input type="color" id="color-picker" tabindex="-1" aria-hidden="true">
             </div>
 
-            ${noteFooterHTML((k, p) => i18n.t(k, p), false)}
+            <div class="foot" id="note-foot"></div>
 
             <div class="glass-modal" id="glass-modal">
                 <div class="modal-content">
@@ -628,11 +489,11 @@ export class NotepadWidget extends HTMLElement {
         this._editor = this.shadowRoot.querySelector('.editor');
         this._editorContainer = this.shadowRoot.querySelector('.editor-container');
         this._dock = this.shadowRoot.querySelector('#glass-dock');
-        this._minimizeBtn = this.shadowRoot.querySelector('#dock-minimize-btn');
         this._modal = this.shadowRoot.querySelector('#glass-modal');
         this._imgResizer = this.shadowRoot.querySelector('#img-resizer');
 
         this.bindEvents();
+        this.applyWords();
     }
 
     private bindEvents() {
@@ -649,30 +510,19 @@ export class NotepadWidget extends HTMLElement {
                 e.preventDefault();
                 e.stopImmediatePropagation();
 
-                const now = Date.now();
-                if (now - this._lastLockTime < 300) return;
-                this._lastLockTime = now;
-
-                this.toggleLock();
+                this.pressLock();
             });
             lockBtn.addEventListener('mousedown', (e) => e.stopPropagation());
         }
 
-        this.shadowRoot?.querySelectorAll('.dock-btn[data-fmt]').forEach(btn => {
-            btn.addEventListener('mousedown', (e) => {
-                e.preventDefault();
-                if (this._isLocked) return;
-                const fmt = (e.currentTarget as HTMLElement).dataset.fmt;
-                if (fmt) {
-                    if (fmt.includes(':')) {
-                        const [cmd, val] = fmt.split(':');
-                        this.executeFormat(cmd, val);
-                    } else {
-                        // Special logic for checklist toggling or other non-native commands
-                        this.executeFormat(fmt);
-                    }
-                }
-            });
+        // The press is refused so the text keeps its selection; the click is what acts, and the keyboard has one too.
+        this._dock?.addEventListener('mousedown', (e) => e.preventDefault());
+        this._dock?.addEventListener('click', (e) => {
+            const btn = (e.target as Element).closest<HTMLElement>('.dock-btn');
+            if (!btn || this._isLocked) return;
+            if (btn.id === 'dock-more') { if (this._menu) this.closeMenu(); else this.openMenu(); return; }
+            this.closeMenu();
+            this.useTool(btn.dataset.tool || '');
         });
 
         const colorPicker = this.shadowRoot?.querySelector('#color-picker');
@@ -683,21 +533,18 @@ export class NotepadWidget extends HTMLElement {
             });
         }
 
-        this.shadowRoot?.querySelector('#dock-minimize-btn')?.addEventListener('mousedown', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            this.toggleDockMinimize();
-        });
-
-        this.shadowRoot?.querySelector('#btn-link')?.addEventListener('click', () => this.openModal('link'));
-        this.shadowRoot?.querySelector('#btn-image')?.addEventListener('click', () => this.openModal('image'));
-
         this.shadowRoot?.querySelector('#modal-cancel')?.addEventListener('click', () => this.closeModal());
         this.shadowRoot?.querySelector('#modal-confirm')?.addEventListener('click', () => this.handleModalConfirm());
         this._imgResizer?.addEventListener('click', () => this.openModal('image-edit'));
 
         this._editorContainer?.addEventListener('scroll', () => { this.hideResizer(); this.updateMore(); });
-        this.bindFrame();
+        const foot = this.shadowRoot?.querySelector('#note-foot');
+        foot?.addEventListener('mousedown', (e) => { if ((e.target as Element).closest('[data-act="save"]')) e.preventDefault(); });
+        foot?.addEventListener('click', (e) => {
+            const act = (e.target as Element).closest<HTMLElement>('[data-act]')?.dataset.act;
+            if (act === 'lock') this.pressLock();
+            else if (act === 'save' && !this._isLocked) void this.save();
+        });
     }
 
     private openModal(type: 'link' | 'image' | 'image-edit') {
@@ -817,35 +664,17 @@ export class NotepadWidget extends HTMLElement {
         sel.addRange(range);
     }
 
-    private toggleDockMinimize() {
-        this._isDockMinimized = !this._isDockMinimized;
-        if (this._itemId) {
-            localStorage.setItem(`lb-notepad-dock-${this._itemId}`, this._isDockMinimized ? 'minimized' : 'expanded');
-        }
-        this.applyDockVisibility();
+    /** The bar is there while the note is open, unless its settings take it away. */
+    private applyDockVisibility() {
+        this._dock?.classList.toggle('hidden', this._isLocked || this._toolbar === 'hidden');
     }
 
-    private applyDockVisibility() {
-        if (!this._dock) return;
-
-        if (this._isLocked) {
-            this._dock.classList.add('hidden');
-            this._dock.classList.remove('minimized');
-        } else if (this._isDockMinimized) {
-            this._dock.classList.remove('hidden');
-            this._dock.classList.add('minimized');
-            if (this._minimizeBtn) {
-                this._minimizeBtn.innerHTML = ICONS.dockMaximize;
-                this._minimizeBtn.title = i18n.t('widget.notepad.tool.show_toolbar');
-            }
-        } else {
-            this._dock.classList.remove('hidden');
-            this._dock.classList.remove('minimized');
-            if (this._minimizeBtn) {
-                this._minimizeBtn.innerHTML = ICONS.dockMinimize;
-                this._minimizeBtn.title = i18n.t('widget.notepad.tool.hide_toolbar');
-            }
-        }
+    /** One press is one change: a double click does not open the note and lock it again. */
+    private pressLock() {
+        const now = Date.now();
+        if (now - this._lastLockTime < 300) return;
+        this._lastLockTime = now;
+        this.toggleLock();
     }
 
     /** Writing a note is editing the board: without that permission the note stays read-only. */
@@ -856,6 +685,7 @@ export class NotepadWidget extends HTMLElement {
     private toggleLock() {
         if (this._isLocked && !this.mayWrite()) return;
         this._isLocked = !this._isLocked;
+        if (this._isLocked) this.wrapLooseTasks();
         this.updateLockState();
         if (this._isLocked && this._isDirty) this.save();
     }
@@ -872,7 +702,7 @@ export class NotepadWidget extends HTMLElement {
 
         this.toggleAttribute('writing', !this._isLocked);
         this.applyDockVisibility();
-        if (this._isLocked) this.setMoreOpen(false);
+        this.closeMenu();
         this.updateFooter();
         this.updateMore();
 
@@ -1151,6 +981,7 @@ export class NotepadWidget extends HTMLElement {
         if (this._editor && this._editor.innerHTML !== html) {
             this._editor.innerHTML = html;
         }
+        this.wrapLooseTasks();
         this.checkPlaceholder();
         this.applyLook();
         this.updateFooter();
@@ -1167,6 +998,7 @@ export class NotepadWidget extends HTMLElement {
         this._editor.innerHTML = notepadSanitizer.sanitize(draft.text);
         this._isDirty = true;
         this._isLocked = false;
+        this.applyLook();
         this.updateLockState(false);
         this.checkPlaceholder();
         // A save that was on its way when the tile was moved is the old editor's, and it finishes for the note
@@ -1192,6 +1024,7 @@ export class NotepadWidget extends HTMLElement {
         const newer = this._note.follow(storedNoteText(item.content), this._isDirty);
         if (!newer) return;
         this._editor.innerHTML = notepadSanitizer.sanitize(newer.text ?? '');
+        this.wrapLooseTasks();
         this.checkPlaceholder();
         this.updateFooter();
         this.updateMore();
@@ -1202,119 +1035,152 @@ export class NotepadWidget extends HTMLElement {
         const html = this._editor.innerHTML;
 
         try {
-            const saved = await this._note.save(html, boardNoteIO(this._itemId, (content, text) => WidgetContentHelper.setNotepadText(content, text)));
+            const saved = await this._note.save(html, boardNoteIO(this._itemId, (content, text) => WidgetContentHelper.merge(WidgetContentHelper.setNotepadText(content, text), { savedAt: Date.now() })));
             if (saved) noteDrafts.saved(this._itemId, html);
             // What was typed while the save was on its way is still unsaved.
             if (saved && this._editor.innerHTML === html) this._isDirty = false;
         } catch (err) {
+            this._failed = true;
             window.notifier?.show(saveErrorMessage(err, (key, params) => i18n.t(key, params)), 'error');
             // Locked would read as saved.
             if (this._isLocked) this.toggleLock();
+            this.updateFooter();
         }
     }
 
     /** The foot says what state the note is in, and how many boxes of its checklist are ticked. */
     private updateFooter() {
-        const root = this.shadowRoot;
-        if (!root) return;
         const boxes = this._editor?.querySelectorAll('.checkbox-char') ?? [];
         let done = 0;
         boxes.forEach((b) => { if (b.classList.contains('checked') || b.textContent === '☑') done++; });
-        applyNoteFooter(root, { locked: this._isLocked, dirty: this._dirty, mayWrite: this.mayWrite(), tasks: { done, total: boxes.length } }, (k, p) => i18n.t(k, p));
-        const lock = root.getElementById('nf-lock');
-        if (lock) {
-            lock.innerHTML = this._isLocked ? ICONS.lock : ICONS.unlock;
-            lock.title = this._isLocked ? i18n.t('widget.notepad.tool.unlock') : i18n.t('widget.notepad.tool.lock');
-        }
+        const content = this.settings();
+        drawNoteFoot(this.shadowRoot?.querySelector('#note-foot') ?? null, {
+            locked: this._isLocked, dirty: this._dirty, failed: this._failed, mayWrite: this.mayWrite(),
+            savedAt: Number(content.savedAt) || 0, now: Date.now(), keys: saveKeys(),
+            tasks: noteShows(content, 'tasks') ? { done, total: boxes.length } : undefined,
+        }, { t: (key, params) => i18n.t(key, params), span: shortSpan });
     }
 
-    /** The letter size and the toolbar the note's settings ask for. */
+    /**
+     * The browser leaves the first line of a note loose in the editor, and only the next ones in a block of their
+     * own. A task there is given one too, so a ticked first line is crossed out like the rest.
+     */
+    private wrapLooseTasks() {
+        const editor = this._editor;
+        if (!editor) return;
+        const BLOCK = /^(DIV|P|H[1-6]|UL|OL|BLOCKQUOTE|PRE|HR|TABLE)$/;
+        let line: Node[] = [];
+        const close = (end: Node | null) => {
+            if (line.some((n) => n instanceof Element && n.matches('.checkbox-char'))) {
+                const row = document.createElement('div');
+                editor.insertBefore(row, line[0]!);
+                row.append(...line);
+                if (end?.nodeName === 'BR') end.parentNode?.removeChild(end);
+            }
+            line = [];
+        };
+        for (const node of [...editor.childNodes]) {
+            if (node.nodeName === 'BR' || BLOCK.test(node.nodeName)) close(node);
+            else line.push(node);
+        }
+        close(null);
+    }
+
+    /** What the note's settings hold, and when it was last saved. */
+    private settings(): Record<string, unknown> {
+        return WidgetContentHelper.parse(this.currentItem()?.content ?? {});
+    }
+
+    /** The letter size, the bar and the parts of the frame the settings ask for. */
     private applyLook() {
-        const content = WidgetContentHelper.parse(this.currentItem()?.content) as Record<string, unknown>;
-        const font = noteFontSize(content.fontSize);
-        if (font === 'medium') this.removeAttribute('data-font'); else this.setAttribute('data-font', font);
-        this._toolbar = noteToolbar(content.toolbar);
-        const width = this.getBoundingClientRect().width;
-        if (width > 0) this.setAttribute('data-tier', noteToolbarTier(this._toolbar, noteTier(width)));
-        this.layoutTools();
+        const content = this.settings();
+        this.setAttribute('data-font', noteFontSize(content.fontSize));
+        this.toggleAttribute('data-nofoot', !noteShows(content, 'foot'));
+        this._toolbar = noteToolbar(content.toolbar, toolbarFolded(this._itemId));
+        this.applyDockVisibility();
+        this.relayout();
+    }
+
+    /** What depends on the tile's size, after it or the settings change. */
+    private relayout() {
+        const bar = noteToolbarTier(this._toolbar, (this.getAttribute('data-tier') || 'full') as NoteTier);
+        if (bar !== this.getAttribute('data-bar')) {
+            this.setAttribute('data-bar', bar);
+            this.closeMenu();
+        }
+        this.updateFooter();
+        this.updateMore();
     }
 
     /** More text than the tile shows, with the note read-only: the last lines fade. */
     private updateMore() {
         const c = this._editorContainer;
         if (!c) return;
-        this.toggleAttribute('data-more', this._isLocked && c.scrollHeight - c.scrollTop - c.clientHeight > 2);
+        this.toggleAttribute('data-more', this._isLocked && noteShows(this.settings(), 'fade') && c.scrollHeight - c.scrollTop - c.clientHeight > 2);
     }
 
-    /** The tools that do not fit the row at this size wait in the "More" menu, as copies the menu itself answers for. */
-    private layoutTools() {
-        const root = this.shadowRoot;
-        const menu = root?.getElementById('dock-more-menu');
-        const more = root?.getElementById('dock-more');
-        if (!root || !menu || !more) return;
-        const tier = (this.getAttribute('data-tier') || 'full') as NoteTier;
-        menu.textContent = '';
-        root.querySelectorAll<HTMLElement>('#glass-dock .dock-group .dock-btn[data-t]').forEach((btn) => {
-            if (toolShown(btn.dataset.t as ToolTier, tier)) return;
-            const copy = btn.cloneNode(true) as HTMLElement;
-            copy.removeAttribute('id');
-            copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
-            copy.style.display = 'flex';
-            menu.appendChild(copy);
-        });
-        more.hidden = menu.childElementCount === 0;
-        if (more.hidden) this.setMoreOpen(false);
-    }
-
-    private setMoreOpen(open: boolean) {
-        this._moreOpen = open;
-        const root = this.shadowRoot;
-        root?.getElementById('dock-more-menu')?.classList.toggle('open', open);
-        root?.getElementById('dock-more')?.setAttribute('aria-expanded', String(open));
-    }
-
-    /** The foot's own buttons and the "More" menu. */
-    private bindFrame() {
+    /** The words of the frame, in the language the board is in now. The text is the person's and stays. */
+    private applyWords() {
         const root = this.shadowRoot;
         if (!root) return;
-        const lock = root.getElementById('nf-lock');
-        lock?.addEventListener('click', (e) => {
-            e.preventDefault();
-            const now = Date.now();
-            if (now - this._lastLockTime < 300) return;
-            this._lastLockTime = now;
-            this.toggleLock();
+        if (this._editor) this._editor.dataset.placeholder = i18n.t('widget.notepad.placeholder');
+        root.querySelectorAll<HTMLElement>('.dock-btn[data-word]').forEach((btn) => {
+            btn.title = i18n.t(`widget.notepad.tool.${btn.dataset.word}`);
+            btn.setAttribute('aria-label', btn.title);
         });
-        lock?.addEventListener('mousedown', (e) => e.stopPropagation());
-        const save = root.getElementById('nf-save');
-        save?.addEventListener('mousedown', (e) => e.preventDefault());
-        save?.addEventListener('click', () => { if (!this._isLocked) void this.save(); });
+        const more = root.querySelector<HTMLElement>('#dock-more');
+        if (more) { more.textContent = i18n.t('widget.note.more'); more.title = i18n.t('widget.note.more_tools'); }
+        this.closeMenu();
+        this.updateFooter();
+    }
 
-        const more = root.getElementById('dock-more');
-        const menu = root.getElementById('dock-more-menu');
-        more?.addEventListener('mousedown', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (!this._isLocked) this.setMoreOpen(!this._moreOpen);
+    /** The tools that have no place in the row at this size, by name. */
+    private openMenu() {
+        const root = this.shadowRoot;
+        const button = root?.querySelector<HTMLElement>('#dock-more');
+        if (!root || !button) return;
+        const bar = (this.getAttribute('data-bar') || 'full') as NoteTier;
+        const rest = TOOLS.flat().filter((tool) => !toolShown(tool.t, bar));
+        if (!rest.length) return;
+        const menu = document.createElement('div');
+        menu.className = `menu${rest.length > MENU_ONE_COLUMN ? ' g2' : ''}`;
+        menu.innerHTML = `<h5>${escapeHtml(i18n.t('widget.note.more_tools'))}</h5>`
+            + rest.map((tool) => `<button type="button" data-tool="${tool.act}">${escapeHtml(toolName(tool))}</button>`).join('');
+        menu.addEventListener('mousedown', (e) => e.preventDefault());
+        menu.addEventListener('click', (e) => {
+            const act = (e.target as Element).closest<HTMLElement>('[data-tool]')?.dataset.tool;
+            if (!act) return;
+            this.closeMenu();
+            this.useTool(act);
         });
-        menu?.addEventListener('mousedown', (e) => {
-            const btn = (e.target as Element).closest<HTMLElement>('.dock-btn');
-            if (!btn || btn.querySelector('input[type="color"]')) return;
-            e.preventDefault();
-            if (this._isLocked) return;
-            const act = btn.dataset.act;
-            const fmt = btn.dataset.fmt;
-            this.setMoreOpen(false);
-            if (act === 'link' || act === 'image') this.openModal(act);
-            else if (fmt) {
-                const [cmd, val] = fmt.split(':');
-                this.executeFormat(cmd, val);
-            }
-        });
-        menu?.addEventListener('input', (e) => {
-            const t = e.target as HTMLInputElement;
-            if (t.type === 'color') { this.executeFormat('foreColor', t.value); this.setMoreOpen(false); }
-        });
+        root.appendChild(menu);
+        this.setAttribute('data-menu', '');
+        this._menu = menu;
+        button.classList.add('open');
+        button.setAttribute('aria-expanded', 'true');
+        raiseTile(this, true);
+        placeOverButton(this, menu, button);
+    }
+
+    private closeMenu() {
+        if (!this._menu) return;
+        this._menu.remove();
+        this._menu = null;
+        this.removeAttribute('data-menu');
+        const button = this.shadowRoot?.querySelector<HTMLElement>('#dock-more');
+        button?.classList.remove('open');
+        button?.setAttribute('aria-expanded', 'false');
+        raiseTile(this, false);
+    }
+
+    private useTool(act: string) {
+        if (this._isLocked || !act) return;
+        if (act === 'link' || act === 'image') this.openModal(act);
+        else if (act === 'color') this.shadowRoot?.querySelector<HTMLInputElement>('#color-picker')?.click();
+        else {
+            const [cmd, val] = act.split(':');
+            this.executeFormat(cmd!, val);
+        }
     }
 
     private getSelection() {

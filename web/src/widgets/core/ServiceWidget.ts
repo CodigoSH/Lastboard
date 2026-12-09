@@ -7,8 +7,9 @@ import { eventBus, EVENTS } from '../../services/EventBus';
 import { actOnService, readService, serviceSchema, shortSpan } from '../../services/serviceWidgets';
 import type { Action, Schema, ServiceContent, ServiceReply, View } from '../service/serviceTypes';
 import {
-    bodyHtml, chartPointAt, chartTipHtml, Frame, needsConfirm, MORE, placeMenu, reasonKey, stateFor, stateHtml, visibleActions, Words,
+    bodyHtml, chartPointAt, chartTipHtml, Frame, needsConfirm, MORE, reasonKey, stateFor, stateHtml, visibleActions, Words,
 } from '../service/serviceView.template';
+import { CONTROLS_CSS, placeOverButton, raiseTile } from '../shell/controls';
 
 /** One unanswered reading is a hiccup; this many in a row is a service that is down. */
 const DOWN_AFTER = 2;
@@ -119,7 +120,7 @@ class ServiceWidget extends HTMLElement {
         this.stopBusyTimer();
         window.clearTimeout(this._retry);
         this._retry = undefined;
-        this.raise(false);
+        raiseTile(this, false);
     }
 
     /* ------------------------------------------------------------ settings */
@@ -347,40 +348,9 @@ class ServiceWidget extends HTMLElement {
     private placeOpenMenu() {
         const root = this.shadowRoot!;
         const menu = root.querySelector('.menu') as HTMLElement | null;
-        this.raise(!!menu);
-        if (!menu) return;
         const button = root.querySelector(`.foot [data-act="${cssEscape(this._open || '')}"]`) as HTMLElement | null;
-        if (!button) return;
-        menu.style.top = '';
-        menu.style.bottom = '0px';
-        const place = placeMenu(this.getBoundingClientRect(), button.getBoundingClientRect(),
-            { left: menu.getBoundingClientRect().left, height: menu.offsetHeight }, this.clipRect());
-        menu.classList.toggle('below', place.below);
-        if (place.below) { menu.style.bottom = ''; menu.style.top = `${place.offset}px`; }
-        else menu.style.bottom = `${place.offset}px`;
-        // The point is measured once the menu sits where it will stay.
-        const left = menu.getBoundingClientRect().left;
-        const b = button.getBoundingClientRect();
-        menu.style.setProperty('--ax', `${b.left + b.width / 2 - left}px`);
-    }
-
-    /** What clips the board: the nearest scrolling ancestor, or the window. */
-    private clipRect(): DOMRect {
-        let node: Element = this;
-        while (node) {
-            const parent = node.parentElement ?? ((node.getRootNode() as ShadowRoot).host as Element | undefined);
-            if (!parent) break;
-            const overflowY = getComputedStyle(parent).overflowY;
-            if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'hidden') return parent.getBoundingClientRect();
-            node = parent;
-        }
-        return new DOMRect(0, 0, window.innerWidth, window.innerHeight);
-    }
-
-    /** An open menu leaves its tile: the tile goes over its neighbours while it is open. */
-    private raise(on: boolean) {
-        const card = this.closest('.bookmark-grid__card') as HTMLElement | null;
-        if (card) card.style.zIndex = on ? '30' : '';
+        raiseTile(this, !!menu);
+        if (menu && button) placeOverButton(this, menu, button);
     }
 
     /* -------------------------------------------------------------- actions */
@@ -565,38 +535,11 @@ const STYLE = `
 .runs i { flex: 1; height: 8px; border-radius: 1px; background: var(--ok); opacity: .85; }
 .runs i.f { background: var(--danger); }
 
-.foot { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-top: 1px solid var(--border); font: 400 10.5px/1 var(--font-mono); color: var(--text-dim); white-space: nowrap; overflow: hidden; margin-top: auto; }
-.foot .st { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.foot .sp { flex: 1; }
-.foot a { color: var(--accent); text-decoration: none; flex: none; }
-.foot a:hover { text-decoration: underline; }
-.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(var(--ok-rgb), .15); flex: none; }
-.dot.warn { background: var(--warn); box-shadow: 0 0 0 3px rgba(var(--warn-rgb), .15); }
+${CONTROLS_CSS}
 .spin { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--text-dim); border-top-color: transparent; flex: none; animation: spin .9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 
-.act { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px;
-    font: 500 10.5px/1 var(--font-sans); letter-spacing: .04em; text-transform: uppercase; color: var(--text-main); background: transparent;
-    white-space: nowrap; flex: none; cursor: pointer; }
-.act:hover:not(:disabled) { border-color: rgba(var(--accent-rgb), .5); }
-.act:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.act svg { width: 10px; height: 10px; }
-.act.acc { color: var(--accent); border: 1px solid var(--accent); }
-.act.dis, .act:disabled { opacity: .45; cursor: default; }
-.act.ico { padding: 0 6px; }
-.act.open { background: rgba(var(--accent-rgb), .10); border-color: rgba(var(--accent-rgb), .5); }
-
-.menu { position: absolute; z-index: 5; inset-inline-end: 10px; background: var(--surface-solid); border: 1px solid var(--border); border-radius: var(--radius);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, .45); padding: 6px; min-width: 170px; }
-.menu::after { content: ""; position: absolute; top: 100%; left: var(--ax, 50%); transform: translateX(-50%); border: 6px solid transparent; border-top-color: var(--border); }
-.menu.below::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--border); }
-.menu h5 { margin: 2px 8px 6px; font: 400 9.5px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
-.menu button { all: unset; box-sizing: border-box; padding: 4px 8px; font-size: 12px; border-radius: 6px; display: flex; align-items: center; gap: 10px; cursor: pointer; color: var(--text-main); white-space: nowrap; }
-.menu button:hover, .menu button:focus-visible { background: rgba(var(--accent-rgb), .10); }
-.menu.g2 { display: grid; grid-template-columns: 1fr 1fr; min-width: 200px; }
-.menu.g2 h5, .menu.g2 hr, .menu.g2 .full { grid-column: 1 / -1; }
-.menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 2px; }
 .sw { margin-inline-start: auto; width: 26px; height: 15px; border-radius: 99px; background: var(--input-bg, #121212); border: 1px solid var(--border); position: relative; flex: none; }
 .sw::after { content: ""; position: absolute; top: 2px; inset-inline-start: 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--text-dim); }
 .sw.on { background: rgba(var(--accent-rgb), .18); border-color: var(--accent); }

@@ -149,6 +149,26 @@ for (const kind of ['notepad', 'markdown']) {
             expect(w.server).not.toHaveProperty('toolbar');
         });
 
+        test('stores what was switched off, and nothing once all of it is back on', async () => {
+            const w = await opened(kind);
+            const fields: Record<string, { value?: string; checked?: boolean }> = { 'note-show-foot': { checked: false }, 'note-show-fade': { checked: true } };
+            w.modal.shadowRoot.getElementById = (id: string) => fields[id] ?? null;
+            await w.modal.save();
+            expect(w.server).toMatchObject({ show: { foot: false }, text: 'before' });
+            expect(w.server!.show).toEqual({ foot: false });
+
+            fields['note-show-foot'].checked = true;
+            w.boardHas(w.server!);
+            await w.modal.save();
+            expect(w.server).not.toHaveProperty('show');
+        });
+
+        test('keeps when the text was saved: the settings are not the text', async () => {
+            const w = await opened(kind, { savedAt: 5 });
+            await w.modal.save();
+            expect(w.server).toMatchObject({ savedAt: 5 });
+        });
+
         test('keeps a text saved elsewhere while the window was open', async () => {
             const w = await opened(kind);
             w.server = { ...w.server, text: 'theirs' };

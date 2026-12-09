@@ -14,13 +14,13 @@ import '../ColorPicker/ColorPicker';
 import css from './WidgetConfigModal.css' with { type: 'text' };
 import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { appearanceControlsTemplate, widgetTitleField } from './WidgetConfigModal.template';
-import { PLAIN_FORMS, sectionForm } from './WidgetConfigModal.forms.template';
+import { noteShowForm, PLAIN_FORMS, sectionForm } from './WidgetConfigModal.forms.template';
 import { setupPasswordToggles } from '../../../services/passwordToggle';
 import { cleanWidgetTitle, widgetTakesPill } from '../../../services/widgetTitle';
 import { bindRowReorder } from '../../../services/rowReorder';
 import { arrangeBy, mergeOrder } from '../../../services/rowOrder';
 import { containerKey, entryOf, inChosenOrder, isShown, settleOrder, settleRows, type ContainerRow } from '../../../services/dockerContainers';
-import { NOTE_FONT_SIZES, NOTE_TOOLBARS, noteFontSize, noteToolbar } from '../../../widgets/shell/noteFrame';
+import { NOTE_FONT_SIZES, NOTE_PARTS, NOTE_TOOLBARS, noteFontSize, noteToolbar, toolbarFolded } from '../../../widgets/shell/noteFrame';
 import { DEFAULT_TELEMETRY_INTERVAL, TELEMETRY_INTERVALS, telemetryInterval } from '../../../widgets/core/telemetryInterval';
 import { loadProxmox, type PxHost } from '../../../services/proxmoxApi';
 import { metricsFieldHtml, readCommonFields, seeAllFieldHtml } from '../../../widgets/shell/configFields';
@@ -466,12 +466,16 @@ class WidgetConfigModal extends HTMLElement {
         return parseInt(select?.value || '') || fallback;
     }
 
-    /** The letter size and, in the Notepad, the toolbar: the usual choice is stored as nothing. */
-    private readNote(newContent: Record<string, any>, widgetId: string) {
+    /** The letter size, the Notepad's toolbar and the parts shown: the usual choice is stored as nothing. */
+    private readNote(newContent: Record<string, any>, widgetId: 'notepad' | 'markdown') {
         const font = noteFontSize((this.shadowRoot?.getElementById('note-font') as HTMLSelectElement | null)?.value);
         if (font === 'medium') delete newContent.fontSize; else newContent.fontSize = font;
         const toolbar = noteToolbar((this.shadowRoot?.getElementById('note-toolbar') as HTMLSelectElement | null)?.value);
-        if (widgetId !== 'notepad' || toolbar === 'auto') delete newContent.toolbar; else newContent.toolbar = toolbar;
+        // A browser that folded the bar before this was a setting would read "nothing" as folded.
+        const usual = toolbar === 'auto' && !toolbarFolded(this.currentItem!.id);
+        if (widgetId !== 'notepad' || usual) delete newContent.toolbar; else newContent.toolbar = toolbar;
+        const hidden = NOTE_PARTS[widgetId].filter(p => (this.shadowRoot?.getElementById(`note-show-${p}`) as HTMLInputElement | null)?.checked === false);
+        if (hidden.length) newContent.show = Object.fromEntries(hidden.map(p => [p, false])); else delete newContent.show;
     }
 
     private async readClock(newContent: Record<string, any>, oldContent: Record<string, any>): Promise<void> {
@@ -734,6 +738,7 @@ class WidgetConfigModal extends HTMLElement {
             const appearance = () => appearanceControlsTemplate(this.premiumColors, this._selectedColor, this._selectedBorderWidth);
 
             const plain = PLAIN_FORMS.get(widgetId);
+            if (widgetId === 'notepad' || widgetId === 'markdown') return { general: plain!(content), show: noteShowForm(content), customization: appearance() };
             if (plain) return { general: plain(content), customization: appearance() };
             if (this.currentItem.type === 'section') return { general: sectionForm(content), customization: appearance() };
             if (widgetId === 'proxmox') return this.renderProxmoxForm(content);
@@ -751,7 +756,7 @@ class WidgetConfigModal extends HTMLElement {
             <dialog class="dialog-base" id="modal" aria-label="${i18n.t('widget.add_title') || 'Widget'}">
                 <div class="modal-header">
                     <div class="integrated-tabs">
-                        <button class="tab-btn active" data-tab="general">${formData.show !== undefined ? i18n.t('widget.service.tab_connection') : i18n.t('general.general')}</button>
+                        <button class="tab-btn active" data-tab="general">${widgetId === 'service' ? i18n.t('widget.service.tab_connection') : i18n.t('general.general')}</button>
                         ${formData.show !== undefined ? `<button class="tab-btn" data-tab="show">${i18n.t('widget.service.tab_show')}</button>` : ''}
                         <button class="tab-btn" data-tab="customization">${i18n.t('general.customization')}</button>
                     </div>
@@ -793,7 +798,10 @@ class WidgetConfigModal extends HTMLElement {
         const fontSel = this.shadowRoot.getElementById('note-font') as AppSelect | null;
         if (fontSel) fontSel.options = NOTE_FONT_SIZES.map(v => ({ value: v, label: i18n.t(`widget.note.font_${v}`) }));
         const barSel = this.shadowRoot.getElementById('note-toolbar') as AppSelect | null;
-        if (barSel) barSel.options = NOTE_TOOLBARS.map(v => ({ value: v, label: i18n.t(`widget.note.toolbar_${v}`) }));
+        if (barSel) {
+            barSel.options = NOTE_TOOLBARS.map(v => ({ value: v, label: i18n.t(`widget.note.toolbar_${v}`) }));
+            barSel.value = noteToolbar(content.toolbar, toolbarFolded(this.currentItem!.id));
+        }
         const telSelect = this.shadowRoot.getElementById('telemetry-interval') as AppSelect | null;
         if (telSelect) {
             telSelect.options = TELEMETRY_INTERVALS.map(ms => ({

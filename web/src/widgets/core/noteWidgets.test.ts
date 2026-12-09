@@ -18,7 +18,7 @@ function fakeElement() {
             toggle: (c: string, on?: boolean) => { if (on ?? !classes.has(c)) classes.add(c); else classes.delete(c); },
             contains: (c: string) => classes.has(c),
         },
-        addEventListener() {}, setAttribute() {}, querySelectorAll: () => [],
+        addEventListener() {}, setAttribute() {}, querySelector: () => null, querySelectorAll: () => [], childNodes: [],
         focus() { this.focused++; },
     };
 }
@@ -182,6 +182,28 @@ for (const kind of KINDS) {
             // It comes back while the person is typing somewhere else, in the search box.
             expect(next._editor.focused).toBe(0);
             next.disconnectedCallback();
+        });
+
+        test('a save that fails on locking opens the note again and says it failed, until something else is typed', async () => {
+            const w = await world();
+            const el = w.draw();
+            pressLock(el);
+            type(el, 'typed');
+            w.answer = Promise.reject(new TypeError('Failed to fetch'));
+            w.answer.catch(() => {});
+            pressLock(el);
+            await settle();
+            expect(isOpen(el)).toBe(true);
+            expect(el._failed).toBe(true);
+            expect(el._isDirty).toBe(true);
+            type(el, 'typed more');
+            expect(el._failed).toBe(false);
+            w.answer = null;
+            pressLock(el);
+            await settle();
+            expect(w.server).toBe('typed more');
+            expect(isOpen(el)).toBe(false);
+            el.disconnectedCallback();
         });
 
         test('comes back to the same element put back, which draws itself again', async () => {

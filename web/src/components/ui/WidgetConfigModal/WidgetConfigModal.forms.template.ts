@@ -1,7 +1,7 @@
 import { i18n } from '../../../services/i18n';
 import { escapeHtml as esc } from '../../../services/escape';
 import { telemetryInterval } from '../../../widgets/core/telemetryInterval';
-import { noteFontSize, noteToolbar } from '../../../widgets/shell/noteFrame';
+import { noteFontSize, NOTE_PARTS, noteShows } from '../../../widgets/shell/noteFrame';
 import { telemetrySourceTemplate } from './TelemetrySourceForm';
 
 /**
@@ -141,17 +141,21 @@ export function writtenInPlaceForm(content: any): string {
     const toolbar = content.widgetId === 'notepad' ? `
         <div class="field-group row-aligned">
             <label>${i18n.t('widget.note.toolbar')}</label>
-            <app-select id="note-toolbar" value="${attr(noteToolbar(content.toolbar))}"></app-select>
+            <app-select id="note-toolbar"></app-select>
         </div>` : '';
     return `
         <div class="field-group row-aligned">
             <label>${i18n.t('widget.note.font_size')}</label>
             <app-select id="note-font" value="${attr(noteFontSize(content.fontSize))}"></app-select>
         </div>${toolbar}
-        <div style="text-align: center; padding: 20px; color: var(--text-dim);">
-            <p>${i18n.t('widget.config.check_personalize')}</p>
-        </div>
     `;
+}
+
+/** What an editor draws around its text, each part with its box. */
+export function noteShowForm(content: any): string {
+    const parts = NOTE_PARTS[content.widgetId as keyof typeof NOTE_PARTS];
+    return `<div class="svc-form"><fieldset class="svc-grp"><legend>${i18n.t('widget.note.show_group')}</legend><div class="svc-checks">${parts.map(p =>
+        `<label class="svc-ck"><input type="checkbox" id="note-show-${p}"${noteShows(content, p) ? ' checked' : ''}>${i18n.t(`widget.note.show_${p}`)}</label>`).join('')}</div></fieldset></div>`;
 }
 
 export function apiForm(content: any): string {

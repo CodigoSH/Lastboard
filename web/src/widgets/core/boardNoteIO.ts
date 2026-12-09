@@ -4,7 +4,7 @@ import { WidgetContentHelper } from '../../services/widgetContentHelper';
 import { storedNoteText, type NoteIO } from './notepadSync';
 
 /** What a note's settings window holds. The text is not among it. */
-const SETTINGS = ['title', 'borderColor', 'borderWidth', 'fontSize', 'toolbar'] as const;
+const SETTINGS = ['title', 'borderColor', 'borderWidth', 'fontSize', 'toolbar', 'show'] as const;
 
 /**
  * Saves the settings of a note as `chosen` has them, and nothing of its text.

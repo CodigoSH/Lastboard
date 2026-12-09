@@ -11,7 +11,8 @@ import { GuardedNote, storedNoteText } from './notepadSync';
 import { boardNoteIO } from './boardNoteIO';
 import { noteDrafts, type NoteDraft } from './noteDrafts';
 import { saveErrorMessage } from '../../services/saveError';
-import { applyNoteFooter, noteFontSize, noteFooterHTML, NOTE_FRAME_CSS, watchNoteSize } from '../shell/noteFrame';
+import { drawNoteFoot, noteFontSize, NOTE_FRAME_CSS, noteShows, saveKeys, tightBlocks, watchNoteSize } from '../shell/noteFrame';
+import { shortSpan } from '../../services/serviceWidgets';
 
 // ============================================================================
 // ICONS
@@ -30,7 +31,12 @@ export class MarkdownWidget extends HTMLElement {
     private _dirty: boolean = false;
     /** Every change of it also redraws the foot, so what that says cannot lag behind the text. */
     private get _isDirty(): boolean { return this._dirty; }
-    private set _isDirty(v: boolean) { this._dirty = v; this.updateFooter(); }
+    private set _isDirty(v: boolean) { this._dirty = v; this._failed = false; this.updateFooter(); }
+    /** The last save did not go through: the foot offers to try again until something else is typed. */
+    private _failed = false;
+    private _clock: ReturnType<typeof setInterval> | undefined;
+    private _unsubscribeI18n: (() => void) | undefined;
+    private _lastLockTime = 0;
     private _stopSize: (() => void) | undefined;
     private _note = new GuardedNote();
     private _unsubscribeStore: (() => void) | undefined;
@@ -55,7 +61,10 @@ export class MarkdownWidget extends HTMLElement {
     connectedCallback() {
         this.render();
         this.loadContent();
-        this._stopSize = watchNoteSize(this, () => { this.updateSplit(); this.updateMore(); });
+        this._stopSize = watchNoteSize(this, () => { this.updateView(); this.updateFooter(); });
+        // "Saved 2 min ago" gets older on its own.
+        this._clock = setInterval(() => this.updateFooter(), 30_000);
+        this._unsubscribeI18n = i18n.subscribe(() => this.applyWords());
         // Drawn from the copy this browser kept; the real one arrives afterwards.
         this._unsubscribeStore = dashboardStore.subscribe(() => this.syncFromStore());
         window.addEventListener('beforeunload', this._boundBeforeUnload);
@@ -64,6 +73,8 @@ export class MarkdownWidget extends HTMLElement {
     disconnectedCallback() {
         window.removeEventListener('beforeunload', this._boundBeforeUnload);
         this._stopSize?.();
+        clearInterval(this._clock);
+        this._unsubscribeI18n?.();
         this._unsubscribeStore?.();
         if (this._isDirty && this._editor) noteDrafts.hold(this._itemId, { text: this._editor.value, note: this._note });
     }
@@ -89,7 +100,7 @@ export class MarkdownWidget extends HTMLElement {
                     width: 100%;
                     background: var(--lb-bg-card);
                     color: var(--lb-text-main);
-                    border-radius: 12px;
+                    border-radius: var(--radius, 8px);
                     overflow: hidden;
                     position: relative;
                     --lb-accent: var(--accent, #e8520e);
@@ -182,98 +193,58 @@ export class MarkdownWidget extends HTMLElement {
                     display: none !important;
                 }
 
+                /* One pane at a time, or the source and the preview side by side: data-view says which. */
                 .editor-container {
-                    flex-grow: 1;
-                    position: relative;
-                    overflow: hidden;
-                    display: flex;
-                    flex-direction: column;
-                    padding-top: 20px; 
+                    flex: 1;
+                    min-height: 0;
+                    display: grid;
+                    grid-template-columns: minmax(0, 1fr);
+                    grid-template-rows: minmax(0, 1fr);
                 }
+                :host([data-view="split"]) .editor-container { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+                .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+                :host([data-view="preview"]) .pane.source, :host([data-view="source"]) .pane.drawn { display: none; }
+                :host([data-view="split"]) .pane.drawn { border-inline-start: 1px solid var(--border); }
+                .pane h4 { display: none; margin: 0; padding: 7px 14px 0; font: 400 9px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+                :host([data-view="split"]) .pane h4 { display: block; }
 
                 textarea.editor {
-                    flex-grow: 1;
+                    flex: 1;
+                    min-height: 0;
                     width: 100%;
-                    height: 100%;
+                    margin: 0;
+                    padding: 8px 14px;
+                    box-sizing: border-box;
                     background: transparent !important;
-                    background-color: transparent !important;
                     border: none !important;
-                    color: var(--lb-text-main);
-                    caret-color: var(--lb-accent);
-                    font-family: 'JetBrains Mono', 'Fira Code', monospace;
-                    font-size: 14px;
-                    padding: 16px;
-                    resize: none;
                     outline: none !important;
                     box-shadow: none !important;
-                    box-sizing: border-box;
+                    resize: none;
+                    color: var(--text-main);
+                    caret-color: var(--lb-accent);
+                    font-family: var(--font-mono);
+                    font-size: calc(var(--note-fs) - 1px);
                     line-height: 1.6;
                 }
-
-                textarea.editor:disabled {
-                    opacity: 0.7; 
-                    cursor: default;
-                }
+                :host([data-sans]) textarea.editor { font-family: var(--font-sans); font-size: var(--note-fs); }
 
                 .preview {
-                    position: absolute;
-                    top: 0;
-                    left: 0;
-                    width: 100%;
-                    height: 100%;
-                    padding: 12px 14px;
-                    overflow-y: auto;
+                    flex: 1;
+                    min-height: 0;
+                    padding: 8px 14px;
                     box-sizing: border-box;
-                    display: none;
-                    font-family: var(--lb-font-sans, system-ui, sans-serif);
-                    line-height: 1.6;
-                    background: var(--lb-bg-card); 
-                    z-index: 5;
-                }
-
-                .preview.locked {
-                    overflow-y: hidden;
-                }
-
-                .preview.locked:hover {
                     overflow-y: auto;
                 }
+                .preview.locked { overflow-y: hidden; }
+                .preview.locked:hover { overflow-y: auto; }
+                .preview .checklist-item { display: flex; align-items: center; gap: 8px; margin: 1px 0; }
 
-                /* Markdown Styles for Preview */
-                .preview h1, .preview h2, .preview h3 { margin-top: 1em; margin-bottom: 0.5em; color: var(--lb-text-header); font-weight: 600; }
-                /* Hug the top: no dead space above the first block (the lock button floats over the corner). */
-                .preview > *:first-child { margin-top: 0; }
-                .preview h1 { font-size: 1.6em; border-bottom: 1px solid var(--lb-border); padding-bottom: 0.3em; }
-                .preview h2 { font-size: 1.4em; }
-                .preview h3 { font-size: 1.2em; }
-                .preview p { margin-bottom: 1em; }
-                .preview ul, .preview ol { padding-left: 24px; margin-bottom: 1em; }
-                .preview li { margin-bottom: 4px; }
-                .preview blockquote { border-left: 3px solid var(--lb-accent); margin: 0 0 1em 0; padding-left: 12px; color: var(--lb-text-dim); font-style: italic; }
-                .preview code { background: rgba(255,255,255,0.1); padding: 2px 5px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.9em; }
-                .preview pre { background: rgba(0,0,0,0.3); padding: 12px; border-radius: 6px; overflow-x: auto; margin-bottom: 1em; }
-                .preview pre code { background: transparent; padding: 0; }
-                .preview img { max-width: 100%; border-radius: 6px; margin: 8px 0; }
-                .preview a { color: var(--lb-accent); text-decoration: none; }
-                .preview a:hover { text-decoration: underline; }
-                .preview hr { border: none; border-top: 1px solid var(--lb-border); margin: 16px 0; }
-                .preview .checklist-item { display: flex; align-items: start; gap: 8px; margin-bottom: 6px; }
-                .preview .checklist-item input { margin-top: 5px; cursor: default; }
-
-                @keyframes pulse { 0% { opacity: 0.6; } 50% { opacity: 1; } 100% { opacity: 0.6; } }
-
-                /* The frame that follows the tile's size (foot and fade). */
+                /* The frame that follows the tile's size (foot and fade), and how the text reads. */
                 ${NOTE_FRAME_CSS}
-                :host([data-rows="2"]) .editor-container { padding-top: 0; }
-                :host([data-font="small"]) textarea.editor, :host([data-font="small"]) .preview { font-size: 12px; }
-                :host([data-font="large"]) textarea.editor, :host([data-font="large"]) .preview { font-size: 17px; }
-                :host([data-split]) textarea.editor { display: block !important; visibility: visible !important; width: 50%; }
-                :host([data-split]) .preview { display: block !important; left: auto; inset-inline-start: 50%; width: 50%; border-inline-start: 1px solid var(--lb-border); }
-                :host([data-split]) #nf-preview { display: none; }
             </style>
 
-            <div class="header-actions">
-                <button class="action-btn toggle-preview" title="${i18n.t('widget.markdown.tool.toggle_preview')}" style="${this._isLocked ? 'display:none' : ''}">
+            <div class="header-actions float-lock">
+                <button class="action-btn toggle-preview" style="${this._isLocked ? 'display:none' : ''}">
                     ${ICONS.preview}
                 </button>
                 ${accessAllows(userStore.getUser(), 'board_edit') ? `<button class="action-btn lock-btn ${lockClass}" title="${this._isLocked ? i18n.t('widget.markdown.tool.unlock') : i18n.t('widget.markdown.tool.lock')}">
@@ -282,10 +253,13 @@ export class MarkdownWidget extends HTMLElement {
             </div>
 
             <div class="editor-container">
-                <textarea class="editor" name="markdown-source" autocomplete="off" placeholder="${i18n.t('widget.markdown.placeholder')}" style="${this._isLocked ? 'display:none' : ''}"></textarea>
-                <div class="preview fade-box ${this._isLocked ? 'visible' : ''}"></div>
+                <div class="pane source"><h4 data-word="widget.markdown.show_source"></h4>
+                    <textarea class="editor" name="markdown-source" autocomplete="off"></textarea></div>
+                <div class="pane drawn"><h4 data-word="widget.markdown.show_preview"></h4>
+                    <div class="preview prose fade-box"></div></div>
             </div>
-            ${noteFooterHTML((k, p) => i18n.t(k, p), true)}
+
+            <div class="foot" id="note-foot"></div>
         `;
 
         this._editor = this.shadowRoot.querySelector('.editor');
@@ -295,12 +269,19 @@ export class MarkdownWidget extends HTMLElement {
         this._togglePreviewBtn = this.shadowRoot.querySelector('.toggle-preview');
 
         this.bindEvents();
+        this.applyWords();
     }
 
     private bindEvents() {
         this._editor?.addEventListener('input', () => this.handleInput());
         this._preview?.addEventListener('scroll', () => this.updateMore());
-        this.bindFrame();
+        const foot = this.shadowRoot?.querySelector('#note-foot');
+        foot?.addEventListener('click', (e) => {
+            const act = (e.target as Element).closest<HTMLElement>('[data-act]')?.dataset.act;
+            if (act === 'lock') this.pressLock();
+            else if (act === 'view' && !this._isLocked) this.togglePreview();
+            else if (act === 'save' && !this._isLocked) void this.save();
+        });
         this._editor?.addEventListener('keydown', (e) => this.handleKeydown(e));
 
         this._headerActions?.addEventListener('click', (e) => {
@@ -310,7 +291,7 @@ export class MarkdownWidget extends HTMLElement {
             if (btn.classList.contains('toggle-preview')) {
                 this.togglePreview();
             } else if (btn.classList.contains('lock-btn')) {
-                this.toggleLock();
+                this.pressLock();
             }
         });
     }
@@ -320,10 +301,7 @@ export class MarkdownWidget extends HTMLElement {
         this._isDirty = true;
         // No auto-save. Only save on lock.
 
-        // Live update preview if visible (optional, keeping it manual toggle mostly for perf)
-        if (this._isPreviewMode || this.hasAttribute('data-split')) {
-            this.updatePreview();
-        }
+        if (this._view() !== 'source') this.updatePreview();
     }
 
     private handleKeydown(e: KeyboardEvent) {
@@ -366,7 +344,7 @@ export class MarkdownWidget extends HTMLElement {
     private updatePreview() {
         if (this._editor && this._preview) {
             try {
-                this._preview.innerHTML = htmlSanitizer.sanitize(MarkdownParser.parse(this._editor.value));
+                this._preview.innerHTML = htmlSanitizer.sanitize(tightBlocks(MarkdownParser.parse(this._editor.value)));
             } catch (e) {
                 console.error('Markdown parsing failed', e);
                 this._preview.innerHTML = `<div class="error">${i18n.t('widget.markdown.error.preview')}</div>`;
@@ -379,30 +357,31 @@ export class MarkdownWidget extends HTMLElement {
             this._preview.classList.toggle('locked', this._isLocked);
         }
 
-        if (this._isPreviewMode) {
-            this.updatePreview();
-            if (this._preview) {
-                this._preview.classList.add('visible');
-                this._preview.style.display = 'block';
-            }
-            if (this._editor) {
-                this._editor.style.display = 'none';
-                this._editor.style.visibility = 'hidden';
-            }
-        } else {
-            if (this._preview) {
-                this._preview.classList.remove('visible');
-                this._preview.style.display = 'none';
-            }
-            if (this._editor) {
-                this._editor.style.display = 'block';
-                this._editor.style.visibility = 'visible';
-            }
-        }
         this.applyLook();
-        this.updateSplit();
-        this.updateFooter();
+        if (this._view() !== 'source') this.updatePreview();
         this.updateMore();
+    }
+
+    /** What is on screen: the text as it reads, its source, or both when it is open and there is room. */
+    private _view(): 'preview' | 'source' | 'split' {
+        if (!this._isLocked && this.hasAttribute('data-wide') && !this.hasAttribute('data-nofoot') && noteShows(this.settings(), 'split')) return 'split';
+        return this._isPreviewMode ? 'preview' : 'source';
+    }
+
+    private updateView() {
+        const view = this._view();
+        const before = this.getAttribute('data-view');
+        this.setAttribute('data-view', view);
+        if (view !== 'source' && view !== before) this.updatePreview();
+        this.updateMore();
+    }
+
+    /** One press is one change: a double click does not open the text and lock it again. */
+    private pressLock() {
+        const now = Date.now();
+        if (now - this._lastLockTime < 300) return;
+        this._lastLockTime = now;
+        this.toggleLock();
     }
 
     private toggleLock() {
@@ -511,63 +490,56 @@ export class MarkdownWidget extends HTMLElement {
         const newer = this._note.follow(storedNoteText(item.content), this._isDirty);
         if (!newer) return;
         this._editor.value = newer.text ?? '';
-        if (this._isPreviewMode) this.updatePreview();
+        if (this._view() !== 'source') this.updatePreview();
+        this.updateFooter();
         this.updateMore();
+    }
+
+    /** What the widget's settings hold, and when the text was last saved. */
+    private settings(): Record<string, unknown> {
+        return WidgetContentHelper.parse(this.currentItem()?.content ?? {});
+    }
+
+    private mayWrite(): boolean {
+        return accessAllows(userStore.getUser(), 'board_edit');
     }
 
     /** The foot says what state the text is in, and offers the preview, the save and the lock. */
     private updateFooter() {
-        const root = this.shadowRoot;
-        if (!root) return;
-        applyNoteFooter(root, { locked: this._isLocked, dirty: this._dirty, mayWrite: accessAllows(userStore.getUser(), 'board_edit') }, (k, p) => i18n.t(k, p));
-        const lock = root.getElementById('nf-lock');
-        if (lock) {
-            lock.innerHTML = this._isLocked ? ICONS.lock : ICONS.unlock;
-            lock.title = this._isLocked ? i18n.t('widget.markdown.tool.unlock') : i18n.t('widget.markdown.tool.lock');
-        }
-        const preview = root.getElementById('nf-preview');
-        if (preview) {
-            preview.hidden = this._isLocked;
-            preview.textContent = i18n.t(this._isPreviewMode ? 'widget.markdown.show_source' : 'widget.markdown.show_preview');
-            preview.title = i18n.t('widget.markdown.tool.toggle_preview');
-        }
+        const content = this.settings();
+        drawNoteFoot(this.shadowRoot?.querySelector('#note-foot') ?? null, {
+            locked: this._isLocked, dirty: this._dirty, failed: this._failed, mayWrite: this.mayWrite(),
+            savedAt: Number(content.savedAt) || 0, now: Date.now(), keys: saveKeys(),
+            view: this._isLocked || this._view() === 'split' ? undefined : this._isPreviewMode ? 'source' : 'preview',
+        }, { t: (key, params) => i18n.t(key, params), span: shortSpan });
     }
 
-    /** The letter size the settings ask for. */
+    /** The letter and the parts of the frame the settings ask for. */
     private applyLook() {
-        const content = WidgetContentHelper.parse(this.currentItem()?.content) as Record<string, unknown>;
-        const font = noteFontSize(content.fontSize);
-        if (font === 'medium') this.removeAttribute('data-font'); else this.setAttribute('data-font', font);
-    }
-
-    /** Open and wide enough: the source and the preview side by side, the preview following every key. */
-    private updateSplit() {
-        const on = !this._isLocked && this.hasAttribute('data-wide');
-        this.toggleAttribute('data-split', on);
-        if (on) this.updatePreview();
+        const content = this.settings();
+        this.setAttribute('data-font', noteFontSize(content.fontSize));
+        this.toggleAttribute('data-nofoot', !noteShows(content, 'foot'));
+        this.toggleAttribute('data-sans', !noteShows(content, 'mono'));
+        this.updateView();
+        this.updateFooter();
     }
 
     /** More text than the tile shows, with the text read-only: the last lines fade. */
     private updateMore() {
         const p = this._preview;
         if (!p) return;
-        this.toggleAttribute('data-more', this._isLocked && p.scrollHeight - p.scrollTop - p.clientHeight > 2);
+        this.toggleAttribute('data-more', this._isLocked && noteShows(this.settings(), 'fade') && p.scrollHeight - p.scrollTop - p.clientHeight > 2);
     }
 
-    /** The foot's own buttons. */
-    private bindFrame() {
+    /** The words of the frame, in the language the board is in now. The text is the person's and stays. */
+    private applyWords() {
         const root = this.shadowRoot;
         if (!root) return;
-        let last = 0;
-        root.getElementById('nf-lock')?.addEventListener('click', (e) => {
-            e.preventDefault();
-            const now = Date.now();
-            if (now - last < 300) return;
-            last = now;
-            this.toggleLock();
-        });
-        root.getElementById('nf-preview')?.addEventListener('click', () => { if (!this._isLocked) this.togglePreview(); });
-        root.getElementById('nf-save')?.addEventListener('click', () => { if (!this._isLocked) void this.save(); });
+        if (this._editor) this._editor.placeholder = i18n.t('widget.markdown.placeholder');
+        root.querySelectorAll<HTMLElement>('h4[data-word]').forEach((h) => { h.textContent = i18n.t(h.dataset.word!); });
+        if (this._togglePreviewBtn) this._togglePreviewBtn.title = i18n.t('widget.markdown.tool.toggle_preview');
+        if (this._lockBtn) this._lockBtn.title = i18n.t(this._isLocked ? 'widget.markdown.tool.unlock' : 'widget.markdown.tool.lock');
+        this.updateFooter();
     }
 
     private async save() {
@@ -575,14 +547,16 @@ export class MarkdownWidget extends HTMLElement {
         const text = this._editor.value;
 
         try {
-            const saved = await this._note.save(text, boardNoteIO(this._itemId, (content, next) => WidgetContentHelper.setMarkdownText(content, next)));
+            const saved = await this._note.save(text, boardNoteIO(this._itemId, (content, next) => WidgetContentHelper.merge(WidgetContentHelper.setMarkdownText(content, next), { savedAt: Date.now() })));
             if (saved) noteDrafts.saved(this._itemId, text);
             // What was typed while the save was on its way is still unsaved.
             if (saved && this._editor.value === text) this._isDirty = false;
         } catch (err) {
+            this._failed = true;
             window.notifier?.show(saveErrorMessage(err, (key, params) => i18n.t(key, params)), 'error');
             // Locked would read as saved.
             if (this._isLocked) this.toggleLock();
+            this.updateFooter();
         }
     }
 }
