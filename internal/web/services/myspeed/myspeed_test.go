@@ -276,6 +276,10 @@ func TestWhatItsOwnerTurnsOffIsNotAskedFor(t *testing.T) {
 	if len(v.Charts[0].Series) != 3 || v.Charts[0].Series[2].Label != k("ping") {
 		t.Errorf("ping on the chart: %+v", v.Charts[0].Series)
 	}
+	// The units a value pointed at on the chart is written with.
+	if u := []string{v.Charts[0].Series[0].Unit, v.Charts[0].Series[1].Unit, v.Charts[0].Series[2].Unit}; u[0] != "Mb/s" || u[1] != "Mb/s" || u[2] != "ms" {
+		t.Errorf("chart units %q", u)
+	}
 }
 
 func TestNoTestsYet(t *testing.T) {

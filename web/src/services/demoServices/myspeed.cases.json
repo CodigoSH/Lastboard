@@ -85,6 +85,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "unit": "Mb/s",
        "points": [
         787.31,
         844.21,
@@ -141,6 +142,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "unit": "Mb/s",
        "points": [
         259.72,
         249.24,
@@ -388,6 +390,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "unit": "Mb/s",
        "points": [
         787.31,
         844.21,
@@ -444,6 +447,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "unit": "Mb/s",
        "points": [
         259.72,
         249.24,
@@ -689,6 +693,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "unit": "Mb/s",
        "points": [
         787.31,
         844.21,
@@ -745,6 +750,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "unit": "Mb/s",
        "points": [
         259.72,
         249.24,
@@ -948,6 +954,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "unit": "Mb/s",
        "points": [
         747.09,
         753.8,
@@ -962,6 +969,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "unit": "Mb/s",
        "points": [
         254.22,
         197.31,
@@ -1130,6 +1138,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "unit": "Mb/s",
        "points": [
         787.31,
         844.21,
@@ -1186,6 +1195,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "unit": "Mb/s",
        "points": [
         259.72,
         249.24,
@@ -1429,6 +1439,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "unit": "Mb/s",
        "points": [
         787.31,
         844.21,
@@ -1485,6 +1496,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "unit": "Mb/s",
        "points": [
         259.72,
         249.24,
@@ -1728,6 +1740,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "unit": "Mb/s",
        "points": [
         787.31,
         844.21,
@@ -1784,6 +1797,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "unit": "Mb/s",
        "points": [
         259.72,
         249.24,
@@ -2028,6 +2042,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "unit": "Mb/s",
        "points": [
         787.31,
         844.21,
@@ -2084,6 +2099,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "unit": "Mb/s",
        "points": [
         259.72,
         249.24,
@@ -2334,6 +2350,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "unit": "Mb/s",
        "points": [
         787.31,
         844.21,
@@ -2390,6 +2407,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "unit": "Mb/s",
        "points": [
         259.72,
         249.24,
@@ -2773,6 +2791,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "unit": "Mb/s",
        "points": [
         787.31,
         844.21,
@@ -2829,6 +2848,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "unit": "Mb/s",
        "points": [
         259.72,
         249.24,
@@ -2884,6 +2904,7 @@
       },
       {
        "label": "widget.service.myspeed.ping",
+       "unit": "ms",
        "points": [
         18,
         19,
@@ -3134,6 +3155,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "unit": "Mb/s",
        "points": [
         787.31,
         844.21,
@@ -3190,6 +3212,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "unit": "Mb/s",
        "points": [
         259.72,
         249.24,
@@ -3403,6 +3426,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "unit": "Mb/s",
        "points": [
         787.31,
         844.21,
@@ -3459,6 +3483,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "unit": "Mb/s",
        "points": [
         259.72,
         249.24,
@@ -3654,6 +3679,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "unit": "Mb/s",
        "points": [
         787.31,
         844.21,
@@ -3710,6 +3736,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "unit": "Mb/s",
        "points": [
         259.72,
         249.24,
@@ -3959,6 +3986,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "unit": "Mb/s",
        "points": [
         787.31,
         844.21,
@@ -4015,6 +4043,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "unit": "Mb/s",
        "points": [
         259.72,
         249.24,
@@ -4265,6 +4294,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "unit": "Mb/s",
        "points": [
         787.31,
         844.21,
@@ -4321,6 +4351,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "unit": "Mb/s",
        "points": [
         259.72,
         249.24,
@@ -4570,6 +4601,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "unit": "Mb/s",
        "points": [
         787.31,
         844.21,
@@ -4626,6 +4658,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "unit": "Mb/s",
        "points": [
         259.72,
         249.24,
@@ -4875,6 +4908,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "unit": "Mb/s",
        "points": [
         787.31,
         844.21,
@@ -4931,6 +4965,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "unit": "Mb/s",
        "points": [
         259.72,
         249.24,
@@ -5181,6 +5216,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "unit": "Mb/s",
        "points": [
         787.31,
         844.21,
@@ -5237,6 +5273,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "unit": "Mb/s",
        "points": [
         259.72,
         249.24,

@@ -270,8 +270,10 @@ type Chart struct {
 
 // Series is one line or set of bars, one point per time.
 type Series struct {
-	Label  string     `json:"label"`
-	Tone   string     `json:"tone,omitempty"`
+	Label string `json:"label"`
+	Tone  string `json:"tone,omitempty"`
+	// Unit the points are in, written after a value when one is pointed at.
+	Unit   string     `json:"unit,omitempty"`
 	Points []*float64 `json:"points"`
 }
 

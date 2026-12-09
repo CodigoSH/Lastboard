@@ -229,9 +229,9 @@ func (a adapter) Read(ctx context.Context, c services.Config) (services.View, er
 	title := map[int]string{24: k("last_24h"), 168: k("days_7"), 720: k("days_30")}[hours]
 	if shows("chart") && len(tests) > 0 {
 		ch := services.Chart{Key: "speed", Kind: "lines", Title: title}
-		dn := services.Series{Label: k("down"), Tone: "ok"}
-		upl := services.Series{Label: k("up"), Tone: "accent"}
-		pg := services.Series{Label: k("ping")}
+		dn := services.Series{Label: k("down"), Tone: "ok", Unit: "Mb/s"}
+		upl := services.Series{Label: k("up"), Tone: "accent", Unit: "Mb/s"}
+		pg := services.Series{Label: k("ping"), Unit: "ms"}
 		for _, t := range tests {
 			ch.Times = append(ch.Times, t.at)
 			if t.failed() {

@@ -64,7 +64,7 @@ export interface KPI {
     full?: boolean;
 }
 
-export interface Series { label: string; tone?: string; points: (number | null)[] }
+export interface Series { label: string; tone?: string; unit?: string; points: (number | null)[] }
 export interface Chart { key: string; kind: 'bars' | 'lines' | string; title: string; times: number[]; series: Series[] }
 export interface ListItem { label: string; value: number }
 export interface List { key: string; title: string; tone?: string; items: ListItem[] }
