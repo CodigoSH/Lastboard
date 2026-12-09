@@ -1295,7 +1295,7 @@
   "users.new_password_hint": "Una nuova password disconnette l'account e rimuove le sue passkey.",
   "users.admin_password_message": "Inserisci la tua password per aggiungere un utente o cambiare la password di un utente.",
   "widget.service.name": "Servizio",
-  "widget.service.description": "Legge e controlla un servizio self-hosted, come AdGuard Home o MySpeed",
+  "widget.service.description": "Dati in tempo reale e pulsanti per app self-hosted come AdGuard Home o MySpeed. L'app si sceglie nelle impostazioni.",
   "widget.service.now": "ora",
   "widget.service.today": "oggi",
   "widget.service.failed": "non riusciti",

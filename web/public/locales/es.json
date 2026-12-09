@@ -1295,7 +1295,7 @@
   "users.new_password_hint": "Una contraseña nueva cierra las sesiones de la cuenta y quita sus passkeys.",
   "users.admin_password_message": "Introduce tu contraseña para añadir un usuario o cambiar la contraseña de un usuario.",
   "widget.service.name": "Servicio",
-  "widget.service.description": "Lee y controla un servicio autoalojado, como AdGuard Home o MySpeed",
+  "widget.service.description": "Cifras en directo y botones para apps autoalojadas como AdGuard Home o MySpeed. La app se elige en sus ajustes.",
   "widget.service.now": "ahora",
   "widget.service.today": "hoy",
   "widget.service.failed": "fallidas",

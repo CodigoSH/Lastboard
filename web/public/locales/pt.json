@@ -1295,7 +1295,7 @@
   "users.new_password_hint": "Uma nova senha encerra as sessões da conta e remove suas passkeys.",
   "users.admin_password_message": "Digite sua senha para adicionar um usuário ou mudar a senha de um usuário.",
   "widget.service.name": "Serviço",
-  "widget.service.description": "Lê e controla um serviço auto-hospedado, como o AdGuard Home ou o MySpeed",
+  "widget.service.description": "Números em tempo real e botões para apps auto-hospedadas como AdGuard Home ou MySpeed. A app escolhe-se nas definições.",
   "widget.service.now": "agora",
   "widget.service.today": "hoje",
   "widget.service.failed": "falhados",

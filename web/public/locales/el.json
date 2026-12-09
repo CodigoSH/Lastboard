@@ -1295,7 +1295,7 @@
   "users.new_password_hint": "Ένας νέος κωδικός αποσυνδέει τον λογαριασμό και αφαιρεί τα κλειδιά πρόσβασής του.",
   "users.admin_password_message": "Εισαγάγετε τον κωδικό πρόσβασής σας για να προσθέσετε χρήστη ή να αλλάξετε τον κωδικό ενός χρήστη.",
   "widget.service.name": "Υπηρεσία",
-  "widget.service.description": "Διαβάζει και ελέγχει μια αυτοφιλοξενούμενη υπηρεσία, όπως το AdGuard Home ή το MySpeed",
+  "widget.service.description": "Ζωντανά στοιχεία και κουμπιά για εφαρμογές αυτοφιλοξενίας, όπως το AdGuard Home ή το MySpeed. Διαλέγεις την εφαρμογή στις ρυθμίσεις.",
   "widget.service.now": "τώρα",
   "widget.service.today": "σήμερα",
   "widget.service.failed": "αποτυχημένες",

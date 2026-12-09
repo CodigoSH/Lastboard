@@ -57,7 +57,10 @@ export function initApiForm(root: ShadowRoot, content: any, hooks: ApiFormHooks)
             { value: '', label: i18n.t('widget.api.preset_custom') || 'Advanced (custom)' },
         ];
         for (const cat of catOrder) {
-            const inCat = API_PRESETS.filter(p => p.category === cat);
+            // A service with a widget of its own is no longer offered here: it
+            // is added as a Service widget. A widget saved with its preset
+            // keeps the entry, so it still opens and can be offered the trade.
+            const inCat = API_PRESETS.filter(p => !p.service || p.id === content.preset).filter(p => p.category === cat);
             if (!inCat.length) continue;
             opts.push({ value: '', label: i18n.t('widget.api.cat.' + cat), header: true });
             for (const p of inCat) opts.push({ value: p.id, label: p.name });
@@ -70,17 +73,10 @@ export function initApiForm(root: ShadowRoot, content: any, hooks: ApiFormHooks)
         presetSel.searchPlaceholder = i18n.t('monitor.search_placeholder');
     }
 
-    // A widget just added has neither: picking a service that has
-    // its own widget makes it that widget, rather than a copy of it.
-    const fresh = !content.preset && !content.url;
     const applyPresetUI = (id: string) => {
         const simple = root.getElementById('api-simple') as HTMLElement | null;
         const advanced = root.getElementById('api-advanced') as HTMLElement | null;
         const p = getPreset(id);
-        if (p?.service && fresh) {
-            hooks.convert(p.service, false);
-            return;
-        }
         // Saved with the preset: offered, never done on its own.
         const offer = root.getElementById('api-service-offer') as HTMLElement | null;
         if (offer) {

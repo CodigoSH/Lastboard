@@ -1295,7 +1295,7 @@
   "users.new_password_hint": "Un nouveau mot de passe déconnecte le compte et supprime ses passkeys.",
   "users.admin_password_message": "Saisissez votre mot de passe pour ajouter un utilisateur ou changer le mot de passe d'un utilisateur.",
   "widget.service.name": "Service",
-  "widget.service.description": "Lit et pilote un service auto-hébergé, comme AdGuard Home ou MySpeed",
+  "widget.service.description": "Chiffres en direct et boutons pour des applications auto-hébergées comme AdGuard Home ou MySpeed. Vous choisissez l'application dans ses réglages.",
   "widget.service.now": "maintenant",
   "widget.service.today": "aujourd'hui",
   "widget.service.failed": "échecs",

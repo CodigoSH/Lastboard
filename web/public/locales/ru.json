@@ -1295,7 +1295,7 @@
   "users.new_password_hint": "Новый пароль завершает сеансы учётной записи и удаляет её ключи доступа.",
   "users.admin_password_message": "Введите пароль, чтобы добавить пользователя или сменить пароль пользователя.",
   "widget.service.name": "Сервис",
-  "widget.service.description": "Читает данные самостоятельно размещённого сервиса, например AdGuard Home или MySpeed, и управляет им",
+  "widget.service.description": "Данные в реальном времени и кнопки для self-hosted приложений, например AdGuard Home или MySpeed. Приложение выбирается в настройках.",
   "widget.service.now": "сейчас",
   "widget.service.today": "сегодня",
   "widget.service.failed": "неудачных",

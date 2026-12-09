@@ -1295,7 +1295,7 @@
   "users.new_password_hint": "Ein neues Passwort meldet das Konto überall ab und entfernt seine Passkeys.",
   "users.admin_password_message": "Gib dein Passwort ein, um einen Benutzer hinzuzufügen oder das Passwort eines Benutzers zu ändern.",
   "widget.service.name": "Dienst",
-  "widget.service.description": "Liest und steuert einen selbst gehosteten Dienst wie AdGuard Home oder MySpeed",
+  "widget.service.description": "Live-Zahlen und Schaltflächen für selbst gehostete Apps wie AdGuard Home oder MySpeed. Die App wählst du in den Einstellungen.",
   "widget.service.now": "jetzt",
   "widget.service.today": "heute",
   "widget.service.failed": "fehlgeschlagen",

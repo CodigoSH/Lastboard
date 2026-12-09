@@ -1295,7 +1295,7 @@
   "users.new_password_hint": "رمز عبور جدید، حساب را از نشست‌ها خارج می‌کند و گذرکلیدهای آن را حذف می‌کند.",
   "users.admin_password_message": "برای افزودن کاربر یا تغییر گذرواژهٔ یک کاربر، گذرواژهٔ خود را وارد کنید.",
   "widget.service.name": "سرویس",
-  "widget.service.description": "یک سرویس خودمیزبان، مانند AdGuard Home یا MySpeed، را می‌خواند و کنترل می‌کند",
+  "widget.service.description": "اعداد زنده و دکمه‌ها برای برنامه‌های خودمیزبان مانند AdGuard Home یا MySpeed. برنامه را در تنظیمات ابزارک انتخاب می‌کنید.",
   "widget.service.now": "اکنون",
   "widget.service.today": "امروز",
   "widget.service.failed": "ناموفق",

@@ -1295,7 +1295,7 @@
   "users.new_password_hint": "새 비밀번호를 설정하면 이 계정은 로그아웃되고 패스키가 삭제됩니다.",
   "users.admin_password_message": "사용자를 추가하거나 사용자의 비밀번호를 바꾸려면 비밀번호를 입력하세요.",
   "widget.service.name": "서비스",
-  "widget.service.description": "AdGuard Home이나 MySpeed 같은 자체 호스팅 서비스를 읽고 제어합니다",
+  "widget.service.description": "AdGuard Home나 MySpeed 같은 자체 호스팅 앱의 실시간 수치와 버튼을 보여 줍니다. 앱은 설정에서 고릅니다.",
   "widget.service.now": "지금",
   "widget.service.today": "오늘",
   "widget.service.failed": "실패",

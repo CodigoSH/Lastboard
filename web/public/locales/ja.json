@@ -1295,7 +1295,7 @@
   "users.new_password_hint": "新しいパスワードを設定すると、このアカウントはログアウトされ、パスキーは削除されます。",
   "users.admin_password_message": "ユーザーを追加する、またはユーザーのパスワードを変更するには、パスワードを入力してください。",
   "widget.service.name": "サービス",
-  "widget.service.description": "AdGuard Home や MySpeed などのセルフホストのサービスを読み取り、操作します",
+  "widget.service.description": "AdGuard Home や MySpeed などのセルフホストアプリの数値をリアルタイムで表示し、ボタンで操作できます。アプリは設定で選びます。",
   "widget.service.now": "現在",
   "widget.service.today": "今日",
   "widget.service.failed": "失敗",

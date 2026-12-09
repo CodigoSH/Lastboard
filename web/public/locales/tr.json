@@ -1295,7 +1295,7 @@
   "users.new_password_hint": "Yeni parola hesabın oturumlarını kapatır ve Passkey'lerini kaldırır.",
   "users.admin_password_message": "Kullanıcı eklemek veya bir kullanıcının parolasını değiştirmek için parolanızı girin.",
   "widget.service.name": "Hizmet",
-  "widget.service.description": "AdGuard Home veya MySpeed gibi kendi barındırdığınız bir hizmeti okur ve yönetir",
+  "widget.service.description": "AdGuard Home veya MySpeed gibi kendi sunucunuzda çalışan uygulamalar için canlı değerler ve düğmeler. Uygulamayı ayarlardan seçersiniz.",
   "widget.service.now": "şimdi",
   "widget.service.today": "bugün",
   "widget.service.failed": "başarısız",

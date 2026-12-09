@@ -1295,7 +1295,7 @@
   "users.new_password_hint": "تؤدي كلمة المرور الجديدة إلى تسجيل خروج الحساب وإزالة مفاتيح المرور الخاصة به.",
   "users.admin_password_message": "أدخل كلمة المرور لإضافة مستخدم أو تغيير كلمة مرور مستخدم.",
   "widget.service.name": "خدمة",
-  "widget.service.description": "يقرأ خدمة مستضافة ذاتيًا ويتحكم فيها، مثل AdGuard Home أو MySpeed",
+  "widget.service.description": "أرقام مباشرة وأزرار للتطبيقات المستضافة ذاتيًا مثل AdGuard Home أو MySpeed. تختار التطبيق من إعدادات الودجت.",
   "widget.service.now": "الآن",
   "widget.service.today": "اليوم",
   "widget.service.failed": "فاشلة",

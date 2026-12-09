@@ -1295,7 +1295,7 @@
   "users.new_password_hint": "Nowe hasło wylogowuje konto i usuwa jego passkeys.",
   "users.admin_password_message": "Podaj hasło, aby dodać użytkownika lub zmienić hasło użytkownika.",
   "widget.service.name": "Usługa",
-  "widget.service.description": "Odczytuje i steruje usługą hostowaną samodzielnie, np. AdGuard Home lub MySpeed",
+  "widget.service.description": "Dane na żywo i przyciski dla aplikacji hostowanych samodzielnie, jak AdGuard Home czy MySpeed. Aplikację wybierasz w ustawieniach.",
   "widget.service.now": "teraz",
   "widget.service.today": "dziś",
   "widget.service.failed": "nieudane",

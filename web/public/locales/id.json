@@ -1295,7 +1295,7 @@
   "users.new_password_hint": "Kata sandi baru mengeluarkan akun dari semua sesi dan menghapus passkey-nya.",
   "users.admin_password_message": "Masukkan kata sandi Anda untuk menambah pengguna atau mengubah kata sandi pengguna.",
   "widget.service.name": "Layanan",
-  "widget.service.description": "Membaca dan mengendalikan layanan yang di-hosting sendiri, seperti AdGuard Home atau MySpeed",
+  "widget.service.description": "Angka langsung dan tombol untuk aplikasi self-hosted seperti AdGuard Home atau MySpeed. Pilih aplikasinya di pengaturan.",
   "widget.service.now": "sekarang",
   "widget.service.today": "hari ini",
   "widget.service.failed": "gagal",

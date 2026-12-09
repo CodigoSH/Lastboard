@@ -1295,7 +1295,7 @@
   "users.new_password_hint": "A new password signs the account out and removes its passkeys.",
   "users.admin_password_message": "Enter your password to add a user or set a user's password.",
   "widget.service.name": "Service",
-  "widget.service.description": "Reads and controls a self-hosted service, such as AdGuard Home or MySpeed",
+  "widget.service.description": "Live figures and buttons for self-hosted apps such as AdGuard Home or MySpeed. You pick the app in its settings.",
   "widget.service.now": "now",
   "widget.service.today": "today",
   "widget.service.failed": "failed",

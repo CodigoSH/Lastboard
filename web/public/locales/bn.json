@@ -1295,7 +1295,7 @@
   "users.new_password_hint": "নতুন পাসওয়ার্ড অ্যাকাউন্টটিকে সাইন আউট করে এবং এর পাসকিগুলো সরিয়ে দেয়।",
   "users.admin_password_message": "ব্যবহারকারী যোগ করতে বা কোনো ব্যবহারকারীর পাসওয়ার্ড বদলাতে আপনার পাসওয়ার্ড লিখুন।",
   "widget.service.name": "সার্ভিস",
-  "widget.service.description": "AdGuard Home বা MySpeed-এর মতো নিজে হোস্ট করা সার্ভিস পড়ে ও নিয়ন্ত্রণ করে",
+  "widget.service.description": "AdGuard Home বা MySpeed-এর মতো নিজে হোস্ট করা অ্যাপের লাইভ সংখ্যা ও বোতাম। অ্যাপটি এর সেটিংসে বেছে নিন।",
   "widget.service.now": "এখন",
   "widget.service.today": "আজ",
   "widget.service.failed": "ব্যর্থ",

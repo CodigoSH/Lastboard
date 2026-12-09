@@ -1295,7 +1295,7 @@
   "users.new_password_hint": "نیا پاس ورڈ اکاؤنٹ کو سائن آؤٹ کر دیتا ہے اور اس کی پاس کیز ہٹا دیتا ہے۔",
   "users.admin_password_message": "صارف شامل کرنے یا کسی صارف کا پاس ورڈ بدلنے کے لیے اپنا پاس ورڈ درج کریں۔",
   "widget.service.name": "سروس",
-  "widget.service.description": "خود میزبانی والی سروس، جیسے AdGuard Home یا MySpeed، کو پڑھتا اور کنٹرول کرتا ہے",
+  "widget.service.description": "AdGuard Home یا MySpeed جیسی خود میزبان ایپس کے لائیو اعداد اور بٹن۔ ایپ کو اس کی سیٹنگز میں منتخب کریں۔",
   "widget.service.now": "ابھی",
   "widget.service.today": "آج",
   "widget.service.failed": "ناکام",

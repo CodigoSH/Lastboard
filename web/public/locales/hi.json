@@ -1295,7 +1295,7 @@
   "users.new_password_hint": "नया पासवर्ड खाते को साइन आउट कर देता है और उसकी पासकी हटा देता है।",
   "users.admin_password_message": "उपयोगकर्ता जोड़ने या किसी उपयोगकर्ता का पासवर्ड बदलने के लिए अपना पासवर्ड दर्ज करें।",
   "widget.service.name": "सेवा",
-  "widget.service.description": "AdGuard Home या MySpeed जैसी सेल्फ़-होस्टेड सेवा को पढ़ता और नियंत्रित करता है",
+  "widget.service.description": "AdGuard Home या MySpeed जैसे स्वयं-होस्ट किए ऐप के लाइव आँकड़े और बटन। ऐप को इसकी सेटिंग में चुनें।",
   "widget.service.now": "अभी",
   "widget.service.today": "आज",
   "widget.service.failed": "विफल",

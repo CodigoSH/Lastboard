@@ -1295,7 +1295,7 @@
   "users.new_password_hint": "设置新密码会使该账户退出登录，并移除其通行密钥。",
   "users.admin_password_message": "输入你的密码以添加用户或更改用户的密码。",
   "widget.service.name": "服务",
-  "widget.service.description": "读取并控制自托管服务，例如 AdGuard Home 或 MySpeed",
+  "widget.service.description": "为 AdGuard Home、MySpeed 等自托管应用显示实时数据并提供控制按钮。应用在设置中选择。",
   "widget.service.now": "现在",
   "widget.service.today": "今天",
   "widget.service.failed": "失败",
