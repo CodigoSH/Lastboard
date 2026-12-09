@@ -39,6 +39,8 @@ class SocketService {
         // permission is refused at the door, so it never knocks: the socket
         // opens when the account may use it and closes if that is taken away.
         userStore.subscribe(user => {
+            // The demo has no server to stream from: its telemetry is made in the page.
+            if (window.LASTBOARD_CONFIG?.demo_mode === true) return;
             if (accessAllows(user, 'server_telemetry')) {
                 if (!this.socket) this.connect();
             } else {
