@@ -7,9 +7,12 @@ import { eventBus, EVENTS } from '../../services/EventBus';
 import { actOnService, readService, serviceSchema, shortSpan } from '../../services/serviceWidgets';
 import type { Action, Schema, ServiceContent, ServiceReply, View } from '../service/serviceTypes';
 import {
-    bodyHtml, chartPointAt, chartTipHtml, Frame, needsConfirm, MORE, reasonKey, stateFor, stateHtml, visibleActions, Words,
+    bodyHtml, Frame, needsConfirm, MORE, reasonKey, stateFor, stateHtml, visibleActions, Words,
 } from '../service/serviceView.template';
+import { BLOCK_HOST_CSS, BLOCKS_CSS } from '../shell/blocks';
+import { chartUnder, leaveChart, pointAtChart } from '../shell/chartPointer';
 import { CONTROLS_CSS, placeOverButton, raiseTile } from '../shell/controls';
+import { tileSize } from '../shell/tileSize';
 
 /** One unanswered reading is a hiccup; this many in a row is a service that is down. */
 const DOWN_AFTER = 2;
@@ -232,15 +235,7 @@ class ServiceWidget extends HTMLElement {
 
     /** The tile's size in cells: the board's own numbers when it gives them, else measured. */
     private measure() {
-        const card = this.closest('.bookmark-grid__card') as HTMLElement | null;
-        const style = card ? getComputedStyle(card) : null;
-        let w = parseInt(style?.getPropertyValue('--w') || '');
-        let h = parseInt(style?.getPropertyValue('--h') || '');
-        if (!w || !h) {
-            const r = this.getBoundingClientRect();
-            w = Math.max(1, Math.round((r.width + 16) / 116));
-            h = Math.max(1, Math.round((r.height + 16) / 116));
-        }
+        const { w, h } = tileSize(this);
         if (w !== this._size.w || h !== this._size.h) {
             this._size = { w, h };
             this.draw();
@@ -300,48 +295,18 @@ class ServiceWidget extends HTMLElement {
     /* ------------------------------------------------------- pointing at a chart */
 
     private readonly onChartMove = (ev: PointerEvent) => {
-        const plot = (ev.target as Element | null)?.closest?.('.plot') as HTMLElement | null;
-        if (!plot) return;
-        const box = plot.getBoundingClientRect();
-        if (!box.width) return;
-        // The drawing runs left to right in every language, so the pointer is read in screen terms.
-        this.pointAt(plot.dataset.chart || '', (ev.clientX - box.left) / box.width);
+        const at = chartUnder(ev);
+        if (at) this.pointAt(at.key, at.fraction);
     };
 
     private readonly onChartLeave = (ev: Event) => {
-        const plot = (ev.target as Element | null)?.closest?.('.plot');
-        // Leaving a bar for the chart around it is still pointing at the chart.
-        if (!plot || plot.contains((ev as PointerEvent).relatedTarget as Node | null)) return;
-        this._hover = null;
-        plot.querySelector('.tip')?.classList.remove('on');
-        plot.querySelector('.cur')?.classList.remove('on');
+        if (leaveChart(ev)) this._hover = null;
     };
 
     /** Shows the reading under a point of a chart: a mark on its column and a tip beside it. */
     private pointAt(key: string, fraction: number) {
         const chart = this._view?.charts?.find(c => c.key === key);
-        const plot = this.shadowRoot!.querySelector(`.plot[data-chart="${cssEscape(key)}"]`) as HTMLElement | null;
-        const tip = plot?.querySelector('.tip') as HTMLElement | null;
-        const cur = plot?.querySelector('.cur') as HTMLElement | null;
-        if (!chart || !plot || !tip || !cur) { this._hover = null; return; }
-        this._hover = { chart: key, fraction };
-        const { index, x } = chartPointAt(chart, fraction);
-        const n = Math.max(chart.times.length, ...chart.series.map(s => s.points.length), 1);
-        // A bar is marked as its whole column; a line's point by a thin line through it.
-        const band = chart.kind === 'lines' ? 0 : 100 / n;
-        cur.classList.toggle('band', band > 0);
-        cur.style.left = `${x * 100 - band / 2}%`;
-        cur.style.width = band ? `${band}%` : '';
-        cur.classList.add('on');
-        tip.innerHTML = chartTipHtml(chart, index, WORDS);
-        tip.dir = getComputedStyle(this).direction === 'rtl' ? 'rtl' : 'ltr';
-        // Beside the mark, on whichever side has room, and never past the plot's edges.
-        const width = plot.clientWidth;
-        const px = x * width;
-        const w = tip.offsetWidth;
-        const left = px + 12 + w <= width ? px + 12 : px - 12 - w;
-        tip.style.left = `${Math.max(0, Math.min(left, width - w))}px`;
-        tip.classList.add('on');
+        this._hover = chart && pointAtChart(this.shadowRoot!, chart, fraction, WORDS) ? { chart: key, fraction } : null;
     }
 
     /** Puts an open menu over its button, with its point over the button's middle. */
@@ -464,77 +429,8 @@ if (!customElements.get('widget-service')) {
 /* The approved design, recipe for recipe: the board's tokens, the mono labels, the foot with its
    buttons, the menus with the forecast tooltip's point. Every edge is logical so right-to-left mirrors. */
 const STYLE = `
-:host {
-    --ok: var(--success-color); --ok-rgb: var(--success-rgb);
-    --warn: var(--warning-color); --warn-rgb: var(--warning-rgb);
-    --danger: var(--danger-color);
-    --track: color-mix(in srgb, var(--text-main) 9%, transparent);
-    /* The card leaves room for the pill above (its padding-top with a title), as for every widget. */
-    display: block; position: relative; width: 100%; height: 100%; box-sizing: border-box;
-    font-family: var(--font-sans); color: var(--text-main);
-}
-*, *::before, *::after { box-sizing: border-box; }
-.root { height: 100%; }
-.w { height: 100%; display: flex; flex-direction: column; overflow: hidden; border-radius: 0 0 var(--radius) var(--radius); }
-
-.kpis { display: flex; gap: 12px; padding: 8px 14px 10px; }
-.kpi { flex: 1; min-width: 0; }
-.kpi i { display: block; font: 400 9.5px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; font-style: normal; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kpi b { display: block; font-size: 19px; font-weight: 650; letter-spacing: -.02em; margin-top: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kpi b small { font-size: 11px; font-weight: 500; color: var(--text-dim); margin-inline-start: 2px; }
-.kpi b.acc { color: var(--accent); }
-.kpi .bar { height: 4px; border-radius: 99px; background: var(--track); margin-top: 6px; overflow: hidden; }
-.kpi .bar > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
-.mini { flex: 1; display: flex; align-items: center; gap: 12px; padding: 0 14px 6px; }
-.mini .kpi b { font-size: 17px; margin-top: 4px; }
-.arrow-dn { color: var(--ok); } .arrow-up { color: var(--accent); }
-.sep { border-top: 1px solid var(--border); }
-
-.chart { padding: 8px 14px 4px; flex: 1; min-height: 0; display: flex; flex-direction: column; min-width: 0; }
-.chart .head { display: flex; justify-content: space-between; gap: 10px; font: 400 9.5px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 6px; white-space: nowrap; }
-.chart .head > span:last-child { display: flex; gap: 10px; }
-.lg::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-inline-end: 4px; vertical-align: -1px; background: var(--c); }
-.chart .plot { flex: 1; min-height: 0; position: relative; display: flex; direction: ltr; }
-.chart svg { flex: 1; min-height: 0; width: 100%; display: block; }
-/* What follows the pointer over a chart: a dashed line through a point, or a soft band over a bar's column. */
-.plot .cur { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--text-dim); opacity: 0; pointer-events: none; }
-.plot .cur.band { border: 0; background: var(--text-main); }
-.plot .cur.on { opacity: .55; }
-.plot .cur.band.on { opacity: .07; }
-.plot .tip { position: absolute; top: 2px; z-index: 4; pointer-events: none; padding: 6px 9px; border-radius: 8px; background: var(--surface-solid);
-    border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); font: 400 11px/1.5 var(--font-mono); color: var(--text-main);
-    white-space: nowrap; opacity: 0; transition: opacity .1s; }
-.plot .tip.on { opacity: 1; }
-.tip .tt-when { color: var(--text-dim); font-size: 10px; margin-bottom: 2px; }
-.tip .tt-row { display: flex; align-items: center; gap: 6px; }
-.tip .tt-row b { margin-inline-start: auto; padding-inline-start: 12px; font-weight: 600; }
-.tip .k { width: 7px; height: 7px; border-radius: 2px; background: var(--c); flex: none; }
-.chart svg .s-mut { opacity: .45; }
-.chart svg .area { opacity: .10; stroke: none; }
-.chart svg .line { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
-.chart .axis { display: flex; justify-content: space-between; font: 400 9px/1 var(--font-mono); color: var(--text-dim); opacity: .7; padding-top: 4px; }
-/* Time runs left to right in every language, as the chart above it is drawn: oldest first, now last. */
-.chart .axis, .runs { direction: ltr; }
-.runs-head { flex: none; padding-bottom: 0; }
-
-.cols { display: grid; flex: 1; min-height: 0; }
-.cols > div + div { border-inline-start: 1px solid var(--border); }
-.lst { padding: 8px 14px; min-width: 0; overflow: hidden; }
-.lst h4 { margin: 0 0 6px; font: 400 9.5px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
-.lst ol { list-style: none; margin: 0; padding: 0; }
-.lst li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; padding: 3px 0 5px; font-size: 12px; }
-.lst li > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lst li b { font: 600 11px/1.2 var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; align-self: center; }
-.lst li .bar { display: block; grid-column: 1 / -1; height: 3px; border-radius: 99px; background: var(--track); overflow: hidden; }
-.lst li .bar > i { display: block; height: 100%; background: var(--c, var(--danger)); opacity: .8; border-radius: inherit; }
-
-.minmax { display: grid; gap: 4px 12px; padding: 8px 14px 6px; font: 500 11px/1.3 var(--font-mono); font-variant-numeric: tabular-nums; }
-.minmax .h { color: var(--text-dim); font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; }
-.minmax .r { color: var(--text-dim); white-space: nowrap; }
-.runs { display: flex; gap: 2px; padding: 2px 14px 8px; }
-.runs i { flex: 1; height: 8px; border-radius: 1px; background: var(--ok); opacity: .85; }
-.runs i.f { background: var(--danger); }
-
+${BLOCK_HOST_CSS}
+${BLOCKS_CSS}
 ${CONTROLS_CSS}
 .spin { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--text-dim); border-top-color: transparent; flex: none; animation: spin .9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -544,8 +440,4 @@ ${CONTROLS_CSS}
 .sw::after { content: ""; position: absolute; top: 2px; inset-inline-start: 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--text-dim); }
 .sw.on { background: rgba(var(--accent-rgb), .18); border-color: var(--accent); }
 .sw.on::after { inset-inline-start: 13px; background: var(--accent); }
-
-.state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 4px 14px 10px; text-align: center; font-size: 12px; color: var(--text-dim); line-height: 1.4; }
-.state b { color: var(--text-main); font-size: 12.5px; font-weight: 600; }
-.state.err b { color: var(--danger); }
 `;

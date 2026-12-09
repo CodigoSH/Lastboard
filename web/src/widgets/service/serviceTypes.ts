@@ -65,7 +65,12 @@ export interface KPI {
 }
 
 export interface Series { label: string; tone?: string; unit?: string; points: (number | null)[] }
-export interface Chart { key: string; kind: 'bars' | 'lines' | string; title: string; times: number[]; series: Series[] }
+export interface Chart { key: string; kind: 'bars' | 'lines' | string; title: string; times: number[]; series: Series[];
+    /** Readings that do not count from zero (a temperature): drawn between their lowest and their highest. */
+    fit?: boolean;
+    /** What is to come and not what was: the first reading is now. */
+    ahead?: boolean;
+}
 export interface ListItem { label: string; value: number }
 export interface List { key: string; title: string; tone?: string; items: ListItem[] }
 export interface TableRow { label: string; unit?: string; decimals?: number; values: (number | null)[] }

@@ -36,7 +36,7 @@ export const CONTROLS_CSS = `
 `;
 
 /** What clips the board: the nearest scrolling ancestor, or the window. */
-function clipRect(host: HTMLElement): DOMRect {
+export function clipRect(host: HTMLElement): DOMRect {
     let node: Element = host;
     while (node) {
         const parent = node.parentElement ?? ((node.getRootNode() as ShadowRoot).host as Element | undefined);

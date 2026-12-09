@@ -105,7 +105,7 @@ function barsSvg(c: Chart): string {
 }
 
 /** A line broken where the service did not say, so a missing reading is a gap and not a fall to zero. */
-function segments(points: (number | null)[], max: number, count: number): string[][] {
+function segments(points: (number | null)[], min: number, max: number, count: number): string[][] {
     // The chart's own width in readings, not this line's: a shorter series stops short, as the pointer reads it.
     const n = Math.max(count - 1, 1);
     const out: string[][] = [];
@@ -116,19 +116,25 @@ function segments(points: (number | null)[], max: number, count: number): string
             run = [];
             return;
         }
-        run.push(`${((i / n) * W).toFixed(1)},${(H - 2 - (v / max) * (H - 6)).toFixed(1)}`);
+        run.push(`${((i / n) * W).toFixed(1)},${(H - 2 - ((v - min) / (max - min)) * (H - 6)).toFixed(1)}`);
     });
     if (run.length) out.push(run);
     return out;
 }
 
 function linesSvg(c: Chart): string {
-    const max = Math.max(1, ...c.series.flatMap(s => s.points.filter((v): v is number => typeof v === 'number'))) * 1.05;
+    const values = c.series.flatMap(s => s.points.filter((v): v is number => typeof v === 'number'));
+    let [min, max] = [0, Math.max(1, ...values) * 1.05];
+    if (c.fit && values.length) {
+        // Room above and below, and never a flat day drawn as a cliff.
+        const pad = Math.max(1, (Math.max(...values) - Math.min(...values)) * 0.12);
+        [min, max] = [Math.min(...values) - pad, Math.max(...values) + pad];
+    }
     let fill = '';
     let lines = '';
     const count = Math.max(c.times.length, ...c.series.map(s => s.points.length), 1);
     c.series.forEach((s, si) => {
-        for (const seg of segments(s.points, max, count)) {
+        for (const seg of segments(s.points, min, max, count)) {
             // The first series is filled under, faintly: the reading that matters most.
             if (si === 0 && seg.length > 1) {
                 const x0 = seg[0].split(',')[0];
@@ -142,7 +148,7 @@ function linesSvg(c: Chart): string {
 }
 
 /** Labels under a chart: five times of day over a day, one a day over a week. */
-export function axisLabels(times: number[], words: Words): string[] {
+export function axisLabels(times: number[], words: Words, ahead = false): string[] {
     if (times.length < 2) return [];
     const first = times[0];
     const span = times[times.length - 1] - first;
@@ -151,6 +157,7 @@ export function axisLabels(times: number[], words: Words): string[] {
     // One label a day, counted back from today, so no day is skipped however long the span is.
     const count = days ? Math.min(7, Math.max(2, Math.floor(span / 86400_000) + 1)) : 5;
     return Array.from({ length: count }, (_, i) => {
+        if (ahead && !days) return i === 0 ? words.t('widget.service.now') : words.clock(first + (span * i) / (count - 1));
         if (i === count - 1) return words.t(days ? 'widget.service.today' : 'widget.service.now');
         return days ? words.day(last - (count - 1 - i) * 86400_000) : words.clock(first + (span * i) / (count - 1));
     });
@@ -203,7 +210,7 @@ export function chartTipHtml(c: Chart, index: number, words: Words): string {
 export function chartHtml(c: Chart, words: Words, withAxis: boolean): string {
     const legend = c.series.map(s => `<span class="lg" style="--c:${colour(s.tone)}">${e(words.t(s.label))}</span>`).join('');
     const svg = c.kind === 'lines' ? linesSvg(c) : barsSvg(c);
-    const axis = withAxis ? axisLabels(c.times, words) : [];
+    const axis = withAxis ? axisLabels(c.times, words, c.ahead) : [];
     // The plot carries the line that follows the pointer and the tip it opens; the widget moves them.
     return `<div class="chart"><div class="head"><span>${e(words.t(c.title))}</span><span>${legend}</span></div>`
         + `<div class="plot" data-chart="${e(c.key)}">`

@@ -302,4 +302,21 @@ describe('pointing at a chart', () => {
         expect(html).toContain('<div class="plot" data-chart="activity">');
         expect(html).toContain('<i class="cur"></i><div class="tip" role="tooltip"></div></div>');
     });
+    test('a chart that fits its readings has its lowest at the foot, where others start at nothing', () => {
+        const temps = { key: 'k', kind: 'lines', title: 't', times: [0, H, 2 * H], series: [{ label: 'l', points: [100, 101, 102] }] };
+        const spread = (c: any) => {
+            const line = chartHtml(c, words, true).match(/class="line" points="([^"]+)"/)![1];
+            const ys = line.split(' ').map(p => Number(p.split(',')[1]));
+            return Math.max(...ys) - Math.min(...ys);
+        };
+        expect(spread({ ...temps, fit: true })).toBeGreaterThan(10 * spread(temps));
+    });
+
+    test('a chart of what is to come says now at its start, not at its end', () => {
+        const hours = { key: 'k', kind: 'lines', title: 't', times: [0, H, 2 * H, 3 * H, 4 * H], series: [{ label: 'l', points: [1, 2, 3, 4, 5] }] };
+        const now = 'widget.service.now';
+        const html = (c: any) => chartHtml(c, words, true);
+        expect(html({ ...hours, ahead: true }).indexOf(now)).toBeLessThan(html({ ...hours, ahead: true }).indexOf(`c${4 * H}`));
+        expect(html(hours).indexOf(now)).toBeGreaterThan(html(hours).indexOf('c0'));
+    });
 });

@@ -1,0 +1,84 @@
+/**
+ * The blocks a tile is made of: figures, a chart, lists, a table and the state it says instead of them. Every
+ * widget that shows readings draws them from here, so they read as one family. The colours they take (`--ok`,
+ * `--warn`, `--danger`, `--track`) and the tile's own box come with BLOCK_HOST_CSS.
+ */
+export const BLOCK_HOST_CSS = `
+:host {
+    --ok: var(--success-color); --ok-rgb: var(--success-rgb);
+    --warn: var(--warning-color); --warn-rgb: var(--warning-rgb);
+    --danger: var(--danger-color);
+    --track: color-mix(in srgb, var(--text-main) 9%, transparent);
+    /* The card leaves room for the pill above (its padding-top with a title), as for every widget. */
+    display: block; position: relative; width: 100%; height: 100%; box-sizing: border-box;
+    font-family: var(--font-sans); color: var(--text-main);
+}
+`;
+
+export const BLOCKS_CSS = `
+*, *::before, *::after { box-sizing: border-box; }
+.root { height: 100%; }
+.w { height: 100%; display: flex; flex-direction: column; overflow: hidden; border-radius: 0 0 var(--radius) var(--radius); }
+
+.kpis { display: flex; gap: 12px; padding: 8px 14px 10px; }
+.kpi { flex: 1; min-width: 0; }
+.kpi i { display: block; font: 400 9.5px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; font-style: normal; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi b { display: block; font-size: 19px; font-weight: 650; letter-spacing: -.02em; margin-top: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi b small { font-size: 11px; font-weight: 500; color: var(--text-dim); margin-inline-start: 2px; }
+.kpi b.acc { color: var(--accent); }
+.kpi .bar { height: 4px; border-radius: 99px; background: var(--track); margin-top: 6px; overflow: hidden; }
+.kpi .bar > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.mini { flex: 1; display: flex; align-items: center; gap: 12px; padding: 0 14px 6px; }
+.mini .kpi b { font-size: 17px; margin-top: 4px; }
+.arrow-dn { color: var(--ok); } .arrow-up { color: var(--accent); }
+.sep { border-top: 1px solid var(--border); }
+
+.chart { padding: 8px 14px 4px; flex: 1; min-height: 0; display: flex; flex-direction: column; min-width: 0; }
+.chart .head { display: flex; justify-content: space-between; gap: 10px; font: 400 9.5px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 6px; white-space: nowrap; }
+.chart .head > span:last-child { display: flex; gap: 10px; }
+.lg::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-inline-end: 4px; vertical-align: -1px; background: var(--c); }
+.chart .plot { flex: 1; min-height: 0; position: relative; display: flex; direction: ltr; }
+.chart svg { flex: 1; min-height: 0; width: 100%; display: block; }
+/* What follows the pointer over a chart: a dashed line through a point, or a soft band over a bar's column. */
+.plot .cur { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--text-dim); opacity: 0; pointer-events: none; }
+.plot .cur.band { border: 0; background: var(--text-main); }
+.plot .cur.on { opacity: .55; }
+.plot .cur.band.on { opacity: .07; }
+.plot .tip { position: absolute; top: 2px; z-index: 4; pointer-events: none; padding: 6px 9px; border-radius: 8px; background: var(--surface-solid);
+    border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); font: 400 11px/1.5 var(--font-mono); color: var(--text-main);
+    white-space: nowrap; opacity: 0; transition: opacity .1s; }
+.plot .tip.on { opacity: 1; }
+.tip .tt-when { color: var(--text-dim); font-size: 10px; margin-bottom: 2px; }
+.tip .tt-row { display: flex; align-items: center; gap: 6px; }
+.tip .tt-row b { margin-inline-start: auto; padding-inline-start: 12px; font-weight: 600; }
+.tip .k { width: 7px; height: 7px; border-radius: 2px; background: var(--c); flex: none; }
+.chart svg .s-mut { opacity: .45; }
+.chart svg .area { opacity: .10; stroke: none; }
+.chart svg .line { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.chart .axis { display: flex; justify-content: space-between; font: 400 9px/1 var(--font-mono); color: var(--text-dim); opacity: .7; padding-top: 4px; }
+/* Time runs left to right in every language, as the chart above it is drawn: oldest first, now last. */
+.chart .axis, .runs { direction: ltr; }
+.runs-head { flex: none; padding-bottom: 0; }
+
+.cols { display: grid; flex: 1; min-height: 0; }
+.cols > div + div { border-inline-start: 1px solid var(--border); }
+.lst { padding: 8px 14px; min-width: 0; overflow: hidden; }
+.lst h4 { margin: 0 0 6px; font: 400 9.5px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+.lst ol { list-style: none; margin: 0; padding: 0; }
+.lst li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; padding: 3px 0 5px; font-size: 12px; }
+.lst li > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lst li b { font: 600 11px/1.2 var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; align-self: center; }
+.lst li .bar { display: block; grid-column: 1 / -1; height: 3px; border-radius: 99px; background: var(--track); overflow: hidden; }
+.lst li .bar > i { display: block; height: 100%; background: var(--c, var(--danger)); opacity: .8; border-radius: inherit; }
+
+.minmax { display: grid; gap: 4px 12px; padding: 8px 14px 6px; font: 500 11px/1.3 var(--font-mono); font-variant-numeric: tabular-nums; }
+.minmax .h { color: var(--text-dim); font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; }
+.minmax .r { color: var(--text-dim); white-space: nowrap; }
+.runs { display: flex; gap: 2px; padding: 2px 14px 8px; }
+.runs i { flex: 1; height: 8px; border-radius: 1px; background: var(--ok); opacity: .85; }
+.runs i.f { background: var(--danger); }
+
+.state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 4px 14px 10px; text-align: center; font-size: 12px; color: var(--text-dim); line-height: 1.4; }
+.state b { color: var(--text-main); font-size: 12.5px; font-weight: 600; }
+.state.err b { color: var(--danger); }
+`;
