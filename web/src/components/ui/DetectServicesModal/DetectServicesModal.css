@@ -190,17 +190,7 @@ button.group__head .group__title { flex: 0 1 auto; }
 .group--add .row:nth-child(n+7) { animation-delay: 180ms; }
 @media (prefers-reduced-motion: reduce) { .row, dialog.dialog-base { animation: none; } }
 
-.pick {
-    appearance: none; -webkit-appearance: none; inline-size: 22px; block-size: 22px; margin: 0; cursor: pointer; flex: none;
-    background-color: var(--input-bg); border: 1.5px solid var(--border); border-radius: 7px;
-    background-repeat: no-repeat; background-position: center; background-size: 14px; transition: all 0.2s;
-}
-.pick:hover { border-color: rgba(var(--accent-rgb), 0.6); }
-.pick:checked {
-    background-color: var(--accent); border-color: var(--accent);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
-}
-.pick:focus-visible { outline: 2px solid rgba(var(--accent-rgb), 0.5); outline-offset: 2px; }
+.pick { --tick: 18px; }
 
 /* The icon tile: the add-widget window's, in small — its own box, an inset shadow, a tilt when touched. */
 .face-cell { display: block; inline-size: 40px; block-size: 40px; }

@@ -157,27 +157,24 @@ const CSS = `
    Linux, its ink was 9px beside text whose capitals are 11 - the size of a
    lowercase x. Scaling the glyph up would give a different box on every OS.
    So the character stays (the click handler reads ☐/☑ from it, and it is what
-   gets saved) but is transparent, and the box around it is CSS: one em square,
-   so it follows the text size, with the tick drawn when .checked is set. */
+   gets saved) but is transparent, and the box around it is the house's own, one
+   em square so it follows the text size, filled when .checked is set. */
 .checkbox-char {
     display: inline-block;
     vertical-align: middle;
-    margin-inline-end: 0.3em;
-    margin-top: -0.15em;
+    margin-inline-end: 0.3em !important;
+    margin-top: -0.15em !important;
     color: transparent;
     font-size: inherit;
     line-height: 1;
     overflow: hidden;
-    cursor: pointer;
     user-select: none;
-    transition: background 0.12s, border-color 0.12s;
 }
 /* A row with a box is a list row whatever element the browser made it from.
    Measured: rows in a <div> sat 24.3px apart and rows in a <p> (a note pasted
    in, or one that went through "clear formatting") 31.9, because <p> carries a
    margin the <div> does not. One rhythm for every checklist. */
 .editor :is(div, p):has(> .checkbox-char) { margin-block: 0; }
-.checkbox-char:hover { border-color: var(--lb-accent); }
 
 /* ── Toolbar: a box of its own, one row in Automatic ──── */
 .glass-dock {

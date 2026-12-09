@@ -106,6 +106,51 @@ input:-webkit-autofill:active {
     overflow: auto;
 }
 
+/* --- The tick box --------------------------------------------------------- */
+
+/* One box for everything that is ticked: a setting, a row of a list, a tile, a task in a note. An outline while it
+   is off; the accent inside a ring of the surface while it is on. It is drawn with no tick mark, so it reads the
+   same at 13 pixels and at 18. --tick is its size. A switch, which turns something on at once, is not one of these.
+
+   The notes write theirs themselves: a character in the Notepad, a plain input in Markdown. */
+:is(.tick, .checkbox-char, .checklist-item input) {
+    -webkit-appearance: none;
+    appearance: none;
+    box-sizing: border-box;
+    flex: none;
+    width: var(--tick, 16px);
+    height: var(--tick, 16px);
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--text-dim);
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+    /* In a high-contrast mode its colours are all that tells on from off. */
+    forced-color-adjust: none;
+    transition: background-color 0.12s, border-color 0.12s;
+}
+
+:is(.tick, .checkbox-char):hover:not(:disabled) {
+    border-color: var(--accent);
+}
+
+:is(.tick, .checklist-item input):checked,
+:is(.tick, .checkbox-char).checked {
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 3px var(--surface-solid);
+}
+
+.tick:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.tick:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
 
 /* --- The clear button of a search box ------------------------------------- */
 

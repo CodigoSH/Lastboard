@@ -81,7 +81,7 @@ export function showHtml(schema: Schema | undefined, content: ServiceContent): s
 
     const body = groups.map(g => {
         const checks = options.filter(o => o.group === g).map(o =>
-            `<label class="svc-ck"><input type="checkbox" data-opt="${esc(o.key)}"${shown(content, o.key, o.default) ? ' checked' : ''}>${esc(t(o.label))}</label>`).join('');
+            `<label class="svc-ck"><input type="checkbox" class="tick" data-opt="${esc(o.key)}"${shown(content, o.key, o.default) ? ' checked' : ''}>${esc(t(o.label))}</label>`).join('');
         // A choice named like its group is the group's own (a period) and leads it; one with a name of
         // its own (rows per list) follows the boxes it tunes.
         const seg = (f: Field) => segHtml(f.key, (f.choices ?? []).map(c => ({ value: c.value, label: t(c.label) })), content.values?.[f.key] ?? f.default ?? '');

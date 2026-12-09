@@ -290,35 +290,6 @@ dialog[open] {
     margin-top: 12px;
 }
 
-.check-row input[type="checkbox"] {
-    appearance: none;
-    width: 18px;
-    height: 18px;
-    border: 2px solid var(--border);
-    border-radius: 4px;
-    background: var(--input-bg);
-    cursor: pointer;
-    position: relative;
-    transition: all 0.2s;
-}
-
-.check-row input[type="checkbox"]:checked {
-    background: var(--accent);
-    border-color: var(--accent);
-}
-
-.check-row input[type="checkbox"]:checked::after {
-    content: '';
-    position: absolute;
-    inset-inline-start: 5px;
-    top: 2px;
-    width: 4px;
-    height: 8px;
-    border: solid white;
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
-}
-
 .check-row label {
     color: var(--text-main);
     font-size: 14px;
@@ -913,12 +884,6 @@ dialog[open] {
     white-space: nowrap;
 }
 
-.host-pick input {
-    margin: 0;
-    accent-color: var(--accent);
-    cursor: pointer;
-}
-
 .host-item.is-off .host-name {
     opacity: 0.55;
 }
@@ -1000,13 +965,6 @@ dialog[open] {
 
 .monitor-service-row:hover {
     background: rgba(var(--accent-rgb), 0.08);
-}
-
-.monitor-service-row input {
-    width: auto;
-    margin: 0;
-    accent-color: var(--accent);
-    cursor: pointer;
 }
 
 /* ── Docker: per-container settings ──────────────────────────────────────────
@@ -1163,13 +1121,6 @@ dialog[open] {
 
 .docker-show-new {
     margin-top: 10px;
-}
-
-.docker-container-row input[type="checkbox"] {
-    width: auto;
-    margin: 0;
-    accent-color: var(--accent);
-    cursor: pointer;
 }
 
 /* Reads as the name itself rather than a form field until you reach for it.
@@ -1341,26 +1292,6 @@ dialog[open] {
     cursor: pointer;
 }
 
-.svc-ck input {
-    -webkit-appearance: none;
-    appearance: none;
-    margin: 0;
-    width: 14px;
-    height: 14px;
-    border-radius: 4px;
-    border: 1px solid var(--border);
-    background: var(--input-bg);
-    flex: none;
-    cursor: pointer;
-}
-
-.svc-ck input:checked {
-    background: var(--accent);
-    border-color: var(--accent);
-    box-shadow: inset 0 0 0 3px var(--input-bg);
-}
-
-.svc-ck input:focus-visible,
 .svc-seg button:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 1px;

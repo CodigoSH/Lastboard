@@ -877,42 +877,30 @@
 
 /* ── Bulk selection (edit mode) ─────────────────────────────────────────── */
 
-.select-box {
+/* The house's tick box, over a tile: opaque, so it reads on any icon. */
+.select-box.tick {
+    --tick: 18px;
     position: absolute;
     top: 6px;
     inset-inline-start: 6px;
     z-index: 7;
-    width: 20px;
-    height: 20px;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 6px;
-    border: 2px solid var(--border);
-    background: var(--surface-solid, var(--surface));
-    color: #fff;
-    cursor: pointer;
-    transition: background 0.15s, border-color 0.15s;
+    background: var(--surface-solid);
 }
 
-.select-box:hover {
-    border-color: rgba(var(--accent-rgb), 0.6);
+/* Clear of the name on the border, where there is one. */
+.select-box.tick:has(~ :is(.widget-title, .section-title)),
+.label-section > .select-box.tick {
+    top: 13px;
 }
 
-.select-box.checked {
+.select-box.tick.checked {
     background: var(--accent);
-    border-color: var(--accent);
 }
 
 :host(.edit-mode) .bookmark-grid__card.is-selected,
 :host(.edit-mode) .bookmark-grid__section.is-selected {
     --edge-style: solid;
     --edge-ring: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .select-box { transition: none; }
 }
 
 /* ── Kebab (per-item actions menu) ──────────────────────────────────────── */

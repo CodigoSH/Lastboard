@@ -1,3 +1,4 @@
+import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { template, WIDGET_TAGS } from './BookmarkGrid.template';
 import { GridItem } from '../../../types';
 import { dashboardStore, type DashboardState } from '../../../store/dashboardStore';
@@ -73,6 +74,7 @@ class BookmarkGrid extends HTMLElement {
         // All DOM-touching logic is deferred to connectedCallback().
         super();
         this.attachShadow({ mode: 'open' });
+        adoptSharedStyles(this.shadowRoot);
     }
 
 

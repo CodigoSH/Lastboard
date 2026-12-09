@@ -37,22 +37,22 @@ export function clockForm(content: any): string {
         </div>
 
         <div class="field-group check-row">
-            <input type="checkbox" id="clock-12h" ${h12 ? 'checked' : ''} />
+            <input type="checkbox" class="tick" id="clock-12h" ${h12 ? 'checked' : ''} />
             <label for="clock-12h">${i18n.t('widget.clock.use_12h')}</label>
         </div>
 
         <div class="field-group check-row">
-            <input type="checkbox" id="clock-date" ${showDate ? 'checked' : ''} />
+            <input type="checkbox" class="tick" id="clock-date" ${showDate ? 'checked' : ''} />
             <label for="clock-date">${i18n.t('widget.clock.show_date')}</label>
         </div>
 
         <div class="field-group check-row">
-            <input type="checkbox" id="clock-show-city" ${showCity ? 'checked' : ''} />
+            <input type="checkbox" class="tick" id="clock-show-city" ${showCity ? 'checked' : ''} />
             <label for="clock-show-city">${i18n.t('widget.clock.show_city')}</label>
         </div>
 
         <div class="field-group check-row">
-            <input type="checkbox" id="clock-seconds" ${content.showSeconds === true ? 'checked' : ''} />
+            <input type="checkbox" class="tick" id="clock-seconds" ${content.showSeconds === true ? 'checked' : ''} />
             <label for="clock-seconds">${i18n.t('widget.clock.show_seconds')}</label>
         </div>
     `;
@@ -88,7 +88,7 @@ export function weatherForm(content: any): string {
         </div>
 
         <div class="field-group check-row" style="margin-top: 16px;">
-            <input type="checkbox" id="weather-forecast" ${showForecast ? 'checked' : ''} />
+            <input type="checkbox" class="tick" id="weather-forecast" ${showForecast ? 'checked' : ''} />
             <label for="weather-forecast">${i18n.t('widget.weather.show_forecast')}</label>
         </div>
 
@@ -144,7 +144,7 @@ export function writtenInPlaceForm(content: any): string {
             <app-select id="note-toolbar"></app-select>
         </div>` : `
         <div class="svc-checks">${MARKDOWN_PARTS.map(p =>
-            `<label class="svc-ck"><input type="checkbox" id="note-show-${p}"${noteShows(content, p) ? ' checked' : ''}>${i18n.t(`widget.note.show_${p}`)}</label>`).join('')}</div>`;
+            `<label class="svc-ck"><input type="checkbox" class="tick" id="note-show-${p}"${noteShows(content, p) ? ' checked' : ''}>${i18n.t(`widget.note.show_${p}`)}</label>`).join('')}</div>`;
     return `
         <div class="field-group row-aligned">
             <label>${i18n.t('widget.note.font_size')}</label>

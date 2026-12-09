@@ -153,7 +153,7 @@ export function rowHtml(r: RowView, t: T): string {
         : `<span class="row__addr">${e(r.url)}</span>`;
     const sub = `${addr}<span class="row__health" title="${e(healthText(r.health, t))}" data-h="${e(r.health)}">${e(healthText(r.health, t))}</span>${note}`;
     return `${head}
-        <input type="checkbox" class="pick" aria-label="${e(r.name)}"${r.checked ? ' checked' : ''}>
+        <input type="checkbox" class="pick tick" aria-label="${e(r.name)}"${r.checked ? ' checked' : ''}>
         ${faceButton(r, t)}
         <div class="row__body">
             <div class="row__title"><span class="row__name">${e(r.name)}</span></div>

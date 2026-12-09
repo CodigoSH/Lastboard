@@ -226,12 +226,8 @@ ${CONTROLS_CSS}
 .prose hr { border: 0; border-top: 1px solid var(--border); margin: .8em 0; }
 .prose img { max-width: 100%; height: auto; border-radius: 8px; margin: 4px 0; }
 
-.checklist-item input { margin: 0; }
-/* One box for every task, the one the settings of the board use: filled with the accent, ringed inside. */
-.checkbox-char, .checklist-item input {
-    -webkit-appearance: none; appearance: none; box-sizing: border-box; flex: none; width: 1em; height: 1em;
-    border: 1px solid var(--text-dim); border-radius: 4px; background: transparent;
-}
-.checkbox-char.checked, .checklist-item input:checked { background: var(--accent); border-color: var(--accent); box-shadow: inset 0 0 0 3px var(--surface-solid); }
+/* A task's box is the one every ticked thing has, at the size of the letter. */
+:host { --tick: 1em; }
+.checklist-item input { cursor: default; }
 .prose :is(div, p, li):has(> .checkbox-char.checked):not(:has(> .checkbox-char:not(.checked))), .checklist-item:has(input:checked) { color: var(--text-dim); text-decoration: line-through; }
 `;

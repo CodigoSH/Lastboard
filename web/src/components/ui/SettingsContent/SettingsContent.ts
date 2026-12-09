@@ -2521,10 +2521,6 @@ class SettingsContent extends HTMLElement {
             </div>
         `;
 
-        this.shadowRoot!.querySelectorAll('.settings-content__checkbox').forEach(cb => {
-            cb.addEventListener('click', () => cb.classList.toggle('settings-content__checkbox--checked'));
-        });
-
         this.initSelects();
 
         if (this.getAttribute('section') === 'about') {

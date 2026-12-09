@@ -543,36 +543,6 @@ dialog::backdrop {
     margin-bottom: 2px;
 }
 
-/* Custom Checkbox */
-.settings-content__checkbox {
-    width: 14px;
-    height: 14px;
-    border: 1px solid #333;
-    border-radius: 2px;
-    background: transparent;
-    cursor: pointer;
-    display: inline-block;
-    position: relative;
-    transition: all 150ms;
-}
-
-.settings-content__checkbox--checked {
-    background: var(--accent);
-    border-color: var(--accent);
-}
-
-.settings-content__checkbox--checked::after {
-    content: '';
-    position: absolute;
-    inset-inline-start: 3px;
-    top: 0px;
-    width: 4px;
-    height: 8px;
-    border: solid #000;
-    border-width: 0 1.5px 1.5px 0;
-    transform: rotate(45deg);
-}
-
 .fade-in {
     animation: fadeIn 0.4s var(--ease-out);
 }

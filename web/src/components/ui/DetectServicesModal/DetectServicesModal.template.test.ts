@@ -209,16 +209,16 @@ describe('groups: what there is to add, what is already done, what was set aside
     });
     test('a row to add can be ticked, edited and ignored; the others only say what they are and offer one way out', () => {
         const add = rowHtml(row(), t);
-        expect(add).toContain('class="pick"');
+        expect(add).toContain('class="pick tick"');
         expect(add).toContain('act--edit');
         expect(add).toContain('act--ignore');
         const linked = rowHtml(row({ group: 'linked', linkedTo: 'X' }), t);
         expect(linked).toContain('act--anyway');
-        expect(linked).not.toContain('class="pick"');
+        expect(linked).not.toContain('class="pick tick"');
         expect(linked).not.toContain('class="addr"');
         const ignored = rowHtml(row({ group: 'ignored' }), t);
         expect(ignored).toContain('act--unignore');
-        expect(ignored).not.toContain('class="pick"');
+        expect(ignored).not.toContain('class="pick tick"');
     });
     test('the actions say their word; none is an icon alone', () => {
         const html = rowHtml(row(), t);

@@ -1084,7 +1084,7 @@ class WidgetConfigModal extends HTMLElement {
         const showNewField = `
             <div class="field-group">
                 <div class="field-group check-row docker-show-new">
-                    <input type="checkbox" id="proxmox-show-new" ${content.showNew !== false ? 'checked' : ''} />
+                    <input type="checkbox" class="tick" id="proxmox-show-new" ${content.showNew !== false ? 'checked' : ''} />
                     <label for="proxmox-show-new">${i18n.t('widget.proxmox.show_new')}</label>
                 </div>
                 <small>${i18n.t('widget.proxmox.show_new_desc')}</small>
@@ -1102,7 +1102,7 @@ class WidgetConfigModal extends HTMLElement {
                  tick box with no rule behind it falls back to the browser's
                  blue one, beside five orange ones. -->
             <div class="field-group check-row">
-                <input type="checkbox" id="proxmox-shownode" ${showNode ? 'checked' : ''} />
+                <input type="checkbox" class="tick" id="proxmox-shownode" ${showNode ? 'checked' : ''} />
                 <label for="proxmox-shownode">${i18n.t('widget.show_node')}</label>
             </div>
             <div class="field-group">
@@ -1173,7 +1173,7 @@ class WidgetConfigModal extends HTMLElement {
                  data-search="${esc((g.name + ' ' + g.vmid + ' ' + g.node).toLowerCase())}">
                 <span class="row-grip" role="button" tabindex="0"
                       aria-label="${esc(i18n.t('widget.drag_to_arrange'))}" title="${esc(i18n.t('widget.drag_to_arrange'))}">${DRAG_HANDLE}</span>
-                <input type="checkbox" class="px-machine"
+                <input type="checkbox" class="px-machine tick"
                        ${isGuestShown(settings, h.id, g.vmid) ? 'checked' : ''}
                        title="${esc(i18n.t('docker.container_visible'))}" />
                 <input type="text" class="docker-label"
@@ -1277,7 +1277,7 @@ class WidgetConfigModal extends HTMLElement {
                 <small>${i18n.t('monitor.select_services_desc')}</small>
             </div>
             <div class="field-group check-row">
-                <input type="checkbox" id="monitor-shownode" ${content.showNode !== false ? 'checked' : ''} />
+                <input type="checkbox" class="tick" id="monitor-shownode" ${content.showNode !== false ? 'checked' : ''} />
                 <label for="monitor-shownode">${i18n.t('widget.monitor.show_summary')}</label>
             </div>
             <div class="field-group">
@@ -1330,7 +1330,7 @@ class WidgetConfigModal extends HTMLElement {
                 <span class="row-grip" role="button" tabindex="0"
                       aria-label="${esc(i18n.t('widget.drag_to_arrange'))}" title="${esc(i18n.t('widget.drag_to_arrange'))}">${DRAG_HANDLE}</span>
                 <label class="monitor-service-row">
-                    <input type="checkbox" class="monitor-service" data-id="${r.item_id}"
+                    <input type="checkbox" class="monitor-service tick" data-id="${r.item_id}"
                            ${all || selected.includes(r.item_id) ? 'checked' : ''} />
                     <span>${esc(r.name) || '—'}</span>
                 </label>
@@ -1383,7 +1383,7 @@ class WidgetConfigModal extends HTMLElement {
                     </span>
                 </div>
                 <label class="host-actions host-pick" title="${esc(i18n.t('docker.show_in_widget'))}">
-                    <input type="checkbox" data-host-id="${esc(h.id)}" ${this._dockerTicked.has(h.id) ? 'checked' : ''}
+                    <input type="checkbox" class="tick" data-host-id="${esc(h.id)}" ${this._dockerTicked.has(h.id) ? 'checked' : ''}
                            aria-label="${esc(i18n.t('docker.show_in_widget'))}" />
                     <span>${esc(i18n.t('docker.show_in_widget_short'))}</span>
                 </label>
@@ -1421,7 +1421,7 @@ class WidgetConfigModal extends HTMLElement {
         const showNewField = `
             <div class="field-group">
                 <div class="field-group check-row docker-show-new">
-                    <input type="checkbox" id="docker-show-new" ${showNew ? 'checked' : ''} />
+                    <input type="checkbox" class="tick" id="docker-show-new" ${showNew ? 'checked' : ''} />
                     <label for="docker-show-new">${i18n.t('docker.show_new')}</label>
                 </div>
                 <small>${i18n.t('docker.show_new_desc')}</small>
@@ -1460,7 +1460,7 @@ class WidgetConfigModal extends HTMLElement {
             ${body}
             ${showNewField}
             <div class="field-group check-row">
-                <input type="checkbox" id="docker-shownode" ${content.showNode !== false ? 'checked' : ''} />
+                <input type="checkbox" class="tick" id="docker-shownode" ${content.showNode !== false ? 'checked' : ''} />
                 <label for="docker-shownode">${i18n.t('widget.show_node')}</label>
             </div>
             <div class="field-group">
@@ -1599,7 +1599,7 @@ class WidgetConfigModal extends HTMLElement {
             <div class="docker-container-row" data-key="${esc(key)}" data-sid="${esc(sid)}" data-name="${esc(name)}" data-search="${esc((name + ' ' + c.Image).toLowerCase())}">
                 <span class="row-grip" role="button" tabindex="0"
                       aria-label="${esc(i18n.t('widget.drag_to_arrange'))}" title="${esc(i18n.t('widget.drag_to_arrange'))}">${DRAG_HANDLE}</span>
-                <input type="checkbox" class="docker-container"
+                <input type="checkbox" class="docker-container tick"
                        ${showing ? 'checked' : ''}
                        title="${esc(i18n.t('docker.container_visible'))}" />
                 <input type="text" class="docker-label"

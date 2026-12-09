@@ -16,7 +16,7 @@ const LABELS: Record<Metric, string> = { cpu: 'widget.telemetry.cpu', mem: 'widg
 export function metricsFieldHtml(flags: MetricFlags, allowed: readonly Metric[], t: T, hidden = false): string {
     const boxes = allowed.map(m => `
         <div class="field-group check-row">
-            <input type="checkbox" id="wm-${m}" data-metric="${m}" ${flags[m] ? 'checked' : ''} />
+            <input type="checkbox" class="tick" id="wm-${m}" data-metric="${m}" ${flags[m] ? 'checked' : ''} />
             <label for="wm-${m}">${esc(t(LABELS[m]))}</label>
         </div>`).join('');
     return `<div class="field-group" id="w-metrics"${hidden ? ' hidden' : ''}>
@@ -29,7 +29,7 @@ export function metricsFieldHtml(flags: MetricFlags, allowed: readonly Metric[],
 export function seeAllFieldHtml(checked: boolean, t: T): string {
     return `<div class="field-group">
         <div class="field-group check-row">
-            <input type="checkbox" id="w-see-all" ${checked ? 'checked' : ''} />
+            <input type="checkbox" class="tick" id="w-see-all" ${checked ? 'checked' : ''} />
             <label for="w-see-all">${esc(t('widget.show_see_all'))}</label>
         </div>
         <small>${esc(t('widget.show_see_all_desc'))}</small>
