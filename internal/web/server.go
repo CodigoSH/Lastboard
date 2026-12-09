@@ -338,6 +338,13 @@ func (s *Server) routes() {
 	remoteStatsHandler := api.NewRemoteStatsHandler(s.DB)
 	s.Router.Handle("GET /api/widget/{id}/remote-stats", protect(need(access.WidgetRemoteStats, remoteStatsHandler.Get)))
 	s.Router.Handle("POST /api/widget/remote-stats/test", protect(need(access.WidgetRemoteStats, remoteStatsHandler.Test)))
+	// Service widgets: reading a service is an API widget's reach; its buttons
+	// are a permission of their own.
+	serviceHandler := api.NewServiceWidgetHandler(s.DB)
+	s.Router.Handle("GET /api/services", protect(need(access.WidgetAPI, serviceHandler.Schemas)))
+	s.Router.Handle("GET /api/widget/{id}/service", protect(need(access.WidgetAPI, serviceHandler.Get)))
+	s.Router.Handle("POST /api/widget/service/test", protect(need(access.WidgetAPI, serviceHandler.Test)))
+	s.Router.Handle("POST /api/widget/{id}/service/action", protect(need(access.ServiceControl, serviceHandler.Action)))
 	s.Router.Handle("/api/dashboard/health", protect(need(access.WatchStatus, dashHandler.CheckHealth)))
 	s.Router.Handle("POST /api/dashboard/health/batch", protect(need(access.WatchStatus, dashHandler.CheckHealthBatch)))
 

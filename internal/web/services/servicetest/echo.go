@@ -1,0 +1,72 @@
+// Package servicetest is a service for tests: importing it registers "echo",
+// which talks to whatever test server the widget points at through the same
+// client every real service uses. Only tests import it.
+package servicetest
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+
+	"git.codigosh.com/CodigoSH/Lastboard/internal/web/services"
+)
+
+// ID is the service's id.
+const ID = "echo"
+
+type echo struct{}
+
+func init() { services.Register(echo{}) }
+
+func (echo) Schema() services.Schema {
+	return services.Schema{
+		ID: ID, Name: "Echo",
+		Fields: []services.Field{{Key: "password", Kind: services.FieldSecret, Label: "x"}},
+		Actions: []services.Action{
+			{ID: "pause", Label: "x", Confirm: true, Choices: []services.Choice{{Value: "60000", Label: "x"}}},
+			{ID: "run", Label: "x"},
+		},
+	}
+}
+
+// Read asks GET /read with Basic authentication ("echo" and the stored
+// password) and shows the number it answers as {"hits": n}.
+func (echo) Read(ctx context.Context, c services.Config) (services.View, error) {
+	r, err := services.Call(ctx, c.URL, services.Request{Path: "/read", User: "echo", Password: c.Secrets["password"]})
+	if err != nil {
+		return services.View{}, err
+	}
+	switch r.Status {
+	case http.StatusOK:
+	case http.StatusUnauthorized:
+		return services.View{}, services.ErrAuthRejected
+	default:
+		return services.View{}, services.ErrUnsupported
+	}
+	var body struct {
+		Hits float64 `json:"hits"`
+	}
+	if json.Unmarshal(r.Body, &body) != nil {
+		return services.View{}, services.ErrUnsupported
+	}
+	return services.View{KPIs: []services.KPI{{Key: "hits", Label: "x", Value: services.Num(body.Hits)}}}, nil
+}
+
+// Act sends POST /act {"action": …, "value": …}; a 410 is the service saying no.
+func (echo) Act(ctx context.Context, c services.Config, action, value string) error {
+	b, _ := json.Marshal(map[string]string{"action": action, "value": value})
+	r, err := services.Call(ctx, c.URL, services.Request{Method: http.MethodPost, Path: "/act", Body: b,
+		User: "echo", Password: c.Secrets["password"]})
+	if err != nil {
+		return err
+	}
+	switch r.Status {
+	case http.StatusOK:
+		return nil
+	case http.StatusGone:
+		return services.ErrRefused
+	case http.StatusUnauthorized:
+		return services.ErrAuthRejected
+	}
+	return services.ErrUnsupported
+}

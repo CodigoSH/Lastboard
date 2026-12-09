@@ -1,0 +1,250 @@
+package api
+
+import (
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strconv"
+
+	"git.codigosh.com/CodigoSH/Lastboard/internal/web/middleware"
+	"git.codigosh.com/CodigoSH/Lastboard/internal/web/services"
+)
+
+// ServiceWidgetHandler serves the service widget: reading a service, trying a
+// configuration before it is saved, and pressing one of its buttons. The page
+// only names the widget; the address, the configuration and the credential are
+// read here, so the credential never travels to the page.
+type ServiceWidgetHandler struct {
+	DB      *sql.DB
+	secrets *WidgetSecrets
+}
+
+func NewServiceWidgetHandler(db *sql.DB) *ServiceWidgetHandler {
+	return &ServiceWidgetHandler{DB: db, secrets: NewWidgetSecrets(db)}
+}
+
+// serviceContent is the part of a service widget's content the server reads.
+type serviceContent struct {
+	Service string            `json:"service"`
+	URL     string            `json:"url"`
+	Values  map[string]string `json:"values"`
+	Show    map[string]bool   `json:"show"`
+}
+
+func (c serviceContent) config() services.Config {
+	return services.Config{URL: c.URL, Values: c.Values, Show: c.Show}
+}
+
+type serviceReply struct {
+	OK    bool           `json:"ok"`
+	Error string         `json:"error,omitempty"`
+	View  *services.View `json:"view,omitempty"`
+}
+
+func writeServiceReply(w http.ResponseWriter, out serviceReply) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	json.NewEncoder(w).Encode(out)
+}
+
+// failure is the reason the widget gives. Anything that is not one of the
+// services' own reasons is a service that cannot be read.
+func failure(err error) string {
+	for _, known := range []error{
+		services.ErrUnreachable, services.ErrAuthRequired, services.ErrAuthRejected,
+		services.ErrUnsupported, services.ErrBadURL, services.ErrRefused, services.ErrReadOnly,
+	} {
+		if errors.Is(err, known) {
+			return known.Error()
+		}
+	}
+	return services.ErrUnsupported.Error()
+}
+
+// owned loads a service widget the caller owns. Anything else — another
+// person's widget, another kind of widget — is not found.
+func (h *ServiceWidgetHandler) owned(r *http.Request, id int) (serviceContent, bool) {
+	var content sql.NullString
+	if h.DB.QueryRowContext(r.Context(),
+		`SELECT content FROM items WHERE id = ? AND user_id = ? AND type = 'widget'`,
+		id, middleware.GetUserIDFromContext(r)).Scan(&content) != nil {
+		return serviceContent{}, false
+	}
+	var c serviceContent
+	if json.Unmarshal([]byte(content.String), &c) != nil || c.Service == "" {
+		return serviceContent{}, false
+	}
+	return c, true
+}
+
+// stored is the widget's saved secrets the service uses, each only if it was
+// typed for the address it would now be sent to; ok is false when one was not.
+// The ones in typed are not looked at: a secret just typed replaces them.
+func (h *ServiceWidgetHandler) stored(id int, s services.Schema, address string, typed map[string]string) (map[string]string, bool, error) {
+	saved, err := h.secrets.All(id)
+	if err != nil {
+		return nil, false, err
+	}
+	out := map[string]string{}
+	for _, key := range s.SecretKeys() {
+		sec, has := saved[key]
+		if !has || typed[key] != "" {
+			continue
+		}
+		if !sec.mayGoTo(address) {
+			return nil, false, nil
+		}
+		out[key] = sec.value
+	}
+	return out, true, nil
+}
+
+func widgetID(r *http.Request) (int, bool) {
+	id, err := strconv.Atoi(r.PathValue("id"))
+	return id, err == nil && id > 0
+}
+
+// GET /api/services — what each service asks for, shows and does, for the
+// configuration form.
+func (h *ServiceWidgetHandler) Schemas(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(services.Schemas())
+}
+
+// GET /api/widget/{id}/service
+func (h *ServiceWidgetHandler) Get(w http.ResponseWriter, r *http.Request) {
+	id, ok := widgetID(r)
+	if !ok {
+		http.Error(w, "error.invalid_id", http.StatusBadRequest)
+		return
+	}
+	c, ok := h.owned(r, id)
+	if !ok {
+		http.Error(w, "error.not_found", http.StatusNotFound)
+		return
+	}
+	a, ok := services.Get(c.Service)
+	if !ok {
+		http.Error(w, "general.invalid_input", http.StatusBadRequest)
+		return
+	}
+	secrets, ok, err := h.stored(id, a.Schema(), c.URL, nil)
+	if err != nil {
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	}
+	if !ok {
+		writeServiceReply(w, serviceReply{Error: remoteSecretAgain})
+		return
+	}
+	cfg := c.config()
+	cfg.Secrets = secrets
+	view, err := services.Read(r.Context(), a, cfg)
+	if err != nil {
+		writeServiceReply(w, serviceReply{Error: failure(err)})
+		return
+	}
+	writeServiceReply(w, serviceReply{OK: true, View: &view})
+}
+
+// POST /api/widget/service/test — try a configuration that may not be saved
+// yet. A secret typed in the form wins; otherwise the stored one of a widget the
+// caller owns is used, if it was typed for this address, so changing another
+// field does not mean typing it again.
+func (h *ServiceWidgetHandler) Test(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 64*1024)
+	var in struct {
+		ID      int               `json:"id"`
+		Config  serviceContent    `json:"config"`
+		Secrets map[string]string `json:"secrets"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		http.Error(w, "general.invalid_input", http.StatusBadRequest)
+		return
+	}
+	a, ok := services.Get(in.Config.Service)
+	if !ok {
+		http.Error(w, "general.invalid_input", http.StatusBadRequest)
+		return
+	}
+	secrets := map[string]string{}
+	if in.ID > 0 {
+		if _, owned := h.owned(r, in.ID); owned {
+			stored, ok, err := h.stored(in.ID, a.Schema(), in.Config.URL, in.Secrets)
+			if err != nil {
+				http.Error(w, "general.db_error", http.StatusInternalServerError)
+				return
+			}
+			if !ok {
+				writeServiceReply(w, serviceReply{Error: remoteSecretAgain})
+				return
+			}
+			secrets = stored
+		}
+	}
+	for _, key := range a.Schema().SecretKeys() {
+		if v := in.Secrets[key]; v != "" {
+			secrets[key] = v
+		}
+	}
+	cfg := in.Config.config()
+	cfg.Secrets = secrets
+	view, err := services.Read(r.Context(), a, cfg)
+	if err != nil {
+		writeServiceReply(w, serviceReply{Error: failure(err)})
+		return
+	}
+	writeServiceReply(w, serviceReply{OK: true, View: &view})
+}
+
+// POST /api/widget/{id}/service/action — {"action": "pause", "value": "3600000"}.
+// Only an action the service declares, with one of its choices, is done; the
+// route itself needs the account's permission to control services.
+func (h *ServiceWidgetHandler) Action(w http.ResponseWriter, r *http.Request) {
+	id, ok := widgetID(r)
+	if !ok {
+		http.Error(w, "error.invalid_id", http.StatusBadRequest)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 4*1024)
+	var in struct {
+		Action string `json:"action"`
+		Value  string `json:"value"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		http.Error(w, "general.invalid_input", http.StatusBadRequest)
+		return
+	}
+	c, ok := h.owned(r, id)
+	if !ok {
+		http.Error(w, "error.not_found", http.StatusNotFound)
+		return
+	}
+	a, ok := services.Get(c.Service)
+	if !ok {
+		http.Error(w, "general.invalid_input", http.StatusBadRequest)
+		return
+	}
+	action, declared := a.Schema().FindAction(in.Action)
+	if !declared || !action.Accepts(in.Value) {
+		http.Error(w, "general.invalid_input", http.StatusBadRequest)
+		return
+	}
+	secrets, ok, err := h.stored(id, a.Schema(), c.URL, nil)
+	if err != nil {
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	}
+	if !ok {
+		writeServiceReply(w, serviceReply{Error: remoteSecretAgain})
+		return
+	}
+	cfg := c.config()
+	cfg.Secrets = secrets
+	if err := services.Act(r.Context(), a, cfg, action.ID, in.Value); err != nil {
+		writeServiceReply(w, serviceReply{Error: failure(err)})
+		return
+	}
+	writeServiceReply(w, serviceReply{OK: true})
+}

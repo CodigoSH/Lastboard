@@ -55,6 +55,9 @@ var mayReachTheNetwork = map[string]string{
 	// endpoint its owner typed in. It went unlisted until this test learned
 	// NewRequestWithContext, which is the call it makes.
 	"internal/web/api/remote_stats_client.go": "Server Health, against the machine its owner configured",
+	// The service widgets (AdGuard Home, MySpeed…): every adapter talks through
+	// this one file, to the address the widget's owner typed.
+	"internal/web/services/client.go": "service widgets, against the service their owner configured",
 
 	// The user's own Docker daemon, over a unix socket or their own host.
 	"internal/web/api/docker_client.go": "the Docker widget, against the user's own daemon",
