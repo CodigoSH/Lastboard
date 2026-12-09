@@ -20,6 +20,7 @@ export function accessAllows(user: Pick<User, 'access'> | null | undefined, cap:
  */
 const WIDGET_NEEDS: Record<string, string> = {
     api: 'widget_api',
+    service: 'widget_api',
     monitor: 'watch_monitor',
     docker: 'docker_view',
     proxmox: 'proxmox_view',

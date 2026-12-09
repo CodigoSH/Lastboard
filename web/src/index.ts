@@ -43,6 +43,7 @@ import './widgets/core/DockerWidget';
 import './widgets/core/ApiWidget';
 import './widgets/core/MonitorWidget';
 import './widgets/core/ProxmoxWidget';
+import './widgets/core/ServiceWidget';
 
 const topbar = document.getElementById('main-topbar') as any;
 const drawer = document.getElementById('right-drawer') as any;
@@ -207,7 +208,7 @@ installInfoTips();
 
 // Centralized Event Listeners
 eventBus.on(EVENTS.SHOW_CONFIRMATION, async (e: CustomEvent) => {
-    const { title, message, toggle, onConfirm } = e.detail;
+    const { title, message, toggle, confirmLabel, onConfirm } = e.detail;
     if (confirmationModal) {
         // With a toggle, the callback is told whether it was on.
         if (toggle) {
@@ -215,7 +216,7 @@ eventBus.on(EVENTS.SHOW_CONFIRMATION, async (e: CustomEvent) => {
             if (answer.confirmed && onConfirm) onConfirm(answer.on);
             return;
         }
-        const confirmed = await confirmationModal.confirm(title, message);
+        const confirmed = await confirmationModal.confirm(title, message, confirmLabel);
         if (confirmed && onConfirm) {
             onConfirm();
         }

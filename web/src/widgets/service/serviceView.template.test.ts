@@ -1,0 +1,203 @@
+import { describe, expect, test } from 'bun:test';
+import {
+    fillParams,
+    axisLabels, bodyHtml, footHtml, kpiCount, menuHtml, MORE, placeMenu, reasonKey, stateFor, statusText, tierOf,
+    visibleActions, type Frame, type Words,
+} from './serviceView.template';
+import type { Schema, View } from './serviceTypes';
+
+const words: Words = {
+    t: (key, params) => (params ? `${key}${JSON.stringify(params)}` : key),
+    num: (v, d) => (d ? v.toFixed(d) : String(v)),
+    clock: ms => `c${ms}`,
+    day: ms => `d${ms}`,
+    span: s => `${Math.round(s)}s`,
+};
+
+const schema: Schema = {
+    id: 'svc', name: 'Svc', icon: '', url_hint: '', fields: [], refresh: [60], refresh_default: 60,
+    options: [{ key: 'opt_pause', label: 'o', group: 'g', default: true }],
+    actions: [
+        { id: 'pause', label: 'Pause', icon: 'pause', option: 'opt_pause', busy: 'Pausing',
+            choices: [...['1', '2', '3', '4', '5'].map(v => ({ value: v, label: `c${v}` })), { value: '0', label: 'forever', wide: true }] },
+        { id: 'run', label: 'Run', accent: true },
+        { id: 'safe', label: 'Safe', toggle: true },
+        { id: 'kids', label: 'Kids', toggle: true },
+    ],
+    toggles_title: 'Filters',
+};
+
+const view = (over: Partial<View> = {}): View => ({
+    kpis: [1, 2, 3, 4, 5, 6, 7].map(i => ({ key: `k${i}`, label: `K${i}`, value: i })),
+    charts: [{ key: 'c', kind: 'lines', title: 'Chart', times: [0, 3600_000], series: [{ label: 'S', tone: 'accent', points: [1, null, 3, 4] }] }],
+    lists: [
+        { key: 'l1', title: 'L1', tone: 'bad', items: [{ label: 'a', value: 4 }, { label: 'b', value: 2 }] },
+        { key: 'l2', title: 'L2', items: [{ label: 'c', value: 1 }] },
+    ],
+    status: { tone: 'ok', text: 'On', facts: [{ label: 'Lists', value: 6 }] },
+    actions: ['pause', 'run', 'safe', 'kids'],
+    toggles: { safe: true, kids: false },
+    link: 'http://svc.local/',
+    note: 'v1.2',
+    ...over,
+});
+
+const frame = (over: Partial<Frame> = {}): Frame => ({ w: 3, h: 2, canAct: true, shows: () => true, now: 1_000_000, ...over });
+
+describe('the three sizes', () => {
+    test('one row is mini, four by three is full, anything else is mid', () => {
+        expect(tierOf(6, 1)).toBe('mini');
+        expect(tierOf(3, 2)).toBe('mid');
+        expect(tierOf(4, 2)).toBe('mid');
+        expect(tierOf(3, 3)).toBe('mid');
+        expect(tierOf(4, 3)).toBe('full');
+    });
+    test('figures: two in one row, then one a column between three and six', () => {
+        expect(kpiCount({ w: 6, h: 1 }, 7)).toBe(2);
+        expect(kpiCount({ w: 2, h: 2 }, 7)).toBe(3);
+        expect(kpiCount({ w: 5, h: 3 }, 7)).toBe(5);
+        expect(kpiCount({ w: 9, h: 4 }, 7)).toBe(6);
+        expect(kpiCount({ w: 9, h: 4 }, 2)).toBe(2);
+    });
+    test('a mini tile has its figures and nothing to press', () => {
+        const html = bodyHtml(view(), schema, frame({ w: 3, h: 1 }), words);
+        expect(html.match(/class="kpi"/g)?.length).toBe(2);
+        expect(html).not.toContain('class="foot"');
+        expect(html).not.toContain('data-act');
+    });
+    test('a mid tile has the chart without its axis and no list beside it', () => {
+        const html = bodyHtml(view(), schema, frame(), words);
+        expect(html).toContain('<svg class="lines"');
+        expect(html).not.toContain('class="axis"');
+        expect(html).not.toContain('class="lst"');
+        expect(html).toContain('class="foot"');
+    });
+    test('a full tile adds the axis and one list, two from six columns', () => {
+        expect(bodyHtml(view(), schema, frame({ w: 4, h: 3 }), words).match(/class="lst"/g)?.length).toBe(1);
+        const wide = bodyHtml(view(), schema, frame({ w: 6, h: 3 }), words);
+        expect(wide.match(/class="lst"/g)?.length).toBe(2);
+        expect(wide).toContain('grid-template-columns:1.3fr 1fr 1fr');
+        expect(wide).toContain('class="axis"');
+    });
+    test('the version and the link show only in a full tile', () => {
+        expect(footHtml(view(), schema, frame(), words)).not.toContain('widget.service.open');
+        const full = footHtml(view(), schema, frame({ w: 4, h: 3 }), words);
+        expect(full).toContain('href="http://svc.local/"');
+        expect(full).toContain('rel="noopener noreferrer"');
+        expect(full).toContain('v1.2');
+    });
+});
+
+describe('what is drawn from a reading', () => {
+    test('a line is broken where the service said nothing, not dropped to zero', () => {
+        const html = bodyHtml(view(), schema, frame(), words);
+        expect(html.match(/class="line"/g)?.length).toBe(2);
+    });
+    test('names from the service are escaped', () => {
+        const v = view({ lists: [{ key: 'l', title: 'L', items: [{ label: '<img src=x onerror=1>', value: 1 }] }], charts: [] });
+        const html = bodyHtml(v, schema, frame(), words);
+        expect(html).not.toContain('<img');
+        expect(html).toContain('&lt;img');
+    });
+    test('a missing figure is a dash and drops its unit', () => {
+        const v = view({ kpis: [{ key: 'k', label: 'K', value: null, unit: 'ms' }] });
+        const html = bodyHtml(v, schema, frame(), words);
+        expect(html).toContain('<b>—</b>');
+        expect(html).not.toContain('<small>ms');
+    });
+    test('the axis: five times over a day, a day each over a week, the last one now or today', () => {
+        const day = axisLabels([0, 24 * 3600_000], words);
+        expect(day.length).toBe(5);
+        expect(day[4]).toBe('widget.service.now');
+        const week = axisLabels([0, 6 * 86400_000], words);
+        expect(week.length).toBe(7);
+        expect(week[0]).toBe('d0');
+        expect(week[6]).toBe('widget.service.today');
+        // A week that is not a whole number of days still says each day once, in order.
+        const byDay: Words = { ...words, day: ms => String(Math.floor(ms / 86400_000)) };
+        expect(axisLabels([0.9 * 86400_000, 7.86 * 86400_000], byDay)).toEqual(['1', '2', '3', '4', '5', '6', 'widget.service.today']);
+    });
+    test('the foot says the state, when it comes back and its facts as label and number', () => {
+        const text = statusText({ tone: 'warn', text: 'Paused', until: 1_000_000 + 120_000, facts: [{ label: 'Rules', value: 9 }] }, 1_000_000, words);
+        expect(text).toBe('Paused · widget.service.back_in{"time":"120s"} · Rules: 9');
+        expect(statusText({ tone: 'ok', text: '', at: 1_000_000 - 5_000 }, 1_000_000, words)).toBe('widget.service.just_now');
+    });
+});
+
+describe('the buttons', () => {
+    test('an account without the permission sees no button and no switch', () => {
+        const html = bodyHtml(view(), schema, frame({ canAct: false }), words);
+        expect(html).not.toContain('data-act');
+        expect(visibleActions(view(), schema, frame({ canAct: false }))).toEqual({ buttons: [], toggles: [] });
+    });
+    test('a button its owner chose not to show is not there', () => {
+        const { buttons } = visibleActions(view(), schema, frame({ shows: k => k !== 'opt_pause' }));
+        expect(buttons.map(a => a.id)).toEqual(['run']);
+    });
+    test('only what the reading allows now is offered', () => {
+        const { buttons, toggles } = visibleActions(view({ actions: ['run', 'kids'] }), schema, frame());
+        expect(buttons.map(a => a.id)).toEqual(['run']);
+        expect(toggles.map(a => a.id)).toEqual(['kids']);
+    });
+    test('while an action runs the foot says so with its time, and every button waits', () => {
+        const html = footHtml(view(), schema, frame({ busy: { action: 'pause', since: 1_000_000 - 7_000 } }), words);
+        expect(html).toContain('class="spin"');
+        expect(html).toContain('Pausing 7s');
+        expect(html.match(/ disabled/g)?.length).toBe(3);
+        expect(menuHtml(view(), schema, frame({ open: 'pause', busy: { action: 'run', since: 0 } }), words)).toBe('');
+    });
+});
+
+describe('the menus', () => {
+    test('more than four short choices go in two columns, the long ones after a line', () => {
+        const html = menuHtml(view(), schema, frame({ open: 'pause' }), words);
+        expect(html).toContain('class="menu g2"');
+        expect(html.indexOf('<hr>')).toBeLessThan(html.indexOf('class="full"'));
+        expect(html.match(/role="menuitem"/g)?.length).toBe(6);
+    });
+    test('the switches say whether each is on, and pressing one asks for the other state', () => {
+        const html = menuHtml(view(), schema, frame({ open: MORE }), words);
+        expect(html).toContain('<h5>Filters</h5>');
+        expect(html).toContain('aria-checked="true" data-act="safe" data-value="off"');
+        expect(html).toContain('aria-checked="false" data-act="kids" data-value="on"');
+    });
+    test('a menu over a button that is not offered does not open', () => {
+        expect(menuHtml(view({ actions: ['run'] }), schema, frame({ open: 'pause' }), words)).toBe('');
+        expect(menuHtml(view(), schema, frame({ open: MORE, canAct: false }), words)).toBe('');
+    });
+    test('the menu sits 8 px over its button with the point over its middle', () => {
+        const p = placeMenu({ top: 100, bottom: 300 }, { top: 270, bottom: 292, left: 500, width: 60 }, { left: 420, height: 150 }, { top: 0, bottom: 1000 });
+        expect(p).toEqual({ below: false, offset: 300 - 270 + 8, arrow: 110 });
+    });
+    test('with no room above it opens under the button', () => {
+        const p = placeMenu({ top: 10, bottom: 120 }, { top: 90, bottom: 112, left: 0, width: 20 }, { left: 0, height: 150 }, { top: 0, bottom: 1000 });
+        expect(p.below).toBe(true);
+        expect(p.offset).toBe(112 - 10 + 8);
+    });
+});
+
+describe('the states', () => {
+    test('each cause says what to do, and only the unanswered one says when it was last read', () => {
+        expect(stateFor('auth_rejected', words, { service: 'X', now: 0 }).text).toBe('widget.service.settings_text');
+        expect(stateFor('secret_again', words, { service: 'X', now: 0 }).text).toBe('error.secret_again');
+        expect(stateFor('unsupported', words, { service: 'X', now: 0 }).text).toBe('widget.service.unsupported_text{"service":"X"}');
+        expect(stateFor('local_network', words, { service: 'X', now: 0 }).error).toBe(false);
+        expect(stateFor('unreachable', words, { service: 'X', now: 600_001, lastAt: 1 }).text).toBe('widget.service.down_text{"time":"600s"}');
+        expect(stateFor('unreachable', words, { service: 'X', now: 0 }).text).toBe('widget.service.down_retry');
+    });
+    test('a failed action names why', () => {
+        expect(reasonKey('read_only')).toBe('widget.service.reason_read_only');
+        expect(reasonKey('secret_again')).toBe('widget.service.reason_auth');
+        expect(reasonKey('local_network')).toBe('widget.service.reason_local');
+        expect(reasonKey(undefined)).toBe('widget.service.reason_unknown');
+    });
+});
+
+describe('a service text with placeholders', () => {
+    test('what the tables did not fill is filled, and an unknown one stays', () => {
+        expect(fillParams('Pause {name} for {choice}?', { name: 'DNS', choice: '1 h' })).toBe('Pause DNS for 1 h?');
+        expect(fillParams('Back at {until}', { name: 'DNS' })).toBe('Back at {until}');
+        expect(fillParams('{name} and {name}', { name: 'x' })).toBe('x and x');
+        expect(fillParams('Plain', undefined)).toBe('Plain');
+    });
+});

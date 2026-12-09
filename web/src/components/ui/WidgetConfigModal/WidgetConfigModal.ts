@@ -36,6 +36,7 @@ import { userStore } from '../../../store/userStore';
 import { remoteKeep, telemetrySource } from '../../../widgets/core/remoteTelemetry';
 import { isEnter } from '../../../services/imeKeys';
 import { saveNoteSettings } from '../../../widgets/core/boardNoteIO';
+import { initServiceForm, readServiceForm, serviceConnectionTemplate, serviceShowTemplate } from './ServiceForm';
 import {
     applySourceVisibility, describeTest, readSourceSettings, savedSecretBoxes, secretChanges,
     showSavedSecrets, sourceOptions, wireSecretBoxes,
@@ -195,6 +196,8 @@ class WidgetConfigModal extends HTMLElement {
                 this.shadowRoot.getElementById('clock-city')?.addEventListener('input', () => {
                     this._clockPickedTimezone = null;
                 });
+            } else if (widgetId === 'service') {
+                initServiceForm(this.shadowRoot, this.currentItem!.id, content);
             } else if (widgetId === 'weather') {
                 const weatherSearchBtn = this.shadowRoot.getElementById('weather-search-btn');
                 if (weatherSearchBtn) {
@@ -445,6 +448,8 @@ class WidgetConfigModal extends HTMLElement {
             this.readWeather(newContent);
         } else if (widgetId === 'api') {
             if (!await this.readApi(newContent)) return;
+        } else if (widgetId === 'service') {
+            if (!await this.readService(newContent)) return;
         } else if (widgetId === 'proxmox') {
             this.readProxmox(newContent);
         } else if (widgetId === 'monitor') {
@@ -641,6 +646,19 @@ class WidgetConfigModal extends HTMLElement {
         return this._saveSecrets(secretsSave(plan.patch, plan.keep, newContent.url));
     }
 
+    /** False when there is nothing to save yet (no service chosen) or a secret would not save. */
+    private async readService(newContent: Record<string, any>): Promise<boolean> {
+        if (!this.shadowRoot) return false;
+        const read = readServiceForm(this.shadowRoot, newContent as any);
+        if (!read) {
+            this._showSaveError(i18n.t('widget.service.choose'));
+            return false;
+        }
+        if (!await this._saveSecrets(read.secrets)) return false;
+        Object.assign(newContent, read.content);
+        return true;
+    }
+
     /** False when the secrets would not save, with the reason on screen. */
     private async _saveSecrets(request: SecretsSave | null): Promise<boolean> {
         if (!request) return true;
@@ -824,7 +842,7 @@ class WidgetConfigModal extends HTMLElement {
         }
 
 
-        const renderForm = () => {
+        const renderForm = (): { general: string; customization: string; show?: string } => {
             if (!this.currentItem) return { general: '', customization: '' };
             const appearance = () => appearanceControlsTemplate(this.premiumColors, this._selectedColor, this._selectedBorderWidth);
 
@@ -834,6 +852,7 @@ class WidgetConfigModal extends HTMLElement {
             if (widgetId === 'proxmox') return this.renderProxmoxForm(content);
             if (widgetId === 'monitor') return this.renderMonitorForm(content);
             if (widgetId === 'docker') return this.renderDockerForm(content);
+            if (widgetId === 'service') return { general: serviceConnectionTemplate(), show: serviceShowTemplate(), customization: appearance() };
             return { general: `<p>${i18n.t('widget.config.no_config')}</p>`, customization: '' };
         };
 
@@ -845,7 +864,8 @@ class WidgetConfigModal extends HTMLElement {
             <dialog class="dialog-base" id="modal" aria-label="${i18n.t('widget.add_title') || 'Widget'}">
                 <div class="modal-header">
                     <div class="integrated-tabs">
-                        <button class="tab-btn active" data-tab="general">${i18n.t('general.general')}</button>
+                        <button class="tab-btn active" data-tab="general">${formData.show !== undefined ? i18n.t('widget.service.tab_connection') : i18n.t('general.general')}</button>
+                        ${formData.show !== undefined ? `<button class="tab-btn" data-tab="show">${i18n.t('widget.service.tab_show')}</button>` : ''}
                         <button class="tab-btn" data-tab="customization">${i18n.t('general.customization')}</button>
                     </div>
                     <button class="modal-close" id="close-btn" aria-label="${i18n.t('general.close')}">
@@ -860,6 +880,8 @@ class WidgetConfigModal extends HTMLElement {
                             ${widgetTitleField(this._titleForForm())}${formData.general}
                         </div>
 
+                        ${formData.show !== undefined ? `<div id="tab-show" class="tab-content">${formData.show}</div>` : ''}
+
                          <!-- TAB: CUSTOMIZATION -->
                         <div id="tab-customization" class="tab-content">
                             ${formData.customization}
@@ -870,7 +892,7 @@ class WidgetConfigModal extends HTMLElement {
                 <p class="save-error" id="save-error" role="alert" hidden></p>
 
                 <div class="actions">
-                    ${(['clock', 'telemetry', 'weather', 'notepad', 'markdown', 'docker', 'api', 'monitor', 'proxmox'].includes(widgetId) || this.currentItem?.type === 'section') ? `<app-button variant="primary" id="save-btn">${i18n.t('general.save')}</app-button>` : ''}
+                    ${(['clock', 'telemetry', 'weather', 'notepad', 'markdown', 'docker', 'api', 'monitor', 'proxmox', 'service'].includes(widgetId) || this.currentItem?.type === 'section') ? `<app-button variant="primary" id="save-btn">${i18n.t('general.save')}</app-button>` : ''}
                 </div>
             </dialog>
         `;

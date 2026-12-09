@@ -1,0 +1,406 @@
+import { escapeHtml as e } from '../../services/escape';
+import type { Action, Chart, KPI, List, Runs, Schema, Status, Table, View } from './serviceTypes';
+
+/**
+ * How a service widget draws a reading. Pure: the widget hands in the reading,
+ * the service's schema, the size of its tile and the words, and gets markup
+ * back, so every service is drawn the same way and a test can look at it.
+ *
+ * Three sizes, as the approved design has them: a one-row tile keeps the two
+ * first figures; a mid tile adds a chart and the foot with its buttons; a tile
+ * of at least four by three shows everything the reading brings.
+ */
+
+export interface Words {
+    t(key: string, params?: Record<string, string>): string;
+    /** A number in the reader's language, with this many decimals. */
+    num(value: number, decimals?: number): string;
+    /** A time of day ("15:42"). */
+    clock(ms: number): string;
+    /** A short day name ("Wed"). */
+    day(ms: number): string;
+    /** A span of time named ("42 min"). */
+    span(seconds: number): string;
+}
+
+export type Tier = 'mini' | 'mid' | 'full';
+
+export function tierOf(w: number, h: number): Tier {
+    if (h <= 1) return 'mini';
+    return w >= 4 && h >= 3 ? 'full' : 'mid';
+}
+
+/** Everything about where and for whom the reading is drawn. */
+export interface Frame {
+    w: number;
+    h: number;
+    /** The account may press the service's buttons. */
+    canAct: boolean;
+    /** What its owner chose to show. */
+    shows(option: string): boolean;
+    now: number;
+    /** An action under way, and since when. */
+    busy?: { action: string; since: number } | null;
+    /** The menu that is open: an action's id, or MORE for the toggles. */
+    open?: string | null;
+}
+
+/** The "⋯" button's id: the menu of switches. */
+export const MORE = 'more';
+
+const TONE_COLOUR: Record<string, string> = { accent: 'var(--accent)', ok: 'var(--ok)' };
+const MUTED = '#6b7280';
+
+const colour = (tone?: string) => TONE_COLOUR[tone || ''] || MUTED;
+
+function figure(v: number | null | undefined, words: Words, decimals?: number): string {
+    return typeof v === 'number' && Number.isFinite(v) ? words.num(v, decimals) : '—';
+}
+
+/* ------------------------------------------------------------------ figures */
+
+function arrowHtml(arrow?: string): string {
+    if (arrow === 'down') return '<span class="arrow-dn">↓</span> ';
+    if (arrow === 'up') return '<span class="arrow-up">↑</span> ';
+    return '';
+}
+
+export function kpiHtml(k: KPI, words: Words): string {
+    const unit = k.unit && k.value !== null ? `<small>${e(k.unit)}</small>` : '';
+    const share = typeof k.share === 'number'
+        ? `<div class="bar"><span style="width:${(Math.min(1, Math.max(0, k.share)) * 100).toFixed(1)}%"></span></div>`
+        : '';
+    return `<div class="kpi"><i>${arrowHtml(k.arrow)}${e(words.t(k.label))}</i>`
+        + `<b${k.tone === 'accent' ? ' class="acc"' : ''}>${figure(k.value, words, k.decimals)}${unit}</b>${share}</div>`;
+}
+
+/** How many figures a tile keeps: two in one row, then one a column, three at least and six at most. */
+export function kpiCount(frame: Pick<Frame, 'w' | 'h'>, available: number): number {
+    if (tierOf(frame.w, frame.h) === 'mini') return Math.min(2, available);
+    return Math.min(available, Math.max(3, frame.w), 6);
+}
+
+/* ------------------------------------------------------------------- charts */
+
+const W = 300;
+const H = 100;
+
+function barsSvg(c: Chart): string {
+    const n = Math.max(c.times.length, ...c.series.map(s => s.points.length), 1);
+    const max = Math.max(1, ...c.series.flatMap(s => s.points.filter((v): v is number => typeof v === 'number')));
+    const gw = W / n;
+    const bw = gw * 0.7;
+    let out = '';
+    c.series.forEach((s, si) => {
+        s.points.forEach((v, i) => {
+            if (typeof v !== 'number' || v <= 0) return;
+            const h = (v / max) * (H - 2);
+            out += `<rect class="${si === 0 && !s.tone ? 's-mut' : 's'}" x="${(i * gw + (gw - bw) / 2).toFixed(2)}" y="${(H - h).toFixed(2)}" `
+                + `width="${bw.toFixed(2)}" height="${h.toFixed(2)}" rx="1" style="fill:${colour(s.tone)}"/>`;
+        });
+    });
+    return out;
+}
+
+/** A line broken where the service did not say, so a missing reading is a gap and not a fall to zero. */
+function segments(points: (number | null)[], max: number): string[][] {
+    const n = Math.max(points.length - 1, 1);
+    const out: string[][] = [];
+    let run: string[] = [];
+    points.forEach((v, i) => {
+        if (typeof v !== 'number') {
+            if (run.length) out.push(run);
+            run = [];
+            return;
+        }
+        run.push(`${((i / n) * W).toFixed(1)},${(H - 2 - (v / max) * (H - 6)).toFixed(1)}`);
+    });
+    if (run.length) out.push(run);
+    return out;
+}
+
+function linesSvg(c: Chart): string {
+    const max = Math.max(1, ...c.series.flatMap(s => s.points.filter((v): v is number => typeof v === 'number'))) * 1.05;
+    let fill = '';
+    let lines = '';
+    c.series.forEach((s, si) => {
+        for (const seg of segments(s.points, max)) {
+            // The first series is filled under, faintly: the reading that matters most.
+            if (si === 0 && seg.length > 1) {
+                const x0 = seg[0].split(',')[0];
+                const x1 = seg[seg.length - 1].split(',')[0];
+                fill += `<polyline class="area" points="${x0},${H} ${seg.join(' ')} ${x1},${H}" style="fill:${colour(s.tone)}"/>`;
+            }
+            lines += `<polyline class="line" points="${seg.join(' ')}" style="stroke:${colour(s.tone)}"/>`;
+        }
+    });
+    return fill + lines;
+}
+
+/** Labels under a chart: five times of day over a day, one a day over a week. */
+export function axisLabels(times: number[], words: Words): string[] {
+    if (times.length < 2) return [];
+    const first = times[0];
+    const span = times[times.length - 1] - first;
+    const days = span > 36 * 3600_000;
+    const last = times[times.length - 1];
+    // One label a day, counted back from today, so no day is skipped however long the span is.
+    const count = days ? Math.min(7, Math.max(2, Math.floor(span / 86400_000) + 1)) : 5;
+    return Array.from({ length: count }, (_, i) => {
+        if (i === count - 1) return words.t(days ? 'widget.service.today' : 'widget.service.now');
+        return days ? words.day(last - (count - 1 - i) * 86400_000) : words.clock(first + (span * i) / (count - 1));
+    });
+}
+
+export function chartHtml(c: Chart, words: Words, withAxis: boolean): string {
+    const legend = c.series.map(s => `<span class="lg" style="--c:${colour(s.tone)}">${e(words.t(s.label))}</span>`).join('');
+    const svg = c.kind === 'lines' ? linesSvg(c) : barsSvg(c);
+    const axis = withAxis ? axisLabels(c.times, words) : [];
+    return `<div class="chart"><div class="head"><span>${e(words.t(c.title))}</span><span>${legend}</span></div>`
+        + `<svg class="${c.kind === 'lines' ? 'lines' : 'bars'}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${svg}</svg>`
+        + (axis.length ? `<div class="axis">${axis.map(a => `<span>${e(a)}</span>`).join('')}</div>` : '')
+        + '</div>';
+}
+
+/* -------------------------------------------------------- lists and tables */
+
+export function listHtml(l: List, words: Words): string {
+    const top = Math.max(1, ...l.items.map(i => i.value));
+    const bar = l.tone === 'bad' ? '' : ' style="--c:#9ca3af"';
+    const rows = l.items.map(i => `<li><span title="${e(i.label)}">${e(i.label)}</span><b>${words.num(i.value)}</b>`
+        + `<span class="bar"${bar}><i style="width:${((i.value / top) * 100).toFixed(1)}%"></i></span></li>`).join('');
+    return `<div class="lst"><h4>${e(words.t(l.title))}</h4><ol>${rows}</ol></div>`;
+}
+
+export function tableHtml(t: Table, words: Words): string {
+    const head = `<span class="h"></span>${t.columns.map(c => `<span class="h">${e(words.t(c))}</span>`).join('')}`;
+    const rows = t.rows.map(r => `<span class="r">${e(words.t(r.label))}${r.unit ? ` ${e(r.unit)}` : ''}</span>`
+        + r.values.map(v => `<span>${figure(v, words, r.decimals)}</span>`).join('')).join('');
+    return `<div class="minmax" style="grid-template-columns:auto repeat(${t.columns.length},1fr)">${head}${rows}</div>`;
+}
+
+export function runsHtml(r: Runs, words: Words): string {
+    const tally = `${words.num(r.total)} · ${e(words.t('widget.service.failed'))}: ${words.num(r.failed)}`;
+    return `<div class="chart runs-head"><div class="head"><span>${e(words.t(r.title))}</span><span>${tally}</span></div></div>`
+        + `<div class="runs">${r.marks.map(ok => `<i${ok ? '' : ' class="f"'}></i>`).join('')}</div>`;
+}
+
+/* --------------------------------------------------------------------- foot */
+
+/** The words of the foot: the state, when it comes back or when it last happened, and its facts. */
+export function statusText(s: Status, now: number, words: Words): string {
+    const parts: string[] = [];
+    if (s.text) parts.push(words.t(s.text));
+    if (s.until && s.until > now) {
+        parts.push(words.t('widget.service.back_in', { time: words.span(Math.max(60, (s.until - now) / 1000)) }));
+    }
+    if (s.at) {
+        const ago = (now - s.at) / 1000;
+        parts.push(ago < 60 ? words.t('widget.service.just_now') : words.t('widget.service.ago', { time: words.span(ago) }));
+    }
+    for (const f of s.facts ?? []) parts.push(`${words.t(f.label)}: ${words.num(f.value)}`);
+    return parts.join(' · ');
+}
+
+/** The buttons a reading allows, as its owner chose to show them: the ones in the foot and the switches. */
+export function visibleActions(view: View, schema: Schema, frame: Frame): { buttons: Action[]; toggles: Action[] } {
+    if (!frame.canAct || tierOf(frame.w, frame.h) === 'mini') return { buttons: [], toggles: [] };
+    const now = new Set(view.actions ?? []);
+    const wanted = (schema.actions ?? []).filter(a => now.has(a.id) && (!a.option || frame.shows(a.option)));
+    return { buttons: wanted.filter(a => !a.toggle), toggles: wanted.filter(a => a.toggle) };
+}
+
+const ICONS: Record<string, string> = {
+    pause: '<svg viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><rect x="1.5" y="1" width="2.4" height="8" rx=".6"/><rect x="6.1" y="1" width="2.4" height="8" rx=".6"/></svg>',
+    play: '<svg viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M2 1.2v7.6L8.6 5z"/></svg>',
+};
+
+function buttonHtml(a: Action, frame: Frame, words: Words): string {
+    const menu = !!a.choices?.length;
+    const cls = ['act', a.accent ? 'acc' : '', frame.busy ? 'dis' : '', frame.open === a.id ? 'open' : ''].filter(Boolean).join(' ');
+    return `<button type="button" class="${cls}" data-act="${e(a.id)}"${frame.busy ? ' disabled' : ''}`
+        + (menu ? ` aria-haspopup="menu" aria-expanded="${frame.open === a.id}"` : '')
+        + `>${ICONS[a.icon || ''] || ''}${e(words.t(a.label))}${menu ? ' ▾' : ''}</button>`;
+}
+
+export function footHtml(view: View, schema: Schema, frame: Frame, words: Words): string {
+    const full = tierOf(frame.w, frame.h) === 'full';
+    const busy = frame.busy ? (schema.actions ?? []).find(a => a.id === frame.busy!.action) : undefined;
+    const tone = view.status.tone === 'warn' ? ' warn' : '';
+    const lead = busy
+        ? `<span class="spin"></span><span class="st">${e(words.t(busy.busy || busy.label))} ${e(words.span(Math.max(1, (frame.now - frame.busy!.since) / 1000)))}</span>`
+        : `<span class="dot${tone}"></span><span class="st">${e(statusText(view.status, frame.now, words))}</span>`;
+    const { buttons, toggles } = visibleActions(view, schema, frame);
+    const more = toggles.length
+        ? `<button type="button" class="act ico${frame.open === MORE ? ' open' : ''}${frame.busy ? ' dis' : ''}" data-act="${MORE}"`
+          + ` aria-haspopup="menu" aria-expanded="${frame.open === MORE}" title="${e(words.t('widget.service.more'))}"`
+          + ` aria-label="${e(words.t('widget.service.more'))}"${frame.busy ? ' disabled' : ''}>⋯</button>`
+        : '';
+    const link = full && view.link ? `<a href="${e(view.link)}" target="_blank" rel="noopener noreferrer">${e(words.t('widget.service.open'))}</a>` : '';
+    return `<div class="foot">${lead}<span class="sp"></span>${full && view.note ? `<span class="note">${e(view.note)}</span>` : ''}`
+        + `${buttons.map(a => buttonHtml(a, frame, words)).join('')}${more}${link}</div>`;
+}
+
+/* --------------------------------------------------------------------- menus */
+
+/** The menu an open button shows: an action's choices, or the switches. Empty when nothing is open. */
+export function menuHtml(view: View, schema: Schema, frame: Frame, words: Words): string {
+    if (!frame.open || frame.busy) return '';
+    const { buttons, toggles } = visibleActions(view, schema, frame);
+    if (frame.open === MORE) {
+        if (!toggles.length) return '';
+        const rows = toggles.map(a => {
+            const on = !!view.toggles?.[a.id];
+            return `<button type="button" role="menuitemcheckbox" aria-checked="${on}" data-act="${e(a.id)}" data-value="${on ? 'off' : 'on'}">`
+                + `${e(words.t(a.label))}<span class="sw${on ? ' on' : ''}"></span></button>`;
+        }).join('');
+        return `<div class="menu" role="menu" data-menu="${MORE}" style="min-width:210px">`
+            + `${schema.toggles_title ? `<h5>${e(words.t(schema.toggles_title))}</h5>` : ''}${rows}</div>`;
+    }
+    const a = buttons.find(b => b.id === frame.open);
+    if (!a?.choices?.length) return '';
+    const narrow = a.choices.filter(c => !c.wide);
+    const wide = a.choices.filter(c => c.wide);
+    const item = (c: { value: string; label: string }, cls = '') =>
+        `<button type="button" role="menuitem"${cls ? ` class="${cls}"` : ''} data-act="${e(a.id)}" data-value="${e(c.value)}">${e(words.t(c.label))}</button>`;
+    return `<div class="menu${narrow.length > 4 ? ' g2' : ''}" role="menu" data-menu="${e(a.id)}">`
+        + `${a.menu ? `<h5>${e(words.t(a.menu))}</h5>` : ''}${narrow.map(c => item(c)).join('')}`
+        + `${wide.length ? `<hr>${wide.map(c => item(c, 'full')).join('')}` : ''}</div>`;
+}
+
+/* ---------------------------------------------------------------------- body */
+
+/** The list columns beside the chart of a full tile: two from six columns, one below. */
+function listColumns(w: number): number {
+    return w >= 6 ? 2 : 1;
+}
+
+export function bodyHtml(view: View, schema: Schema, frame: Frame, words: Words): string {
+    const tier = tierOf(frame.w, frame.h);
+    const kpis = (view.kpis ?? []).slice(0, kpiCount(frame, view.kpis?.length ?? 0));
+    const figures = kpis.map(k => kpiHtml(k, words)).join('');
+    if (tier === 'mini') return `<div class="w"><div class="mini">${figures}</div></div>`;
+
+    const chart = view.charts?.[0];
+    const parts: string[] = [];
+    if (kpis.length) parts.push(`<div class="kpis">${figures}</div>`);
+    if (tier === 'mid') {
+        const middle = chart ? chartHtml(chart, words, false)
+            : view.table ? tableHtml(view.table, words)
+            : view.lists?.[0] ? listHtml(view.lists[0], words) : '';
+        if (middle) parts.push(`<div class="sep"></div>${middle}`);
+    } else {
+        const lists = (view.lists ?? []).slice(0, listColumns(frame.w));
+        if (lists.length) {
+            const cols = [chart ? '1.3fr' : '', ...lists.map(() => '1fr')].filter(Boolean).join(' ');
+            parts.push(`<div class="sep"></div><div class="cols" style="grid-template-columns:${cols}">`
+                + `${chart ? chartHtml(chart, words, true) : ''}${lists.map(l => listHtml(l, words)).join('')}</div>`);
+        } else if (chart) {
+            parts.push(`<div class="sep"></div>${chartHtml(chart, words, true)}`);
+        }
+        if (view.table) parts.push(`<div class="sep"></div>${tableHtml(view.table, words)}`);
+        if (view.runs) parts.push(runsHtml(view.runs, words));
+    }
+    parts.push(footHtml(view, schema, frame, words));
+    return `<div class="w">${parts.join('')}</div>${menuHtml(view, schema, frame, words)}`;
+}
+
+/* -------------------------------------------------------------------- states */
+
+export interface StateWords { title: string; text: string; error: boolean }
+
+/**
+ * What the widget says instead of a reading: the cause and what to do. A
+ * service that does not answer says when it was last read; the others point to
+ * the settings, where the fix is.
+ */
+export function stateFor(error: string, words: Words, ctx: { service: string; lastAt?: number; now: number }): StateWords {
+    const t = words.t;
+    switch (error) {
+        case 'setup': return { title: t('widget.service.setup_title'), text: t('widget.service.setup_text'), error: false };
+        case 'loading': return { title: '', text: t('general.loading'), error: false };
+        case 'local_network': return { title: t('widget.service.local_title'), text: t('widget.service.local_text'), error: false };
+        case 'auth_rejected': return { title: t('widget.service.auth_rejected_title'), text: t('widget.service.settings_text'), error: true };
+        case 'auth_required': return { title: t('widget.service.auth_required_title'), text: t('widget.service.settings_text'), error: true };
+        case 'secret_again': return { title: t('widget.service.auth_required_title'), text: t('error.secret_again'), error: true };
+        case 'invalid_url': return { title: t('widget.service.invalid_url_title'), text: t('widget.service.settings_text'), error: true };
+        case 'unsupported': return { title: t('widget.service.unsupported_title'), text: t('widget.service.unsupported_text', { service: ctx.service }), error: true };
+        default: {
+            const text = ctx.lastAt
+                ? t('widget.service.down_text', { time: words.span(Math.max(60, (ctx.now - ctx.lastAt) / 1000)) })
+                : t('widget.service.down_retry');
+            return { title: t('widget.service.down_title'), text, error: true };
+        }
+    }
+}
+
+export function stateHtml(s: StateWords): string {
+    return `<div class="w"><div class="state${s.error ? ' err' : ''}">${s.title ? `<b>${e(s.title)}</b>` : ''}${e(s.text)}</div></div>`;
+}
+
+/** Why an action did not happen, said after the service's name. */
+export function reasonKey(error: string | undefined): string {
+    switch (error) {
+        case 'refused': return 'widget.service.reason_refused';
+        case 'read_only': return 'widget.service.reason_read_only';
+        case 'auth_rejected': case 'auth_required': case 'secret_again': return 'widget.service.reason_auth';
+        case 'local_network': return 'widget.service.reason_local';
+        case 'unreachable': return 'widget.service.reason_down';
+        default: return 'widget.service.reason_unknown';
+    }
+}
+
+/* -------------------------------------------------------------------- menus */
+
+export interface MenuPlace {
+    /** Distance from the tile's bottom edge (above) or top edge (below) to the menu, in px. */
+    offset: number;
+    below: boolean;
+    /** Where the point sits, from the menu's left edge, in px: over the middle of the button. */
+    arrow: number;
+}
+
+/**
+ * Where an open menu goes: 8 px over its button, against the tile's end edge,
+ * with the point over the button's middle; under it when there is no room
+ * above inside what clips the board. Rectangles are the screen's, so the point
+ * is measured from the menu's left edge whatever the reading direction.
+ */
+export function placeMenu(
+    tile: { top: number; bottom: number },
+    button: { top: number; bottom: number; left: number; width: number },
+    menu: { left: number; height: number },
+    clip: { top: number; bottom: number },
+): MenuPlace {
+    const GAP = 8;
+    const roomAbove = button.top - clip.top;
+    const roomBelow = clip.bottom - button.bottom;
+    const below = roomAbove < menu.height + GAP && roomBelow > roomAbove;
+    const offset = below ? button.bottom - tile.top + GAP : tile.bottom - button.top + GAP;
+    return { offset, below, arrow: button.left + button.width / 2 - menu.left };
+}
+
+/* --------------------------------------------------------------------- words */
+
+/**
+ * Fills the {placeholders} a text still has. A service's own words may not be
+ * in the language tables, and a text that is not there comes back untouched:
+ * it must still read "Pause DNS?", never "Pause {name}?".
+ */
+export function fillParams(text: string, params?: Record<string, string>): string {
+    if (!params) return text;
+    return text.replace(/\{(\w+)\}/g, (whole, k: string) => (k in params ? params[k] : whole));
+}
+
+/* --------------------------------------------------------------------- spans */
+
+/** The one unit a span is said in, rounded so it never reads "60 min" or "24 h": that is the next unit. */
+export function spanUnit(seconds: number): [number, 'second' | 'minute' | 'hour' | 'day'] {
+    const s = Math.max(0, Math.round(seconds));
+    if (s < 60) return [s, 'second'];
+    const m = Math.round(s / 60);
+    if (m < 60) return [m, 'minute'];
+    const h = Math.round(s / 3600);
+    if (h < 24) return [h, 'hour'];
+    return [Math.round(s / 86400), 'day'];
+}

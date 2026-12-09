@@ -20,7 +20,7 @@ export const WIDGET_TITLE_MAX = 40;
  * Written out rather than read from the registry, which this file must not
  * import; widgetTitle.test.ts holds the two lists equal.
  */
-const WIDGETS_WITH_A_PILL = new Set(['telemetry', 'clock', 'weather', 'notepad', 'markdown', 'docker', 'monitor', 'proxmox', 'api']);
+const WIDGETS_WITH_A_PILL = new Set(['telemetry', 'clock', 'weather', 'notepad', 'markdown', 'docker', 'monitor', 'proxmox', 'api', 'service']);
 
 export function widgetTakesPill(widgetId: unknown): boolean {
     return typeof widgetId === 'string' && WIDGETS_WITH_A_PILL.has(widgetId.toLowerCase());

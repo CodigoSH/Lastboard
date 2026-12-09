@@ -100,5 +100,15 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
         defaultH: 1,
         componentTag: 'widget-api',
         configOnAdd: true
+    },
+    {
+        id: 'service',
+        get name() { return i18n.t('widget.service.name'); },
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 15l3-4 3 2 4-6"/><path d="M3 18h18"/></svg>',
+        get description() { return i18n.t('widget.service.description'); },
+        defaultW: 3,
+        defaultH: 2,
+        componentTag: 'widget-service',
+        configOnAdd: true
     }
 ];

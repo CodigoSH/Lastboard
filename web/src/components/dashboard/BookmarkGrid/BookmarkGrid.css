@@ -143,7 +143,8 @@
     &:has(widget-notepad),
     &:has(widget-markdown),
     &:has(widget-monitor),
-    &:has(widget-proxmox) {
+    &:has(widget-proxmox),
+    &:has(widget-service) {
         padding: 0 !important;
     }
 
@@ -323,6 +324,13 @@
    border takes the accent at the same strength the tile's own border does, and
    the name stays quiet; only the pill itself, hovered, lifts the name and the
    border a step. */
+.bookmark-grid__card .widget-title__icon {
+    width: 12px;
+    height: 12px;
+    vertical-align: -2px;
+    margin-inline-end: 6px;
+}
+
 .bookmark-grid__card[data-type="widget"].has-title:hover .widget-title {
     border-color: rgba(var(--accent-rgb), 0.3);
     color: var(--text-dim);

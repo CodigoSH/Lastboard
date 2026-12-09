@@ -7,6 +7,7 @@ import { i18n } from '../../../services/i18n';
 import { escapeHtml as esc, safeBorderWidth, safeColor, safeUrl } from '../../../services/escape';
 import { accessAllows, widgetAllowed } from '../../../services/access';
 import { statusCorner } from '../../../services/bookmarkContent';
+import { resolveIconUrl } from '../../../services/iconUrl';
 import { userStore } from '../../../store/userStore';
 import { cleanWidgetTitle, widgetTakesPill } from '../../../services/widgetTitle';
 
@@ -39,6 +40,13 @@ const cardControl = (id: number, isEditing: boolean, selecting: boolean, selecte
     return `<button class="kebab-btn" data-id="${id}" aria-label="${i18n.t('general.edit')}" title="${i18n.t('general.edit')}">${ICON_KEBAB}</button>`;
 };
 
+/** A service widget wears its service's icon on its pill, before the name: a provider icon name or an
+ *  address the board loads images from; anything else draws no icon. */
+const pillIcon = (widgetId: string, data: any) => {
+    const icon = resolveIconUrl(widgetId === 'service' && typeof data?.icon === 'string' ? data.icon : '');
+    return /^(https:\/\/|\/)/.test(icon) ? `<img class="widget-title__icon" src="${esc(icon)}" alt="" draggable="false">` : '';
+};
+
 /**
  * The custom element each widget is drawn with.
  *
@@ -58,6 +66,7 @@ export const WIDGET_TAGS: Record<string, string> = {
     'api': 'widget-api',
     'monitor': 'widget-monitor',
     'proxmox': 'widget-proxmox',
+    'service': 'widget-service',
 };
 
 export const template = ({ bookmarks, isEditing, isLoading, isSearching, isTouchDevice, maxCols = 12, selectedIds, selectMode }: { bookmarks: GridItem[], isEditing: boolean, isLoading: boolean, isSearching?: boolean, isTouchDevice?: boolean, maxCols?: number, selectedIds?: Set<number>, selectMode?: boolean }) => {
@@ -145,7 +154,7 @@ function renderBookmarkCard(b: GridItem, data: any, isEditing: boolean, vPos: { 
             ${!isTouchDevice ? `style="--x: ${vPos.x}; --y: ${vPos.y}; --w: ${clampedW}; --h: ${finalH}; ${borderStyle(data, isEditing)}"` : ''}>
 
             ${cardControl(b.id, isEditing, selecting, selected)}
-            ${title ? `<span class="widget-title" title="${esc(title)}">${esc(title)}</span>` : ''}
+            ${title ? `<span class="widget-title" title="${esc(title)}">${pillIcon(widgetId, data)}${esc(title)}</span>` : ''}
             ${widgetAllowed(userStore.getUser(), widgetId, data.source || 'local') ? `<${tagName}
                 item-id="${b.id}"
                 data-editing="${isEditing}"
