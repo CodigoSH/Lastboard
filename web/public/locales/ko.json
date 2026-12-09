@@ -1452,5 +1452,17 @@
   "widget.api.convert_offer": "{name} 전용 전체 위젯이 있습니다.",
   "widget.api.convert_button": "변환",
   "widget.api.convert_title": "{name} 위젯으로 변환할까요?",
-  "widget.api.convert_text": "주소, 자격 증명, 위치, 크기는 그대로 유지됩니다. 여기서 표시하도록 고른 내용은 {name} 위젯이 읽는 모든 정보와 버튼으로 바뀝니다."
+  "widget.api.convert_text": "주소, 자격 증명, 위치, 크기는 그대로 유지됩니다. 여기서 표시하도록 고른 내용은 {name} 위젯이 읽는 모든 정보와 버튼으로 바뀝니다.",
+  "widget.weather.feels": "체감",
+  "widget.weather.humidity": "습도",
+  "widget.weather.temperature": "기온",
+  "widget.weather.next_24h": "앞으로 24시간",
+  "widget.weather.show_feels_wind": "체감 온도와 바람",
+  "widget.weather.show_humidity_rain": "습도와 비",
+  "widget.weather.show_hourly": "시간별",
+  "widget.weather.show_sky": "하늘 상태",
+  "widget.weather.show_sun": "일출과 일몰",
+  "widget.clock.other_zones": "다른 시간대",
+  "widget.clock.zones_hint": "너비 4열 또는 높이 3행부터 표시됩니다.",
+  "widget.show_size_hint": "위젯이 클수록 더 많이 표시됩니다."
 }

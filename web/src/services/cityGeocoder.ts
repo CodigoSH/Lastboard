@@ -84,3 +84,18 @@ export async function clockTimezone(input: ClockZoneInput): Promise<string> {
     if (city === (input.previousCity ?? '').trim() && input.previousTimezone) return input.previousTimezone;
     return resolveCityTimezone(city, input.language);
 }
+
+/**
+ * Where a city saved without its place is, or null. The name alone can be several cities: the one in the zone the
+ * clock already keeps is the one that was meant.
+ */
+export async function cityPlace(city: string, timezone: string, language: string): Promise<{ latitude: number; longitude: number } | null> {
+    if (!city.trim()) return null;
+    try {
+        const found = await searchCities(city.trim(), language);
+        const best = found.find(c => c.timezone === timezone) ?? (timezone === 'local' ? found[0] : undefined);
+        return best ? { latitude: best.latitude, longitude: best.longitude } : null;
+    } catch {
+        return null;
+    }
+}

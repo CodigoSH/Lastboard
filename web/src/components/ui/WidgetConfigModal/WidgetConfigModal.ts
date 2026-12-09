@@ -5,7 +5,10 @@ import { GridItem } from '../../../types';
 import { i18n } from '../../../services/i18n';
 import { saveErrorMessage } from '../../../services/saveError';
 import { escapeHtml as esc } from '../../../services/escape';
-import { clockTimezone, searchCities } from '../../../services/cityGeocoder';
+import { cityPlace, clockTimezone, searchCities, type City } from '../../../services/cityGeocoder';
+import { isSupportedTimeZone } from '../../../services/timeZone';
+import { clockZones, MAX_ZONES, type ClockZone } from '../../../widgets/core/clockView';
+import { WEATHER_PARTS } from '../../../widgets/core/weatherView';
 import { apiService } from '../../../services/apiService';
 import { eventBus, EVENTS } from '../../../services/EventBus';
 import '../Select/Select';
@@ -14,7 +17,7 @@ import '../ColorPicker/ColorPicker';
 import css from './WidgetConfigModal.css' with { type: 'text' };
 import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { appearanceControlsTemplate, widgetTitleField } from './WidgetConfigModal.template';
-import { PLAIN_FORMS, sectionForm } from './WidgetConfigModal.forms.template';
+import { PLAIN_FORMS, SHOW_FORMS, zoneRows, sectionForm } from './WidgetConfigModal.forms.template';
 import { setupPasswordToggles } from '../../../services/passwordToggle';
 import { cleanWidgetTitle, widgetTakesPill } from '../../../services/widgetTitle';
 import { bindRowReorder } from '../../../services/rowReorder';
@@ -60,8 +63,12 @@ class WidgetConfigModal extends HTMLElement {
     private _dockerSelectedHost = '';
     /** Which hypervisor's machines the Proxmox list is showing. */
     private _pxSelectedHost = '';
-    /** The zone of a city picked from the clock's list during this edit. */
-    private _clockPickedTimezone: string | null = null;
+    /** The city picked from the clock's list during this edit. */
+    private _clockPicked: City | null = null;
+    /** The last city picked in this edit, clock or weather: a title still named after it follows the next one. */
+    private _pickedCity = '';
+    /** The clock's other zones, as this edit has them. */
+    private _clockZones: ClockZone[] = [];
     private _selectedColor: string = '#333333';
     private _selectedBorderWidth: number = 1;
     private _widgetTitle: string = '';
@@ -108,7 +115,8 @@ class WidgetConfigModal extends HTMLElement {
         this._dockerSelectedHost = '';
         // A city picked in an earlier edit, or an edit that was cancelled, is not
         // this clock's.
-        this._clockPickedTimezone = null;
+        this._clockPicked = null;
+        this._pickedCity = '';
 
         // Init Appearance State
         let content: any = {};
@@ -187,14 +195,18 @@ class WidgetConfigModal extends HTMLElement {
             const widgetId = content.widgetId;
 
             if (widgetId === 'clock') {
-                const clockSearchBtn = this.shadowRoot.getElementById('clock-search-btn');
-                if (clockSearchBtn) {
-                    clockSearchBtn.addEventListener('click', () => this.searchClockCity());
-                }
-                // Typing after picking a city means the picked zone no longer
+                this.shadowRoot.getElementById('clock-search-btn')?.addEventListener('click', () => void this.searchClockCity());
+                // Typing after picking a city means the picked place no longer
                 // belongs to what is in the box.
-                this.shadowRoot.getElementById('clock-city')?.addEventListener('input', () => {
-                    this._clockPickedTimezone = null;
+                this.shadowRoot.getElementById('clock-city')?.addEventListener('input', () => { this._clockPicked = null; });
+                this._clockZones = clockZones(content.zones);
+                this.drawZones();
+                this.shadowRoot.getElementById('clock-zone-search-btn')?.addEventListener('click', () => void this.searchZone());
+                this.shadowRoot.getElementById('clock-zones')?.addEventListener('click', e => {
+                    const button = (e.target as HTMLElement | null)?.closest?.('.zone-remove') as HTMLElement | null;
+                    if (!button) return;
+                    this._clockZones.splice(Number(button.dataset.zone), 1);
+                    this.drawZones();
                 });
             } else if (widgetId === 'service') {
                 initServiceForm(this.shadowRoot, this.currentItem!.id, content);
@@ -202,14 +214,6 @@ class WidgetConfigModal extends HTMLElement {
                 const weatherSearchBtn = this.shadowRoot.getElementById('weather-search-btn');
                 if (weatherSearchBtn) {
                     weatherSearchBtn.addEventListener('click', () => this.searchWeatherCity());
-                }
-
-                const forecastCheck = this.shadowRoot.getElementById('weather-forecast') as HTMLInputElement;
-                const daysRow = this.shadowRoot.getElementById('weather-days-row');
-                if (forecastCheck && daysRow) {
-                    forecastCheck.addEventListener('change', () => {
-                        daysRow.style.display = forecastCheck.checked ? '' : 'none';
-                    });
                 }
 
                 // Stepper
@@ -480,9 +484,7 @@ class WidgetConfigModal extends HTMLElement {
 
     private async readClock(newContent: Record<string, any>, oldContent: Record<string, any>): Promise<void> {
         const cityInput = this.shadowRoot?.getElementById('clock-city') as HTMLInputElement;
-        const h12Input = this.shadowRoot?.getElementById('clock-12h') as HTMLInputElement;
-        const dateInput = this.shadowRoot?.getElementById('clock-date') as HTMLInputElement;
-        const cityDisplayInput = this.shadowRoot?.getElementById('clock-show-city') as HTMLInputElement;
+        const checked = (id: string) => !!(this.shadowRoot?.getElementById(id) as HTMLInputElement | null)?.checked;
         const saveBtn = this.shadowRoot?.getElementById('save-btn') as any;
 
         const city = cityInput?.value || '';
@@ -497,18 +499,32 @@ class WidgetConfigModal extends HTMLElement {
             city,
             previousCity: oldContent.city,
             previousTimezone: oldContent.timezone,
-            picked: this._clockPickedTimezone,
+            picked: this._clockPicked?.timezone || null,
             language: i18n.getLocale().code,
         });
 
         newContent.city = city;
         newContent.timezone = timezone;
-        newContent.hour12 = h12Input?.checked || false;
-        newContent.showDate = dateInput?.checked || false;
-        newContent.showCity = cityDisplayInput?.checked ?? true;
-        newContent.showSeconds = (this.shadowRoot?.getElementById('clock-seconds') as HTMLInputElement)?.checked ?? true;
+        newContent.hour12 = checked('clock-12h');
+        newContent.showDate = checked('clock-date');
+        newContent.showCity = checked('clock-show-city');
+        newContent.showSeconds = checked('clock-seconds');
+        if (checked('clock-sun')) newContent.showSun = true; else delete newContent.showSun;
+        if (this._clockZones.length) newContent.zones = this._clockZones; else delete newContent.zones;
 
-        this._clockPickedTimezone = null;
+        // Where the city is, for its sunrise: known when it was picked, looked up for a clock that never said.
+        let place: { latitude: number; longitude: number } | null = this._clockPicked;
+        if (!place && city === oldContent.city && typeof oldContent.latitude === 'number') place = oldContent as any;
+        if (!place && newContent.showSun) place = await cityPlace(city, timezone, i18n.getLocale().code);
+        if (place) {
+            newContent.latitude = place.latitude;
+            newContent.longitude = place.longitude;
+        } else {
+            delete newContent.latitude;
+            delete newContent.longitude;
+        }
+
+        this._clockPicked = null;
 
         // Restore button state
         if (saveBtn) {
@@ -528,6 +544,8 @@ class WidgetConfigModal extends HTMLElement {
         newContent.latitude = parseFloat(latInput?.value) || 0;
         newContent.longitude = parseFloat(lonInput?.value) || 0;
         newContent.showForecast = forecastInput?.checked || false;
+        const hidden = WEATHER_PARTS.filter(p => (this.shadowRoot?.getElementById(`weather-show-${p}`) as HTMLInputElement | null)?.checked === false);
+        if (hidden.length) newContent.show = Object.fromEntries(hidden.map(p => [p, false])); else delete newContent.show;
         newContent.forecastDays = parseInt(daysInput?.value) || 5;
         delete newContent.unit;
     }
@@ -738,7 +756,7 @@ class WidgetConfigModal extends HTMLElement {
             const appearance = () => appearanceControlsTemplate(this.premiumColors, this._selectedColor, this._selectedBorderWidth);
 
             const plain = PLAIN_FORMS.get(widgetId);
-            if (plain) return { general: plain(content), customization: appearance() };
+            if (plain) return { general: plain(content), show: SHOW_FORMS.get(widgetId)?.(content), customization: appearance() };
             if (this.currentItem.type === 'section') return { general: sectionForm(content), customization: appearance() };
             if (widgetId === 'proxmox') return this.renderProxmoxForm(content);
             if (widgetId === 'monitor') return this.renderMonitorForm(content);
@@ -867,90 +885,90 @@ class WidgetConfigModal extends HTMLElement {
         });
     }
 
-    private async searchClockCity() {
-        const cityInput = this.shadowRoot?.getElementById('clock-city') as HTMLInputElement;
-        const resultsContainer = this.shadowRoot?.getElementById('clock-results-container') as HTMLElement;
-        const resultsEl = this.shadowRoot?.getElementById('clock-results') as HTMLElement;
-        if (!cityInput || !resultsContainer || !resultsEl) return;
+    /** Looks up what is written in a box and offers the cities found; picking one closes the list. */
+    private async searchCity(prefix: string, onPick: (city: City, input: HTMLInputElement) => void) {
+        const input = this.shadowRoot?.getElementById(`${prefix}-city`) as HTMLInputElement | null;
+        const container = this.shadowRoot?.getElementById(`${prefix}-results-container`) as HTMLElement | null;
+        const list = this.shadowRoot?.getElementById(`${prefix}-results`) as HTMLElement | null;
+        const query = input?.value.trim();
+        if (!input || !container || !list || !query) return;
 
-        const query = cityInput.value.trim();
-        if (!query) return;
-
-        resultsEl.innerHTML = `<div class="search-loading">${i18n.t('general.loading')}</div>`;
-        resultsContainer.style.display = '';
-
+        list.innerHTML = `<div class="search-loading">${i18n.t('general.loading')}</div>`;
+        container.style.display = '';
         try {
             const cities = await searchCities(query, i18n.getLocale().code);
-
             if (cities.length === 0) {
-                resultsEl.innerHTML = `<div class="search-empty">${i18n.t('general.no_icons')}</div>`;
+                list.innerHTML = `<div class="search-empty">${i18n.t('general.no_icons')}</div>`;
                 return;
             }
-
-            resultsEl.innerHTML = cities.map((c, i) => `
-                <button class="city-result" data-index="${i}">
+            list.innerHTML = cities.map((c, i) => `
+                <button type="button" class="city-result" data-index="${i}">
                     <span class="city-name">${esc(c.name)}</span>
                     <span class="city-detail">${esc(c.detail)}</span>
                 </button>
             `).join('');
-
-            resultsEl.querySelectorAll('.city-result').forEach(btn => {
+            list.querySelectorAll('.city-result').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    const picked = cities[Number(btn.getAttribute('data-index'))];
-                    cityInput.value = picked.name;
-                    this._clockPickedTimezone = picked.timezone || null;
-                    resultsContainer.style.display = 'none';
+                    onPick(cities[Number(btn.getAttribute('data-index'))], input);
+                    container.style.display = 'none';
                 });
             });
         } catch (_) {
-            resultsEl.innerHTML = `<div class="search-empty">${i18n.t('general.error')}</div>`;
+            list.innerHTML = `<div class="search-empty">${i18n.t('general.error')}</div>`;
         }
     }
 
-    private async searchWeatherCity() {
-        const cityInput = this.shadowRoot?.getElementById('weather-city') as HTMLInputElement;
-        const resultsContainer = this.shadowRoot?.getElementById('weather-results-container') as HTMLElement;
-        const resultsEl = this.shadowRoot?.getElementById('weather-results') as HTMLElement;
-        if (!cityInput || !resultsContainer || !resultsEl) return;
+    /** A tile is named after the city picked, unless it was given a name of its own. */
+    private nameAfter(city: string, before: string) {
+        const title = this.shadowRoot?.getElementById('widget-title') as HTMLInputElement | null;
+        const now = title?.value.trim() ?? '';
+        if (title && (now === '' || now === before.trim())) title.value = city;
+        this._pickedCity = city;
+    }
 
-        const query = cityInput.value.trim();
-        if (!query) return;
+    private searchClockCity() {
+        return this.searchCity('clock', (picked, input) => {
+            this.nameAfter(picked.name, this.savedCity());
+            input.value = picked.name;
+            this._clockPicked = picked;
+        });
+    }
 
-        resultsEl.innerHTML = `<div class="search-loading">${i18n.t('general.loading')}</div>`;
-        resultsContainer.style.display = '';
+    private searchWeatherCity() {
+        return this.searchCity('weather', (picked, input) => {
+            this.nameAfter(picked.name, this.savedCity());
+            input.value = picked.name;
+            (this.shadowRoot?.getElementById('weather-lat') as HTMLInputElement).value = String(picked.latitude);
+            (this.shadowRoot?.getElementById('weather-lon') as HTMLInputElement).value = String(picked.longitude);
+        });
+    }
 
-        try {
-            const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=5&language=${i18n.getLocale().code}`);
-            const data = await res.json();
-
-            if (!data.results || data.results.length === 0) {
-                resultsEl.innerHTML = `<div class="search-empty">${i18n.t('general.no_icons')}</div>`;
+    private searchZone() {
+        return this.searchCity('clock-zone', (picked, input) => {
+            input.value = '';
+            if (!isSupportedTimeZone(picked.timezone)) {
+                this._showSaveError(i18n.t('general.error'));
                 return;
             }
+            this._clockZones = clockZones([...this._clockZones, { city: picked.name, timezone: picked.timezone }]);
+            this.drawZones();
+        });
+    }
 
-            resultsEl.innerHTML = data.results.map((r: any) => `
-                <button class="city-result" data-lat="${r.latitude}" data-lon="${r.longitude}" data-name="${esc(r.name)}">
-                    <span class="city-name">${esc(r.name)}</span>
-                    <span class="city-detail">${esc([r.admin1, r.country].filter(Boolean).join(', '))}</span>
-                </button>
-            `).join('');
+    private drawZones() {
+        const list = this.shadowRoot?.getElementById('clock-zones');
+        if (list) list.innerHTML = zoneRows(this._clockZones);
+        const add = this.shadowRoot?.getElementById('clock-zone-add');
+        if (add) add.style.display = this._clockZones.length < MAX_ZONES ? '' : 'none';
+    }
 
-            resultsEl.querySelectorAll('.city-result').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const lat = parseFloat(btn.getAttribute('data-lat') || '0');
-                    const lon = parseFloat(btn.getAttribute('data-lon') || '0');
-                    const name = btn.getAttribute('data-name') || '';
-
-                    (this.shadowRoot?.getElementById('weather-lat') as HTMLInputElement).value = lat.toString();
-                    (this.shadowRoot?.getElementById('weather-lon') as HTMLInputElement).value = lon.toString();
-                    (this.shadowRoot?.getElementById('weather-city') as HTMLInputElement).value = name;
-
-                    resultsContainer.style.display = 'none';
-                });
-            });
-        } catch (_) {
-            resultsEl.innerHTML = `<div class="search-empty">${i18n.t('general.error')}</div>`;
-        }
+    /** The city the widget was saved with, or the one picked since. */
+    private savedCity(): string {
+        if (this._pickedCity) return this._pickedCity;
+        try {
+            const c = this.currentItem?.content;
+            return (typeof c === 'string' ? JSON.parse(c) : c)?.city || '';
+        } catch { return ''; }
     }
 
     private refreshDockerContent() {

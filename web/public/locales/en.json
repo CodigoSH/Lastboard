@@ -1452,5 +1452,17 @@
   "widget.api.convert_offer": "There is a full {name} widget.",
   "widget.api.convert_button": "Convert",
   "widget.api.convert_title": "Convert to the {name} widget?",
-  "widget.api.convert_text": "It keeps its address, credentials, place and size. What you chose to show here gives way to everything the {name} widget reads, with its buttons."
+  "widget.api.convert_text": "It keeps its address, credentials, place and size. What you chose to show here gives way to everything the {name} widget reads, with its buttons.",
+  "widget.weather.feels": "Feels like",
+  "widget.weather.humidity": "Humidity",
+  "widget.weather.temperature": "Temperature",
+  "widget.weather.next_24h": "Next 24 hours",
+  "widget.weather.show_feels_wind": "Feels like and wind",
+  "widget.weather.show_humidity_rain": "Humidity and rain",
+  "widget.weather.show_hourly": "Hour by hour",
+  "widget.weather.show_sky": "Sky conditions",
+  "widget.weather.show_sun": "Sunrise and sunset",
+  "widget.clock.other_zones": "Other time zones",
+  "widget.clock.zones_hint": "They show from 4 columns wide or 3 rows tall.",
+  "widget.show_size_hint": "A larger widget has room for more of this."
 }

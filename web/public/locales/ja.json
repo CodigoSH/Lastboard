@@ -1452,5 +1452,17 @@
   "widget.api.convert_offer": "{name} 専用の完全なウィジェットがあります。",
   "widget.api.convert_button": "変換",
   "widget.api.convert_title": "{name} ウィジェットに変換しますか？",
-  "widget.api.convert_text": "アドレス、認証情報、位置、サイズはそのままです。ここで表示するよう選んだ内容は、{name} ウィジェットが読み取るすべての情報とそのボタンに置き換わります。"
+  "widget.api.convert_text": "アドレス、認証情報、位置、サイズはそのままです。ここで表示するよう選んだ内容は、{name} ウィジェットが読み取るすべての情報とそのボタンに置き換わります。",
+  "widget.weather.feels": "体感",
+  "widget.weather.humidity": "湿度",
+  "widget.weather.temperature": "気温",
+  "widget.weather.next_24h": "今後24時間",
+  "widget.weather.show_feels_wind": "体感と風",
+  "widget.weather.show_humidity_rain": "湿度と雨",
+  "widget.weather.show_hourly": "1時間ごと",
+  "widget.weather.show_sky": "空模様",
+  "widget.weather.show_sun": "日の出と日の入り",
+  "widget.clock.other_zones": "ほかのタイムゾーン",
+  "widget.clock.zones_hint": "幅4列以上、または高さ3行以上で表示されます。",
+  "widget.show_size_hint": "ウィジェットが大きいほど多く表示できます。"
 }

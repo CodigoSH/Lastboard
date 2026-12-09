@@ -1452,5 +1452,17 @@
   "widget.api.convert_offer": "Ada widget {name} yang lengkap.",
   "widget.api.convert_button": "Ubah",
   "widget.api.convert_title": "Ubah menjadi widget {name}?",
-  "widget.api.convert_text": "Alamat, kredensial, posisi, dan ukurannya tetap. Yang Anda pilih untuk ditampilkan di sini digantikan oleh semua yang dibaca widget {name}, beserta tombolnya."
+  "widget.api.convert_text": "Alamat, kredensial, posisi, dan ukurannya tetap. Yang Anda pilih untuk ditampilkan di sini digantikan oleh semua yang dibaca widget {name}, beserta tombolnya.",
+  "widget.weather.feels": "Terasa",
+  "widget.weather.humidity": "Kelembapan",
+  "widget.weather.temperature": "Suhu",
+  "widget.weather.next_24h": "24 jam ke depan",
+  "widget.weather.show_feels_wind": "Suhu terasa dan angin",
+  "widget.weather.show_humidity_rain": "Kelembapan dan hujan",
+  "widget.weather.show_hourly": "Per jam",
+  "widget.weather.show_sky": "Keadaan langit",
+  "widget.weather.show_sun": "Matahari terbit dan terbenam",
+  "widget.clock.other_zones": "Zona waktu lain",
+  "widget.clock.zones_hint": "Terlihat mulai lebar 4 kolom atau tinggi 3 baris.",
+  "widget.show_size_hint": "Makin besar widget, makin banyak yang muat."
 }

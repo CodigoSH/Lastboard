@@ -845,9 +845,8 @@ class BookmarkGrid extends HTMLElement {
             if (widgetId === 'notepad') {
                 minW = 2;
                 minH = 2;
-            } else if (widgetId === 'clock') {
-                // Fixed 2x1 (Width 2, Height 1)
-                return { w: 2, h: 1 };
+            } else if (widgetId === 'clock' || widgetId === 'weather') {
+                minW = 2;
             } else if (widgetId === 'telemetry') {
                 // Fixed 2x1 (Width 2, Height 1)
                 return { w: 2, h: 1 };

@@ -1452,5 +1452,17 @@
   "widget.api.convert_offer": "{name} کا مکمل ویجٹ موجود ہے۔",
   "widget.api.convert_button": "تبدیل کریں",
   "widget.api.convert_title": "{name} ویجٹ میں تبدیل کریں؟",
-  "widget.api.convert_text": "اس کا پتہ، اسناد، جگہ اور سائز برقرار رہتے ہیں۔ یہاں آپ نے جو دکھانا چنا تھا، اس کی جگہ {name} ویجٹ کی پڑھی ہوئی ہر چیز اور اس کے بٹن لے لیتے ہیں۔"
+  "widget.api.convert_text": "اس کا پتہ، اسناد، جگہ اور سائز برقرار رہتے ہیں۔ یہاں آپ نے جو دکھانا چنا تھا، اس کی جگہ {name} ویجٹ کی پڑھی ہوئی ہر چیز اور اس کے بٹن لے لیتے ہیں۔",
+  "widget.weather.feels": "محسوس",
+  "widget.weather.humidity": "نمی",
+  "widget.weather.temperature": "درجہ حرارت",
+  "widget.weather.next_24h": "اگلے 24 گھنٹے",
+  "widget.weather.show_feels_wind": "محسوس درجہ حرارت اور ہوا",
+  "widget.weather.show_humidity_rain": "نمی اور بارش",
+  "widget.weather.show_hourly": "گھنٹہ بہ گھنٹہ",
+  "widget.weather.show_sky": "آسمان کی حالت",
+  "widget.weather.show_sun": "طلوع اور غروب آفتاب",
+  "widget.clock.other_zones": "دیگر ٹائم زونز",
+  "widget.clock.zones_hint": "4 کالم چوڑائی یا 3 قطار اونچائی سے نظر آتے ہیں۔",
+  "widget.show_size_hint": "ویجیٹ جتنا بڑا ہو، اتنا زیادہ سما جاتا ہے۔"
 }

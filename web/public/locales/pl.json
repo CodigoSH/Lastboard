@@ -1452,5 +1452,17 @@
   "widget.api.convert_offer": "Istnieje pełny widżet {name}.",
   "widget.api.convert_button": "Przekształć",
   "widget.api.convert_title": "Przekształcić w widżet {name}?",
-  "widget.api.convert_text": "Zachowuje adres, dane logowania, miejsce i rozmiar. To, co wybrano tu do wyświetlania, ustępuje wszystkiemu, co odczytuje widżet {name}, wraz z jego przyciskami."
+  "widget.api.convert_text": "Zachowuje adres, dane logowania, miejsce i rozmiar. To, co wybrano tu do wyświetlania, ustępuje wszystkiemu, co odczytuje widżet {name}, wraz z jego przyciskami.",
+  "widget.weather.feels": "Odczuwalna",
+  "widget.weather.humidity": "Wilgotność",
+  "widget.weather.temperature": "Temperatura",
+  "widget.weather.next_24h": "Najbliższe 24 godziny",
+  "widget.weather.show_feels_wind": "Odczuwalna i wiatr",
+  "widget.weather.show_humidity_rain": "Wilgotność i deszcz",
+  "widget.weather.show_hourly": "Godzina po godzinie",
+  "widget.weather.show_sky": "Stan nieba",
+  "widget.weather.show_sun": "Wschód i zachód słońca",
+  "widget.clock.other_zones": "Inne strefy czasowe",
+  "widget.clock.zones_hint": "Widoczne od 4 kolumn szerokości lub 3 wierszy wysokości.",
+  "widget.show_size_hint": "Im większy widżet, tym więcej się w nim zmieści."
 }

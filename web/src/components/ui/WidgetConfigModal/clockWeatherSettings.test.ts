@@ -1,0 +1,147 @@
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import { install, StandIns } from '../../../testing/standIns';
+
+// What the clock's and the weather's settings save, and the sizes each may take on the board.
+
+class FakeHost {
+    shadowRoot: any = null;
+    attachShadow() {
+        this.shadowRoot = {
+            adoptedStyleSheets: [], innerHTML: '',
+            addEventListener() {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
+        };
+        return this.shadowRoot;
+    }
+}
+
+const NAMES = ['HTMLElement', 'customElements', 'fetch'] as const;
+const before = NAMES.map(n => [n, Object.getOwnPropertyDescriptor(globalThis, n)] as const);
+let browser: StandIns;
+let Modal: new () => any;
+let Grid: new () => any;
+let asked: string[] = [];
+let cities: unknown[] = [];
+
+beforeAll(async () => {
+    browser = install();
+    const tags = new Map<string, new () => any>();
+    Object.defineProperty(globalThis, 'HTMLElement', { value: FakeHost, configurable: true, writable: true });
+    Object.defineProperty(globalThis, 'customElements', {
+        value: { define: (tag: string, c: new () => any) => { tags.set(tag, c); }, get: (tag: string) => tags.get(tag) },
+        configurable: true, writable: true,
+    });
+    await import(`./WidgetConfigModal.ts?clock-${Math.random()}`);
+    await import(`../../dashboard/BookmarkGrid/BookmarkGrid.ts?clock-${Math.random()}`);
+    Modal = tags.get('widget-config-modal')!;
+    Grid = tags.get('bookmark-grid')!;
+    await browser.updateCheckDone();
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+        asked.push(String(input));
+        return new Response(JSON.stringify({ results: cities }));
+    }) as typeof fetch;
+});
+afterEach(() => { asked = []; cities = []; });
+afterAll(() => {
+    for (const [name, d] of before) {
+        if (d) Object.defineProperty(globalThis, name, d); else delete (globalThis as any)[name];
+    }
+    browser.restore();
+});
+
+/** The window with these fields in its form. */
+function form(fields: Record<string, string | boolean>) {
+    const modal = new Modal();
+    modal.shadowRoot.getElementById = (id: string) => {
+        if (!(id in fields)) return null;
+        const v = fields[id];
+        return typeof v === 'boolean' ? { checked: v } : { value: v };
+    };
+    return modal;
+}
+
+const MADRID = { name: 'Madrid', country: 'Spain', latitude: 40.4165, longitude: -3.7026, timezone: 'Europe/Madrid' };
+const BOGOTA = { name: 'Madrid', country: 'Colombia', latitude: 4.7, longitude: -74.2, timezone: 'America/Bogota' };
+const CLOCK = { 'clock-city': 'Madrid', 'clock-12h': false, 'clock-date': true, 'clock-show-city': true, 'clock-seconds': false, 'clock-sun': false };
+const OLD = { city: 'Madrid', timezone: 'Europe/Madrid' };
+
+describe('the clock', () => {
+    test('is saved as before, and asks the network nothing, when the sun is off', async () => {
+        const out: any = { ...OLD };
+        await form(CLOCK).readClock(out, OLD);
+        expect(out).toEqual({ ...OLD, hour12: false, showDate: true, showCity: true, showSeconds: false });
+        expect(asked).toEqual([]);
+    });
+
+    test('with the sun turned on looks up where its city is, the one in its own time zone', async () => {
+        cities = [BOGOTA, MADRID];
+        const out: any = { ...OLD };
+        await form({ ...CLOCK, 'clock-sun': true }).readClock(out, OLD);
+        expect(out.showSun).toBe(true);
+        expect([out.latitude, out.longitude]).toEqual([40.4165, -3.7026]);
+    });
+
+    test('that knows where its city is does not ask again', async () => {
+        const old = { ...OLD, latitude: 1, longitude: 2 };
+        const out: any = { ...old };
+        await form({ ...CLOCK, 'clock-sun': true }).readClock(out, old);
+        expect([out.latitude, out.longitude]).toEqual([1, 2]);
+        expect(asked).toEqual([]);
+    });
+
+    test('moved to another city forgets where the last one was', async () => {
+        const old = { ...OLD, latitude: 1, longitude: 2 };
+        const out: any = { ...old };
+        await form({ ...CLOCK, 'clock-city': 'Nowhere' }).readClock(out, old);
+        expect(out.latitude).toBeUndefined();
+        expect(out.longitude).toBeUndefined();
+    });
+
+    test('keeps the other zones, and none when the last was removed', async () => {
+        const modal = form(CLOCK);
+        modal._clockZones = [{ city: 'Tokyo', timezone: 'Asia/Tokyo' }];
+        const out: any = { ...OLD };
+        await modal.readClock(out, OLD);
+        expect(out.zones).toEqual([{ city: 'Tokyo', timezone: 'Asia/Tokyo' }]);
+        modal._clockZones = [];
+        await modal.readClock(out, OLD);
+        expect(out.zones).toBeUndefined();
+    });
+});
+
+describe('the weather', () => {
+    const WEATHER = { 'weather-city': 'Madrid', 'weather-lat': '40.4', 'weather-lon': '-3.7', 'weather-days': '4', 'weather-forecast': true };
+
+    test('saves only what was turned off', () => {
+        const out: any = {};
+        form({ ...WEATHER, 'weather-show-hourly': false, 'weather-show-sun': true }).readWeather(out);
+        expect(out).toEqual({ city: 'Madrid', latitude: 40.4, longitude: -3.7, showForecast: true, forecastDays: 4, show: { hourly: false } });
+    });
+
+    test('with everything back on has nothing left to say', () => {
+        const out: any = { show: { hourly: false } };
+        form({ ...WEATHER, 'weather-show-hourly': true }).readWeather(out);
+        expect(out.show).toBeUndefined();
+    });
+});
+
+describe('the title', () => {
+    test('follows the city picked, until it has a name of its own', () => {
+        for (const [title, then] of [['', 'Lisbon'], ['Madrid', 'Lisbon'], ['Office', 'Office']]) {
+            const modal = new Modal();
+            const input = { value: title };
+            modal.shadowRoot.getElementById = (id: string) => (id === 'widget-title' ? input : null);
+            modal.nameAfter('Lisbon', 'Madrid');
+            expect(input.value).toBe(then);
+        }
+    });
+});
+
+describe('the size on the board', () => {
+    const size = (widgetId: string, w: number, h: number) =>
+        new Grid().applyResizeConstraints(w, h, { type: 'widget', content: JSON.stringify({ widgetId }) });
+
+    test.each(['clock', 'weather'])('%s can grow, and is two columns wide at least', id => {
+        expect(size(id, 5, 3)).toEqual({ w: 5, h: 3 });
+        expect(size(id, 1, 1)).toEqual({ w: 2, h: 1 });
+    });
+});

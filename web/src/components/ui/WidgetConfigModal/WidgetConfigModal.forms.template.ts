@@ -2,6 +2,8 @@ import { i18n } from '../../../services/i18n';
 import { escapeHtml as esc } from '../../../services/escape';
 import { telemetryInterval } from '../../../widgets/core/telemetryInterval';
 import { MARKDOWN_PARTS, noteFontSize, noteShows } from '../../../widgets/shell/noteFrame';
+import type { ClockZone } from '../../../widgets/core/clockView';
+import { showsForecast, weatherShows, type WeatherPart } from '../../../widgets/core/weatherView';
 import { telemetrySourceTemplate } from './TelemetrySourceForm';
 
 /**
@@ -18,9 +20,6 @@ const attr = (v: unknown): string => esc(String(v));
 
 export function clockForm(content: any): string {
     const city = content.city || '';
-    const h12 = content.hour12 || false;
-    const showDate = content.showDate !== false;
-    const showCity = content.showCity !== false;
     return `
         <div class="field-group">
             <label>${i18n.t('widget.clock.city')}</label>
@@ -35,26 +34,6 @@ export function clockForm(content: any): string {
             <label>${i18n.t('widget.weather.results')}</label>
             <div id="clock-results" class="weather-results"></div>
         </div>
-
-        <div class="field-group check-row">
-            <input type="checkbox" class="tick" id="clock-12h" ${h12 ? 'checked' : ''} />
-            <label for="clock-12h">${i18n.t('widget.clock.use_12h')}</label>
-        </div>
-
-        <div class="field-group check-row">
-            <input type="checkbox" class="tick" id="clock-date" ${showDate ? 'checked' : ''} />
-            <label for="clock-date">${i18n.t('widget.clock.show_date')}</label>
-        </div>
-
-        <div class="field-group check-row">
-            <input type="checkbox" class="tick" id="clock-show-city" ${showCity ? 'checked' : ''} />
-            <label for="clock-show-city">${i18n.t('widget.clock.show_city')}</label>
-        </div>
-
-        <div class="field-group check-row">
-            <input type="checkbox" class="tick" id="clock-seconds" ${content.showSeconds === true ? 'checked' : ''} />
-            <label for="clock-seconds">${i18n.t('widget.clock.show_seconds')}</label>
-        </div>
     `;
 }
 
@@ -62,7 +41,6 @@ export function weatherForm(content: any): string {
     const city = content.city || '';
     const lat = content.latitude || '';
     const lon = content.longitude || '';
-    const showForecast = content.showForecast || false;
     const forecastDays = content.forecastDays || 5;
     return `
         <div class="field-group">
@@ -87,12 +65,7 @@ export function weatherForm(content: any): string {
             </div>
         </div>
 
-        <div class="field-group check-row" style="margin-top: 16px;">
-            <input type="checkbox" class="tick" id="weather-forecast" ${showForecast ? 'checked' : ''} />
-            <label for="weather-forecast">${i18n.t('widget.weather.show_forecast')}</label>
-        </div>
-
-        <div class="field-group row-aligned" id="weather-days-row" ${!showForecast ? 'style="display:none; margin-top: 16px;"' : 'style="margin-top: 16px;"'}>
+        <div class="field-group row-aligned" id="weather-days-row">
             <label>${i18n.t('widget.weather.forecast_days')}</label>
             <div class="stepper-wrap">
                 <button type="button" class="stepper-btn" id="weather-days-dec">&minus;</button>
@@ -101,6 +74,53 @@ export function weatherForm(content: any): string {
             </div>
         </div>
     `;
+}
+
+/* ---- What to show: the same groups with a pill the services have ---- */
+
+const check = (id: string, label: string, on: boolean): string =>
+    `<label class="svc-ck"><input type="checkbox" class="tick" id="${id}"${on ? ' checked' : ''}>${esc(i18n.t(label))}</label>`;
+
+const group = (title: string, body: string): string =>
+    `<fieldset class="svc-grp"><legend>${esc(i18n.t(title))}</legend>${body}</fieldset>`;
+
+const checks = (...boxes: string[]): string => `<div class="svc-checks">${boxes.join('')}</div>`;
+
+export function weatherShowForm(content: any): string {
+    const part = (p: WeatherPart, label: string) => check(`weather-show-${p}`, label, weatherShows(content, p));
+    return `<div class="svc-form">
+        ${group('widget.service.group_figures', checks(part('high_low', 'widget.weather.max_min'),
+            part('feels_wind', 'widget.weather.show_feels_wind'), part('humidity_rain', 'widget.weather.show_humidity_rain')))}
+        ${group('widget.service.group_chart', checks(part('hourly', 'widget.weather.show_hourly')))}
+        ${group('widget.service.group_lists', checks(check('weather-forecast', 'widget.weather.show_forecast', showsForecast(content))))}
+        ${group('widget.service.group_foot', checks(part('sky', 'widget.weather.show_sky'), part('sun', 'widget.weather.show_sun')))}
+        <small class="svc-hint">${i18n.t('widget.show_size_hint')}</small>
+    </div>`;
+}
+
+export function clockShowForm(content: any): string {
+    return `<div class="svc-form">
+        ${group('widget.clock.name', checks(check('clock-seconds', 'widget.clock.show_seconds', content.showSeconds === true),
+            check('clock-date', 'widget.clock.show_date', content.showDate !== false),
+            check('clock-show-city', 'widget.clock.show_city', content.showCity !== false),
+            check('clock-12h', 'widget.clock.use_12h', !!content.hour12),
+            check('clock-sun', 'widget.weather.show_sun', !!content.showSun)))}
+        ${group('widget.clock.other_zones', `
+            <div id="clock-zones" class="zone-list"></div>
+            <div class="field-group" id="clock-zone-add"><div class="input-row">
+                <input type="text" id="clock-zone-city" placeholder="${esc(i18n.t('widget.clock.city_placeholder'))}" aria-label="${esc(i18n.t('widget.clock.city'))}"/>
+                <app-button variant="ghost" id="clock-zone-search-btn">${i18n.t('widget.weather.search')}</app-button>
+            </div></div>
+            <div id="clock-zone-results-container" style="display:none;"><div id="clock-zone-results" class="weather-results"></div></div>
+            <small class="svc-hint">${i18n.t('widget.clock.zones_hint')}</small>`)}
+        <small class="svc-hint">${i18n.t('widget.show_size_hint')}</small>
+    </div>`;
+}
+
+/** The other zones a clock has, each with its way out. */
+export function zoneRows(zones: ClockZone[]): string {
+    return zones.map((z, i) => `<div class="zone-row"><span>${esc(z.city)}</span>
+        <button type="button" class="zone-remove" data-zone="${i}" aria-label="${esc(`${i18n.t('general.delete')}: ${z.city}`)}">×</button></div>`).join('');
 }
 
 const TELEMETRY_METRICS = [
@@ -258,4 +278,10 @@ export const PLAIN_FORMS: ReadonlyMap<string, (content: any) => string> = new Ma
     ['notepad', writtenInPlaceForm],
     ['markdown', writtenInPlaceForm],
     ['api', apiForm],
+]);
+
+/** The "What to show" tab of the widgets above that have one. */
+export const SHOW_FORMS: ReadonlyMap<string, (content: any) => string> = new Map([
+    ['clock', clockShowForm],
+    ['weather', weatherShowForm],
 ]);

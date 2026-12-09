@@ -1452,5 +1452,17 @@
   "widget.api.convert_offer": "{name}-এর একটি পূর্ণ উইজেট আছে।",
   "widget.api.convert_button": "রূপান্তর করুন",
   "widget.api.convert_title": "{name} উইজেটে রূপান্তর করবেন?",
-  "widget.api.convert_text": "এর ঠিকানা, ক্রেডেনশিয়াল, জায়গা ও আকার থাকে। এখানে আপনি যা দেখাতে বেছেছিলেন, তার জায়গায় আসে {name} উইজেট যা পড়ে তার সবকিছু, সঙ্গে তার বোতাম।"
+  "widget.api.convert_text": "এর ঠিকানা, ক্রেডেনশিয়াল, জায়গা ও আকার থাকে। এখানে আপনি যা দেখাতে বেছেছিলেন, তার জায়গায় আসে {name} উইজেট যা পড়ে তার সবকিছু, সঙ্গে তার বোতাম।",
+  "widget.weather.feels": "অনুভূত",
+  "widget.weather.humidity": "আর্দ্রতা",
+  "widget.weather.temperature": "তাপমাত্রা",
+  "widget.weather.next_24h": "পরবর্তী ২৪ ঘণ্টা",
+  "widget.weather.show_feels_wind": "অনুভূত তাপমাত্রা ও বাতাস",
+  "widget.weather.show_humidity_rain": "আর্দ্রতা ও বৃষ্টি",
+  "widget.weather.show_hourly": "ঘণ্টায় ঘণ্টায়",
+  "widget.weather.show_sky": "আকাশের অবস্থা",
+  "widget.weather.show_sun": "সূর্যোদয় ও সূর্যাস্ত",
+  "widget.clock.other_zones": "অন্যান্য সময় অঞ্চল",
+  "widget.clock.zones_hint": "৪ কলাম চওড়া বা ৩ সারি উঁচু হলে দেখা যায়।",
+  "widget.show_size_hint": "উইজেট যত বড় হবে, তত বেশি কিছু ধরবে।"
 }

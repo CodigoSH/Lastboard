@@ -1452,5 +1452,17 @@
   "widget.api.convert_offer": "يوجد عنصر واجهة كامل لـ {name}.",
   "widget.api.convert_button": "تحويل",
   "widget.api.convert_title": "التحويل إلى عنصر واجهة {name}؟",
-  "widget.api.convert_text": "يحتفظ بعنوانه وبيانات الاعتماد وموضعه وحجمه. ما اخترت عرضه هنا يفسح المجال لكل ما يقرؤه عنصر واجهة {name}، مع أزراره."
+  "widget.api.convert_text": "يحتفظ بعنوانه وبيانات الاعتماد وموضعه وحجمه. ما اخترت عرضه هنا يفسح المجال لكل ما يقرؤه عنصر واجهة {name}، مع أزراره.",
+  "widget.weather.feels": "المحسوسة",
+  "widget.weather.humidity": "الرطوبة",
+  "widget.weather.temperature": "درجة الحرارة",
+  "widget.weather.next_24h": "الساعات الـ24 القادمة",
+  "widget.weather.show_feels_wind": "المحسوسة والرياح",
+  "widget.weather.show_humidity_rain": "الرطوبة والمطر",
+  "widget.weather.show_hourly": "ساعة بساعة",
+  "widget.weather.show_sky": "حالة السماء",
+  "widget.weather.show_sun": "الشروق والغروب",
+  "widget.clock.other_zones": "مناطق زمنية أخرى",
+  "widget.clock.zones_hint": "تظهر بدءًا من عرض 4 أعمدة أو ارتفاع 3 صفوف.",
+  "widget.show_size_hint": "كلما كبرت الأداة اتسعت لمزيد من هذا."
 }

@@ -1452,5 +1452,17 @@
   "widget.api.convert_offer": "یک ویجت کامل برای {name} وجود دارد.",
   "widget.api.convert_button": "تبدیل",
   "widget.api.convert_title": "به ویجت {name} تبدیل شود؟",
-  "widget.api.convert_text": "نشانی، اطلاعات ورود، جا و اندازه‌اش حفظ می‌شود. آنچه برای نمایش در اینجا انتخاب کرده بودید جای خود را به هر آنچه ویجت {name} می‌خواند، همراه با دکمه‌هایش، می‌دهد."
+  "widget.api.convert_text": "نشانی، اطلاعات ورود، جا و اندازه‌اش حفظ می‌شود. آنچه برای نمایش در اینجا انتخاب کرده بودید جای خود را به هر آنچه ویجت {name} می‌خواند، همراه با دکمه‌هایش، می‌دهد.",
+  "widget.weather.feels": "دمای احساسی",
+  "widget.weather.humidity": "رطوبت",
+  "widget.weather.temperature": "دما",
+  "widget.weather.next_24h": "۲۴ ساعت آینده",
+  "widget.weather.show_feels_wind": "دمای احساسی و باد",
+  "widget.weather.show_humidity_rain": "رطوبت و باران",
+  "widget.weather.show_hourly": "ساعت به ساعت",
+  "widget.weather.show_sky": "وضعیت آسمان",
+  "widget.weather.show_sun": "طلوع و غروب خورشید",
+  "widget.clock.other_zones": "مناطق زمانی دیگر",
+  "widget.clock.zones_hint": "از پهنای ۴ ستون یا ارتفاع ۳ ردیف دیده می‌شوند.",
+  "widget.show_size_hint": "هرچه ویجت بزرگ‌تر باشد، موارد بیشتری جا می‌شود."
 }

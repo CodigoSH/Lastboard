@@ -1452,5 +1452,17 @@
   "widget.api.convert_offer": "Υπάρχει πλήρες widget για το {name}.",
   "widget.api.convert_button": "Μετατροπή",
   "widget.api.convert_title": "Μετατροπή στο widget του {name};",
-  "widget.api.convert_text": "Διατηρεί τη διεύθυνση, τα διαπιστευτήρια, τη θέση και το μέγεθός του. Ό,τι επιλέξατε να εμφανίζεται εδώ δίνει τη θέση του σε όλα όσα διαβάζει το widget του {name}, με τα κουμπιά του."
+  "widget.api.convert_text": "Διατηρεί τη διεύθυνση, τα διαπιστευτήρια, τη θέση και το μέγεθός του. Ό,τι επιλέξατε να εμφανίζεται εδώ δίνει τη θέση του σε όλα όσα διαβάζει το widget του {name}, με τα κουμπιά του.",
+  "widget.weather.feels": "Αίσθηση",
+  "widget.weather.humidity": "Υγρασία",
+  "widget.weather.temperature": "Θερμοκρασία",
+  "widget.weather.next_24h": "Επόμενες 24 ώρες",
+  "widget.weather.show_feels_wind": "Αίσθηση και άνεμος",
+  "widget.weather.show_humidity_rain": "Υγρασία και βροχή",
+  "widget.weather.show_hourly": "Ώρα με την ώρα",
+  "widget.weather.show_sky": "Κατάσταση ουρανού",
+  "widget.weather.show_sun": "Ανατολή και δύση",
+  "widget.clock.other_zones": "Άλλες ζώνες ώρας",
+  "widget.clock.zones_hint": "Φαίνονται από 4 στήλες πλάτος ή 3 γραμμές ύψος.",
+  "widget.show_size_hint": "Όσο μεγαλύτερο το widget, τόσο περισσότερα χωρούν."
 }

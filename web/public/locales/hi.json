@@ -1452,5 +1452,17 @@
   "widget.api.convert_offer": "{name} का पूरा विजेट उपलब्ध है।",
   "widget.api.convert_button": "बदलें",
   "widget.api.convert_title": "{name} विजेट में बदलें?",
-  "widget.api.convert_text": "इसका पता, क्रेडेंशियल, जगह और आकार बने रहते हैं। यहाँ आपने जो दिखाना चुना था, उसकी जगह {name} विजेट जो कुछ पढ़ता है वह सब और उसके बटन आ जाते हैं।"
+  "widget.api.convert_text": "इसका पता, क्रेडेंशियल, जगह और आकार बने रहते हैं। यहाँ आपने जो दिखाना चुना था, उसकी जगह {name} विजेट जो कुछ पढ़ता है वह सब और उसके बटन आ जाते हैं।",
+  "widget.weather.feels": "महसूस",
+  "widget.weather.humidity": "नमी",
+  "widget.weather.temperature": "तापमान",
+  "widget.weather.next_24h": "अगले 24 घंटे",
+  "widget.weather.show_feels_wind": "महसूस तापमान और हवा",
+  "widget.weather.show_humidity_rain": "नमी और बारिश",
+  "widget.weather.show_hourly": "घंटे-दर-घंटे",
+  "widget.weather.show_sky": "आसमान की स्थिति",
+  "widget.weather.show_sun": "सूर्योदय और सूर्यास्त",
+  "widget.clock.other_zones": "अन्य समय क्षेत्र",
+  "widget.clock.zones_hint": "4 कॉलम चौड़ाई या 3 पंक्ति ऊँचाई से दिखते हैं।",
+  "widget.show_size_hint": "विजेट जितना बड़ा होगा, उतना अधिक इसमें समाएगा।"
 }

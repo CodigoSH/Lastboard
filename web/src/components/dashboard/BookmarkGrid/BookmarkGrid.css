@@ -146,6 +146,8 @@
     /* Content widgets manage their own internal padding, so the card's
        percentage padding is redundant and wastes interior space (it also
        scales with widget size). Let them fill the tile. */
+    &:has(widget-clock),
+    &:has(widget-weather),
     &:has(widget-docker),
     &:has(widget-notepad),
     &:has(widget-markdown),

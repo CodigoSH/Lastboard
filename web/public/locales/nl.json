@@ -1452,5 +1452,17 @@
   "widget.api.convert_offer": "Er is een volledige widget voor {name}.",
   "widget.api.convert_button": "Omzetten",
   "widget.api.convert_title": "Omzetten naar de widget voor {name}?",
-  "widget.api.convert_text": "Adres, inloggegevens, plaats en grootte blijven behouden. Wat je hier liet tonen, maakt plaats voor alles wat de widget voor {name} leest, met zijn knoppen."
+  "widget.api.convert_text": "Adres, inloggegevens, plaats en grootte blijven behouden. Wat je hier liet tonen, maakt plaats voor alles wat de widget voor {name} leest, met zijn knoppen.",
+  "widget.weather.feels": "Gevoel",
+  "widget.weather.humidity": "Vochtigheid",
+  "widget.weather.temperature": "Temperatuur",
+  "widget.weather.next_24h": "Komende 24 uur",
+  "widget.weather.show_feels_wind": "Gevoelstemperatuur en wind",
+  "widget.weather.show_humidity_rain": "Vochtigheid en regen",
+  "widget.weather.show_hourly": "Uur voor uur",
+  "widget.weather.show_sky": "Bewolking",
+  "widget.weather.show_sun": "Zonsopgang en zonsondergang",
+  "widget.clock.other_zones": "Andere tijdzones",
+  "widget.clock.zones_hint": "Zichtbaar vanaf 4 kolommen breed of 3 rijen hoog.",
+  "widget.show_size_hint": "Hoe groter de widget, hoe meer hiervan past."
 }

@@ -1452,5 +1452,17 @@
   "widget.api.convert_offer": "有完整的 {name} 小组件。",
   "widget.api.convert_button": "转换",
   "widget.api.convert_title": "转换为 {name} 小组件？",
-  "widget.api.convert_text": "保留其地址、凭据、位置和大小。你在此选择显示的内容将由 {name} 小组件读取的全部信息及其按钮取代。"
+  "widget.api.convert_text": "保留其地址、凭据、位置和大小。你在此选择显示的内容将由 {name} 小组件读取的全部信息及其按钮取代。",
+  "widget.weather.feels": "体感",
+  "widget.weather.humidity": "湿度",
+  "widget.weather.temperature": "气温",
+  "widget.weather.next_24h": "未来 24 小时",
+  "widget.weather.show_feels_wind": "体感和风",
+  "widget.weather.show_humidity_rain": "湿度和雨",
+  "widget.weather.show_hourly": "逐小时",
+  "widget.weather.show_sky": "天空状况",
+  "widget.weather.show_sun": "日出和日落",
+  "widget.clock.other_zones": "其他时区",
+  "widget.clock.zones_hint": "宽度达到 4 列或高度达到 3 行时显示。",
+  "widget.show_size_hint": "小组件越大，能显示的内容越多。"
 }

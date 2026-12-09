@@ -1452,5 +1452,17 @@
   "widget.api.convert_offer": "Esiste un widget completo per {name}.",
   "widget.api.convert_button": "Converti",
   "widget.api.convert_title": "Convertire nel widget di {name}?",
-  "widget.api.convert_text": "Mantiene indirizzo, credenziali, posizione e dimensioni. Ciò che avevi scelto di mostrare qui lascia il posto a tutto ciò che legge il widget di {name}, con i suoi pulsanti."
+  "widget.api.convert_text": "Mantiene indirizzo, credenziali, posizione e dimensioni. Ciò che avevi scelto di mostrare qui lascia il posto a tutto ciò che legge il widget di {name}, con i suoi pulsanti.",
+  "widget.weather.feels": "Percepita",
+  "widget.weather.humidity": "Umidità",
+  "widget.weather.temperature": "Temperatura",
+  "widget.weather.next_24h": "Prossime 24 ore",
+  "widget.weather.show_feels_wind": "Percepita e vento",
+  "widget.weather.show_humidity_rain": "Umidità e pioggia",
+  "widget.weather.show_hourly": "Ora per ora",
+  "widget.weather.show_sky": "Stato del cielo",
+  "widget.weather.show_sun": "Alba e tramonto",
+  "widget.clock.other_zones": "Altri fusi orari",
+  "widget.clock.zones_hint": "Visibili da 4 colonne di larghezza o 3 righe di altezza.",
+  "widget.show_size_hint": "Più il widget è grande, più informazioni ci stanno."
 }

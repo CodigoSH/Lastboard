@@ -1452,5 +1452,17 @@
   "widget.api.convert_offer": "Есть полноценный виджет {name}.",
   "widget.api.convert_button": "Преобразовать",
   "widget.api.convert_title": "Преобразовать в виджет {name}?",
-  "widget.api.convert_text": "Адрес, учётные данные, место и размер сохраняются. То, что вы выбрали здесь для показа, уступает место всему, что читает виджет {name}, вместе с его кнопками."
+  "widget.api.convert_text": "Адрес, учётные данные, место и размер сохраняются. То, что вы выбрали здесь для показа, уступает место всему, что читает виджет {name}, вместе с его кнопками.",
+  "widget.weather.feels": "Ощущается",
+  "widget.weather.humidity": "Влажность",
+  "widget.weather.temperature": "Температура",
+  "widget.weather.next_24h": "Ближайшие 24 часа",
+  "widget.weather.show_feels_wind": "Ощущается и ветер",
+  "widget.weather.show_humidity_rain": "Влажность и дождь",
+  "widget.weather.show_hourly": "По часам",
+  "widget.weather.show_sky": "Состояние неба",
+  "widget.weather.show_sun": "Восход и закат",
+  "widget.clock.other_zones": "Другие часовые пояса",
+  "widget.clock.zones_hint": "Видны от 4 столбцов в ширину или 3 строк в высоту.",
+  "widget.show_size_hint": "Чем больше виджет, тем больше в нём помещается."
 }

@@ -164,7 +164,7 @@ function renderBookmarkCard(b: GridItem, data: any, isEditing: boolean, vPos: { 
                 ${widgetId === 'notepad' ? `content="${dataContent}"` : ''}
             ></${tagName}>` : `<div class="widget-locked">${i18n.t('access.not_enabled')}</div>`}
 
-            ${isEditing && !selecting && !['clock', 'telemetry', 'weather'].includes(widgetId) ? '<div class="resize-handle"></div>' : ''}
+            ${isEditing && !selecting && widgetId !== 'telemetry' ? '<div class="resize-handle"></div>' : ''}
         </div>
     `;
     }

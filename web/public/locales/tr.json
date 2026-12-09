@@ -1452,5 +1452,17 @@
   "widget.api.convert_offer": "Tam bir {name} widget’ı var.",
   "widget.api.convert_button": "Dönüştür",
   "widget.api.convert_title": "{name} widget’ına dönüştürülsün mü?",
-  "widget.api.convert_text": "Adresi, kimlik bilgileri, yeri ve boyutu korunur. Burada göstermeyi seçtikleriniz, {name} widget’ının okuduğu her şeye ve düğmelerine yerini bırakır."
+  "widget.api.convert_text": "Adresi, kimlik bilgileri, yeri ve boyutu korunur. Burada göstermeyi seçtikleriniz, {name} widget’ının okuduğu her şeye ve düğmelerine yerini bırakır.",
+  "widget.weather.feels": "Hissedilen",
+  "widget.weather.humidity": "Nem",
+  "widget.weather.temperature": "Sıcaklık",
+  "widget.weather.next_24h": "Sonraki 24 saat",
+  "widget.weather.show_feels_wind": "Hissedilen ve rüzgar",
+  "widget.weather.show_humidity_rain": "Nem ve yağmur",
+  "widget.weather.show_hourly": "Saat saat",
+  "widget.weather.show_sky": "Gökyüzü durumu",
+  "widget.weather.show_sun": "Gün doğumu ve gün batımı",
+  "widget.clock.other_zones": "Diğer saat dilimleri",
+  "widget.clock.zones_hint": "4 sütun genişlikten veya 3 satır yükseklikten itibaren görünür.",
+  "widget.show_size_hint": "Widget büyüdükçe bunların daha fazlası sığar."
 }
