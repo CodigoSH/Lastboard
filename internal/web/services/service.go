@@ -119,7 +119,8 @@ type Action struct {
 	// Option: the "what to show" option that shows this button.
 	Option string `json:"option,omitempty"`
 	// Confirm: it takes something away (protection, a schedule), so the page
-	// asks first. Giving it back, or asking for a test, is not asked.
+	// asks first. Giving it back, or asking for a test, is not asked: a switch
+	// is asked about only when it is being turned off.
 	Confirm *Confirm `json:"confirm,omitempty"`
 	// Busy: said in the foot while it runs ("Testing now…"), with the seconds.
 	Busy string `json:"busy,omitempty"`
@@ -253,6 +254,9 @@ type KPI struct {
 	Arrow string `json:"arrow,omitempty"`
 	// Share: a part of a whole, 0 to 1, drawn as a bar under the figure.
 	Share *float64 `json:"share,omitempty"`
+	// Full: a detail kept for a full tile; a smaller one shows the figures
+	// without it first.
+	Full bool `json:"full,omitempty"`
 }
 
 // Chart is a series over time: bars for counts, lines for measurements.

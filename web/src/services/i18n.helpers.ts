@@ -45,8 +45,9 @@ export function translate(
         text = fallback[key];
     }
 
-    // Return the key itself if still missing.
-    if (!text) return key;
+    // Still missing: the text is the key itself, a raw key or a text a
+    // service gave as it is, and its placeholders are filled all the same.
+    if (!text) text = key;
 
     if (params) {
         Object.keys(params).forEach((k) => {

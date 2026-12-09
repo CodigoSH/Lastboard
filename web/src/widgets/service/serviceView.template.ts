@@ -277,7 +277,8 @@ function listColumns(w: number): number {
 
 export function bodyHtml(view: View, schema: Schema, frame: Frame, words: Words): string {
     const tier = tierOf(frame.w, frame.h);
-    const kpis = (view.kpis ?? []).slice(0, kpiCount(frame, view.kpis?.length ?? 0));
+    const fit = (view.kpis ?? []).filter(k => !k.full || tierOf(frame.w, frame.h) === 'full');
+    const kpis = fit.slice(0, kpiCount(frame, fit.length));
     const figures = kpis.map(k => kpiHtml(k, words)).join('');
     if (tier === 'mini') return `<div class="w"><div class="mini">${figures}</div></div>`;
 
@@ -380,16 +381,10 @@ export function placeMenu(
     return { offset, below, arrow: button.left + button.width / 2 - menu.left };
 }
 
-/* --------------------------------------------------------------------- words */
-
-/**
- * Fills the {placeholders} a text still has. A service's own words may not be
- * in the language tables, and a text that is not there comes back untouched:
- * it must still read "Pause DNS?", never "Pause {name}?".
- */
-export function fillParams(text: string, params?: Record<string, string>): string {
-    if (!params) return text;
-    return text.replace(/\{(\w+)\}/g, (whole, k: string) => (k in params ? params[k] : whole));
+/** Whether pressing this asks first: what takes something away does, and a switch only when it goes off. */
+export function needsConfirm(action: Action, value: string): boolean {
+    if (!action.confirm) return false;
+    return !action.toggle || value === 'off';
 }
 
 /* --------------------------------------------------------------------- spans */

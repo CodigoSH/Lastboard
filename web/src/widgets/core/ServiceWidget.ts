@@ -7,7 +7,7 @@ import { eventBus, EVENTS } from '../../services/EventBus';
 import { actOnService, readService, serviceSchema, shortSpan } from '../../services/serviceWidgets';
 import type { Action, Schema, ServiceContent, ServiceReply, View } from '../service/serviceTypes';
 import {
-    bodyHtml, fillParams, Frame, MORE, placeMenu, reasonKey, stateFor, stateHtml, visibleActions, Words,
+    bodyHtml, Frame, needsConfirm, MORE, placeMenu, reasonKey, stateFor, stateHtml, visibleActions, Words,
 } from '../service/serviceView.template';
 
 /** One unanswered reading is a hiccup; this many in a row is a service that is down. */
@@ -28,7 +28,7 @@ function dayName(ms: number): string {
 
 /** The words of the board's language, as the pure template takes them. */
 const WORDS: Words = {
-    t: (key, params) => fillParams(i18n.t(key, params), params),
+    t: (key, params) => i18n.t(key, params),
     num: (v, decimals = 0) => i18n.formatNumber(v, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }),
     clock: ms => i18n.formatDateTime(ms, { hour: '2-digit', minute: '2-digit' }),
     day: dayName,
@@ -163,7 +163,12 @@ class ServiceWidget extends HTMLElement {
         } finally {
             this._reading = false;
         }
-        if (key !== this._key) return;
+        // The settings changed while it was out: its answer is for the old ones, and the read
+        // the new ones asked for was skipped because this one was running. Read for them now.
+        if (key !== this._key) {
+            if (this._timer !== undefined) void this.read();
+            return;
+        }
         this._loading = false;
         if (reply.ok && reply.view) {
             this._view = reply.view;
@@ -333,7 +338,7 @@ class ServiceWidget extends HTMLElement {
         if (![...buttons, ...toggles].some(a => a.id === id)) return;
         const params = this.params(action, value);
         const confirm = action.confirm;
-        if (confirm) {
+        if (confirm && needsConfirm(action, value)) {
             const forever = action.duration && Number(value) === 0 && confirm.forever;
             const ok = await new Promise<boolean>(resolve => {
                 eventBus.emit(EVENTS.SHOW_CONFIRMATION, {

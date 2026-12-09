@@ -60,6 +60,8 @@ export interface KPI {
     tone?: string;
     arrow?: 'down' | 'up' | string;
     share?: number | null;
+    /** Only on a full tile: a smaller one shows the figures without it. */
+    full?: boolean;
 }
 
 export interface Series { label: string; tone?: string; points: (number | null)[] }

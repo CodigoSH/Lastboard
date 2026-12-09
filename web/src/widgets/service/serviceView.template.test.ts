@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
-    fillParams,
+    needsConfirm,
     axisLabels, bodyHtml, footHtml, kpiCount, menuHtml, MORE, placeMenu, reasonKey, stateFor, statusText, tierOf,
     visibleActions, type Frame, type Words,
 } from './serviceView.template';
@@ -78,6 +78,16 @@ describe('the three sizes', () => {
         expect(wide.match(/class="lst"/g)?.length).toBe(2);
         expect(wide).toContain('grid-template-columns:1.3fr 1fr 1fr');
         expect(wide).toContain('class="axis"');
+    });
+    test('a figure kept for a full tile gives its place to the next one on a smaller tile', () => {
+        const kpis = [
+            { key: 'q', label: 'Q', value: 1 }, { key: 'b', label: 'B', value: 2 },
+            { key: 'share', label: 'Share', value: 3, full: true }, { key: 'ms', label: 'Ms', value: 4 },
+        ];
+        const labels = (w: number, h: number) => [...bodyHtml(view({ kpis }), schema, frame({ w, h }), words).matchAll(/<i>([^<]*)<\/i>/g)].map(m => m[1]);
+        expect(labels(3, 2)).toEqual(['Q', 'B', 'Ms']);
+        expect(labels(3, 1)).toEqual(['Q', 'B']);
+        expect(labels(4, 3)).toEqual(['Q', 'B', 'Share', 'Ms']);
     });
     test('the version and the link show only in a full tile', () => {
         expect(footHtml(view(), schema, frame(), words)).not.toContain('widget.service.open');
@@ -176,6 +186,16 @@ describe('the menus', () => {
     });
 });
 
+describe('asking first', () => {
+    test('what takes something away asks; a switch only when it goes off; nothing else does', () => {
+        const confirm = { title: 't', text: 'x', button: 'b' };
+        expect(needsConfirm({ id: 'p', label: 'P', confirm }, '60000')).toBe(true);
+        expect(needsConfirm({ id: 'r', label: 'R' }, '')).toBe(false);
+        expect(needsConfirm({ id: 's', label: 'S', toggle: true, confirm }, 'off')).toBe(true);
+        expect(needsConfirm({ id: 's', label: 'S', toggle: true, confirm }, 'on')).toBe(false);
+    });
+});
+
 describe('the states', () => {
     test('each cause says what to do, and only the unanswered one says when it was last read', () => {
         expect(stateFor('auth_rejected', words, { service: 'X', now: 0 }).text).toBe('widget.service.settings_text');
@@ -190,14 +210,5 @@ describe('the states', () => {
         expect(reasonKey('secret_again')).toBe('widget.service.reason_auth');
         expect(reasonKey('local_network')).toBe('widget.service.reason_local');
         expect(reasonKey(undefined)).toBe('widget.service.reason_unknown');
-    });
-});
-
-describe('a service text with placeholders', () => {
-    test('what the tables did not fill is filled, and an unknown one stays', () => {
-        expect(fillParams('Pause {name} for {choice}?', { name: 'DNS', choice: '1 h' })).toBe('Pause DNS for 1 h?');
-        expect(fillParams('Back at {until}', { name: 'DNS' })).toBe('Back at {until}');
-        expect(fillParams('{name} and {name}', { name: 'x' })).toBe('x and x');
-        expect(fillParams('Plain', undefined)).toBe('Plain');
     });
 });

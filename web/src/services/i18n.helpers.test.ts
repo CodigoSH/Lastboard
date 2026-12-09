@@ -17,6 +17,12 @@ describe('translate', () => {
         expect(translate('nope', es, en)).toBe('nope');
     });
 
+    // A service's own words that are not in the tables come back as they are,
+    // still filled: "Pause DNS?", never "Pause {name}?".
+    it('fills the placeholders of a text that is not in the tables', () => {
+        expect(translate('Pause {name}?', es, en, { name: 'DNS' })).toBe('Pause \u2068DNS\u2069?');
+    });
+
     // The value comes back wrapped in FIRST STRONG ISOLATE … POP DIRECTIONAL
     // ISOLATE. They are invisible, and they are what keeps the punctuation
     // beside the value from drifting when the sentence reads right to left —
