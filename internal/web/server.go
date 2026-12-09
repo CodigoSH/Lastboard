@@ -29,6 +29,7 @@ import (
 
 	// The services a service widget can read and control: each registers itself.
 	_ "git.codigosh.com/CodigoSH/Lastboard/internal/web/services/adguard"
+	_ "git.codigosh.com/CodigoSH/Lastboard/internal/web/services/myspeed"
 )
 
 // nonceCtxKey carries the per-request CSP nonce through the request context.

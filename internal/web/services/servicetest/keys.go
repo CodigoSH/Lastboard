@@ -70,11 +70,12 @@ func Keys(s services.Schema, views ...services.View) []string {
 	return out
 }
 
-var number = regexp.MustCompile(`^[0-9]+$`)
+var wordless = regexp.MustCompile(`^\P{L}+$`)
 
 // CheckLocales fails for every text that is not a translation key present in
-// each of the page's language tables, under root (web/public/locales). A bare
-// number ("5 rows") is said the same in every language and passes.
+// each of the page's language tables, under root (web/public/locales). A text
+// with no letters, a number ("5 rows") or an arrow, is the same in every
+// language and passes.
 func CheckLocales(t *testing.T, root string, keys []string) {
 	t.Helper()
 	files, _ := filepath.Glob(filepath.Join(root, "*.json"))
@@ -91,7 +92,7 @@ func CheckLocales(t *testing.T, root string, keys []string) {
 			t.Fatalf("%s: %v", file, err)
 		}
 		for _, key := range keys {
-			if number.MatchString(key) {
+			if wordless.MatchString(key) {
 				continue
 			}
 			if table[key] == "" {
