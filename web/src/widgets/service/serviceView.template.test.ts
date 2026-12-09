@@ -156,6 +156,12 @@ describe('the buttons', () => {
         expect(html.match(/ disabled/g)?.length).toBe(3);
         expect(menuHtml(view(), schema, frame({ open: 'pause', busy: { action: 'run', since: 0 } }), words)).toBe('');
     });
+    test('a service busy on its own shows the spinner with its words, not a dot', () => {
+        const html = footHtml(view({ status: { tone: 'busy', text: 'Testing now' } }), schema, frame(), words);
+        expect(html).toContain('<span class="spin"></span><span class="st">Testing now</span>');
+        expect(html).not.toContain('class="dot');
+        expect(footHtml(view(), schema, frame(), words)).toContain('class="dot');
+    });
 });
 
 describe('the menus', () => {

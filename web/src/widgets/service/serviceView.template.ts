@@ -229,7 +229,8 @@ export function footHtml(view: View, schema: Schema, frame: Frame, words: Words)
     const tone = view.status.tone === 'warn' ? ' warn' : '';
     const lead = busy
         ? `<span class="spin"></span><span class="st">${e(words.t(busy.busy || busy.label))} ${e(words.span(Math.max(1, (frame.now - frame.busy!.since) / 1000)))}</span>`
-        : `<span class="dot${tone}"></span><span class="st">${e(statusText(view.status, frame.now, words))}</span>`;
+        // The service is busy on its own (a test it started): the same spinner, without a count.
+        : `${view.status.tone === 'busy' ? '<span class="spin"></span>' : `<span class="dot${tone}"></span>`}<span class="st">${e(statusText(view.status, frame.now, words))}</span>`;
     const { buttons, toggles } = visibleActions(view, schema, frame);
     const more = toggles.length
         ? `<button type="button" class="act ico${frame.open === MORE ? ' open' : ''}${frame.busy ? ' dis' : ''}" data-act="${MORE}"`
