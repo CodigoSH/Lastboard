@@ -85,6 +85,15 @@ describe('MarkdownParser', () => {
             expect(MarkdownParser.parse('[x] done'))
                 .toContain('<input type="checkbox" name="task" checked disabled>');
         });
+
+        it('draws a task written as a list item as a task, not as a bullet', () => {
+            for (const md of ['- [ ] todo', '* [ ] todo', '  - [ ] todo']) {
+                expect(MarkdownParser.parse(md)).toBe('<div class="checklist-item"><input type="checkbox" name="task" disabled> todo</div>');
+            }
+            expect(MarkdownParser.parse('- [x] done')).toContain('checked disabled> done');
+            expect(MarkdownParser.parse('- item\n- [ ] todo')).toContain('<ul><li>item</li></ul>');
+            expect(MarkdownParser.parse('- [a link](https://example.com)')).toContain('<li><a href');
+        });
     });
 
     describe('links and images', () => {

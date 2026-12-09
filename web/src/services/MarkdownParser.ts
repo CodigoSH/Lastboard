@@ -56,6 +56,14 @@ export class MarkdownParser {
         // Horizontal Rule
         html = html.replace(/^---$/gim, '<hr />');
 
+        // Checkboxes, with or without the dash of a list, so before the lists
+        // take it. They carry a name only because a form
+        // field without one makes the browser warn that it can't be autofilled
+        // — which is beside the point for a box that is disabled and drawn
+        // from your text, but the warning is real and the attribute is free.
+        html = html.replace(/^\s*(?:[-*]\s+)?\[ \]\s+(.*$)/gim, '<div class="checklist-item"><input type="checkbox" name="task" disabled> $1</div>');
+        html = html.replace(/^\s*(?:[-*]\s+)?\[x\]\s+(.*$)/gim, '<div class="checklist-item"><input type="checkbox" name="task" checked disabled> $1</div>');
+
         // Unordered Lists
         html = html.replace(/^\s*[-*]\s+(.*$)/gim, '<ul><li>$1</li></ul>');
         html = html.replace(/<\/ul>\s*<ul>/gim, ''); // Merge adjacent lists
@@ -63,13 +71,6 @@ export class MarkdownParser {
         // Ordered Lists
         html = html.replace(/^\s*\d+\.\s+(.*$)/gim, '<ol><li>$1</li></ol>');
         html = html.replace(/<\/ol>\s*<ol>/gim, ''); // Merge adjacent lists
-
-        // Checkboxes (GitHub style). They carry a name only because a form
-        // field without one makes the browser warn that it can't be autofilled
-        // — which is beside the point for a box that is disabled and drawn
-        // from your text, but the warning is real and the attribute is free.
-        html = html.replace(/^\s*\[ \]\s+(.*$)/gim, '<div class="checklist-item"><input type="checkbox" name="task" disabled> $1</div>');
-        html = html.replace(/^\s*\[x\]\s+(.*$)/gim, '<div class="checklist-item"><input type="checkbox" name="task" checked disabled> $1</div>');
 
         // Images and links wait aside too: the emphasis rules look for marks an
         // address can hold, and so does target="_blank".
