@@ -1,0 +1,1 @@
+{"version":"v1.0.2","language":"","dns_addresses":["127.0.0.1","::1","192.0.2.10","2001:db8::10","fe80::1%eth0"],"dns_port":53,"http_port":3000,"protection_disabled_duration":0,"start_time":1796799629919.4714,"protection_enabled":true,"dhcp_available":true,"running":true}
