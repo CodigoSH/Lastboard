@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
-	"sync"
 	"time"
 
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/util"
@@ -55,12 +54,6 @@ const remoteMaxBody = 2 * 1024 * 1024
 // widgets on one server, ask it once.
 const remoteCacheTTL = 3 * time.Second
 
-type remoteCacheEntry struct {
-	at    time.Time
-	stats RemoteStats
-	err   error
-}
-
 // remoteAsk is all that makes one reading another's. What is kept answers
 // without asking the server, so it holds everything that goes into the request,
 // and the reach it is made with: an account that may only reach the internet is
@@ -72,10 +65,7 @@ type remoteAsk struct {
 	internetOnly bool
 }
 
-var (
-	remoteCacheMu sync.Mutex
-	remoteCache   = map[remoteAsk]remoteCacheEntry{}
-)
+var remoteCache = util.NewTTLCache[remoteAsk, RemoteStats](remoteCacheTTL, 256)
 
 // readRemote returns the numbers for one configured server. secret is the
 // widget's stored password (Glances) or header value (custom).
@@ -85,12 +75,9 @@ func readRemote(ctx context.Context, c remoteConfig, secret string) (RemoteStats
 		return RemoteStats{}, err
 	}
 	key := remoteAsk{c, secret, util.IsInternetOnly(ctx)}
-	remoteCacheMu.Lock()
-	if e, ok := remoteCache[key]; ok && time.Since(e.at) < remoteCacheTTL {
-		remoteCacheMu.Unlock()
-		return e.stats, e.err
+	if stats, err, ok := remoteCache.Get(key); ok {
+		return stats, err
 	}
-	remoteCacheMu.Unlock()
 
 	var stats RemoteStats
 	switch c.Source {
@@ -104,12 +91,7 @@ func readRemote(ctx context.Context, c remoteConfig, secret string) (RemoteStats
 		err = errRemoteUnsupported
 	}
 
-	remoteCacheMu.Lock()
-	if len(remoteCache) > 256 {
-		remoteCache = map[remoteAsk]remoteCacheEntry{}
-	}
-	remoteCache[key] = remoteCacheEntry{at: time.Now(), stats: stats, err: err}
-	remoteCacheMu.Unlock()
+	remoteCache.Put(key, stats, err)
 	return stats, err
 }
 
