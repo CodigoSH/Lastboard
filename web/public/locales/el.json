@@ -604,6 +604,8 @@
   "users.perm.widget_api_desc": "Widget που κάνουν τον διακομιστή να καλεί μια υπηρεσία web.",
   "users.perm.widget_remote_stats": "Ανάγνωση υγείας άλλων μηχανημάτων",
   "users.perm.widget_remote_stats_desc": "Widget Server Health που δείχνουν σε άλλους υπολογιστές.",
+  "users.perm.service_control": "Έλεγχος υπηρεσιών από τα widget τους",
+  "users.perm.service_control_desc": "Τα κουμπιά των widget υπηρεσιών, όπως η παύση της προστασίας του AdGuard Home ή η εκκίνηση ενός τεστ ταχύτητας. Απαιτεί widget API.",
   "users.perm.network_local": "Πρόσβαση στο τοπικό δίκτυο",
   "users.perm.network_local_desc": "Ό,τι δείχνει αυτός ο λογαριασμός στον διακομιστή μπορεί να είναι στο τοπικό σας δίκτυο. Απενεργοποιημένο, ο διακομιστής φτάνει γι’ αυτόν μόνο στο διαδίκτυο.",
   "users.perm.docker": "Πράκτορες Docker / Podman",

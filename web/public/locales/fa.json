@@ -604,6 +604,8 @@
   "users.perm.widget_api_desc": "ویجت‌هایی که سرور را به فراخوانی یک سرویس وب وامی‌دارند.",
   "users.perm.widget_remote_stats": "خواندن وضعیت ماشین‌های دیگر",
   "users.perm.widget_remote_stats_desc": "ویجت‌های Server Health که به رایانه‌های دیگر اشاره دارند.",
+  "users.perm.service_control": "کنترل سرویس‌ها از ویجت‌هایشان",
+  "users.perm.service_control_desc": "دکمه‌های ویجت‌های سرویس، مثل توقف موقت محافظت AdGuard Home یا شروع آزمون سرعت. نیازمند ویجت‌های API است.",
   "users.perm.network_local": "دسترسی به شبکه محلی",
   "users.perm.network_local_desc": "مقصدی که این حساب به سرور نشان می‌دهد می‌تواند در شبکه محلی شما باشد. در حالت خاموش، سرور برای آن فقط به اینترنت می‌رسد.",
   "users.perm.docker": "عامل‌های Docker / Podman",

@@ -47,3 +47,48 @@ func GiveMembersTheirAccess(db *sql.DB, grants string) (int, error) {
 	n, _ := res.RowsAffected()
 	return int(n), nil
 }
+
+// RewriteMemberGrants passes every member's stored grants through rewrite and
+// stores what it changes. The caller decides what a rewrite is; this layer only
+// knows it is text. Each row is written only if it still holds the text that
+// was read, so an administrator saving the account at that moment wins. It
+// returns how many it wrote.
+func RewriteMemberGrants(db *sql.DB, rewrite func(string) (string, bool)) (int, error) {
+	rows, err := db.Query(`SELECT a.user_id, a.grants FROM user_access a
+		JOIN users u ON u.id = a.user_id WHERE u.role = 'user'`)
+	if err != nil {
+		return 0, fmt.Errorf("user access (read): %w", err)
+	}
+	type row struct {
+		id       int
+		old, new string
+	}
+	var changed []row
+	for rows.Next() {
+		var r row
+		if err := rows.Scan(&r.id, &r.old); err != nil {
+			rows.Close()
+			return 0, fmt.Errorf("user access (read): %w", err)
+		}
+		if out, ok := rewrite(r.old); ok {
+			r.new = out
+			changed = append(changed, r)
+		}
+	}
+	if err := rows.Close(); err != nil {
+		return 0, fmt.Errorf("user access (read): %w", err)
+	}
+	if err := rows.Err(); err != nil {
+		return 0, fmt.Errorf("user access (read): %w", err)
+	}
+	n := 0
+	for _, r := range changed {
+		res, err := db.Exec(`UPDATE user_access SET grants = ? WHERE user_id = ? AND grants = ?`, r.new, r.id, r.old)
+		if err != nil {
+			return n, fmt.Errorf("user access (write): %w", err)
+		}
+		k, _ := res.RowsAffected()
+		n += int(k)
+	}
+	return n, nil
+}

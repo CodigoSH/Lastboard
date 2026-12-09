@@ -93,3 +93,53 @@ func TestAMembersPermissionsGoWithTheAccount(t *testing.T) {
 		t.Error("a deleted account's permissions stayed behind")
 	}
 }
+
+// The rewrite only reaches members, stores what it is told to, and leaves a row
+// alone that changed after it was read.
+func TestRewriteMemberGrants(t *testing.T) {
+	db, cleanup := setupTestDB(t)
+	defer cleanup()
+
+	addUser(t, db, 1, "admin", "admin")
+	addUser(t, db, 2, "ana", "user")
+	addUser(t, db, 3, "luis", "user")
+	for id, g := range map[int]string{1: "admin-text", 2: "old", 3: "kept"} {
+		if _, err := db.Exec(`INSERT INTO user_access (user_id, grants) VALUES (?, ?)`, id, g); err != nil {
+			t.Fatal(err)
+		}
+	}
+	n, err := RewriteMemberGrants(db, func(raw string) (string, bool) {
+		if raw == "old" || raw == "admin-text" {
+			return "new", true
+		}
+		return raw, false
+	})
+	if err != nil || n != 1 {
+		t.Fatalf("wrote %d (err %v), want 1", n, err)
+	}
+	want := map[int]string{1: "admin-text", 2: "new", 3: "kept"}
+	for id, w := range want {
+		var got string
+		if err := db.QueryRow(`SELECT grants FROM user_access WHERE user_id = ?`, id).Scan(&got); err != nil || got != w {
+			t.Errorf("user %d: %q (err %v), want %q", id, got, err, w)
+		}
+	}
+
+	// A row the administrator saved between reading and writing keeps the save.
+	n, err = RewriteMemberGrants(db, func(raw string) (string, bool) {
+		if raw == "kept" {
+			if _, err := db.Exec(`UPDATE user_access SET grants = 'saved' WHERE user_id = 3`); err != nil {
+				t.Fatal(err)
+			}
+			return "rewritten", true
+		}
+		return raw, false
+	})
+	if err != nil || n != 0 {
+		t.Fatalf("wrote %d over a fresh save (err %v), want 0", n, err)
+	}
+	var got string
+	if err := db.QueryRow(`SELECT grants FROM user_access WHERE user_id = 3`).Scan(&got); err != nil || got != "saved" {
+		t.Errorf("the administrator's save was overwritten: %q", got)
+	}
+}

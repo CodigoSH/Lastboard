@@ -604,6 +604,8 @@
   "users.perm.widget_api_desc": "Sunucunun bir web hizmetini çağırmasını sağlayan widget’lar.",
   "users.perm.widget_remote_stats": "Diğer makinelerin durumunu oku",
   "users.perm.widget_remote_stats_desc": "Başka bilgisayarlara yönelen Server Health widget’ları.",
+  "users.perm.service_control": "Hizmetleri widget’larından yönet",
+  "users.perm.service_control_desc": "Hizmet widget’larındaki düğmeler; örneğin AdGuard Home korumasını duraklatmak veya hız testi başlatmak. API widget’ları gerekir.",
   "users.perm.network_local": "Yerel ağa eriş",
   "users.perm.network_local_desc": "Bu hesabın sunucuya gösterdiği adresler yerel ağınızda olabilir. Kapalıyken sunucu onun için yalnızca internete erişir.",
   "users.perm.docker": "Docker / Podman ajanları",

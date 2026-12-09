@@ -604,6 +604,8 @@
   "users.perm.widget_api_desc": "Виджеты, при которых сервер обращается к веб-сервису.",
   "users.perm.widget_remote_stats": "Состояние других машин",
   "users.perm.widget_remote_stats_desc": "Виджеты Server Health для других компьютеров.",
+  "users.perm.service_control": "Управлять сервисами из их виджетов",
+  "users.perm.service_control_desc": "Кнопки виджетов сервисов: например, приостановить защиту AdGuard Home или запустить тест скорости. Нужны виджеты API.",
   "users.perm.network_local": "Доступ к локальной сети",
   "users.perm.network_local_desc": "Адреса, которые эта запись задаёт серверу, могут быть в вашей локальной сети. Выключено: сервер для неё обращается только в интернет.",
   "users.perm.docker": "Агенты Docker / Podman",

@@ -604,6 +604,8 @@
   "users.perm.widget_api_desc": "서버가 웹 서비스를 호출하게 하는 위젯.",
   "users.perm.widget_remote_stats": "다른 기기 상태 보기",
   "users.perm.widget_remote_stats_desc": "다른 컴퓨터를 가리키는 Server Health 위젯.",
+  "users.perm.service_control": "위젯에서 서비스 제어",
+  "users.perm.service_control_desc": "서비스 위젯의 버튼. AdGuard Home 보호 일시 중지나 속도 테스트 시작 등. API 위젯이 필요합니다.",
   "users.perm.network_local": "로컬 네트워크 접근",
   "users.perm.network_local_desc": "이 계정이 서버에 지정하는 대상이 로컬 네트워크에 있어도 됩니다. 끄면 서버는 이 계정을 위해 인터넷에만 접근합니다.",
   "users.perm.docker": "Docker / Podman 에이전트",

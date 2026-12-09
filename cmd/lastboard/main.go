@@ -97,8 +97,9 @@ func main() {
 		slog.Info("Docker hosts moved to their accounts", "widgets", n)
 	}
 
-	// Members that existed before permissions keep what they could do: they are
-	// given it once, and every later choice the administrator makes is kept.
+	// Members that existed before permissions keep what they could do, and
+	// Homelab accounts gain what Homelab gained since: each is written once, and
+	// every later choice the administrator makes is kept.
 	if n, err := api.GiveMembersTheirAccess(db.DB); err != nil {
 		slog.Error("Giving members their permissions failed", "error", err)
 	} else if n > 0 {

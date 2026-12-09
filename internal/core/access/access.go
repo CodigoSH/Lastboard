@@ -39,6 +39,9 @@ type Grants struct {
 	// clock, weather, notes, markdown — are always allowed.
 	WidgetAPI         bool `json:"widget_api"`
 	WidgetRemoteStats bool `json:"widget_remote_stats"` // Server Health from other machines
+	// Pressing the buttons of a service widget: pausing a filter, starting a
+	// test. Reading one is WidgetAPI; this only means something with it.
+	ServiceControl bool `json:"service_control"`
 
 	// Whether what this account points the server at may be on the local
 	// network. Off, the server only reaches the internet on its behalf.
@@ -67,6 +70,7 @@ const (
 	IconsInternet     Cap = "icons_internet"
 	WidgetAPI         Cap = "widget_api"
 	WidgetRemoteStats Cap = "widget_remote_stats"
+	ServiceControl    Cap = "service_control"
 	DockerView        Cap = "docker_view"
 	DockerControl     Cap = "docker_control"
 	ProxmoxView       Cap = "proxmox_view"
@@ -97,6 +101,9 @@ func (g Grants) Allows(c Cap) bool {
 		return g.WidgetAPI
 	case WidgetRemoteStats:
 		return g.WidgetRemoteStats
+	case ServiceControl:
+		// A button on a widget the account may not have.
+		return g.WidgetAPI && g.ServiceControl
 	case DockerView:
 		return g.Docker >= View
 	case DockerControl:
@@ -158,7 +165,7 @@ func Standard() Grants {
 func Homelab() Grants {
 	return Grants{
 		BoardEdit: true, BoardMultiple: true, BoardTransfer: true, IconsInternet: true,
-		WidgetAPI: true, WidgetRemoteStats: true,
+		WidgetAPI: true, WidgetRemoteStats: true, ServiceControl: true,
 		NetworkLocal: true,
 		Docker:       Control, Proxmox: Control,
 		WatchStatus: true, WatchMonitor: true, WatchAlerts: true,
@@ -216,6 +223,42 @@ func Decode(raw string) Grants {
 func Encode(g Grants) string {
 	b, _ := json.Marshal(g)
 	return string(b)
+}
+
+// GainsServiceControl is the stored text with service_control added, and true,
+// for grants written before that permission existed that are exactly Homelab
+// without it. Decode would read the missing field as Standard's false, and an
+// account that has always had everything would become Custom and lose the
+// buttons it was meant to have. Any other text, and any that already names the
+// permission, is left as it is: once written, what it says is the
+// administrator's choice. It runs at every start and after every restore, so a
+// backup taken before the permission comes back the same way.
+func GainsServiceControl(raw string) (string, bool) {
+	var fields map[string]json.RawMessage
+	if json.Unmarshal([]byte(raw), &fields) != nil {
+		return raw, false
+	}
+	if _, ok := fields["service_control"]; ok {
+		return raw, false
+	}
+	g := Decode(raw)
+	g.ServiceControl = true
+	if g != Homelab() {
+		return raw, false
+	}
+	return Encode(g), true
+}
+
+// Restored is stored text as this version writes it: put through the steps an
+// upgrade gives older text, then read and written again. A backup restored by a
+// newer version comes back as the same accounts upgraded in place would be;
+// reading it straight through Decode would write the newer fields with
+// Standard's values, and the step could no longer tell them apart from a choice.
+func Restored(raw string) string {
+	if up, ok := GainsServiceControl(raw); ok {
+		raw = up
+	}
+	return Encode(Decode(raw))
 }
 
 func clamp(l Level) Level {

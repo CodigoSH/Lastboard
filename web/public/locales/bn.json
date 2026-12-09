@@ -604,6 +604,8 @@
   "users.perm.widget_api_desc": "যে উইজেট সার্ভারকে ওয়েব সার্ভিস কল করায়।",
   "users.perm.widget_remote_stats": "অন্য মেশিনের অবস্থা পড়া",
   "users.perm.widget_remote_stats_desc": "অন্য কম্পিউটারের দিকে নির্দেশ করা Server Health উইজেট।",
+  "users.perm.service_control": "উইজেট থেকে সার্ভিস নিয়ন্ত্রণ",
+  "users.perm.service_control_desc": "সার্ভিস উইজেটের বোতাম, যেমন AdGuard Home-এর সুরক্ষা সাময়িক বন্ধ করা বা স্পিড টেস্ট চালু করা। API উইজেট দরকার।",
   "users.perm.network_local": "স্থানীয় নেটওয়ার্কে পৌঁছানো",
   "users.perm.network_local_desc": "এই অ্যাকাউন্ট সার্ভারকে যে গন্তব্য দেখায় তা আপনার স্থানীয় নেটওয়ার্কে হতে পারে। বন্ধ থাকলে সার্ভার তার জন্য শুধু ইন্টারনেটে পৌঁছায়।",
   "users.perm.docker": "Docker / Podman এজেন্ট",

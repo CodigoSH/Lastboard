@@ -604,6 +604,8 @@
   "users.perm.widget_api_desc": "Widget che fanno chiamare un servizio web al server.",
   "users.perm.widget_remote_stats": "Leggere lo stato di altre macchine",
   "users.perm.widget_remote_stats_desc": "Widget sullo stato di altri computer.",
+  "users.perm.service_control": "Controllare i servizi dai loro widget",
+  "users.perm.service_control_desc": "I pulsanti dei widget di servizio, come mettere in pausa la protezione di AdGuard Home o avviare un test di velocità. Richiede i widget API.",
   "users.perm.network_local": "Raggiungere la rete locale",
   "users.perm.network_local_desc": "Permette a questo account di monitorare indirizzi della tua rete locale. Disattivato, il server contatta solo internet per lui.",
   "users.perm.docker": "Agenti Docker / Podman",

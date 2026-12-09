@@ -165,7 +165,8 @@ describe('agrees with the server', () => {
     test("the dependencies are the server's", () => {
         expect(go).toContain('g.BoardEdit && g.BoardMultiple');
         expect(go).toContain('g.WatchMonitor && g.WatchAlerts');
+        expect(go).toContain('g.WidgetAPI && g.ServiceControl');
         const needs = PERM_GROUPS.flatMap(g => g.perms).filter(p => p.needs).map(p => `${p.key}<-${p.needs}`).sort();
-        expect(needs).toEqual(['board_multiple<-board_edit', 'watch_alerts<-watch_monitor']);
+        expect(needs).toEqual(['board_multiple<-board_edit', 'service_control<-widget_api', 'watch_alerts<-watch_monitor']);
     });
 });

@@ -604,6 +604,8 @@
   "users.perm.widget_api_desc": "أدوات تجعل الخادم يستدعي خدمة ويب.",
   "users.perm.widget_remote_stats": "قراءة حالة أجهزة أخرى",
   "users.perm.widget_remote_stats_desc": "أدوات Server Health الموجّهة إلى حواسيب أخرى.",
+  "users.perm.service_control": "التحكم في الخدمات من أدواتها",
+  "users.perm.service_control_desc": "أزرار أدوات الخدمات، مثل إيقاف حماية AdGuard Home مؤقتًا أو بدء اختبار سرعة. تتطلب أدوات API.",
   "users.perm.network_local": "الوصول إلى الشبكة المحلية",
   "users.perm.network_local_desc": "ما يحدده هذا الحساب للخادم قد يكون في شبكتك المحلية. عند الإيقاف يصل الخادم إلى الإنترنت فقط من أجله.",
   "users.perm.docker": "وكلاء Docker / Podman",

@@ -52,7 +52,7 @@ describe('the permissions panel', () => {
 
     test('draws a switch for every plain permission and three levels for each integration', () => {
         const html = userPermsTemplate(t, PROFILES.standard);
-        expect((html.match(/data-change="user-perm"/g) || []).length).toBe(11);
+        expect((html.match(/data-change="user-perm"/g) || []).length).toBe(12);
         expect((html.match(/data-action="user-level"/g) || []).length).toBe(6);
     });
     test('a switch whose parent is off is disabled and unchecked', () => {
@@ -65,6 +65,10 @@ describe('the permissions panel', () => {
     test('alerts follow monitoring', () => {
         expect(switchFor(userPermsTemplate(t, PROFILES.standard), 'watch_alerts')).toContain('disabled');
         expect(switchFor(userPermsTemplate(t, PROFILES.homelab), 'watch_alerts')).not.toContain('disabled');
+    });
+    test('service buttons follow the widgets they are on', () => {
+        expect(switchFor(userPermsTemplate(t, PROFILES.viewer), 'service_control')).toContain('disabled');
+        expect(switchFor(userPermsTemplate(t, PROFILES.homelab), 'service_control')).not.toContain('disabled');
     });
     test('marks the level the account has', () => {
         const html = userPermsTemplate(t, PROFILES.homelab);

@@ -76,7 +76,7 @@ A profile is a starting point, not a link: choosing one copies its values onto t
 The permissions, by area:
 
 - **Board** — edit the board; have several boards (needs *edit the board*); import and export boards; fetch new icons from the internet. Without *edit the board* the account sees the board prepared for it and changes nothing.
-- **Widgets** — use API widgets; read the health of other machines with Server Health. Clock, weather, notes and Markdown widgets are always available.
+- **Widgets** — use API widgets; read the health of other machines with Server Health; control services from their widgets (needs *use API widgets*), the buttons that change something on the service itself. Clock, weather, notes and Markdown widgets are always available.
 - **Network reach** — **reach the local network**. What the account points the server at may be on your LAN only if this is on ([what counts as local](../security/overview.md#authorization)). Off, the server reaches only the internet on its behalf, and a bookmark that points at an address on your LAN has no up/down dot for that account: the server was not allowed to look, so it does not say the service is down.
 - **Infrastructure** — **Docker** and **Proxmox**, each at **None**, **View** or **Control**. They are the account's *own* Docker agents and Proxmox servers (see [Docker](#docker--podman) and [Proxmox](#proxmox)); Proxmox is further limited by what its API token allows.
 - **Monitoring** — see the up/down dots; monitor around the clock; send alerts (needs monitoring).
@@ -88,7 +88,7 @@ What an account may not do is left out of its screens rather than grayed out: wi
 
 Some things are never given to a member, whatever its profile: managing accounts, backups, restoring, resetting, updating, and the Docker of the server Lastboard itself runs on. A member can only use its own Docker agents.
 
-An account that existed before permissions were introduced was given the **Homelab** set when you updated, so nothing it could do stopped working; edit it to narrow it down.
+An account that existed before permissions were introduced was given the **Homelab** set when you updated, so nothing it could do stopped working; edit it to narrow it down. An account that was exactly **Homelab** before *control services from their widgets* existed gained it when you updated, and so does one restored from a backup taken before then; any other account keeps it off until you turn it on.
 
 ### Labels
 

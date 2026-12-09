@@ -604,6 +604,8 @@
   "users.perm.widget_api_desc": "Widgets, bei denen der Server einen Webdienst aufruft.",
   "users.perm.widget_remote_stats": "Zustand anderer Rechner lesen",
   "users.perm.widget_remote_stats_desc": "Widgets für den Zustand anderer Computer.",
+  "users.perm.service_control": "Dienste über ihre Widgets steuern",
+  "users.perm.service_control_desc": "Die Schaltflächen der Dienst-Widgets, etwa den Schutz von AdGuard Home pausieren oder einen Geschwindigkeitstest starten. Setzt API-Widgets voraus.",
   "users.perm.network_local": "Das lokale Netzwerk erreichen",
   "users.perm.network_local_desc": "Was dieses Konto dem Server vorgibt, darf in deinem lokalen Netz liegen. Aus: Der Server erreicht für es nur das Internet.",
   "users.perm.docker": "Docker-/Podman-Agenten",

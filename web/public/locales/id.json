@@ -604,6 +604,8 @@
   "users.perm.widget_api_desc": "Widget yang membuat server memanggil layanan web.",
   "users.perm.widget_remote_stats": "Membaca kondisi mesin lain",
   "users.perm.widget_remote_stats_desc": "Widget Server Health yang mengarah ke komputer lain.",
+  "users.perm.service_control": "Mengendalikan layanan dari widgetnya",
+  "users.perm.service_control_desc": "Tombol pada widget layanan, misalnya menjeda perlindungan AdGuard Home atau memulai uji kecepatan. Perlu widget API.",
   "users.perm.network_local": "Menjangkau jaringan lokal",
   "users.perm.network_local_desc": "Yang ditunjuk akun ini ke server boleh berada di jaringan lokal Anda. Mati, server hanya menjangkau internet untuknya.",
   "users.perm.docker": "Agen Docker / Podman",

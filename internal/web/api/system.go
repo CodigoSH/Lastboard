@@ -857,7 +857,8 @@ func restoreUserSettings(tx *sql.Tx, backup BackupData, ownerMap map[string]int)
 
 // restoreAccess writes back each account's permissions and label. The grants are
 // read and written again through access, so a file that was edited by hand
-// cannot store a level outside the scale or text the server would not read.
+// cannot store a level outside the scale or text the server would not read, and
+// one from an older version gains what an upgrade would have given it.
 func restoreAccess(tx *sql.Tx, backup BackupData, ownerMap map[string]int) error {
 	for _, ba := range backup.Access {
 		uid, owned := ownerMap[ba.Owner]
@@ -869,7 +870,7 @@ func restoreAccess(tx *sql.Tx, backup BackupData, ownerMap map[string]int) error
 		}
 		if _, err := tx.Exec(`INSERT INTO user_access (user_id, grants, label) VALUES (?, ?, ?)
 			ON CONFLICT (user_id) DO UPDATE SET grants = excluded.grants, label = excluded.label`,
-			uid, access.Encode(access.Decode(ba.Grants)), cleanLabel(ba.Label)); err != nil {
+			uid, access.Restored(ba.Grants), cleanLabel(ba.Label)); err != nil {
 			return &restoreError{http.StatusInternalServerError, "general.db_error"}
 		}
 	}

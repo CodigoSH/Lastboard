@@ -604,6 +604,8 @@
   "users.perm.widget_api_desc": "让服务器调用网络服务的小组件。",
   "users.perm.widget_remote_stats": "读取其他机器的状态",
   "users.perm.widget_remote_stats_desc": "指向其他计算机的 Server Health 小组件。",
+  "users.perm.service_control": "通过小组件控制服务",
+  "users.perm.service_control_desc": "服务小组件上的按钮，例如暂停 AdGuard Home 的防护或开始测速。需要 API 小组件。",
   "users.perm.network_local": "访问本地网络",
   "users.perm.network_local_desc": "此账户指定给服务器的目标可以在你的本地网络中。关闭时，服务器只会替它访问互联网。",
   "users.perm.docker": "Docker / Podman 代理",

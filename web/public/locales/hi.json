@@ -604,6 +604,8 @@
   "users.perm.widget_api_desc": "ऐसे विजेट जो सर्वर से वेब सेवा को कॉल करवाते हैं।",
   "users.perm.widget_remote_stats": "अन्य मशीनों की स्थिति पढ़ना",
   "users.perm.widget_remote_stats_desc": "अन्य कंप्यूटरों की ओर इशारा करने वाले Server Health विजेट।",
+  "users.perm.service_control": "विजेट से सेवाएँ नियंत्रित करना",
+  "users.perm.service_control_desc": "सेवा विजेट के बटन, जैसे AdGuard Home की सुरक्षा रोकना या स्पीड टेस्ट शुरू करना। API विजेट ज़रूरी हैं।",
   "users.perm.network_local": "स्थानीय नेटवर्क तक पहुँच",
   "users.perm.network_local_desc": "यह खाता सर्वर को जो लक्ष्य बताए वह आपके स्थानीय नेटवर्क पर हो सकता है। बंद होने पर सर्वर उसके लिए केवल इंटरनेट तक पहुँचता है।",
   "users.perm.docker": "Docker / Podman एजेंट",

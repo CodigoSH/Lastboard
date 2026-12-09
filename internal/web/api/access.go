@@ -164,7 +164,7 @@ func accessView(a Account) map[string]any {
 	can := map[string]bool{}
 	for _, c := range []access.Cap{
 		access.BoardEdit, access.BoardMultiple, access.BoardTransfer, access.IconsInternet,
-		access.WidgetAPI, access.WidgetRemoteStats,
+		access.WidgetAPI, access.WidgetRemoteStats, access.ServiceControl,
 		access.DockerView, access.DockerControl, access.ProxmoxView, access.ProxmoxControl,
 		access.WatchStatus, access.WatchMonitor, access.WatchAlerts, access.ServerTelemetry,
 	} {
@@ -179,10 +179,18 @@ func accessView(a Account) map[string]any {
 }
 
 // GiveMembersTheirAccess gives every member without permissions what members
-// could do before permissions existed (access.Existing). It runs at every start
-// and after a restore; see database.GiveMembersTheirAccess.
+// could do before permissions existed (access.Existing), and every Homelab
+// account stored before a permission was added to Homelab that permission
+// (access.GainsServiceControl). It runs at every start and after a restore,
+// so a backup from an older version comes back as an upgrade would leave it.
+// It returns how many accounts it wrote.
 func GiveMembersTheirAccess(db *sql.DB) (int, error) {
-	return database.GiveMembersTheirAccess(db, access.Encode(access.Existing()))
+	given, err := database.GiveMembersTheirAccess(db, access.Encode(access.Existing()))
+	if err != nil {
+		return given, err
+	}
+	gained, err := database.RewriteMemberGrants(db, access.GainsServiceControl)
+	return given + gained, err
 }
 
 // accessInput is what the account form sends about permissions: a profile to

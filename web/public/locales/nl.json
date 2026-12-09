@@ -604,6 +604,8 @@
   "users.perm.widget_api_desc": "Widgets waarmee de server een webservice aanroept.",
   "users.perm.widget_remote_stats": "De status van andere machines lezen",
   "users.perm.widget_remote_stats_desc": "Server Health-widgets gericht op andere computers.",
+  "users.perm.service_control": "Diensten bedienen vanuit hun widgets",
+  "users.perm.service_control_desc": "De knoppen op dienstwidgets, zoals de bescherming van AdGuard Home pauzeren of een snelheidstest starten. Vereist API-widgets.",
   "users.perm.network_local": "Het lokale netwerk bereiken",
   "users.perm.network_local_desc": "Wat dit account de server opgeeft mag op je lokale netwerk staan. Uit, dan bereikt de server er alleen internet voor.",
   "users.perm.docker": "Docker-/Podman-agents",

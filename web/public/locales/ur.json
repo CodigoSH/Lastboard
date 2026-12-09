@@ -604,6 +604,8 @@
   "users.perm.widget_api_desc": "وہ ویجٹ جو سرور سے ویب سروس کو کال کراتے ہیں۔",
   "users.perm.widget_remote_stats": "دوسری مشینوں کی حالت پڑھنا",
   "users.perm.widget_remote_stats_desc": "دوسرے کمپیوٹرز کی طرف اشارہ کرنے والے Server Health ویجٹ۔",
+  "users.perm.service_control": "ویجٹ سے سروسز کنٹرول کرنا",
+  "users.perm.service_control_desc": "سروس ویجٹ کے بٹن، جیسے AdGuard Home کی حفاظت روکنا یا اسپیڈ ٹیسٹ شروع کرنا۔ API ویجٹ ضروری ہیں۔",
   "users.perm.network_local": "مقامی نیٹ ورک تک رسائی",
   "users.perm.network_local_desc": "یہ اکاؤنٹ سرور کو جو ہدف بتائے وہ آپ کے مقامی نیٹ ورک میں ہو سکتا ہے۔ بند ہونے پر سرور اس کے لیے صرف انٹرنیٹ تک پہنچتا ہے۔",
   "users.perm.docker": "Docker / Podman ایجنٹ",

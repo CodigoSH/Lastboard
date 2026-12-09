@@ -604,6 +604,8 @@
   "users.perm.widget_api_desc": "サーバーにWebサービスを呼び出させるウィジェット。",
   "users.perm.widget_remote_stats": "他のマシンの状態を読む",
   "users.perm.widget_remote_stats_desc": "他のコンピューターを対象にしたServer Healthウィジェット。",
+  "users.perm.service_control": "ウィジェットからサービスを操作する",
+  "users.perm.service_control_desc": "サービスウィジェットのボタン。AdGuard Home の保護の一時停止や速度テストの開始など。APIウィジェットが必要です。",
   "users.perm.network_local": "ローカルネットワークに届く",
   "users.perm.network_local_desc": "このアカウントがサーバーに指定する先は、ローカルネットワーク内でもかまいません。オフの間、サーバーはこのアカウントのためにインターネットだけに接続します。",
   "users.perm.docker": "Docker / Podmanエージェント",

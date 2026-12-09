@@ -604,6 +604,8 @@
   "users.perm.widget_api_desc": "Widżety, przez które serwer wywołuje usługę internetową.",
   "users.perm.widget_remote_stats": "Odczyt stanu innych maszyn",
   "users.perm.widget_remote_stats_desc": "Widżety Server Health skierowane na inne komputery.",
+  "users.perm.service_control": "Sterowanie usługami z ich widżetów",
+  "users.perm.service_control_desc": "Przyciski widżetów usług, np. wstrzymanie ochrony AdGuard Home lub uruchomienie testu prędkości. Wymaga widżetów API.",
   "users.perm.network_local": "Dostęp do sieci lokalnej",
   "users.perm.network_local_desc": "Pozwala temu kontu monitorować adresy z Twojej sieci lokalnej. Wyłączone: serwer łączy się dla niego tylko z internetem.",
   "users.perm.docker": "Agenci Docker / Podman",

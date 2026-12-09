@@ -18,6 +18,7 @@ export interface Grants {
     icons_internet: boolean;
     widget_api: boolean;
     widget_remote_stats: boolean;
+    service_control: boolean;
     network_local: boolean;
     docker: Level;
     proxmox: Level;
@@ -40,21 +41,21 @@ export const PROFILE_IDS: ProfileId[] = ['viewer', 'standard', 'homelab'];
 export const PROFILES: Record<ProfileId, Grants> = {
     viewer: {
         board_edit: false, board_multiple: false, board_transfer: false, icons_internet: false,
-        widget_api: false, widget_remote_stats: false, network_local: false,
+        widget_api: false, widget_remote_stats: false, service_control: false, network_local: false,
         docker: 0, proxmox: 0,
         watch_status: false, watch_monitor: false, watch_alerts: false,
         server_telemetry: true,
     },
     standard: {
         board_edit: true, board_multiple: true, board_transfer: true, icons_internet: true,
-        widget_api: true, widget_remote_stats: false, network_local: false,
+        widget_api: true, widget_remote_stats: false, service_control: false, network_local: false,
         docker: 0, proxmox: 0,
         watch_status: true, watch_monitor: false, watch_alerts: false,
         server_telemetry: true,
     },
     homelab: {
         board_edit: true, board_multiple: true, board_transfer: true, icons_internet: true,
-        widget_api: true, widget_remote_stats: true, network_local: true,
+        widget_api: true, widget_remote_stats: true, service_control: true, network_local: true,
         docker: 2, proxmox: 2,
         watch_status: true, watch_monitor: true, watch_alerts: true,
         server_telemetry: true,
@@ -87,6 +88,7 @@ export const PERM_GROUPS: PermGroup[] = [
     { id: 'widgets', perms: [
         { key: 'widget_api', kind: 'bool' },
         { key: 'widget_remote_stats', kind: 'bool' },
+        { key: 'service_control', kind: 'bool', needs: 'widget_api' },
     ] },
     { id: 'network', perms: [
         { key: 'network_local', kind: 'bool' },
