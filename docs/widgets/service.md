@@ -33,6 +33,8 @@ The tile adapts to its size, not to the window:
 - **Two rows or more**, it adds one block under the figures — the chart, or the table, or the first list — and the footer with the buttons.
 - **At least four columns by three rows**, it shows everything the reading brings: the chart beside the lists (two lists from six columns wide), the table, the count of tests.
 
+Point at a **chart** — or touch it — to read it: a mark follows the pointer and a box beside it says when that bar or point is from and the value of each line in it, with its unit. A dash means there was no reading then, such as a speed test that failed.
+
 The **footer** says what the service is doing — *Protection on*, *Automatic tests paused* — with a coloured dot, and what you chose to add: its version, and **Open →** to go to the service itself.
 
 ## The buttons

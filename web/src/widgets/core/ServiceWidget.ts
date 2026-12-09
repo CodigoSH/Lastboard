@@ -7,7 +7,7 @@ import { eventBus, EVENTS } from '../../services/EventBus';
 import { actOnService, readService, serviceSchema, shortSpan } from '../../services/serviceWidgets';
 import type { Action, Schema, ServiceContent, ServiceReply, View } from '../service/serviceTypes';
 import {
-    bodyHtml, Frame, needsConfirm, MORE, placeMenu, reasonKey, stateFor, stateHtml, visibleActions, Words,
+    bodyHtml, chartPointAt, chartTipHtml, Frame, needsConfirm, MORE, placeMenu, reasonKey, stateFor, stateHtml, visibleActions, Words,
 } from '../service/serviceView.template';
 
 /** One unanswered reading is a hiccup; this many in a row is a service that is down. */
@@ -32,6 +32,7 @@ const WORDS: Words = {
     num: (v, decimals = 0) => i18n.formatNumber(v, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }),
     clock: ms => i18n.formatDateTime(ms, { hour: '2-digit', minute: '2-digit' }),
     day: dayName,
+    date: ms => i18n.formatDateTime(ms, { weekday: 'short', day: 'numeric', month: 'short' }),
     span: shortSpan,
 };
 
@@ -54,6 +55,8 @@ class ServiceWidget extends HTMLElement {
     private _loading = true;
     private _open: string | null = null;
     private _busy: { action: string; since: number } | null = null;
+    /** Where the pointer is over a chart, as a fraction of its width, so a new reading keeps the tip it had. */
+    private _hover: { chart: string; fraction: number } | null = null;
     private _busyTimer: number | undefined;
     private _timer: number | undefined;
     private _reading = false;
@@ -76,6 +79,9 @@ class ServiceWidget extends HTMLElement {
 
     connectedCallback() {
         this.shadowRoot!.addEventListener('click', this.onClick);
+        this.shadowRoot!.addEventListener('pointermove', this.onChartMove as EventListener);
+        this.shadowRoot!.addEventListener('pointerdown', this.onChartMove as EventListener);
+        this.shadowRoot!.addEventListener('pointerout', this.onChartLeave);
         document.addEventListener('pointerdown', this.onOutside, true);
         document.addEventListener('keydown', this.onKey);
         this._resize = new ResizeObserver(() => this.measure());
@@ -92,6 +98,9 @@ class ServiceWidget extends HTMLElement {
 
     disconnectedCallback() {
         this.shadowRoot!.removeEventListener('click', this.onClick);
+        this.shadowRoot!.removeEventListener('pointermove', this.onChartMove as EventListener);
+        this.shadowRoot!.removeEventListener('pointerdown', this.onChartMove as EventListener);
+        this.shadowRoot!.removeEventListener('pointerout', this.onChartLeave);
         document.removeEventListener('pointerdown', this.onOutside, true);
         document.removeEventListener('keydown', this.onKey);
         this._resize?.disconnect();
@@ -242,8 +251,56 @@ class ServiceWidget extends HTMLElement {
         if (html !== this._html) {
             this._html = html;
             root.innerHTML = html;
+            if (this._hover) this.pointAt(this._hover.chart, this._hover.fraction);
         }
         this.placeOpenMenu();
+    }
+
+    /* ------------------------------------------------------- pointing at a chart */
+
+    private readonly onChartMove = (ev: PointerEvent) => {
+        const plot = (ev.target as Element | null)?.closest?.('.plot') as HTMLElement | null;
+        if (!plot) return;
+        const box = plot.getBoundingClientRect();
+        if (!box.width) return;
+        // The drawing runs left to right in every language, so the pointer is read in screen terms.
+        this.pointAt(plot.dataset.chart || '', (ev.clientX - box.left) / box.width);
+    };
+
+    private readonly onChartLeave = (ev: Event) => {
+        const plot = (ev.target as Element | null)?.closest?.('.plot');
+        // Leaving a bar for the chart around it is still pointing at the chart.
+        if (!plot || plot.contains((ev as PointerEvent).relatedTarget as Node | null)) return;
+        this._hover = null;
+        plot.querySelector('.tip')?.classList.remove('on');
+        plot.querySelector('.cur')?.classList.remove('on');
+    };
+
+    /** Shows the reading under a point of a chart: a mark on its column and a tip beside it. */
+    private pointAt(key: string, fraction: number) {
+        const chart = this._view?.charts?.find(c => c.key === key);
+        const plot = this.shadowRoot!.querySelector(`.plot[data-chart="${cssEscape(key)}"]`) as HTMLElement | null;
+        const tip = plot?.querySelector('.tip') as HTMLElement | null;
+        const cur = plot?.querySelector('.cur') as HTMLElement | null;
+        if (!chart || !plot || !tip || !cur) { this._hover = null; return; }
+        this._hover = { chart: key, fraction };
+        const { index, x } = chartPointAt(chart, fraction);
+        const n = Math.max(chart.times.length, ...chart.series.map(s => s.points.length), 1);
+        // A bar is marked as its whole column; a line's point by a thin line through it.
+        const band = chart.kind === 'lines' ? 0 : 100 / n;
+        cur.classList.toggle('band', band > 0);
+        cur.style.left = `${x * 100 - band / 2}%`;
+        cur.style.width = band ? `${band}%` : '';
+        cur.classList.add('on');
+        tip.innerHTML = chartTipHtml(chart, index, WORDS);
+        tip.dir = getComputedStyle(this).direction === 'rtl' ? 'rtl' : 'ltr';
+        // Beside the mark, on whichever side has room, and never past the plot's edges.
+        const width = plot.clientWidth;
+        const px = x * width;
+        const w = tip.offsetWidth;
+        const left = px + 12 + w <= width ? px + 12 : px - 12 - w;
+        tip.style.left = `${Math.max(0, Math.min(left, width - w))}px`;
+        tip.classList.add('on');
     }
 
     /** Puts an open menu over its button, with its point over the button's middle. */
@@ -415,7 +472,21 @@ const STYLE = `
 .chart .head { display: flex; justify-content: space-between; gap: 10px; font: 400 9.5px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 6px; white-space: nowrap; }
 .chart .head > span:last-child { display: flex; gap: 10px; }
 .lg::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-inline-end: 4px; vertical-align: -1px; background: var(--c); }
+.chart .plot { flex: 1; min-height: 0; position: relative; display: flex; direction: ltr; }
 .chart svg { flex: 1; min-height: 0; width: 100%; display: block; }
+/* What follows the pointer over a chart: a dashed line through a point, or a soft band over a bar's column. */
+.plot .cur { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--text-dim); opacity: 0; pointer-events: none; }
+.plot .cur.band { border: 0; background: var(--text-main); }
+.plot .cur.on { opacity: .55; }
+.plot .cur.band.on { opacity: .07; }
+.plot .tip { position: absolute; top: 2px; z-index: 4; pointer-events: none; padding: 6px 9px; border-radius: 8px; background: var(--surface-solid);
+    border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); font: 400 11px/1.5 var(--font-mono); color: var(--text-main);
+    white-space: nowrap; opacity: 0; transition: opacity .1s; }
+.plot .tip.on { opacity: 1; }
+.tip .tt-when { color: var(--text-dim); font-size: 10px; margin-bottom: 2px; }
+.tip .tt-row { display: flex; align-items: center; gap: 6px; }
+.tip .tt-row b { margin-inline-start: auto; padding-inline-start: 12px; font-weight: 600; }
+.tip .k { width: 7px; height: 7px; border-radius: 2px; background: var(--c); flex: none; }
 .chart svg .s-mut { opacity: .45; }
 .chart svg .area { opacity: .10; stroke: none; }
 .chart svg .line { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; }

@@ -221,7 +221,7 @@ async function runTest(root: ShadowRoot, itemId: number, content: ServiceContent
         result.className = 'svc-ok';
         result.textContent = `✓ ${t('widget.service.test_ok', { service: note ? `${st.schema.name} ${note}` : st.schema.name })}`;
     } else {
-        const words: Words = { t, num: v => i18n.formatNumber(v), clock: () => '', day: () => '', span: shortSpan };
+        const words: Words = { t, num: v => i18n.formatNumber(v), clock: () => '', day: () => '', date: () => '', span: shortSpan };
         const s = stateFor(reply.error || 'unreachable', words, { service: st.schema.name, now: Date.now() });
         result.className = 'svc-bad';
         result.textContent = s.title || s.text;

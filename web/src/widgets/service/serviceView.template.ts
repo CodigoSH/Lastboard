@@ -19,6 +19,8 @@ export interface Words {
     clock(ms: number): string;
     /** A short day name ("Wed"). */
     day(ms: number): string;
+    /** A day with its date ("Wed 9 Dec"). */
+    date(ms: number): string;
     /** A span of time named ("42 min"). */
     span(seconds: number): string;
 }
@@ -152,12 +154,59 @@ export function axisLabels(times: number[], words: Words): string[] {
     });
 }
 
+/**
+ * The reading under a point of a chart, from 0 (its left edge) to 1 (its right):
+ * which column it is, and where that column's middle is, on the same scale. A bar
+ * owns its slice of the width; a line's points sit on the edges and between.
+ * The drawing runs left to right in every language, as time does on its axis.
+ */
+export function chartPointAt(c: Chart, fraction: number): { index: number; x: number } {
+    const n = Math.max(c.times.length, ...c.series.map(s => s.points.length), 1);
+    const f = Math.min(Math.max(Number.isFinite(fraction) ? fraction : 0, 0), 1);
+    if (c.kind === 'lines') {
+        if (n < 2) return { index: 0, x: 0 };
+        const index = Math.round(f * (n - 1));
+        return { index, x: index / (n - 1) };
+    }
+    const index = Math.min(n - 1, Math.floor(f * n));
+    return { index, x: (index + 0.5) / n };
+}
+
+/** When a column of a chart was: an hour as its span, a day as its date, a test as its date and time. */
+export function chartWhen(c: Chart, index: number, words: Words): string {
+    const t = c.times[index];
+    if (typeof t !== 'number') return '';
+    const step = c.times.length > 1 ? c.times[1] - c.times[0] : 0;
+    if (c.kind !== 'lines' && step > 0 && step < 20 * 3600_000) return `${words.clock(t)}–${words.clock(t + step)}`;
+    if (c.kind !== 'lines' && step > 0) return words.date(t);
+    return `${words.date(t)} ${words.clock(t)}`;
+}
+
+/** A value pointed at, as the figures write it: whole when it is, one decimal under a hundred. */
+function pointValue(v: number | null | undefined, unit: string | undefined, words: Words): string {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return '—';
+    const decimals = Number.isInteger(v) || Math.abs(v) >= 100 ? 0 : 1;
+    return `${words.num(v, decimals)}${unit ? ` ${e(unit)}` : ''}`;
+}
+
+/** What the tip over a chart says for one column: when, then each series with its colour and value. */
+export function chartTipHtml(c: Chart, index: number, words: Words): string {
+    const when = chartWhen(c, index, words);
+    const rows = c.series.map(s => `<div class="tt-row"><span class="k" style="--c:${colour(s.tone)}"></span>`
+        // A figure reads left to right in every language: its unit stays after it.
+        + `<span>${e(words.t(s.label))}</span><b dir="ltr">${pointValue(s.points[index], s.unit, words)}</b></div>`).join('');
+    return `${when ? `<div class="tt-when">${e(when)}</div>` : ''}${rows}`;
+}
+
 export function chartHtml(c: Chart, words: Words, withAxis: boolean): string {
     const legend = c.series.map(s => `<span class="lg" style="--c:${colour(s.tone)}">${e(words.t(s.label))}</span>`).join('');
     const svg = c.kind === 'lines' ? linesSvg(c) : barsSvg(c);
     const axis = withAxis ? axisLabels(c.times, words) : [];
+    // The plot carries the line that follows the pointer and the tip it opens; the widget moves them.
     return `<div class="chart"><div class="head"><span>${e(words.t(c.title))}</span><span>${legend}</span></div>`
+        + `<div class="plot" data-chart="${e(c.key)}">`
         + `<svg class="${c.kind === 'lines' ? 'lines' : 'bars'}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${svg}</svg>`
+        + `<i class="cur"></i><div class="tip" role="tooltip"></div></div>`
         + (axis.length ? `<div class="axis">${axis.map(a => `<span>${e(a)}</span>`).join('')}</div>` : '')
         + '</div>';
 }

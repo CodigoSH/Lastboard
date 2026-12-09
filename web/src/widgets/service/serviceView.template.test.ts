@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
-    needsConfirm,
+    needsConfirm, chartHtml, chartPointAt, chartTipHtml, chartWhen,
     axisLabels, bodyHtml, footHtml, kpiCount, menuHtml, MORE, placeMenu, reasonKey, stateFor, statusText, tierOf,
     visibleActions, type Frame, type Words,
 } from './serviceView.template';
@@ -11,6 +11,7 @@ const words: Words = {
     num: (v, d) => (d ? v.toFixed(d) : String(v)),
     clock: ms => `c${ms}`,
     day: ms => `d${ms}`,
+    date: ms => `D${ms}`,
     span: s => `${Math.round(s)}s`,
 };
 
@@ -216,5 +217,64 @@ describe('the states', () => {
         expect(reasonKey('secret_again')).toBe('widget.service.reason_auth');
         expect(reasonKey('local_network')).toBe('widget.service.reason_local');
         expect(reasonKey(undefined)).toBe('widget.service.reason_unknown');
+    });
+});
+
+describe('pointing at a chart', () => {
+    const wordsBase = words;
+    const H = 3_600_000;
+    const bars = { key: 'activity', kind: 'bars', title: 't', times: [0, H, 2 * H, 3 * H], series: [
+        { label: 'Queries', points: [10, 20, 30, 40] },
+        { label: 'Blocked', tone: 'accent', points: [1, 2, null, 4] },
+    ] };
+    const lines = { key: 'speed', kind: 'lines', title: 't', times: [0, 5 * H, 30 * H], series: [
+        { label: 'Down', tone: 'ok', unit: 'Mb/s', points: [918.1, 87.46, 500] },
+        { label: '<b>Up</b>', unit: 'Mb/s', points: [231, null, 12.04] },
+    ] };
+
+    test('a bar owns its slice of the width, and is marked at its middle', () => {
+        expect(chartPointAt(bars, 0)).toEqual({ index: 0, x: 0.125 });
+        expect(chartPointAt(bars, 0.26)).toEqual({ index: 1, x: 0.375 });
+        expect(chartPointAt(bars, 0.999)).toEqual({ index: 3, x: 0.875 });
+        expect(chartPointAt(bars, 1)).toEqual({ index: 3, x: 0.875 });
+        expect(chartPointAt(bars, -2).index).toBe(0);
+        expect(chartPointAt(bars, NaN).index).toBe(0);
+    });
+
+    test('a line is pointed at its nearest point, on the edges and between', () => {
+        expect(chartPointAt(lines, 0.2)).toEqual({ index: 0, x: 0 });
+        expect(chartPointAt(lines, 0.3)).toEqual({ index: 1, x: 0.5 });
+        expect(chartPointAt(lines, 1)).toEqual({ index: 2, x: 1 });
+        expect(chartPointAt({ ...lines, times: [0], series: [{ label: 'x', points: [1] }] }, 0.7)).toEqual({ index: 0, x: 0 });
+    });
+
+    test('an hour is said as its span, a day as its date, a test as its date and time', () => {
+        expect(chartWhen(bars, 1, words)).toBe(`c${H}–c${2 * H}`);
+        const days = { ...bars, times: [0, 24 * H] };
+        expect(chartWhen(days, 1, words)).toBe(`D${24 * H}`);
+        expect(chartWhen(lines, 2, words)).toBe(`D${30 * H} c${30 * H}`);
+        expect(chartWhen(lines, 9, words)).toBe('');
+    });
+
+    test('the tip names each series with its value, its unit and a dash where there is none', () => {
+        // Decimals as given: whole when the value is, one under a hundred.
+        const words = { ...wordsBase, num: (v: number, d?: number) => v.toFixed(d ?? 0) };
+        const at1 = chartTipHtml(lines, 1, words);
+        expect(at1).toContain('<div class="tt-when">');
+        expect(at1).toContain('<span>Down</span><b dir="ltr">87.5 Mb/s</b>');
+        expect(at1).toContain('<b dir="ltr">—</b>');
+        expect(chartTipHtml(lines, 0, words)).toContain('<span>Down</span><b dir="ltr">918 Mb/s</b>');
+        expect(chartTipHtml(lines, 0, words)).toContain('<b dir="ltr">231 Mb/s</b>');
+        expect(chartTipHtml(lines, 2, words)).toContain('<b dir="ltr">12.0 Mb/s</b>');
+        expect(chartTipHtml(bars, 3, words)).toContain('<span>Queries</span><b dir="ltr">40</b>');
+        // A label is text, never markup.
+        expect(at1).toContain('&lt;b&gt;Up&lt;/b&gt;');
+        expect(at1).not.toContain('<b>Up</b>');
+    });
+
+    test('a chart carries the mark and the tip the widget moves, named by its key', () => {
+        const html = chartHtml(bars, words, true);
+        expect(html).toContain('<div class="plot" data-chart="activity">');
+        expect(html).toContain('<i class="cur"></i><div class="tip" role="tooltip"></div></div>');
     });
 });
