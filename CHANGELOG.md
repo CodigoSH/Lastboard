@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/spec/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.2] - 2026-12-09
+
+### Added
+
+- The side panel of a running container now shows what it has received and sent over the network since it started, as one line in the summary. These are the totals Docker already keeps: nothing is stored, they start again from zero when the container restarts, and the line is left out for a stopped container or when the engine lists no network interface (a container on the host's own network, for instance).
+
 ## [1.11.1] - 2026-12-06
 
 ### Added
