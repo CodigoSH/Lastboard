@@ -119,6 +119,14 @@ type DockerStats struct {
 	MemPercent float64
 	MemUsed    uint64
 	MemLimit   uint64
+	// NetRx and NetTx are the bytes the container has received and sent over all its
+	// interfaces since it started, as the daemon counts them: a total, not a rate, and
+	// back to zero when the container is. HasNet is false when the daemon gave no
+	// interfaces at all (a container on the host's own network, or an engine that
+	// does not report them), so a zero that means "none" is not drawn as a reading.
+	NetRx  uint64
+	NetTx  uint64
+	HasNet bool
 }
 
 // ─── Private Helper ────────────────────────────────────────────────────────────
@@ -593,6 +601,12 @@ type dockerAPIStats struct {
 		Usage uint64 `json:"usage"`
 		Limit uint64 `json:"limit"`
 	} `json:"memory_stats"`
+
+	// Networks is one entry per interface, keyed by its name.
+	Networks map[string]struct {
+		RxBytes uint64 `json:"rx_bytes"`
+		TxBytes uint64 `json:"tx_bytes"`
+	} `json:"networks"`
 }
 
 // ─── ContainerAction ──────────────────────────────────────────────────────────

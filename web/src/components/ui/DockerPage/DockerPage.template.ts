@@ -395,6 +395,13 @@ export function portText(p: { container: string; host_ip: string; host_port: str
 
 const none = (t: T): string => `<div class="chart__empty">${e(t('dockerpage.none'))}</div>`;
 
+/** What the container has received and sent since it started: the two totals, each under its arrow's name. */
+export function networkHtml(s: ContainerStats, t: T, fmt: Fmt): string {
+    const part = (arrow: string, key: string, bytes: number | undefined) =>
+        `<span class="dim" title="${e(t(key))}">${arrow}</span> ${e(fmt.bytes(bytes ?? 0))}`;
+    return `<span dir="ltr">${part('↓', 'dockerpage.net_received', s.NetRx)}&nbsp;&nbsp;&nbsp;${part('↑', 'dockerpage.net_sent', s.NetTx)}</span>`;
+}
+
 /** The summary tab: live readings, the facts, then the ports. */
 export function summaryTabHtml(d: DockerDetail, c: DockerContainer, stats: ContainerStats | undefined, link: string, t: T, fmt: Fmt): string {
     const running = stateLevel(d.state) !== 'off';
@@ -412,6 +419,8 @@ export function summaryTabHtml(d: DockerDetail, c: DockerContainer, stats: Conta
     const facts = [
         fact(t('dockerpage.health'), d.health ? healthChip(d.health, t) : '—'),
         fact(t('dockerpage.started'), date(d.started_at)),
+        // A running count since it started, when the daemon lists an interface: no history, only what Docker holds.
+        running && stats?.HasNet ? fact(t('dockerpage.network_since_start'), networkHtml(stats, t, fmt), true) : '',
         // A stopped container is asked how it ended; a running one has not.
         !running || d.exit_code !== 0 ? fact(t('dockerpage.exit_code'), tech(String(d.exit_code))) : '',
         !running && d.finished_at ? fact(t('dockerpage.finished'), date(d.finished_at)) : '',

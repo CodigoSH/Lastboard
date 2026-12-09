@@ -113,6 +113,23 @@ describe('the summary tab', () => {
         expect(summaryTabHtml(detail({ state: 'exited' }), ctr({ State: 'exited' }), s, '', t, fmt)).not.toContain('P(12.5)');
     });
 
+    test('network totals only for a running container the daemon gave interfaces for', () => {
+        const base = { CPUPercent: 1, MemPercent: 1, MemUsed: 1, MemLimit: 10 };
+        const withNet = { ...base, NetRx: 1840, NetTx: 312, HasNet: true };
+        const html = summaryTabHtml(detail(), ctr(), withNet, '', t, fmt);
+        expect(html).toContain('dockerpage.network_since_start');
+        expect(html).toContain('B(1840)');
+        expect(html).toContain('B(312)');
+        // the row is a wide one, so the table of facts keeps its pairs
+        expect(html).toMatch(/fact fact--w"><span class="lbl">\[dockerpage\.network_since_start\]/);
+        // no interfaces listed: unknown, not "0 B"
+        expect(summaryTabHtml(detail(), ctr(), { ...base, NetRx: 0, NetTx: 0, HasNet: false }, '', t, fmt)).not.toContain('network_since_start');
+        expect(summaryTabHtml(detail(), ctr(), base, '', t, fmt)).not.toContain('network_since_start');
+        expect(summaryTabHtml(detail(), ctr(), undefined, '', t, fmt)).not.toContain('network_since_start');
+        // a stopped container has no counters of its own
+        expect(summaryTabHtml(detail({ state: 'exited' }), ctr({ State: 'exited' }), withNet, '', t, fmt)).not.toContain('network_since_start');
+    });
+
     test('mounts say whether they are read-only; empty lists say "none"', () => {
         const html = mountsTabHtml(detail({ mounts: [
             { type: 'bind', source: '/a', destination: '/b', read_only: true },

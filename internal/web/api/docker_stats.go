@@ -136,6 +136,17 @@ func cpuPercent(r reading, prev cpuSample, hasPrev bool) (pct float64, ok bool) 
 	return 0, false
 }
 
+// netTotals adds up what a container has received and sent over every interface the
+// daemon lists. ok is false when it lists none, which is not the same as zero bytes.
+func netTotals(a dockerAPIStats) (rx, tx uint64, ok bool) {
+	for _, n := range a.Networks {
+		rx += n.RxBytes
+		tx += n.TxBytes
+		ok = true
+	}
+	return rx, tx, ok
+}
+
 // GetContainersStats reads several containers from one host in one go.
 //
 // Containers that fail are left out of the map rather than failing the batch: one
@@ -201,6 +212,7 @@ func GetContainersStats(ctx context.Context, hostURL string, ids []string) (map[
 			mem = float64(r.api.MemoryStats.Usage) / float64(r.api.MemoryStats.Limit) * 100.0
 		}
 		s := DockerStats{CPUPercent: result[id], MemPercent: mem, MemUsed: r.api.MemoryStats.Usage, MemLimit: r.api.MemoryStats.Limit}
+		s.NetRx, s.NetTx, s.HasNet = netTotals(r.api)
 		out[id] = s
 		hs.out[id], hs.outAt[id] = s, done
 		hs.samples[id] = r.sample()

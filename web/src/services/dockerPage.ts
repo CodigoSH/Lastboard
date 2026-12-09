@@ -44,7 +44,11 @@ export interface LogLine {
 
 export interface LogBatch { lines: LogLine[]; truncated: boolean }
 
-export interface ContainerStats { CPUPercent: number; MemPercent: number; MemUsed: number; MemLimit: number }
+export interface ContainerStats {
+    CPUPercent: number; MemPercent: number; MemUsed: number; MemLimit: number;
+    /** Bytes received and sent since the container started; `HasNet` is false when the daemon listed no interface. */
+    NetRx?: number; NetTx?: number; HasNet?: boolean;
+}
 
 // ── Errors ─────────────────────────────────────────────────────────────────
 
@@ -140,7 +144,7 @@ export async function fetchLogs(host: DockerHost, id: string, opts: { tail?: num
 export async function fetchStats(host: DockerHost, ids: string[]): Promise<Record<string, ContainerStats>> {
     if (!ids.length) return {};
     if (isDemoMode()) {
-        return Object.fromEntries(ids.map(id => [id, { CPUPercent: 3.2, MemPercent: 14.5, MemUsed: 3e8, MemLimit: 2e9 }]));
+        return Object.fromEntries(ids.map(id => [id, { CPUPercent: 3.2, MemPercent: 14.5, MemUsed: 3e8, MemLimit: 2e9, NetRx: 1.84e9, NetTx: 3.12e8, HasNet: true }]));
     }
     const out = await post<Record<string, ContainerStats>>('/api/docker/stats', { ...hostRef(host), ids });
     return out && typeof out === 'object' ? out : {};

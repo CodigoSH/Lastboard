@@ -26,8 +26,10 @@ type quickDaemon struct {
 	wait    time.Duration
 	cpuStep uint64
 	sysStep uint64
-	inFly   atomic.Int64
-	peak    atomic.Int64
+	// networks, when set, is the `,"networks":{…}` part added to every answer.
+	networks string
+	inFly    atomic.Int64
+	peak     atomic.Int64
 }
 
 func newQuickDaemon(t *testing.T) *quickDaemon {
@@ -59,7 +61,7 @@ func newQuickDaemon(t *testing.T) *quickDaemon {
 		d.mu.Unlock()
 		fmt.Fprintf(w, `{"cpu_stats":{"cpu_usage":{"total_usage":%d},"system_cpu_usage":%d,"online_cpus":4},
 			"precpu_stats":{"cpu_usage":{"total_usage":0},"system_cpu_usage":0},
-			"memory_stats":{"usage":50,"limit":200}}`, 1_000_000_000+k*d.cpuStep, 1_000_000_000_000+k*d.sysStep)
+			"memory_stats":{"usage":50,"limit":200}%s}`, 1_000_000_000+k*d.cpuStep, 1_000_000_000_000+k*d.sysStep, d.networks)
 	}))
 	t.Cleanup(d.srv.Close)
 	return d
@@ -270,5 +272,40 @@ func TestTheCPUFromTwoReadingsInTheEdgeCases(t *testing.T) {
 	}
 	if _, ok := cpuPercent(mk(2000, 20000, 4, at.Add(time.Second)), cpuSample{}, false); ok {
 		t.Errorf("with no reading before there is nothing to compare with")
+	}
+}
+
+// What a container has received and sent is the sum over every interface the daemon
+// lists, and the totals travel with the other readings.
+func TestTheNetworkTotalsAreTheSumOfEveryInterface(t *testing.T) {
+	quick(t, 20*time.Millisecond, time.Second)
+	d := newQuickDaemon(t)
+	d.networks = `,"networks":{"eth0":{"rx_bytes":1000,"tx_bytes":200},"eth1":{"rx_bytes":30,"tx_bytes":4}}`
+
+	got, err := GetContainersStats(context.Background(), d.srv.URL, ids(2))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, s := range got {
+		if !s.HasNet || s.NetRx != 1030 || s.NetTx != 204 {
+			t.Fatalf("%s: network %d received, %d sent, known %v; want 1030 and 204", id, s.NetRx, s.NetTx, s.HasNet)
+		}
+	}
+}
+
+// A daemon that lists no interface (a container on the host's own network) is not
+// read as a container that moved no traffic: nothing is known, and the page can say so.
+func TestNoInterfacesIsNotZeroTraffic(t *testing.T) {
+	quick(t, 20*time.Millisecond, time.Second)
+	d := newQuickDaemon(t)
+
+	got, err := GetContainersStats(context.Background(), d.srv.URL, ids(2))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, s := range got {
+		if s.HasNet || s.NetRx != 0 || s.NetTx != 0 {
+			t.Fatalf("%s: network %+v from an answer with no interfaces, want unknown", id, s)
+		}
 	}
 }

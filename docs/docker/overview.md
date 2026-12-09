@@ -176,7 +176,7 @@ A container can have a **face** and a **bookmark**:
 
 The panel has four tabs:
 
-- **Summary** — live CPU and memory use and the restart count, then the state, health, when it started, how it ended (the end time and the exit code for a container that is not running, and the exit code alone when it is running again after a non-zero one), its restart policy, when it was created, its image and its Compose project; below that, the published ports.
+- **Summary** — live CPU and memory use and the restart count, then the state, health, when it started, what the container has **received and sent over the network since it started** (the totals Docker keeps, which start again from zero when the container does; a container that is running and whose engine lists no network interface, such as one on the host's own network, shows no such line), how it ended (the end time and the exit code for a container that is not running, and the exit code alone when it is running again after a non-zero one), its restart policy, when it was created, its image and its Compose project; below that, the published ports.
 - **Logs** — see below.
 - **Environment** — the **names** of its environment variables.
 - **Mounts & networks** — each mount marked read-only or read-write, and the networks with the container's address on each.
