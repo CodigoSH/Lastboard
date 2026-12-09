@@ -19,6 +19,7 @@ import { userStore } from '../../store/userStore';
 import { WidgetContentHelper } from '../../services/widgetContentHelper';
 import { notepadSanitizer } from '../../services/htmlSanitizer';
 import { isEnter } from '../../services/imeKeys';
+import { applyNoteFooter, noteFooterHTML, NOTE_FRAME_CSS, toolShown, watchNoteSize, type NoteTier, type ToolTier } from '../shell/noteFrame';
 
 // ============================================================================
 // ICONS (V14: Pro Minimalist - 1.5px Stroke, Lucide Style)
@@ -65,7 +66,8 @@ const ICONS = {
     unlock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>`,
     resize: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 9V6a2 2 0 0 0-2-2h-3"/><path d="M3 15v3a2 2 0 0 0 2 2h3"/><path d="M16 20h3a2 2 0 0 0 2-2v-3"/><path d="M8 4H5a2 2 0 0 0-2 2v3"/></svg>`,
     dockMinimize: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`,
-    dockMaximize: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>`
+    dockMaximize: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>`,
+    more: `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>`,
 };
 
 // ============================================================================
@@ -403,11 +405,37 @@ const CSS = `
 .img-resizer svg { width: 14px; height: 14px; }
 
 @keyframes pulse { 0% { opacity: 0.5; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0.5; transform: scale(0.9); } }
+
+/* ── The frame that follows the tile's size (foot, toolbar tiers, fade) ───────── */
+${NOTE_FRAME_CSS}
+.glass-dock { position: relative; }
+.dock-more[hidden] { display: none; }
+:host([data-tier="full"]) .dock-more { display: none; }
+:host([data-tier="compact"]) .dock-group .dock-btn[data-t="e"],
+:host([data-tier="compact"]) .dock-group .dock-btn[data-t="f"],
+:host([data-tier="essential"]) .dock-group .dock-btn[data-t="f"] { display: none; }
+:host([data-tier="compact"]) .dock-group:not(:has(.dock-btn[data-t="c"])) { display: none; }
+:host([data-tier="essential"]) .dock-group:not(:has(.dock-btn[data-t="c"], .dock-btn[data-t="e"])) { display: none; }
+.dock-more-menu {
+    display: none; position: absolute; inset-inline-end: 34px; bottom: calc(100% + 8px); z-index: 60;
+    width: 148px; flex-wrap: wrap; gap: 2px; padding: 6px;
+    background: var(--surface-solid, #242424); border: 1px solid var(--lb-border, rgba(255,255,255,0.1));
+    border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+}
+.dock-more-menu.open { display: flex; }
+.dock-more-menu::after {
+    content: ""; position: absolute; top: 100%; inset-inline-end: 14px;
+    border: 6px solid transparent; border-top-color: var(--lb-border, rgba(255,255,255,0.1));
+}
+:host([data-rows="2"]) .dock-minimize-btn { bottom: 34px; }
 `;
 
 export class NotepadWidget extends HTMLElement {
     private _itemId: number = 0;
-    private _isDirty: boolean = false;
+    private _dirty: boolean = false;
+    /** Every change of it also redraws the foot, so what that says cannot lag behind the note. */
+    private get _isDirty(): boolean { return this._dirty; }
+    private set _isDirty(v: boolean) { this._dirty = v; this.updateFooter(); }
     private _isLocked: boolean = true;
     private _lastLockTime: number = 0;
 
@@ -425,6 +453,14 @@ export class NotepadWidget extends HTMLElement {
     private _unsubscribeI18n: (() => void) | undefined;
     private _unsubscribeStore: (() => void) | undefined;
     private _note = new GuardedNote();
+    private _stopSize: (() => void) | undefined;
+    private _moreOpen = false;
+    private _onOutside = (e: MouseEvent) => {
+        if (!this._moreOpen) return;
+        const path = e.composedPath();
+        const root = this.shadowRoot;
+        if (root && !path.includes(root.getElementById('dock-more-menu')!) && !path.includes(root.getElementById('dock-more')!)) this.setMoreOpen(false);
+    };
 
     static get observedAttributes() { return ['item-id']; }
 
@@ -441,6 +477,8 @@ export class NotepadWidget extends HTMLElement {
         }
         this.render();
         this.loadContent();
+        this._stopSize = watchNoteSize(this, () => { this.layoutTools(); this.updateMore(); });
+        document.addEventListener('mousedown', this._onOutside);
         // The note is read once when drawn, from the copy this browser kept, and
         // the real one arrives a moment later. Without listening, the widget kept
         // showing the old text until the next reload.
@@ -451,6 +489,8 @@ export class NotepadWidget extends HTMLElement {
 
     disconnectedCallback() {
         window.removeEventListener('beforeunload', this._boundBeforeUnload);
+        document.removeEventListener('mousedown', this._onOutside);
+        this._stopSize?.();
         if (this._unsubscribeI18n) this._unsubscribeI18n();
         if (this._unsubscribeStore) this._unsubscribeStore();
         if (this._isDirty && this._editor) noteDrafts.hold(this._itemId, { text: this._editor.innerHTML, note: this._note });
@@ -506,59 +546,64 @@ export class NotepadWidget extends HTMLElement {
                 ${this._isLocked ? ICONS.lock : ICONS.unlock}
             </button>` : ''}
 
-            <div class="editor-container ${containerClass}">
+            <div class="editor-container fade-box ${containerClass}">
                 <div class="editor" contenteditable="${!this._isLocked}" data-placeholder="${i18n.t('widget.notepad.placeholder')}"></div>
             </div>
 
             <div class="glass-dock ${dockClass}" id="glass-dock">
                 <div class="dock-group">
-                    <button class="dock-btn" data-fmt="undo" title="${i18n.t('widget.notepad.tool.undo')}">${ICONS.undo}</button>
-                    <button class="dock-btn" data-fmt="redo" title="${i18n.t('widget.notepad.tool.redo')}">${ICONS.redo}</button>
+                    <button class="dock-btn" data-fmt="undo" data-t="f" title="${i18n.t('widget.notepad.tool.undo')}">${ICONS.undo}</button>
+                    <button class="dock-btn" data-fmt="redo" data-t="f" title="${i18n.t('widget.notepad.tool.redo')}">${ICONS.redo}</button>
                 </div>
 
                 <div class="dock-group">
-                    <button class="dock-btn" data-fmt="formatBlock:H1" title="${i18n.t('widget.notepad.tool.h1')}" style="width:30px;">${ICONS.h1}</button>
-                    <button class="dock-btn" data-fmt="formatBlock:H2" title="${i18n.t('widget.notepad.tool.h2')}" style="width:30px;">${ICONS.h2}</button>
-                    <button class="dock-btn" data-fmt="formatBlock:H3" title="${i18n.t('widget.notepad.tool.h3')}" style="width:30px;">${ICONS.h3}</button>
+                    <button class="dock-btn" data-fmt="formatBlock:H1" data-t="e" title="${i18n.t('widget.notepad.tool.h1')}" style="width:30px;">${ICONS.h1}</button>
+                    <button class="dock-btn" data-fmt="formatBlock:H2" data-t="e" title="${i18n.t('widget.notepad.tool.h2')}" style="width:30px;">${ICONS.h2}</button>
+                    <button class="dock-btn" data-fmt="formatBlock:H3" data-t="f" title="${i18n.t('widget.notepad.tool.h3')}" style="width:30px;">${ICONS.h3}</button>
                 </div>
 
                 <div class="dock-group">
-                    <button class="dock-btn" data-fmt="bold" title="${i18n.t('widget.notepad.tool.bold')}">${ICONS.bold}</button>
-                    <button class="dock-btn" data-fmt="italic" title="${i18n.t('widget.notepad.tool.italic')}">${ICONS.italic}</button>
-                    <button class="dock-btn" data-fmt="underline" title="${i18n.t('widget.notepad.tool.underline')}">${ICONS.underline}</button>
-                    <button class="dock-btn" data-fmt="strikeThrough" title="${i18n.t('widget.notepad.tool.strike')}">${ICONS.strike}</button>
-                    <button class="dock-btn" title="${i18n.t('widget.notepad.tool.color')}">
+                    <button class="dock-btn" data-fmt="bold" data-t="c" title="${i18n.t('widget.notepad.tool.bold')}">${ICONS.bold}</button>
+                    <button class="dock-btn" data-fmt="italic" data-t="c" title="${i18n.t('widget.notepad.tool.italic')}">${ICONS.italic}</button>
+                    <button class="dock-btn" data-fmt="underline" data-t="e" title="${i18n.t('widget.notepad.tool.underline')}">${ICONS.underline}</button>
+                    <button class="dock-btn" data-fmt="strikeThrough" data-t="e" title="${i18n.t('widget.notepad.tool.strike')}">${ICONS.strike}</button>
+                    <button class="dock-btn" data-t="f" title="${i18n.t('widget.notepad.tool.color')}">
                         ${ICONS.color}
                         <input type="color" id="color-picker">
                     </button>
                 </div>
 
                 <div class="dock-group">
-                    <button class="dock-btn" data-fmt="justifyLeft" title="${i18n.t('widget.notepad.tool.left')}">${ICONS.alignLeft}</button>
-                    <button class="dock-btn" data-fmt="justifyCenter" title="${i18n.t('widget.notepad.tool.center')}">${ICONS.alignCenter}</button>
-                    <button class="dock-btn" data-fmt="justifyRight" title="${i18n.t('widget.notepad.tool.right')}">${ICONS.alignRight}</button>
-                    <button class="dock-btn" data-fmt="justifyFull" title="${i18n.t('widget.notepad.tool.justify')}">${ICONS.alignJustify}</button>
+                    <button class="dock-btn" data-fmt="justifyLeft" data-t="f" title="${i18n.t('widget.notepad.tool.left')}">${ICONS.alignLeft}</button>
+                    <button class="dock-btn" data-fmt="justifyCenter" data-t="f" title="${i18n.t('widget.notepad.tool.center')}">${ICONS.alignCenter}</button>
+                    <button class="dock-btn" data-fmt="justifyRight" data-t="f" title="${i18n.t('widget.notepad.tool.right')}">${ICONS.alignRight}</button>
+                    <button class="dock-btn" data-fmt="justifyFull" data-t="f" title="${i18n.t('widget.notepad.tool.justify')}">${ICONS.alignJustify}</button>
                 </div>
 
                 <div class="dock-group">
-                     <button class="dock-btn" id="btn-link" title="${i18n.t('widget.notepad.tool.link')}">${ICONS.link}</button>
-                     <button class="dock-btn" id="btn-image" title="${i18n.t('widget.notepad.tool.image')}">${ICONS.image}</button>
+                     <button class="dock-btn" id="btn-link" data-t="e" data-act="link" title="${i18n.t('widget.notepad.tool.link')}">${ICONS.link}</button>
+                     <button class="dock-btn" id="btn-image" data-t="e" data-act="image" title="${i18n.t('widget.notepad.tool.image')}">${ICONS.image}</button>
                 </div>
 
                 <div class="dock-group">
-                    <button class="dock-btn" data-fmt="insertUnorderedList" title="${i18n.t('widget.notepad.tool.bullet')}">${ICONS.list}</button>
-                    <button class="dock-btn" data-fmt="insertOrderedList" title="${i18n.t('widget.notepad.tool.number')}">${ICONS.ordered}</button>
-                    <button class="dock-btn" data-fmt="insertChecklist" title="${i18n.t('widget.notepad.tool.check')}">${ICONS.check}</button>
+                    <button class="dock-btn" data-fmt="insertUnorderedList" data-t="c" title="${i18n.t('widget.notepad.tool.bullet')}">${ICONS.list}</button>
+                    <button class="dock-btn" data-fmt="insertOrderedList" data-t="e" title="${i18n.t('widget.notepad.tool.number')}">${ICONS.ordered}</button>
+                    <button class="dock-btn" data-fmt="insertChecklist" data-t="c" title="${i18n.t('widget.notepad.tool.check')}">${ICONS.check}</button>
                 </div>
 
                 <div class="dock-group">
-                    <button class="dock-btn" data-fmt="formatBlock:BLOCKQUOTE" title="${i18n.t('widget.notepad.tool.quote')}">${ICONS.quote}</button>
-                     <button class="dock-btn" data-fmt="formatBlock:PRE" title="${i18n.t('widget.notepad.tool.code')}">${ICONS.code}</button>
-                    <button class="dock-btn" data-fmt="removeFormat" title="${i18n.t('widget.notepad.tool.clear')}">${ICONS.eraser_clean}</button>
+                    <button class="dock-btn" data-fmt="formatBlock:BLOCKQUOTE" data-t="f" title="${i18n.t('widget.notepad.tool.quote')}">${ICONS.quote}</button>
+                     <button class="dock-btn" data-fmt="formatBlock:PRE" data-t="f" title="${i18n.t('widget.notepad.tool.code')}">${ICONS.code}</button>
+                    <button class="dock-btn" data-fmt="removeFormat" data-t="f" title="${i18n.t('widget.notepad.tool.clear')}">${ICONS.eraser_clean}</button>
                 </div>
+
+                <button class="dock-btn dock-more" id="dock-more" type="button" aria-haspopup="true" aria-expanded="false" hidden title="${i18n.t('widget.note.more_tools')}">${ICONS.more}</button>
+                <div class="dock-more-menu" id="dock-more-menu"></div>
 
                 <button class="dock-minimize-btn" id="dock-minimize-btn" title="${i18n.t(this._isDockMinimized ? 'widget.notepad.tool.show_toolbar' : 'widget.notepad.tool.hide_toolbar')}">${this._isDockMinimized ? ICONS.dockMaximize : ICONS.dockMinimize}</button>
             </div>
+
+            ${noteFooterHTML((k, p) => i18n.t(k, p), false)}
 
             <div class="glass-modal" id="glass-modal">
                 <div class="modal-content">
@@ -648,7 +693,8 @@ export class NotepadWidget extends HTMLElement {
         this.shadowRoot?.querySelector('#modal-confirm')?.addEventListener('click', () => this.handleModalConfirm());
         this._imgResizer?.addEventListener('click', () => this.openModal('image-edit'));
 
-        this._editorContainer?.addEventListener('scroll', () => this.hideResizer());
+        this._editorContainer?.addEventListener('scroll', () => { this.hideResizer(); this.updateMore(); });
+        this.bindFrame();
     }
 
     private openModal(type: 'link' | 'image' | 'image-edit') {
@@ -823,6 +869,9 @@ export class NotepadWidget extends HTMLElement {
 
         this.toggleAttribute('writing', !this._isLocked);
         this.applyDockVisibility();
+        if (this._isLocked) this.setMoreOpen(false);
+        this.updateFooter();
+        this.updateMore();
 
         if (this._editorContainer) this._editorContainer.classList.toggle('locked', this._isLocked);
 
@@ -1100,6 +1149,8 @@ export class NotepadWidget extends HTMLElement {
             this._editor.innerHTML = html;
         }
         this.checkPlaceholder();
+        this.updateFooter();
+        this.updateMore();
     }
 
     /**
@@ -1136,6 +1187,8 @@ export class NotepadWidget extends HTMLElement {
         if (!newer) return;
         this._editor.innerHTML = notepadSanitizer.sanitize(newer.text ?? '');
         this.checkPlaceholder();
+        this.updateFooter();
+        this.updateMore();
     }
 
     private async save() {
@@ -1152,6 +1205,99 @@ export class NotepadWidget extends HTMLElement {
             // Locked would read as saved.
             if (this._isLocked) this.toggleLock();
         }
+    }
+
+    /** The foot says what state the note is in, and how many boxes of its checklist are ticked. */
+    private updateFooter() {
+        const root = this.shadowRoot;
+        if (!root) return;
+        const boxes = this._editor?.querySelectorAll('.checkbox-char') ?? [];
+        let done = 0;
+        boxes.forEach((b) => { if (b.classList.contains('checked') || b.textContent === '☑') done++; });
+        applyNoteFooter(root, { locked: this._isLocked, dirty: this._dirty, mayWrite: this.mayWrite(), tasks: { done, total: boxes.length } }, (k, p) => i18n.t(k, p));
+        const lock = root.getElementById('nf-lock');
+        if (lock) {
+            lock.innerHTML = this._isLocked ? ICONS.lock : ICONS.unlock;
+            lock.title = this._isLocked ? i18n.t('widget.notepad.tool.unlock') : i18n.t('widget.notepad.tool.lock');
+        }
+    }
+
+    /** More text than the tile shows, with the note read-only: the last lines fade. */
+    private updateMore() {
+        const c = this._editorContainer;
+        if (!c) return;
+        this.toggleAttribute('data-more', this._isLocked && c.scrollHeight - c.scrollTop - c.clientHeight > 2);
+    }
+
+    /** The tools that do not fit the row at this size wait in the "More" menu, as copies the menu itself answers for. */
+    private layoutTools() {
+        const root = this.shadowRoot;
+        const menu = root?.getElementById('dock-more-menu');
+        const more = root?.getElementById('dock-more');
+        if (!root || !menu || !more) return;
+        const tier = (this.getAttribute('data-tier') || 'full') as NoteTier;
+        menu.textContent = '';
+        root.querySelectorAll<HTMLElement>('#glass-dock .dock-group .dock-btn[data-t]').forEach((btn) => {
+            if (toolShown(btn.dataset.t as ToolTier, tier)) return;
+            const copy = btn.cloneNode(true) as HTMLElement;
+            copy.removeAttribute('id');
+            copy.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+            copy.style.display = 'flex';
+            menu.appendChild(copy);
+        });
+        more.hidden = menu.childElementCount === 0;
+        if (more.hidden) this.setMoreOpen(false);
+    }
+
+    private setMoreOpen(open: boolean) {
+        this._moreOpen = open;
+        const root = this.shadowRoot;
+        root?.getElementById('dock-more-menu')?.classList.toggle('open', open);
+        root?.getElementById('dock-more')?.setAttribute('aria-expanded', String(open));
+    }
+
+    /** The foot's own buttons and the "More" menu. */
+    private bindFrame() {
+        const root = this.shadowRoot;
+        if (!root) return;
+        const lock = root.getElementById('nf-lock');
+        lock?.addEventListener('click', (e) => {
+            e.preventDefault();
+            const now = Date.now();
+            if (now - this._lastLockTime < 300) return;
+            this._lastLockTime = now;
+            this.toggleLock();
+        });
+        lock?.addEventListener('mousedown', (e) => e.stopPropagation());
+        const save = root.getElementById('nf-save');
+        save?.addEventListener('mousedown', (e) => e.preventDefault());
+        save?.addEventListener('click', () => { if (!this._isLocked) void this.save(); });
+
+        const more = root.getElementById('dock-more');
+        const menu = root.getElementById('dock-more-menu');
+        more?.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!this._isLocked) this.setMoreOpen(!this._moreOpen);
+        });
+        menu?.addEventListener('mousedown', (e) => {
+            const btn = (e.target as Element).closest<HTMLElement>('.dock-btn');
+            if (!btn || btn.querySelector('input[type="color"]')) return;
+            e.preventDefault();
+            if (this._isLocked) return;
+            const act = btn.dataset.act;
+            const fmt = btn.dataset.fmt;
+            this.setMoreOpen(false);
+            if (act === 'link' || act === 'image') this.openModal(act);
+            else if (fmt) {
+                const [cmd, val] = fmt.split(':');
+                this.executeFormat(cmd, val);
+            }
+        });
+        menu?.addEventListener('input', (e) => {
+            const t = e.target as HTMLInputElement;
+            if (t.type === 'color') { this.executeFormat('foreColor', t.value); this.setMoreOpen(false); }
+        });
     }
 
     private getSelection() {

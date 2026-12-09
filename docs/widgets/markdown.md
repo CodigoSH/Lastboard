@@ -12,15 +12,18 @@ Two modes in one widget. Locked, it shows the rendered result. Unlocked, it show
 
 The widget starts **locked**, showing the rendered text and nothing else.
 
-Hover the widget and a lock button appears in its top-right corner. Click it to unlock: the source appears in an editor, the lock button turns red, and a second button appears next to it that switches between the source and the rendered preview. Click the lock again to go back to the rendered view, which also saves.
+In a widget one row high, hover it and a lock button appears in its top-right corner, with a second button next to it while it is unlocked that switches between the source and the rendered preview. From two rows up, a **foot** along the bottom edge holds them instead, so nothing floats over the text: the lock, the **Preview** / **Source** switch and, when there are changes, **Save**. Click the lock to unlock: the source appears in an editor and the lock turns red. Click it again to go back to the rendered view, which also saves.
 
-The lock button is hidden while the dashboard is in **Edit Mode** — move and resize the widget there, and write in it outside.
+The foot says what state the text is in: **Locked**, **Editing** (open, nothing to save) or **Unsaved** (open, with changes not yet stored). When the text is longer than the widget shows and it is locked, the last lines fade out; hover it and scroll to read the rest.
+
+The lock is hidden while the dashboard is in **Edit Mode** — move and resize the widget there, and write in it outside.
 
 ## Saving
 
 There is no auto-save. Your text is written to the server when you:
 
-- **lock the widget**, if you changed anything, or
+- **lock the widget**, if you changed anything,
+- press **Save** on the foot, which appears while there is something to save, or
 - press **Ctrl+S** (**Cmd+S** on macOS) while it is unlocked.
 
 A text saved from another device or tab appears here the next time this page reads the board, unless you have unsaved changes: those are never replaced while you write. If a newer text is on the server when you save, nothing is written and Lastboard asks whether to replace it. If you close that question, what you typed stays on screen, unsaved, so you can copy it.

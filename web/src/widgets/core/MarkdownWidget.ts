@@ -11,6 +11,7 @@ import { GuardedNote, storedNoteText } from './notepadSync';
 import { boardNoteIO } from './boardNoteIO';
 import { noteDrafts, type NoteDraft } from './noteDrafts';
 import { saveErrorMessage } from '../../services/saveError';
+import { applyNoteFooter, noteFooterHTML, NOTE_FRAME_CSS, watchNoteSize } from '../shell/noteFrame';
 
 // ============================================================================
 // ICONS
@@ -26,7 +27,11 @@ export class MarkdownWidget extends HTMLElement {
     private _itemId: number = 0;
     private _isPreviewMode: boolean = true;
     private _isLocked: boolean = true; // Default to locked (read-only)
-    private _isDirty: boolean = false;
+    private _dirty: boolean = false;
+    /** Every change of it also redraws the foot, so what that says cannot lag behind the text. */
+    private get _isDirty(): boolean { return this._dirty; }
+    private set _isDirty(v: boolean) { this._dirty = v; this.updateFooter(); }
+    private _stopSize: (() => void) | undefined;
     private _note = new GuardedNote();
     private _unsubscribeStore: (() => void) | undefined;
     private _boundBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -50,6 +55,7 @@ export class MarkdownWidget extends HTMLElement {
     connectedCallback() {
         this.render();
         this.loadContent();
+        this._stopSize = watchNoteSize(this, () => this.updateMore());
         // Drawn from the copy this browser kept; the real one arrives afterwards.
         this._unsubscribeStore = dashboardStore.subscribe(() => this.syncFromStore());
         window.addEventListener('beforeunload', this._boundBeforeUnload);
@@ -57,6 +63,7 @@ export class MarkdownWidget extends HTMLElement {
 
     disconnectedCallback() {
         window.removeEventListener('beforeunload', this._boundBeforeUnload);
+        this._stopSize?.();
         this._unsubscribeStore?.();
         if (this._isDirty && this._editor) noteDrafts.hold(this._itemId, { text: this._editor.value, note: this._note });
     }
@@ -254,6 +261,10 @@ export class MarkdownWidget extends HTMLElement {
                 .preview .checklist-item input { margin-top: 5px; cursor: default; }
 
                 @keyframes pulse { 0% { opacity: 0.6; } 50% { opacity: 1; } 100% { opacity: 0.6; } }
+
+                /* The frame that follows the tile's size (foot and fade). */
+                ${NOTE_FRAME_CSS}
+                :host([data-rows="2"]) .editor-container { padding-top: 0; }
             </style>
 
             <div class="header-actions">
@@ -267,8 +278,9 @@ export class MarkdownWidget extends HTMLElement {
 
             <div class="editor-container">
                 <textarea class="editor" name="markdown-source" autocomplete="off" placeholder="${i18n.t('widget.markdown.placeholder')}" style="${this._isLocked ? 'display:none' : ''}"></textarea>
-                <div class="preview ${this._isLocked ? 'visible' : ''}"></div>
+                <div class="preview fade-box ${this._isLocked ? 'visible' : ''}"></div>
             </div>
+            ${noteFooterHTML((k, p) => i18n.t(k, p), true)}
         `;
 
         this._editor = this.shadowRoot.querySelector('.editor');
@@ -282,6 +294,8 @@ export class MarkdownWidget extends HTMLElement {
 
     private bindEvents() {
         this._editor?.addEventListener('input', () => this.handleInput());
+        this._preview?.addEventListener('scroll', () => this.updateMore());
+        this.bindFrame();
         this._editor?.addEventListener('keydown', (e) => this.handleKeydown(e));
 
         this._headerActions?.addEventListener('click', (e) => {
@@ -380,6 +394,8 @@ export class MarkdownWidget extends HTMLElement {
                 this._editor.style.visibility = 'visible';
             }
         }
+        this.updateFooter();
+        this.updateMore();
     }
 
     private toggleLock() {
@@ -487,6 +503,48 @@ export class MarkdownWidget extends HTMLElement {
         if (!newer) return;
         this._editor.value = newer.text ?? '';
         if (this._isPreviewMode) this.updatePreview();
+        this.updateMore();
+    }
+
+    /** The foot says what state the text is in, and offers the preview, the save and the lock. */
+    private updateFooter() {
+        const root = this.shadowRoot;
+        if (!root) return;
+        applyNoteFooter(root, { locked: this._isLocked, dirty: this._dirty, mayWrite: accessAllows(userStore.getUser(), 'board_edit') }, (k, p) => i18n.t(k, p));
+        const lock = root.getElementById('nf-lock');
+        if (lock) {
+            lock.innerHTML = this._isLocked ? ICONS.lock : ICONS.unlock;
+            lock.title = this._isLocked ? i18n.t('widget.markdown.tool.unlock') : i18n.t('widget.markdown.tool.lock');
+        }
+        const preview = root.getElementById('nf-preview');
+        if (preview) {
+            preview.hidden = this._isLocked;
+            preview.textContent = i18n.t(this._isPreviewMode ? 'widget.markdown.show_source' : 'widget.markdown.show_preview');
+            preview.title = i18n.t('widget.markdown.tool.toggle_preview');
+        }
+    }
+
+    /** More text than the tile shows, with the text read-only: the last lines fade. */
+    private updateMore() {
+        const p = this._preview;
+        if (!p) return;
+        this.toggleAttribute('data-more', this._isLocked && p.scrollHeight - p.scrollTop - p.clientHeight > 2);
+    }
+
+    /** The foot's own buttons. */
+    private bindFrame() {
+        const root = this.shadowRoot;
+        if (!root) return;
+        let last = 0;
+        root.getElementById('nf-lock')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            const now = Date.now();
+            if (now - last < 300) return;
+            last = now;
+            this.toggleLock();
+        });
+        root.getElementById('nf-preview')?.addEventListener('click', () => { if (!this._isLocked) this.togglePreview(); });
+        root.getElementById('nf-save')?.addEventListener('click', () => { if (!this._isLocked) void this.save(); });
     }
 
     private async save() {

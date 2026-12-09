@@ -40,11 +40,17 @@ class FakeHost {
                 return parts.get(sel);
             },
             querySelectorAll: () => [],
+            // The foot and the tools menu live in the markup; none of them is drawn here.
+            getElementById: () => null,
             getSelection: () => null,
         };
         return this.shadowRoot;
     }
     toggleAttribute(name: string, on: boolean) { if (on) this.flags.add(name); else this.flags.delete(name); }
+    // The size the frame follows: a tile with none yet.
+    setAttribute() {}
+    getAttribute() { return null; }
+    getBoundingClientRect() { return { width: 0, height: 0 }; }
 }
 
 const NAMES = ['HTMLElement', 'customElements'] as const;
