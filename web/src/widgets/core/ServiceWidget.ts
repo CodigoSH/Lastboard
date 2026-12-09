@@ -60,6 +60,13 @@ class ServiceWidget extends HTMLElement {
     private _busyTimer: number | undefined;
     private _timer: number | undefined;
     private _reading = false;
+    /** A reading was asked for while one was out (after an action): it is made once that one is in. */
+    private _again = false;
+    /** An action is being decided or done: another click is not another action. */
+    private _acting = false;
+    /** The list of services could not be had: said, and asked again, not taken for a widget to set up. */
+    private _schemaFailed = false;
+    private _retry: number | undefined;
     private _html = '';
     private _size = { w: 3, h: 2 };
     private _resize: ResizeObserver | undefined;
@@ -87,7 +94,9 @@ class ServiceWidget extends HTMLElement {
         this._resize = new ResizeObserver(() => this.measure());
         this._resize.observe(this);
 
-        this.takeContent();
+        // A widget that appears while its settings are being saved reads them once they are: the
+        // server reads what it has stored, and the store tells when that has happened.
+        if (!(this._itemId && dashboardStore.isSavingContent(this._itemId))) this.takeContent();
         this._unsubs.push(dashboardStore.subscribe(() => {
             // The server reads what it has stored: new settings count once they are saved.
             if (this._itemId && !dashboardStore.isSavingContent(this._itemId)) this.takeContent();
@@ -108,6 +117,8 @@ class ServiceWidget extends HTMLElement {
         this._unsubs = [];
         this.stop();
         this.stopBusyTimer();
+        window.clearTimeout(this._retry);
+        this._retry = undefined;
         this.raise(false);
     }
 
@@ -123,18 +134,33 @@ class ServiceWidget extends HTMLElement {
         if (c?.widgetId !== 'service') return;
         const key = JSON.stringify([c.service, c.url, c.values, c.show, c.interval]);
         this._content = c;
-        if (key === this._key) { this.draw(); return; }
+        if (key === this._key) {
+            // Back on the board (a move, a re-render) with the same settings: its timer was stopped
+            // on the way out, and the reading it has is as old as the time it was away.
+            if (this._schema && c.url) this.start();
+            this.draw();
+            return;
+        }
         this._key = key;
         this._view = null;
         this._error = '';
         this._failures = 0;
         this._loading = true;
+        this._schemaFailed = false;
         this._open = null;
+        window.clearTimeout(this._retry);
+        this._retry = undefined;
         this.stop();
-        void serviceSchema(c.service).catch(() => undefined).then(schema => {
+        void serviceSchema(c.service).then(schema => ({ schema, failed: false }), () => ({ schema: undefined, failed: true })).then(({ schema, failed }) => {
             if (this._key !== key) return;
             this._schema = schema;
-            if (schema && c.url) this.start();
+            if (failed) {
+                // The program did not answer: that is not a widget to set up. Ask again in a while.
+                this._schemaFailed = true;
+                this._error = 'unreachable';
+                this._loading = false;
+                this._retry = window.setTimeout(() => { this._key = ''; this.takeContent(); }, 15_000);
+            } else if (schema && c.url) this.start();
             else this._loading = false;
             this.draw();
         });
@@ -160,8 +186,12 @@ class ServiceWidget extends HTMLElement {
 
     /* -------------------------------------------------------------- reading */
 
-    private async read() {
-        if (this._reading || this._busy) return;
+    private async read(force = false) {
+        if (this._reading || this._busy) {
+            // After an action the reading in flight may have been taken before it: ask again after it.
+            if (force && this._reading) this._again = true;
+            return;
+        }
         this._reading = true;
         const key = this._key;
         let reply: ServiceReply;
@@ -171,6 +201,10 @@ class ServiceWidget extends HTMLElement {
             reply = { ok: false, error: 'unreachable' };
         } finally {
             this._reading = false;
+        }
+        if (this._again) {
+            this._again = false;
+            void this.read();
         }
         // The settings changed while it was out: its answer is for the old ones, and the read
         // the new ones asked for was skipped because this one was running. Read for them now.
@@ -238,7 +272,7 @@ class ServiceWidget extends HTMLElement {
         if (!root) return;
         const now = Date.now();
         let html: string;
-        if (!this._content.service || !this._content.url || (!this._schema && !this._loading)) {
+        if (!this._content.service || !this._content.url || (!this._schema && !this._loading && !this._schemaFailed)) {
             html = stateHtml(stateFor('setup', WORDS, { service: '', now }));
         } else if (this._view && this._schema) {
             html = bodyHtml(this._view, this._schema, this.frame(), WORDS);
@@ -249,8 +283,14 @@ class ServiceWidget extends HTMLElement {
         }
         // Written only when it changed: a reading that says the same leaves the tile alone.
         if (html !== this._html) {
+            // A redraw replaces the buttons: the one that had the keyboard's focus gets it back.
+            const had = this.shadowRoot!.activeElement as HTMLElement | null;
+            const focused = had?.dataset?.act !== undefined
+                ? `[data-act="${cssEscape(had.dataset.act)}"]${had.dataset.value !== undefined ? `[data-value="${cssEscape(had.dataset.value)}"]` : ':not([data-value])'}`
+                : '';
             this._html = html;
             root.innerHTML = html;
+            if (focused) (root.querySelector(focused) as HTMLElement | null)?.focus({ preventScroll: true });
             if (this._hover) this.pointAt(this._hover.chart, this._hover.fraction);
         }
         this.placeOpenMenu();
@@ -347,7 +387,7 @@ class ServiceWidget extends HTMLElement {
 
     private onClick = (e: Event) => {
         const target = (e.target as HTMLElement | null)?.closest?.('[data-act]') as HTMLElement | null;
-        if (!target || !this._schema || this._busy) return;
+        if (!target || !this._schema || this._busy || this._acting) return;
         const id = target.dataset.act || '';
         if (target.closest('.menu')) {
             this._open = null;
@@ -393,40 +433,52 @@ class ServiceWidget extends HTMLElement {
         // Only what the reading offers now, as drawn: a stale click on a button that has gone does nothing.
         const { buttons, toggles } = visibleActions(this._view, this._schema, this.frame());
         if (![...buttons, ...toggles].some(a => a.id === id)) return;
-        const params = this.params(action, value);
-        const confirm = action.confirm;
-        if (confirm && needsConfirm(action, value)) {
-            const forever = action.duration && Number(value) === 0 && confirm.forever;
-            const ok = await new Promise<boolean>(resolve => {
-                eventBus.emit(EVENTS.SHOW_CONFIRMATION, {
-                    title: WORDS.t(confirm.title, params),
-                    message: WORDS.t(forever ? confirm.forever! : confirm.text, params),
-                    confirmLabel: WORDS.t(confirm.button, params),
-                    onConfirm: () => resolve(true),
-                });
-                // A dialog closed without confirming never calls back; let the promise go.
-                window.setTimeout(() => resolve(false), 10 * 60_000);
-            });
-            if (!ok) return;
-        }
-        this._busy = { action: id, since: Date.now() };
-        this._busyTimer = window.setInterval(() => this.draw(), 1000);
-        this.draw();
-        let reply: ServiceReply;
+        if (this._acting) return;
+        this._acting = true;
         try {
-            reply = await actOnService(this._itemId, id, value);
-        } catch {
-            reply = { ok: false, error: 'unreachable' };
-        }
-        this.stopBusyTimer();
-        this._busy = null;
-        if (reply.ok) {
-            if (action.done) window.notifier?.show(WORDS.t(action.done, params), 'success');
-        } else {
-            window.notifier?.show(i18n.t('widget.service.action_failed', { name: this.name(), reason: i18n.t(reasonKey(reply.error)) }), 'error');
+            const confirm = action.confirm;
+            if (confirm && needsConfirm(action, value)) {
+                const asked = this.params(action, value);
+                const forever = action.duration && Number(value) === 0 && confirm.forever;
+                let giveUp = 0;
+                const ok = await new Promise<boolean>(resolve => {
+                    eventBus.emit(EVENTS.SHOW_CONFIRMATION, {
+                        title: WORDS.t(confirm.title, asked),
+                        message: WORDS.t(forever ? confirm.forever! : confirm.text, asked),
+                        confirmLabel: WORDS.t(confirm.button, asked),
+                        onConfirm: () => resolve(true),
+                    });
+                    // A dialog closed without confirming never calls back; let the promise go.
+                    giveUp = window.setTimeout(() => resolve(false), 10 * 60_000);
+                });
+                window.clearTimeout(giveUp);
+                if (!ok) return;
+            }
+            this.stopBusyTimer();
+            this._busy = { action: id, since: Date.now() };
+            this._busyTimer = window.setInterval(() => this.draw(), 1000);
+            this.draw();
+            let reply: ServiceReply;
+            try {
+                reply = await actOnService(this._itemId, id, value);
+            } catch {
+                reply = { ok: false, error: 'unreachable' };
+            }
+            this.stopBusyTimer();
+            this._busy = null;
+            if (reply.ok) {
+                // Said with the time it is now: "until" is counted from when it was done, not asked.
+                if (action.done) window.notifier?.show(WORDS.t(action.done, this.params(action, value)), 'success');
+            } else {
+                window.notifier?.show(i18n.t('widget.service.action_failed', { name: this.name(), reason: i18n.t(reasonKey(reply.error)) }), 'error');
+            }
+        } finally {
+            this._acting = false;
+            this.stopBusyTimer();
+            this._busy = null;
         }
         // Read again at once: the server forgot what it had kept.
-        await this.read();
+        await this.read(true);
     }
 
     private stopBusyTimer() {
