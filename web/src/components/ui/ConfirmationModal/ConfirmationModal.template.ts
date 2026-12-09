@@ -9,12 +9,14 @@ interface ConfirmationModalData {
     message: string;
     toggle?: ConfirmationToggle | null;
     toggleOn?: boolean;
+    /** What the button says, when it can say what will happen ("Pause for 1 hour"). */
+    confirmLabel?: string;
 }
 
 import { i18n } from '../../../services/i18n';
 import { escapeHtml } from '../../../services/escape';
 
-export const template = ({ title, message, toggle, toggleOn }: ConfirmationModalData) => `
+export const template = ({ title, message, toggle, toggleOn, confirmLabel }: ConfirmationModalData) => `
     <dialog class="dialog-base" id="modal" aria-labelledby="cm-title">
         <div class="modal-header">
             <h3 class="modal-title" id="cm-title">${escapeHtml(title)}</h3>
@@ -25,7 +27,7 @@ export const template = ({ title, message, toggle, toggleOn }: ConfirmationModal
         <p class="modal-message" id="cm-message" aria-live="polite">${escapeHtml(toggle && toggleOn ? toggle.messageOn : message)}</p>
         ${toggle ? `<label class="modal-switch"><input type="checkbox" id="cm-toggle"${toggleOn ? ' checked' : ''}><span>${escapeHtml(toggle.label)}</span></label>` : ''}
         <div class="modal-actions">
-            <app-button variant="danger" id="btn-confirm">${i18n.t('general.confirm')}</app-button>
+            <app-button variant="danger" id="btn-confirm">${confirmLabel ? escapeHtml(confirmLabel) : i18n.t('general.confirm')}</app-button>
         </div>
     </dialog>
 `;

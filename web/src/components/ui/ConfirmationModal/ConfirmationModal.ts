@@ -10,6 +10,7 @@ export class ConfirmationModal extends HTMLElement {
     private messageText: string = i18n.t('general.are_you_sure');
     private toggle: ConfirmationToggle | null = null;
     private toggleOn = false;
+    private confirmLabel = '';
     private resolvePromise: ((value: boolean) => void) | null = null;
     private _unsubscribeI18n: (() => void) | undefined;
 
@@ -70,8 +71,8 @@ export class ConfirmationModal extends HTMLElement {
     /**
      * Opens the modal and returns a promise that resolves to true if confirmed, false otherwise.
      */
-    async confirm(title: string, message: string): Promise<boolean> {
-        return (await this.ask(title, message, null)).confirmed;
+    async confirm(title: string, message: string, confirmLabel = ''): Promise<boolean> {
+        return (await this.ask(title, message, null, confirmLabel)).confirmed;
     }
 
     /** The same, with a switch the person may turn on; says whether it was on when they confirmed. */
@@ -79,13 +80,14 @@ export class ConfirmationModal extends HTMLElement {
         return this.ask(title, message, toggle);
     }
 
-    private async ask(title: string, message: string, toggle: ConfirmationToggle | null): Promise<{ confirmed: boolean; on: boolean }> {
+    private async ask(title: string, message: string, toggle: ConfirmationToggle | null, confirmLabel = ''): Promise<{ confirmed: boolean; on: boolean }> {
         // One question at a time is shown: one still open is answered no, or its caller would wait for ever.
         this.resolvePromise?.(false);
         this.titleText = title;
         this.messageText = message;
         this.toggle = toggle;
         this.toggleOn = false;
+        this.confirmLabel = confirmLabel;
         this.render();
         this.dialog?.showModal();
 
@@ -103,6 +105,7 @@ export class ConfirmationModal extends HTMLElement {
             message: this.messageText,
             toggle: this.toggle,
             toggleOn: this.toggleOn,
+            confirmLabel: this.confirmLabel,
         })}
         `;
         this.setupDynamicListeners();
