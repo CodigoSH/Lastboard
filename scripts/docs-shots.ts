@@ -21,7 +21,7 @@
  * The instance is disposable (a temp database on a spare port) and is torn
  * down at the end. Nothing here touches your own data.
  */
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
@@ -44,6 +44,8 @@ const DOCKER_PORT = Number(process.env.DOCKER_PORT || 8210);   // the first inve
 const DOCKER_PORT_2 = Number(process.env.DOCKER_PORT_2 || 8211); // the second
 const SERVICES_PORT = Number(process.env.SERVICES_PORT || 8212); // the services the status page watches
 const DEAD_PORT = Number(process.env.DEAD_PORT || 8213);         // nothing listens here: the one service that is down
+const ADGUARD_PORT = Number(process.env.ADGUARD_PORT || 8214);   // a stand-in AdGuard Home
+const MYSPEED_PORT = Number(process.env.MYSPEED_PORT || 8215);   // a stand-in MySpeed
 /** The port a machine of the stand-in hypervisor answers on: its VMID above this. */
 const ANSWER_BASE = 18000;
 const WORK = join(tmpdir(), 'lastboard-docs-shots');
@@ -180,6 +182,27 @@ const openCard = (tag: string, match: string, cardSel = '.unit') => `
  * half over the card's top edge, and a frame cut at the card would take the name's
  * upper half off the picture.
  */
+/**
+ * The cards of the service widgets with these titles, framed together: both
+ * tiles are the same element, told apart by the name on their pill. Fails out
+ * loud when one is missing, so a shot is never of the wrong tile.
+ */
+const serviceTiles = (...titles: string[]) =>
+    `(() => {
+        const grid = document.querySelector('bookmark-grid').shadowRoot;
+        const cards = ${JSON.stringify(titles)}.map((t) => {
+            const card = [...grid.querySelectorAll('widget-service')].map((w) => w.closest('.bookmark-grid__card'))
+                .find((c) => c.querySelector('.widget-title')?.textContent.trim() === t);
+            if (!card) throw new Error('no service tile called ' + t + ' on the board — was it seeded?');
+            return card;
+        });
+        return { getBoundingClientRect() {
+            const boxes = cards.flatMap((c) => [c, c.querySelector('.widget-title')].filter(Boolean).map((e) => e.getBoundingClientRect()));
+            const left = Math.min(...boxes.map((b) => b.left)), top = Math.min(...boxes.map((b) => b.top));
+            return new DOMRect(left, top, Math.max(...boxes.map((b) => b.right)) - left, Math.max(...boxes.map((b) => b.bottom)) - top);
+        } };
+    })()`;
+
 const tile = (widgetTag: string) =>
     `(() => {
         const el = document.querySelector('bookmark-grid').shadowRoot.querySelector('${widgetTag}');
@@ -240,11 +263,11 @@ const SHOTS: Shot[] = [
     // lead image of the whole manual was publishing a tile sliced in half.
     {
         name: 'home', w: 1600, h: 1060, wait: 3000,
-        // The board's picture ends where its even rows end: the API tile hangs
-        // below them, on a row of its own, so its close-up exists without it
+        // The board's picture ends where its even rows end: the API tile and the
+        // service tiles hang below them, on rows of their own, so its close-up exists without it
         // spoiling the shape of the board the whole manual leads with.
         act: `const grid = document.querySelector('bookmark-grid').shadowRoot;
-              const cards = [...grid.querySelectorAll('.bookmark-grid__card')].filter((c) => !c.querySelector('widget-api'));
+              const cards = [...grid.querySelectorAll('.bookmark-grid__card')].filter((c) => !c.querySelector('widget-api, widget-service'));
               const bottom = Math.max(...cards.map((c) => c.getBoundingClientRect().bottom));
               window.__gridBottom = Math.ceil(bottom + 20);`,
         fitHeight: true,
@@ -288,6 +311,10 @@ const SHOTS: Shot[] = [
     // tile that only started loading when the screenshot forced it to render.
     { name: 'w-monitor', exhibit: true, clip: tile('widget-monitor'), pad: 0, dpr: 4, h: 1300, wait: 2500 },
     { name: 'w-api', exhibit: true, clip: tile('widget-api'), pad: 0, dpr: 4, h: 1300, wait: 1800 },
+    // The service tiles live on the tenth row, under everything else.
+    { name: 'w-service', exhibit: true, clip: serviceTiles('AdGuard', 'Internet'), pad: 0, dpr: 2, h: 2300, wait: 2500 },
+    { name: 'w-adguard', exhibit: true, clip: serviceTiles('AdGuard'), pad: 0, dpr: 3, h: 2300, wait: 2500 },
+    { name: 'w-myspeed', exhibit: true, clip: serviceTiles('Internet'), pad: 0, dpr: 3, h: 2300, wait: 2500 },
 
     // ── Docker, when a Docker-compatible API is available ───────────────
     { name: 'w-docker', exhibit: true, clip: tile('widget-docker'), pad: 0, dpr: 4, h: 1300, wait: 2500 },
@@ -477,7 +504,7 @@ const SHOTS: Shot[] = [
         name: 'edit-mode', w: 1600, h: 1060, wait: 700, fitHeight: true,
         act: `${TOPBAR}.querySelector('#edit-toggle').click(); await sleep(700);
               const grid = document.querySelector('bookmark-grid').shadowRoot;
-              const cards = [...grid.querySelectorAll('.bookmark-grid__card')].filter((c) => !c.querySelector('widget-api'));
+              const cards = [...grid.querySelectorAll('.bookmark-grid__card')].filter((c) => !c.querySelector('widget-api, widget-service'));
               window.__gridBottom = Math.ceil(Math.max(...cards.map((c) => c.getBoundingClientRect().bottom)) + 20);`,
     },
     {
@@ -545,6 +572,32 @@ const SHOTS: Shot[] = [
               }`,
         clip: `document.querySelector('widget-config-modal').shadowRoot.querySelector('dialog')`,
     })),
+    {
+        // The AdGuard tile's settings, on the Connection tab. Like the Proxmox
+        // card, the address box is dressed in the one a reader types: the
+        // stand-in answers on this machine, and the manual should not teach
+        // 127.0.0.1. The credential box shows the dots of the one saved.
+        name: 'w-p-service', w: 1500, h: 2300, pad: 0, wait: 900,
+        act: `${TOPBAR}.querySelector('#edit-toggle').click(); await sleep(900);
+              const grid = document.querySelector('bookmark-grid').shadowRoot;
+              const card = [...grid.querySelectorAll('widget-service')].map((w) => w.closest('.bookmark-grid__card'))
+                  .find((c) => c.querySelector('.widget-title')?.textContent.trim() === 'AdGuard');
+              if (!card) throw new Error('no AdGuard service tile on the board');
+              card.scrollIntoView({ block: 'center' }); await sleep(300);
+              const kebab = card.querySelector('.kebab-btn');
+              if (!kebab) throw new Error('no menu button on the AdGuard tile');
+              kebab.click(); await sleep(600);
+              const edit = grid.querySelector('#kebab-menu .menu-edit');
+              if (!edit) throw new Error('the tile menu has no Edit entry');
+              edit.click();
+              const modal = () => document.querySelector('widget-config-modal')?.shadowRoot;
+              let url = null;
+              for (let i = 0; i < 40 && !(url = modal()?.getElementById('svc-url')); i++) await sleep(200);
+              if (!url) throw new Error('the service settings never showed an address box');
+              url.value = 'http://192.168.1.2:3000';
+              await sleep(300);`,
+        clip: `document.querySelector('widget-config-modal').shadowRoot.querySelector('dialog')`,
+    },
 
     {
         // A Docker agent host's form, with a token already saved: dots, nothing to reveal.
@@ -974,6 +1027,51 @@ function startFakeServices(port: number): { close: () => void } {
 }
 
 /**
+ * AdGuard Home and MySpeed for the service widgets, answering with what the
+ * adapters' own tests read: the replies captured from the real services, the
+ * same files the Go tests and the demo are made from. MySpeed's tests are moved
+ * so the newest finished a quarter of an hour ago, and filtered to the hours
+ * asked, as MySpeed does. Buttons answer OK and change nothing.
+ */
+function startFakeServiceAPIs(): { close: () => void } {
+    const data = (service: string, file: string) => readFileSync(join('internal/web/services', service, 'testdata', file), 'utf8');
+    const reply = (res: import('node:http').ServerResponse, body: string | null) => {
+        if (body === null) { res.statusCode = 404; res.end('not found'); return; }
+        res.setHeader('Content-Type', 'application/json');
+        res.end(body);
+    };
+    const adguardFiles: Record<string, string> = {
+        '/control/status': 'status.json', '/control/stats': 'demo_stats.json', '/control/filtering/status': 'filtering_status.json',
+        '/control/safebrowsing/status': 'safebrowsing_status.json', '/control/parental/status': 'parental_status.json',
+        '/control/safesearch/status': 'safesearch_status.json',
+    };
+    const adguard = createServer((req, res) => {
+        const path = (req.url || '/').split('?')[0];
+        if (req.method !== 'GET') { res.end('OK'); return; }
+        reply(res, adguardFiles[path] ? data('adguard', adguardFiles[path]) : null);
+    });
+    const tests = JSON.parse(data('myspeed', 'speedtests.json')) as { created: string }[];
+    const newest = Math.max(...tests.map((t) => Date.parse(t.created)));
+    const myspeed = createServer((req, res) => {
+        const url = new URL(req.url || '/', 'http://x');
+        if (req.method !== 'GET') { res.end('{"message":"ok"}'); return; }
+        if (url.pathname === '/api/speedtests') {
+            const shift = Date.now() - 15 * 60_000 - newest;
+            const hours = Number(url.searchParams.get('hours')) || 168;
+            reply(res, JSON.stringify(tests
+                .filter((t) => newest - Date.parse(t.created) < hours * 3_600_000)
+                .map((t) => ({ ...t, created: new Date(Date.parse(t.created) + shift).toISOString() }))));
+            return;
+        }
+        const files: Record<string, string> = { '/api/config': 'config.json', '/api/speedtests/status': 'status.json', '/api/info/version': 'version.json' };
+        reply(res, files[url.pathname] ? data('myspeed', files[url.pathname]) : null);
+    });
+    adguard.listen(ADGUARD_PORT, '127.0.0.1');
+    myspeed.listen(MYSPEED_PORT, '127.0.0.1');
+    return { close: () => { adguard.close(); myspeed.close(); } };
+}
+
+/**
  * Gives the throwaway instance the few things the starter board cannot have on
  * its own: services with a status indicator, a plausible day of uptime history
  * behind them, and the two widgets that only mean something with live data.
@@ -995,7 +1093,8 @@ async function seedLiveData(dbPath: string, token: string, csrf: string) {
     // They are given what an administrator would give them, so the list shows labels
     // and profiles rather than two identical rows.
     for (const [username, label, profile] of [['ana', 'Family', 'standard'], ['marco', 'Kitchen display', 'viewer']]) {
-        const res = await api('/users', { username, password: 'Lastboard123!', label, profile });
+        // Creating an account asks for the administrator's own password, as the window does.
+        const res = await api('/users', { username, password: 'Lastboard123!', admin_password: 'Lastboard123!', label, profile });
         if (!res.ok) throw new Error(`could not seed ${username}: ${res.status}`);
     }
 
@@ -1184,6 +1283,24 @@ async function seedLiveData(dbPath: string, token: string, csrf: string) {
             { label: 'Linux amd64', path: 'assets[2].size', format: 'bytes' },
         ],
     });
+
+    // The service widgets, on a row of their own under the API tile, large
+    // enough that each shows everything it reads. AdGuard's credential is saved
+    // as anyone saves it, so its settings show dots in the box.
+    const adguard = addWidget(1, 10, 6, 3, {
+        widgetId: 'service', service: 'adguard', title: 'AdGuard', icon: 'adguard-home',
+        url: `http://127.0.0.1:${ADGUARD_PORT}`, values: {}, show: {},
+    });
+    addWidget(7, 10, 6, 3, {
+        widgetId: 'service', service: 'myspeed', title: 'Internet', icon: 'myspeed',
+        url: `http://127.0.0.1:${MYSPEED_PORT}`, values: {}, show: {},
+    });
+    const saved = await fetch(`${APP}api/widget/${adguard.lastInsertRowid}/secrets`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf, Cookie: `session_token=${token}; csrf_token=${csrf}` },
+        body: JSON.stringify({ set: { credentials: 'admin:a-password-nobody-will-read' }, url: `http://127.0.0.1:${ADGUARD_PORT}` }),
+    });
+    if (!saved.ok) throw new Error('could not save the AdGuard credential: ' + saved.status);
     db.close();
 }
 
@@ -1352,6 +1469,7 @@ async function main() {
     const dockerA = startFakeDocker(DOCKER_PORT, DOCKER_HOSTS[0]);
     const dockerB = startFakeDocker(DOCKER_PORT_2, DOCKER_HOSTS[1]);
     const services = startFakeServices(SERVICES_PORT);
+    const serviceAPIs = startFakeServiceAPIs();
     const answerPorts = [
         // The first host only: it is the one the window opens on, and the second publishes ports that a
         // household's own services might really be listening on.
@@ -1359,7 +1477,7 @@ async function main() {
         ...[...PVE_SINGLE, ...PVE_CLUSTER].filter((r: any) => (r.type === 'lxc' || r.type === 'qemu') && r.status === 'running').map((r: any) => ANSWER_BASE + r.vmid),
     ].filter((port, i, all) => all.indexOf(port) === i);
     const answerers = startAnswerers(answerPorts);
-    closers.push(() => { pve.close(); pve2.close(); dockerA.close(); dockerB.close(); services.close(); answerers.close(); });
+    closers.push(() => { pve.close(); pve2.close(); dockerA.close(); dockerB.close(); services.close(); serviceAPIs.close(); answerers.close(); });
     await sleep(300);
     // Asking a real service on a published port would be touching what is not ours.
     if (answerers.busy.length && wantedShots.some((w) => w.name.endsWith('-add-services') || w.name === 'proxmox-add-machines')) {
@@ -1411,7 +1529,7 @@ async function main() {
     // KEEP leaves the instance up to poke at; without the stand-in hypervisor
     // behind it the Proxmox page is just an error message, which is no use for
     // the very thing KEEP exists for.
-    if (!process.env.KEEP) { pve.close(); pve2.close(); dockerA.close(); dockerB.close(); services.close(); }
+    if (!process.env.KEEP) { pve.close(); pve2.close(); dockerA.close(); dockerB.close(); services.close(); serviceAPIs.close(); }
     await finish();
 }
 
