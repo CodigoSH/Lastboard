@@ -1436,5 +1436,9 @@
   "widget.service.myspeed.paused": "Otomatik testler duraklatıldı",
   "widget.service.myspeed.resume": "Sürdür",
   "widget.service.myspeed.resuming": "Sürdürülüyor",
-  "widget.service.myspeed.resumed_done": "{name}: testler sürdürüldü"
+  "widget.service.myspeed.resumed_done": "{name}: testler sürdürüldü",
+  "widget.api.convert_offer": "Tam bir {name} widget’ı var.",
+  "widget.api.convert_button": "Dönüştür",
+  "widget.api.convert_title": "{name} widget’ına dönüştürülsün mü?",
+  "widget.api.convert_text": "Adresi, kimlik bilgileri, yeri ve boyutu korunur. Burada göstermeyi seçtikleriniz, {name} widget’ının okuduğu her şeye ve düğmelerine yerini bırakır."
 }

@@ -1436,5 +1436,9 @@
   "widget.service.myspeed.paused": "Αυτόματες μετρήσεις σε παύση",
   "widget.service.myspeed.resume": "Συνέχιση",
   "widget.service.myspeed.resuming": "Συνέχιση",
-  "widget.service.myspeed.resumed_done": "{name}: οι μετρήσεις συνεχίζονται"
+  "widget.service.myspeed.resumed_done": "{name}: οι μετρήσεις συνεχίζονται",
+  "widget.api.convert_offer": "Υπάρχει πλήρες widget για το {name}.",
+  "widget.api.convert_button": "Μετατροπή",
+  "widget.api.convert_title": "Μετατροπή στο widget του {name};",
+  "widget.api.convert_text": "Διατηρεί τη διεύθυνση, τα διαπιστευτήρια, τη θέση και το μέγεθός του. Ό,τι επιλέξατε να εμφανίζεται εδώ δίνει τη θέση του σε όλα όσα διαβάζει το widget του {name}, με τα κουμπιά του."
 }

@@ -33,6 +33,12 @@ export interface ApiPreset {
     extraHintKey?: string;
     extraPlaceholder?: string;
     /**
+     * The service widget that reads and controls this service, when there is
+     * one. A widget saved with the preset is offered the trade; a new one is
+     * that widget straight away.
+     */
+    service?: string;
+    /**
      * Never sees the key. Where the key goes it writes a template —
      * `{{key}}`, `{{key|base64}}` or `{{key|url}}` — and the server fills it in
      * from the widget's secret store, so nothing here holds a credential.
@@ -50,6 +56,7 @@ export const API_PRESETS: ApiPreset[] = [
         id: 'adguard',
         name: 'AdGuard Home',
         category: 'network',
+        service: 'adguard',
         needsKey: true,
         keyLabelKey: 'widget.api.key_userpass',
         keyHintKey: 'widget.api.key_userpass_hint',

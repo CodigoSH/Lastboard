@@ -1436,5 +1436,9 @@
   "widget.service.myspeed.paused": "Automatische tests gepauzeerd",
   "widget.service.myspeed.resume": "Hervatten",
   "widget.service.myspeed.resuming": "Hervatten",
-  "widget.service.myspeed.resumed_done": "{name}: tests hervat"
+  "widget.service.myspeed.resumed_done": "{name}: tests hervat",
+  "widget.api.convert_offer": "Er is een volledige widget voor {name}.",
+  "widget.api.convert_button": "Omzetten",
+  "widget.api.convert_title": "Omzetten naar de widget voor {name}?",
+  "widget.api.convert_text": "Adres, inloggegevens, plaats en grootte blijven behouden. Wat je hier liet tonen, maakt plaats voor alles wat de widget voor {name} leest, met zijn knoppen."
 }

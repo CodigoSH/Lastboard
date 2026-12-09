@@ -1436,5 +1436,9 @@
   "widget.service.myspeed.paused": "自动测试已暂停",
   "widget.service.myspeed.resume": "恢复",
   "widget.service.myspeed.resuming": "正在恢复",
-  "widget.service.myspeed.resumed_done": "{name}：测试已恢复"
+  "widget.service.myspeed.resumed_done": "{name}：测试已恢复",
+  "widget.api.convert_offer": "有完整的 {name} 小组件。",
+  "widget.api.convert_button": "转换",
+  "widget.api.convert_title": "转换为 {name} 小组件？",
+  "widget.api.convert_text": "保留其地址、凭据、位置和大小。你在此选择显示的内容将由 {name} 小组件读取的全部信息及其按钮取代。"
 }

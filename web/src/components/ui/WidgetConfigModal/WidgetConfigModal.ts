@@ -7,6 +7,7 @@ import { saveErrorMessage } from '../../../services/saveError';
 import { escapeHtml as esc } from '../../../services/escape';
 import { clockTimezone, searchCities } from '../../../services/cityGeocoder';
 import { apiService } from '../../../services/apiService';
+import { eventBus, EVENTS } from '../../../services/EventBus';
 import '../Select/Select';
 import type { AppSelect } from '../Select/Select';
 import type { SelectOption } from '../Select/Select.template';
@@ -294,10 +295,24 @@ class WidgetConfigModal extends HTMLElement {
                     presetSel.searchPlaceholder = i18n.t('monitor.search_placeholder');
                 }
 
+                // A widget just added has neither: picking a service that has
+                // its own widget makes it that widget, rather than a copy of it.
+                const fresh = !content.preset && !content.url;
                 const applyPresetUI = (id: string) => {
                     const simple = this.shadowRoot!.getElementById('api-simple') as HTMLElement | null;
                     const advanced = this.shadowRoot!.getElementById('api-advanced') as HTMLElement | null;
                     const p = getPreset(id);
+                    if (p?.service && fresh) {
+                        void this.convertToService(p.service, false);
+                        return;
+                    }
+                    // Saved with the preset: offered, never done on its own.
+                    const offer = this.shadowRoot!.getElementById('api-service-offer') as HTMLElement | null;
+                    if (offer) {
+                        offer.hidden = !(p?.service && content.preset === p.id);
+                        const text = this.shadowRoot!.getElementById('api-service-offer-text');
+                        if (text && p) text.textContent = i18n.t('widget.api.convert_offer', { name: p.name });
+                    }
                     if (simple) simple.style.display = p ? 'block' : 'none';
                     if (advanced) advanced.style.display = p ? 'none' : 'grid';
                     // Only the advanced form needs the two-column layout; the
@@ -329,6 +344,10 @@ class WidgetConfigModal extends HTMLElement {
                     presetSel.addEventListener('change', (e: any) => applyPresetUI(e.detail));
                     applyPresetUI(presetSel.value || '');
                 }
+                this.shadowRoot.getElementById('api-service-convert')?.addEventListener('click', () => {
+                    const p = getPreset(content.preset);
+                    if (p?.service) void this.convertToService(p.service, true, p.name);
+                });
             }
         }
 
@@ -491,6 +510,40 @@ class WidgetConfigModal extends HTMLElement {
         }
 
         this.close();
+    }
+
+    /**
+     * Makes this API widget the service's own widget, on the server: it keeps
+     * its address, its key, its place and its size. Then the settings are the
+     * new widget's. ask: a widget that shows something already is asked first.
+     */
+    private async convertToService(service: string, ask: boolean, name = '') {
+        const item = this.currentItem;
+        if (!item) return;
+        if (ask) {
+            const ok = await new Promise<boolean>(resolve => {
+                eventBus.emit(EVENTS.SHOW_CONFIRMATION, {
+                    title: i18n.t('widget.api.convert_title', { name }),
+                    message: i18n.t('widget.api.convert_text', { name }),
+                    confirmLabel: i18n.t('widget.api.convert_button'),
+                    onConfirm: () => resolve(true),
+                });
+                // A dialog closed without confirming never calls back; let the promise go.
+                window.setTimeout(() => resolve(false), 10 * 60_000);
+            });
+            if (!ok || this.currentItem !== item) return;
+        }
+        const url = (this.shadowRoot?.getElementById('api-baseurl') as HTMLInputElement | null)?.value.trim() || '';
+        try {
+            await apiService.post(`/api/widget/${item.id}/service/convert`, { service, url });
+        } catch (err) {
+            this._showSaveError(saveErrorMessage(err, (key, params) => i18n.t(key, params)));
+            return;
+        }
+        await dashboardStore.fetchItems();
+        const converted = dashboardStore.getState().items.find(i => i.id === item.id);
+        this.close();
+        if (converted) this.open(converted);
     }
 
     /** The shown/hidden switch for what nobody has chosen. Only the off state is stored, so content that never heard of it means on. */

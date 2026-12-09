@@ -1436,5 +1436,9 @@
   "widget.service.myspeed.paused": "Automatyczne testy wstrzymane",
   "widget.service.myspeed.resume": "Wznów",
   "widget.service.myspeed.resuming": "Wznawianie",
-  "widget.service.myspeed.resumed_done": "{name}: testy wznowione"
+  "widget.service.myspeed.resumed_done": "{name}: testy wznowione",
+  "widget.api.convert_offer": "Istnieje pełny widżet {name}.",
+  "widget.api.convert_button": "Przekształć",
+  "widget.api.convert_title": "Przekształcić w widżet {name}?",
+  "widget.api.convert_text": "Zachowuje adres, dane logowania, miejsce i rozmiar. To, co wybrano tu do wyświetlania, ustępuje wszystkiemu, co odczytuje widżet {name}, wraz z jego przyciskami."
 }

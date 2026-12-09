@@ -1436,5 +1436,9 @@
   "widget.service.myspeed.paused": "خودکار ٹیسٹ موقوف",
   "widget.service.myspeed.resume": "دوبارہ شروع کریں",
   "widget.service.myspeed.resuming": "دوبارہ شروع ہو رہا ہے",
-  "widget.service.myspeed.resumed_done": "{name}: ٹیسٹ دوبارہ شروع"
+  "widget.service.myspeed.resumed_done": "{name}: ٹیسٹ دوبارہ شروع",
+  "widget.api.convert_offer": "{name} کا مکمل ویجٹ موجود ہے۔",
+  "widget.api.convert_button": "تبدیل کریں",
+  "widget.api.convert_title": "{name} ویجٹ میں تبدیل کریں؟",
+  "widget.api.convert_text": "اس کا پتہ، اسناد، جگہ اور سائز برقرار رہتے ہیں۔ یہاں آپ نے جو دکھانا چنا تھا، اس کی جگہ {name} ویجٹ کی پڑھی ہوئی ہر چیز اور اس کے بٹن لے لیتے ہیں۔"
 }

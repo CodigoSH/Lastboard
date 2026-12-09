@@ -1436,5 +1436,9 @@
   "widget.service.myspeed.paused": "Автоматические тесты на паузе",
   "widget.service.myspeed.resume": "Возобновить",
   "widget.service.myspeed.resuming": "Возобновление",
-  "widget.service.myspeed.resumed_done": "{name}: тесты возобновлены"
+  "widget.service.myspeed.resumed_done": "{name}: тесты возобновлены",
+  "widget.api.convert_offer": "Есть полноценный виджет {name}.",
+  "widget.api.convert_button": "Преобразовать",
+  "widget.api.convert_title": "Преобразовать в виджет {name}?",
+  "widget.api.convert_text": "Адрес, учётные данные, место и размер сохраняются. То, что вы выбрали здесь для показа, уступает место всему, что читает виджет {name}, вместе с его кнопками."
 }

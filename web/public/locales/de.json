@@ -1436,5 +1436,9 @@
   "widget.service.myspeed.paused": "Automatische Tests pausiert",
   "widget.service.myspeed.resume": "Fortsetzen",
   "widget.service.myspeed.resuming": "Wird fortgesetzt",
-  "widget.service.myspeed.resumed_done": "{name}: Tests fortgesetzt"
+  "widget.service.myspeed.resumed_done": "{name}: Tests fortgesetzt",
+  "widget.api.convert_offer": "Es gibt ein vollständiges {name}-Widget.",
+  "widget.api.convert_button": "Umwandeln",
+  "widget.api.convert_title": "In das {name}-Widget umwandeln?",
+  "widget.api.convert_text": "Adresse, Zugangsdaten, Position und Größe bleiben erhalten. Was Sie hier anzeigen ließen, weicht allem, was das {name}-Widget liest, samt seinen Schaltflächen."
 }

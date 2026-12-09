@@ -1436,5 +1436,9 @@
   "widget.service.myspeed.paused": "Pruebas automáticas en pausa",
   "widget.service.myspeed.resume": "Reanudar",
   "widget.service.myspeed.resuming": "Reanudando",
-  "widget.service.myspeed.resumed_done": "{name}: pruebas reanudadas"
+  "widget.service.myspeed.resumed_done": "{name}: pruebas reanudadas",
+  "widget.api.convert_offer": "Hay un widget completo de {name}.",
+  "widget.api.convert_button": "Convertir",
+  "widget.api.convert_title": "¿Convertir en el widget de {name}?",
+  "widget.api.convert_text": "Conserva su dirección, sus credenciales, su sitio y su tamaño. Lo que elegiste mostrar aquí deja paso a todo lo que lee el widget de {name}, con sus botones."
 }

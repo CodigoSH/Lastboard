@@ -1436,5 +1436,9 @@
   "widget.service.myspeed.paused": "الاختبارات التلقائية متوقفة",
   "widget.service.myspeed.resume": "استئناف",
   "widget.service.myspeed.resuming": "جارٍ الاستئناف",
-  "widget.service.myspeed.resumed_done": "{name}: استؤنفت الاختبارات"
+  "widget.service.myspeed.resumed_done": "{name}: استؤنفت الاختبارات",
+  "widget.api.convert_offer": "يوجد عنصر واجهة كامل لـ {name}.",
+  "widget.api.convert_button": "تحويل",
+  "widget.api.convert_title": "التحويل إلى عنصر واجهة {name}؟",
+  "widget.api.convert_text": "يحتفظ بعنوانه وبيانات الاعتماد وموضعه وحجمه. ما اخترت عرضه هنا يفسح المجال لكل ما يقرؤه عنصر واجهة {name}، مع أزراره."
 }

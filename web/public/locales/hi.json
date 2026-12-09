@@ -1436,5 +1436,9 @@
   "widget.service.myspeed.paused": "स्वचालित टेस्ट रुके हुए",
   "widget.service.myspeed.resume": "फिर शुरू करें",
   "widget.service.myspeed.resuming": "फिर शुरू हो रहा है",
-  "widget.service.myspeed.resumed_done": "{name}: टेस्ट फिर शुरू हुए"
+  "widget.service.myspeed.resumed_done": "{name}: टेस्ट फिर शुरू हुए",
+  "widget.api.convert_offer": "{name} का पूरा विजेट उपलब्ध है।",
+  "widget.api.convert_button": "बदलें",
+  "widget.api.convert_title": "{name} विजेट में बदलें?",
+  "widget.api.convert_text": "इसका पता, क्रेडेंशियल, जगह और आकार बने रहते हैं। यहाँ आपने जो दिखाना चुना था, उसकी जगह {name} विजेट जो कुछ पढ़ता है वह सब और उसके बटन आ जाते हैं।"
 }

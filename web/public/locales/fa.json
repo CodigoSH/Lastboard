@@ -1436,5 +1436,9 @@
   "widget.service.myspeed.paused": "آزمون‌های خودکار متوقف‌اند",
   "widget.service.myspeed.resume": "ادامه",
   "widget.service.myspeed.resuming": "در حال ادامه",
-  "widget.service.myspeed.resumed_done": "{name}: آزمون‌ها ادامه یافتند"
+  "widget.service.myspeed.resumed_done": "{name}: آزمون‌ها ادامه یافتند",
+  "widget.api.convert_offer": "یک ویجت کامل برای {name} وجود دارد.",
+  "widget.api.convert_button": "تبدیل",
+  "widget.api.convert_title": "به ویجت {name} تبدیل شود؟",
+  "widget.api.convert_text": "نشانی، اطلاعات ورود، جا و اندازه‌اش حفظ می‌شود. آنچه برای نمایش در اینجا انتخاب کرده بودید جای خود را به هر آنچه ویجت {name} می‌خواند، همراه با دکمه‌هایش، می‌دهد."
 }

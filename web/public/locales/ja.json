@@ -1436,5 +1436,9 @@
   "widget.service.myspeed.paused": "自動テストは一時停止中",
   "widget.service.myspeed.resume": "再開",
   "widget.service.myspeed.resuming": "再開中",
-  "widget.service.myspeed.resumed_done": "{name}：テストを再開しました"
+  "widget.service.myspeed.resumed_done": "{name}：テストを再開しました",
+  "widget.api.convert_offer": "{name} 専用の完全なウィジェットがあります。",
+  "widget.api.convert_button": "変換",
+  "widget.api.convert_title": "{name} ウィジェットに変換しますか？",
+  "widget.api.convert_text": "アドレス、認証情報、位置、サイズはそのままです。ここで表示するよう選んだ内容は、{name} ウィジェットが読み取るすべての情報とそのボタンに置き換わります。"
 }

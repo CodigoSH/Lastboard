@@ -349,6 +349,8 @@ func (s *Server) routes() {
 	s.Router.Handle("GET /api/widget/{id}/service", protect(need(access.WidgetAPI, serviceHandler.Get)))
 	s.Router.Handle("POST /api/widget/service/test", protect(need(access.WidgetAPI, serviceHandler.Test)))
 	s.Router.Handle("POST /api/widget/{id}/service/action", protect(need(access.ServiceControl, serviceHandler.Action)))
+	// An API widget made with a service's preset becomes that service's widget (board_edit checked inside).
+	s.Router.Handle("POST /api/widget/{id}/service/convert", protect(need(access.WidgetAPI, serviceHandler.Convert)))
 	s.Router.Handle("/api/dashboard/health", protect(need(access.WatchStatus, dashHandler.CheckHealth)))
 	s.Router.Handle("POST /api/dashboard/health/batch", protect(need(access.WatchStatus, dashHandler.CheckHealthBatch)))
 

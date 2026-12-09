@@ -1436,5 +1436,9 @@
   "widget.service.myspeed.paused": "자동 측정 일시 중지됨",
   "widget.service.myspeed.resume": "재개",
   "widget.service.myspeed.resuming": "재개 중",
-  "widget.service.myspeed.resumed_done": "{name}: 측정 재개됨"
+  "widget.service.myspeed.resumed_done": "{name}: 측정 재개됨",
+  "widget.api.convert_offer": "{name} 전용 전체 위젯이 있습니다.",
+  "widget.api.convert_button": "변환",
+  "widget.api.convert_title": "{name} 위젯으로 변환할까요?",
+  "widget.api.convert_text": "주소, 자격 증명, 위치, 크기는 그대로 유지됩니다. 여기서 표시하도록 고른 내용은 {name} 위젯이 읽는 모든 정보와 버튼으로 바뀝니다."
 }

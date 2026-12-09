@@ -171,6 +171,10 @@ export function apiForm(content: any): string {
         </div>
 
         <div id="api-simple" style="display:${preset ? 'block' : 'none'}">
+            <div class="svc-offer" id="api-service-offer" hidden>
+                <span id="api-service-offer-text"></span>
+                <app-button variant="ghost" id="api-service-convert">${i18n.t('widget.api.convert_button')}</app-button>
+            </div>
             <div class="field-group">
                 <label>${i18n.t('widget.api.base_url_label') || 'Base URL'}</label>
                 <input type="text" id="api-baseurl" value="${esc(baseUrl)}" placeholder="http://10.0.0.5:8080" />

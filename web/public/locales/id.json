@@ -1436,5 +1436,9 @@
   "widget.service.myspeed.paused": "Tes otomatis dijeda",
   "widget.service.myspeed.resume": "Lanjutkan",
   "widget.service.myspeed.resuming": "Melanjutkan",
-  "widget.service.myspeed.resumed_done": "{name}: tes dilanjutkan"
+  "widget.service.myspeed.resumed_done": "{name}: tes dilanjutkan",
+  "widget.api.convert_offer": "Ada widget {name} yang lengkap.",
+  "widget.api.convert_button": "Ubah",
+  "widget.api.convert_title": "Ubah menjadi widget {name}?",
+  "widget.api.convert_text": "Alamat, kredensial, posisi, dan ukurannya tetap. Yang Anda pilih untuk ditampilkan di sini digantikan oleh semua yang dibaca widget {name}, beserta tombolnya."
 }

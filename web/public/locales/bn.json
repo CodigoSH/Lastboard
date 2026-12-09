@@ -1436,5 +1436,9 @@
   "widget.service.myspeed.paused": "স্বয়ংক্রিয় টেস্ট বিরতিতে",
   "widget.service.myspeed.resume": "আবার চালু",
   "widget.service.myspeed.resuming": "আবার চালু হচ্ছে",
-  "widget.service.myspeed.resumed_done": "{name}: টেস্ট আবার চালু"
+  "widget.service.myspeed.resumed_done": "{name}: টেস্ট আবার চালু",
+  "widget.api.convert_offer": "{name}-এর একটি পূর্ণ উইজেট আছে।",
+  "widget.api.convert_button": "রূপান্তর করুন",
+  "widget.api.convert_title": "{name} উইজেটে রূপান্তর করবেন?",
+  "widget.api.convert_text": "এর ঠিকানা, ক্রেডেনশিয়াল, জায়গা ও আকার থাকে। এখানে আপনি যা দেখাতে বেছেছিলেন, তার জায়গায় আসে {name} উইজেট যা পড়ে তার সবকিছু, সঙ্গে তার বোতাম।"
 }
