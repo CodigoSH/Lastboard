@@ -1,6 +1,7 @@
 import { i18n } from '../../../services/i18n';
 import { escapeHtml as esc } from '../../../services/escape';
 import { telemetryInterval } from '../../../widgets/core/telemetryInterval';
+import { noteFontSize, noteToolbar } from '../../../widgets/shell/noteFrame';
 import { telemetrySourceTemplate } from './TelemetrySourceForm';
 
 /**
@@ -135,10 +136,19 @@ export function telemetryForm(content: any): string {
     `;
 }
 
-/** Notepad and Markdown are written in the widget itself: their General tab only points the way. */
-export function writtenInPlaceForm(): string {
+/** Notepad and Markdown are written in the widget itself: their General tab holds how they look, and points the way. */
+export function writtenInPlaceForm(content: any): string {
+    const toolbar = content.widgetId === 'notepad' ? `
+        <div class="field-group row-aligned">
+            <label>${i18n.t('widget.note.toolbar')}</label>
+            <app-select id="note-toolbar" value="${attr(noteToolbar(content.toolbar))}"></app-select>
+        </div>` : '';
     return `
-        <div style="text-align: center; padding: 32px 20px; color: var(--text-dim);">
+        <div class="field-group row-aligned">
+            <label>${i18n.t('widget.note.font_size')}</label>
+            <app-select id="note-font" value="${attr(noteFontSize(content.fontSize))}"></app-select>
+        </div>${toolbar}
+        <div style="text-align: center; padding: 20px; color: var(--text-dim);">
             <p>${i18n.t('widget.config.check_personalize')}</p>
         </div>
     `;

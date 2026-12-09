@@ -131,6 +131,24 @@ for (const kind of ['notepad', 'markdown']) {
             expect(w.closed).toBe(1);
         });
 
+        test('stores the letter size and the toolbar the window holds, and nothing for the usual ones', async () => {
+            const w = await opened(kind);
+            const fields: Record<string, { value: string }> = { 'note-font': { value: 'large' }, 'note-toolbar': { value: 'full' } };
+            w.modal.shadowRoot.getElementById = (id: string) => fields[id] ?? null;
+            await w.modal.save();
+            // Only the Notepad has a toolbar to choose.
+            expect(w.server).toMatchObject({ fontSize: 'large' });
+            if (kind === 'notepad') expect(w.server).toMatchObject({ toolbar: 'full' }); else expect(w.server).not.toHaveProperty('toolbar');
+            expect(w.server!.text).toBe('before');
+
+            fields['note-font'].value = 'medium';
+            fields['note-toolbar'].value = 'auto';
+            w.boardHas(w.server!);
+            await w.modal.save();
+            expect(w.server).not.toHaveProperty('fontSize');
+            expect(w.server).not.toHaveProperty('toolbar');
+        });
+
         test('keeps a text saved elsewhere while the window was open', async () => {
             const w = await opened(kind);
             w.server = { ...w.server, text: 'theirs' };

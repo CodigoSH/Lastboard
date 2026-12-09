@@ -21,6 +21,31 @@ export function noteRows(height: number): 1 | 2 {
     return height < NOTE_FOOT_MIN_HEIGHT ? 1 : 2;
 }
 
+/** The letter sizes a note offers, and what an unknown or missing value means: the usual one. */
+export const NOTE_FONT_SIZES = ['small', 'medium', 'large'] as const;
+export type NoteFontSize = (typeof NOTE_FONT_SIZES)[number];
+export function noteFontSize(v: unknown): NoteFontSize {
+    return NOTE_FONT_SIZES.find((s) => s === v) ?? 'medium';
+}
+
+/** How much of the toolbar a note shows: what its width allows, or always the short one or the whole one. */
+export const NOTE_TOOLBARS = ['auto', 'compact', 'full'] as const;
+export type NoteToolbar = (typeof NOTE_TOOLBARS)[number];
+export function noteToolbar(v: unknown): NoteToolbar {
+    return NOTE_TOOLBARS.find((s) => s === v) ?? 'auto';
+}
+export function noteToolbarTier(mode: NoteToolbar, byWidth: NoteTier): NoteTier {
+    if (mode === 'compact') return 'compact';
+    if (mode === 'full') return 'full';
+    return byWidth;
+}
+
+/** From this width, with the foot, an open Markdown shows its source and its preview side by side. */
+export const NOTE_SPLIT_MIN_WIDTH = 560;
+export function noteSplits(width: number, height: number): boolean {
+    return width >= NOTE_SPLIT_MIN_WIDTH && noteRows(height) === 2;
+}
+
 export function noteTier(width: number): NoteTier {
     if (width < NOTE_ESSENTIAL_MIN_WIDTH) return 'compact';
     return width < NOTE_FULL_MIN_WIDTH ? 'essential' : 'full';
@@ -102,10 +127,11 @@ export function applyNoteFooter(root: FooterRoot, s: NoteFooterState, t: Transla
  * Keeps `data-rows` and `data-tier` on the host as its tile changes size, so the stylesheet can answer.
  * Returns what stops it. A page with no ResizeObserver (a test) keeps the first answer.
  */
-export function watchNoteSize(host: HTMLElement, onChange?: () => void): () => void {
+export function watchNoteSize(host: HTMLElement, onChange?: () => void, mode: () => NoteToolbar = () => 'auto'): () => void {
     const apply = (w: number, h: number) => {
         host.setAttribute('data-rows', String(noteRows(h)));
-        host.setAttribute('data-tier', noteTier(w));
+        host.setAttribute('data-tier', noteToolbarTier(mode(), noteTier(w)));
+        host.toggleAttribute('data-wide', noteSplits(w, h));
         onChange?.();
     };
     const box = host.getBoundingClientRect();

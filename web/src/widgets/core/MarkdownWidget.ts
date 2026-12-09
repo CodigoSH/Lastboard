@@ -11,7 +11,7 @@ import { GuardedNote, storedNoteText } from './notepadSync';
 import { boardNoteIO } from './boardNoteIO';
 import { noteDrafts, type NoteDraft } from './noteDrafts';
 import { saveErrorMessage } from '../../services/saveError';
-import { applyNoteFooter, noteFooterHTML, NOTE_FRAME_CSS, watchNoteSize } from '../shell/noteFrame';
+import { applyNoteFooter, noteFontSize, noteFooterHTML, NOTE_FRAME_CSS, watchNoteSize } from '../shell/noteFrame';
 
 // ============================================================================
 // ICONS
@@ -55,7 +55,7 @@ export class MarkdownWidget extends HTMLElement {
     connectedCallback() {
         this.render();
         this.loadContent();
-        this._stopSize = watchNoteSize(this, () => this.updateMore());
+        this._stopSize = watchNoteSize(this, () => { this.updateSplit(); this.updateMore(); });
         // Drawn from the copy this browser kept; the real one arrives afterwards.
         this._unsubscribeStore = dashboardStore.subscribe(() => this.syncFromStore());
         window.addEventListener('beforeunload', this._boundBeforeUnload);
@@ -265,6 +265,11 @@ export class MarkdownWidget extends HTMLElement {
                 /* The frame that follows the tile's size (foot and fade). */
                 ${NOTE_FRAME_CSS}
                 :host([data-rows="2"]) .editor-container { padding-top: 0; }
+                :host([data-font="small"]) textarea.editor, :host([data-font="small"]) .preview { font-size: 12px; }
+                :host([data-font="large"]) textarea.editor, :host([data-font="large"]) .preview { font-size: 17px; }
+                :host([data-split]) textarea.editor { display: block !important; visibility: visible !important; width: 50%; }
+                :host([data-split]) .preview { display: block !important; left: auto; inset-inline-start: 50%; width: 50%; border-inline-start: 1px solid var(--lb-border); }
+                :host([data-split]) #nf-preview { display: none; }
             </style>
 
             <div class="header-actions">
@@ -316,7 +321,7 @@ export class MarkdownWidget extends HTMLElement {
         // No auto-save. Only save on lock.
 
         // Live update preview if visible (optional, keeping it manual toggle mostly for perf)
-        if (this._isPreviewMode) {
+        if (this._isPreviewMode || this.hasAttribute('data-split')) {
             this.updatePreview();
         }
     }
@@ -394,6 +399,8 @@ export class MarkdownWidget extends HTMLElement {
                 this._editor.style.visibility = 'visible';
             }
         }
+        this.applyLook();
+        this.updateSplit();
         this.updateFooter();
         this.updateMore();
     }
@@ -499,6 +506,8 @@ export class MarkdownWidget extends HTMLElement {
         if (!this._editor || !this._itemId) return;
         const item = this.currentItem();
         if (!item) return;
+        // The settings change while the text does not.
+        this.applyLook();
         const newer = this._note.follow(storedNoteText(item.content), this._isDirty);
         if (!newer) return;
         this._editor.value = newer.text ?? '';
@@ -522,6 +531,20 @@ export class MarkdownWidget extends HTMLElement {
             preview.textContent = i18n.t(this._isPreviewMode ? 'widget.markdown.show_source' : 'widget.markdown.show_preview');
             preview.title = i18n.t('widget.markdown.tool.toggle_preview');
         }
+    }
+
+    /** The letter size the settings ask for. */
+    private applyLook() {
+        const content = WidgetContentHelper.parse(this.currentItem()?.content) as Record<string, unknown>;
+        const font = noteFontSize(content.fontSize);
+        if (font === 'medium') this.removeAttribute('data-font'); else this.setAttribute('data-font', font);
+    }
+
+    /** Open and wide enough: the source and the preview side by side, the preview following every key. */
+    private updateSplit() {
+        const on = !this._isLocked && this.hasAttribute('data-wide');
+        this.toggleAttribute('data-split', on);
+        if (on) this.updatePreview();
     }
 
     /** More text than the tile shows, with the text read-only: the last lines fade. */

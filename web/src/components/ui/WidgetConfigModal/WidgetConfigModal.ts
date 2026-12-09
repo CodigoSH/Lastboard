@@ -20,6 +20,7 @@ import { cleanWidgetTitle, widgetTakesPill } from '../../../services/widgetTitle
 import { bindRowReorder } from '../../../services/rowReorder';
 import { arrangeBy, mergeOrder } from '../../../services/rowOrder';
 import { containerKey, entryOf, inChosenOrder, isShown, settleOrder, settleRows, type ContainerRow } from '../../../services/dockerContainers';
+import { NOTE_FONT_SIZES, NOTE_TOOLBARS, noteFontSize, noteToolbar } from '../../../widgets/shell/noteFrame';
 import { DEFAULT_TELEMETRY_INTERVAL, TELEMETRY_INTERVALS, telemetryInterval } from '../../../widgets/core/telemetryInterval';
 import { loadProxmox, type PxHost } from '../../../services/proxmoxApi';
 import { metricsFieldHtml, readCommonFields, seeAllFieldHtml } from '../../../widgets/shell/configFields';
@@ -374,6 +375,8 @@ class WidgetConfigModal extends HTMLElement {
             this.readMonitor(newContent);
         } else if (widgetId === 'docker') {
             this.readDocker(newContent);
+        } else if (widgetId === 'notepad' || widgetId === 'markdown') {
+            this.readNote(newContent, widgetId);
         } else if (widgetId === 'telemetry') {
             size = await this.readTelemetry(newContent);
             if (!size) return;
@@ -461,6 +464,14 @@ class WidgetConfigModal extends HTMLElement {
     private refreshSeconds(id: string, fallback: number): number {
         const select = this.shadowRoot?.getElementById(id) as HTMLSelectElement | null;
         return parseInt(select?.value || '') || fallback;
+    }
+
+    /** The letter size and, in the Notepad, the toolbar: the usual choice is stored as nothing. */
+    private readNote(newContent: Record<string, any>, widgetId: string) {
+        const font = noteFontSize((this.shadowRoot?.getElementById('note-font') as HTMLSelectElement | null)?.value);
+        if (font === 'medium') delete newContent.fontSize; else newContent.fontSize = font;
+        const toolbar = noteToolbar((this.shadowRoot?.getElementById('note-toolbar') as HTMLSelectElement | null)?.value);
+        if (widgetId !== 'notepad' || toolbar === 'auto') delete newContent.toolbar; else newContent.toolbar = toolbar;
     }
 
     private async readClock(newContent: Record<string, any>, oldContent: Record<string, any>): Promise<void> {
@@ -779,6 +790,10 @@ class WidgetConfigModal extends HTMLElement {
         this.initApiSecrets();
 
         // Init Selects (if any in DOM)
+        const fontSel = this.shadowRoot.getElementById('note-font') as AppSelect | null;
+        if (fontSel) fontSel.options = NOTE_FONT_SIZES.map(v => ({ value: v, label: i18n.t(`widget.note.font_${v}`) }));
+        const barSel = this.shadowRoot.getElementById('note-toolbar') as AppSelect | null;
+        if (barSel) barSel.options = NOTE_TOOLBARS.map(v => ({ value: v, label: i18n.t(`widget.note.toolbar_${v}`) }));
         const telSelect = this.shadowRoot.getElementById('telemetry-interval') as AppSelect | null;
         if (telSelect) {
             telSelect.options = TELEMETRY_INTERVALS.map(ms => ({

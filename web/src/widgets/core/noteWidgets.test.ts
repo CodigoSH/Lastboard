@@ -49,7 +49,9 @@ class FakeHost {
     toggleAttribute(name: string, on: boolean) { if (on) this.flags.add(name); else this.flags.delete(name); }
     // The size the frame follows: a tile with none yet.
     setAttribute() {}
+    removeAttribute() {}
     getAttribute() { return null; }
+    hasAttribute() { return false; }
     getBoundingClientRect() { return { width: 0, height: 0 }; }
 }
 

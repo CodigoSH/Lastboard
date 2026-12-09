@@ -34,7 +34,7 @@ If you try to leave the page with unsaved changes, the browser asks you to confi
 
 From left to right, in groups: undo and redo; heading 1, 2 and 3; bold, italic, underline, strikethrough and text color; align left, center, right and justify; insert link and insert image; bullet list, numbered list and checklist; quote, code block and clear formatting.
 
-How much of the toolbar shows follows the width of the widget. A narrow note keeps the everyday tools — bold, italic, bullet list and checklist — and puts the rest under **More** (the three dots), which opens them as a small menu. A wider one adds headings, underline, strikethrough, numbered list, link and image, and one wide enough for every tool shows them all in a single row.
+In the widget's settings (**General** tab) you can pick the **letter size** (small, medium or large) and the **toolbar**: *Automatic*, *Short* (the everyday tools and the More menu) or *Full* (every tool, which wraps onto a second row in a narrow note). How much of the toolbar shows, in Automatic, follows the width of the widget. A narrow note keeps the everyday tools — bold, italic, bullet list and checklist — and puts the rest under **More** (the three dots), which opens them as a small menu. A wider one adds headings, underline, strikethrough, numbered list, link and image, and one wide enough for every tool shows them all in a single row.
 
 The chevron in the widget's bottom corner collapses the whole toolbar, which is worth doing on a small notepad — the editor takes the space back. It stays in that same corner whether the toolbar is open or collapsed, so the control that brings the tools back is exactly where the one that hid them was. That choice is remembered per widget, in the browser you made it in.
 

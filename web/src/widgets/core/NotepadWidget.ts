@@ -19,7 +19,7 @@ import { userStore } from '../../store/userStore';
 import { WidgetContentHelper } from '../../services/widgetContentHelper';
 import { notepadSanitizer } from '../../services/htmlSanitizer';
 import { isEnter } from '../../services/imeKeys';
-import { applyNoteFooter, noteFooterHTML, NOTE_FRAME_CSS, toolShown, watchNoteSize, type NoteTier, type ToolTier } from '../shell/noteFrame';
+import { applyNoteFooter, noteFontSize, noteFooterHTML, NOTE_FRAME_CSS, noteTier, noteToolbar, noteToolbarTier, toolShown, watchNoteSize, type NoteTier, type NoteToolbar, type ToolTier } from '../shell/noteFrame';
 
 // ============================================================================
 // ICONS (V14: Pro Minimalist - 1.5px Stroke, Lucide Style)
@@ -428,6 +428,8 @@ ${NOTE_FRAME_CSS}
     border: 6px solid transparent; border-top-color: var(--lb-border, rgba(255,255,255,0.1));
 }
 :host([data-rows="2"]) .dock-minimize-btn { bottom: 34px; }
+:host([data-font="small"]) .editor { font-size: 0.8rem; }
+:host([data-font="large"]) .editor { font-size: 1.2rem; }
 `;
 
 export class NotepadWidget extends HTMLElement {
@@ -454,6 +456,7 @@ export class NotepadWidget extends HTMLElement {
     private _unsubscribeStore: (() => void) | undefined;
     private _note = new GuardedNote();
     private _stopSize: (() => void) | undefined;
+    private _toolbar: NoteToolbar = 'auto';
     private _moreOpen = false;
     private _onOutside = (e: MouseEvent) => {
         if (!this._moreOpen) return;
@@ -477,7 +480,7 @@ export class NotepadWidget extends HTMLElement {
         }
         this.render();
         this.loadContent();
-        this._stopSize = watchNoteSize(this, () => { this.layoutTools(); this.updateMore(); });
+        this._stopSize = watchNoteSize(this, () => { this.layoutTools(); this.updateMore(); }, () => this._toolbar);
         document.addEventListener('mousedown', this._onOutside);
         // The note is read once when drawn, from the copy this browser kept, and
         // the real one arrives a moment later. Without listening, the widget kept
@@ -1149,6 +1152,7 @@ export class NotepadWidget extends HTMLElement {
             this._editor.innerHTML = html;
         }
         this.checkPlaceholder();
+        this.applyLook();
         this.updateFooter();
         this.updateMore();
     }
@@ -1183,6 +1187,8 @@ export class NotepadWidget extends HTMLElement {
         if (!this._editor || !this._itemId) return;
         const item = this.currentItem();
         if (!item) return;
+        // The settings change while the text does not.
+        this.applyLook();
         const newer = this._note.follow(storedNoteText(item.content), this._isDirty);
         if (!newer) return;
         this._editor.innerHTML = notepadSanitizer.sanitize(newer.text ?? '');
@@ -1220,6 +1226,17 @@ export class NotepadWidget extends HTMLElement {
             lock.innerHTML = this._isLocked ? ICONS.lock : ICONS.unlock;
             lock.title = this._isLocked ? i18n.t('widget.notepad.tool.unlock') : i18n.t('widget.notepad.tool.lock');
         }
+    }
+
+    /** The letter size and the toolbar the note's settings ask for. */
+    private applyLook() {
+        const content = WidgetContentHelper.parse(this.currentItem()?.content) as Record<string, unknown>;
+        const font = noteFontSize(content.fontSize);
+        if (font === 'medium') this.removeAttribute('data-font'); else this.setAttribute('data-font', font);
+        this._toolbar = noteToolbar(content.toolbar);
+        const width = this.getBoundingClientRect().width;
+        if (width > 0) this.setAttribute('data-tier', noteToolbarTier(this._toolbar, noteTier(width)));
+        this.layoutTools();
     }
 
     /** More text than the tile shows, with the note read-only: the last lines fade. */

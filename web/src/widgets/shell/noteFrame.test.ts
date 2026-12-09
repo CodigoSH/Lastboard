@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
     applyNoteFooter, noteFooterHTML, NOTE_ESSENTIAL_MIN_WIDTH, NOTE_FOOT_MIN_HEIGHT, NOTE_FULL_MIN_WIDTH,
-    noteRows, noteStateLabel, noteTier, toolShown,
+    noteFontSize, noteRows, noteSplits, noteStateLabel, noteTier, noteToolbar, noteToolbarTier, NOTE_SPLIT_MIN_WIDTH, toolShown,
 } from './noteFrame';
 
 const t = (key: string, p?: Record<string, string>) => (p ? `${key}:${Object.values(p).join('/')}` : key);
@@ -93,5 +93,30 @@ describe('what the foot says', () => {
         const withPreview = noteFooterHTML(t, true);
         for (const id of ['nf-dot', 'nf-state', 'nf-tasks', 'nf-save', 'nf-lock', 'nf-preview']) expect(withPreview).toContain(`id="${id}"`);
         expect(noteFooterHTML(t, false)).not.toContain('nf-preview');
+    });
+});
+
+describe('what the settings choose', () => {
+    test('an unknown or missing letter size or toolbar means the usual one', () => {
+        for (const v of [undefined, null, '', 'huge', 3]) {
+            expect(noteFontSize(v)).toBe('medium');
+            expect(noteToolbar(v)).toBe('auto');
+        }
+        expect(noteFontSize('small')).toBe('small');
+        expect(noteFontSize('large')).toBe('large');
+        expect(noteToolbar('compact')).toBe('compact');
+        expect(noteToolbar('full')).toBe('full');
+    });
+
+    test('a toolbar that is not automatic ignores the width', () => {
+        expect(noteToolbarTier('auto', 'essential')).toBe('essential');
+        expect(noteToolbarTier('compact', 'full')).toBe('compact');
+        expect(noteToolbarTier('full', 'compact')).toBe('full');
+    });
+
+    test('the two panes of Markdown need width and the foot', () => {
+        expect(noteSplits(NOTE_SPLIT_MIN_WIDTH, 300)).toBe(true);
+        expect(noteSplits(NOTE_SPLIT_MIN_WIDTH - 1, 300)).toBe(false);
+        expect(noteSplits(900, NOTE_FOOT_MIN_HEIGHT - 1)).toBe(false);
     });
 });
