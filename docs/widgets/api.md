@@ -8,7 +8,7 @@ The API widget turns any JSON HTTP endpoint into a live tile on your dashboard. 
 
 Most self-hosted apps expose a JSON API. The API widget fetches one and renders selected fields, either as **big metric numbers** or as a **scrolling list**. The request runs **on the Lastboard server**, not in your browser — so it can reach services on private IPs and accept self-signed certificates, which a browser can't do because of CORS and network isolation.
 
-Typical uses: AdGuard blocked-queries, Paperless document counts, Immich photo/video totals, Sonarr/Radarr queue size, a Home Assistant sensor reading, a Forgejo repo list, and anything else with a JSON endpoint.
+Typical uses: Paperless document counts, Immich photo/video totals, Sonarr/Radarr queue size, a Home Assistant sensor reading, a Forgejo repo list, and anything else with a JSON endpoint.
 
 ## Two Ways to Configure It
 
@@ -95,6 +95,8 @@ A missing value renders as `—`.
 ## Supported Service Presets
 
 Presets fill in the endpoint and authentication for you.
+
+> **AdGuard Home has a widget of its own.** The [Service widget](service.md) reads more of it — the activity chart, the top lists, the state of protection — and can pause it or switch its filters from the board. An API widget made with the AdGuard Home preset offers to become one, keeping its address, credential, place and size: see [Coming from the API widget](service.md#coming-from-the-api-widget).
 
 | Service | Category | Credential | Shows |
 | :--- | :--- | :--- | :--- |

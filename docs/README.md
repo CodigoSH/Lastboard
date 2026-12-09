@@ -53,7 +53,7 @@ The dashboard itself: a grid you arrange, and the tiles on it.
 
 ## Widgets
 
-Nine widgets ship in the box. Each one starts its **General** tab with a **Title**: a name shown on the
+Ten widgets ship in the box. Each one starts its **General** tab with a **Title**: a name shown on the
 tile's top border, like the one a section wears. Leave it empty and the tile wears no name. Each one
 also has a **Personalize** tab with a border color and border width, on top of its own options.
 
@@ -67,6 +67,7 @@ also has a **Personalize** tab with a border color and border width, on top of i
 | **[Monitoring](widgets/monitoring.md)** | Your monitored services on a tile: icon, heartbeat, latency, 24-hour uptime; a click opens that service's panel over the board | Which services and their order, summary line, link to the page, refresh |
 | **[Docker](widgets/docker.md)** | Containers from one or many hosts, with live CPU/RAM; a click opens that container's panel over the board | Hosts, which containers and their names, readings, link to the page, refresh |
 | **[Proxmox](widgets/proxmox.md)** | The busiest node's health and the machines that need attention; a click opens that machine's panel over the board | Title, which machines, node health, readings, link to the page, refresh |
+| **[Service](widgets/service.md)** | A self-hosted service read through its own API, with its buttons: [AdGuard Home](widgets/adguard-home.md) (pause protection, switch filters) and [MySpeed](widgets/myspeed.md) (run a test, pause the tests) | Service, address, credential, what to show, refresh |
 | **[API](widgets/api.md)** | Any JSON endpoint as a tile — as big metric numbers or as a scrolling list | Preset or fully manual |
 
 The **API widget** is the escape hatch: **16 guided presets** (AdGuard Home, Paperless-ngx,

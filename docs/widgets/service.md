@@ -1,0 +1,67 @@
+# Service Widget
+
+The Service widget reads a self-hosted service through that service's own API and puts what matters on your board, with its buttons: pause AdGuard Home's protection, start a speed test on MySpeed. One widget, one service, drawn the same way whichever it is.
+
+![Service widgets for AdGuard Home and MySpeed](../assets/w-service.png)
+
+## Services it knows
+
+| Service | What it reads | What it can do |
+| :--- | :--- | :--- |
+| [AdGuard Home](adguard-home.md) | Queries, blocked share, response time, activity chart, top lists, lists and rules | Pause protection for a while or until you turn it back on; switch safe browsing, parental control and safe search |
+| [MySpeed](myspeed.md) | The last test, a chart of the period, minimum, average and maximum, tests and failures | Run a test now; pause and resume the automatic tests |
+
+For anything else, the [API widget](api.md) reads any JSON endpoint.
+
+## Adding one
+
+Add a widget and pick **Service**. The settings open on three tabs.
+
+![Service widget settings](../assets/w-p-service.png)
+
+**Connection.** The tile's **title**, shown on its top border. Then choose the service, type its **address** (`http://192.168.1.2:3000`: the scheme, host and port, no path) and the credential the service asks for. **Test** reads the service once with what you typed and says *Connected* with its name and version, or what went wrong. Nothing is saved until you press **Save**.
+
+**What to show.** Every block of the tile has a switch, grouped as the tile is: figures, chart, lists, footer and actions. Some services add a choice of their own here, such as how many rows a list has or which period a chart covers. **Refresh every** sets how often the widget reads the service again.
+
+**Personalize.** The border's colour and width, as on every widget.
+
+## What the tile shows
+
+The tile adapts to its size, not to the window:
+
+- **One row high**, it keeps the first two figures and nothing else.
+- **Two rows or more**, it adds one block under the figures — the chart, or the table, or the first list — and the footer with the buttons.
+- **At least four columns by three rows**, it shows everything the reading brings: the chart beside the lists (two lists from six columns wide), the table, the count of tests.
+
+The **footer** says what the service is doing — *Protection on*, *Automatic tests paused* — with a coloured dot, and what you chose to add: its version, and **Open →** to go to the service itself.
+
+## The buttons
+
+Buttons sit in the footer. A button that changes something you would not want changed by accident asks first, saying what will happen and to what: pausing protection says until when it lasts. While the service does it, the footer shows what is under way; when it is done a notice says so, and the tile shows the new state straight away. If the service refuses, the notice says why.
+
+Buttons are shown only to accounts with the **Control services from their widgets** permission (see [Users](../using/preferences.md#users-administrator-only)), which needs *use API widgets*. Without it the tile shows the same reading with no buttons, and the server refuses the action even if asked directly. A one-row tile has no buttons: there is no footer to put them in.
+
+## Credentials
+
+A credential is stored on the Lastboard server and is never sent back to the browser: once saved, the field shows dots. Type a new one to replace it, or empty the box to remove it. It is only ever sent to the address it was typed for: change the address to another server and the widget asks for it again rather than sending it somewhere new.
+
+## Where the request comes from
+
+The service is read **by the Lastboard server**, not by your browser, so the widget reaches services on private addresses and accepts self-signed certificates. An account without *reach the local network* can only make the server reach the internet, and a service at home tells it so: *On your local network*. See [Security](../security/overview.md).
+
+## When something is wrong
+
+The tile says what it is and where to fix it, instead of empty figures:
+
+| The tile says | Meaning |
+| :--- | :--- |
+| **Not set up** | No service or address yet. Open the settings. |
+| **Credentials needed** / **Credentials rejected** | The service wants a credential, or did not accept the one saved. Check it in the settings. |
+| **Invalid address** | The address is not `http://` or `https://` with a host. |
+| **Not responding** | The service did not answer. The tile says how long ago the last reading was, and keeps trying. |
+| **Version not supported** | The service answered in a way the widget cannot read. |
+| **On your local network** | The account may not make the server reach the local network. |
+
+## Coming from the API widget
+
+An [API widget](api.md) made with a preset of a service the Service widget knows offers to become one: its settings say *There is a full AdGuard Home widget* with a **Convert** button. Converting keeps the address, the credential, the place and the size on the board; what you chose to show gives way to everything the Service widget reads. It asks before doing it, and nothing is converted on its own.

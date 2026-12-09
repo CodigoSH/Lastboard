@@ -72,7 +72,7 @@ It is **one static Go binary** and **one SQLite file**. No database server, no R
 - **A mobile layout with an order of its own** — which bookmarks appear on a phone, and in what sequence, is set independently of the desktop grid from a bottom sheet that only commits when you save.
 - **Grid density** from 3 to 16 columns, per user.
 
-### Widgets (9)
+### Widgets (10)
 
 | Widget | Description |
 | :--- | :--- |
@@ -84,6 +84,7 @@ It is **one static Go binary** and **one SQLite file**. No database server, no R
 | **Monitoring** | Every monitored service on a tile: status dot, heartbeat, latency and 24-hour uptime |
 | **Docker** | Containers from one or many hosts, with live CPU/RAM and start/stop/restart |
 | **Proxmox** | Your hypervisor's node health and the machines behind your bookmarks, with start and shutdown |
+| **Service** | AdGuard Home and MySpeed read through their own APIs and controlled from the board: pause protection or switch its filters, run a speed test or pause the tests |
 | **API** | Any JSON endpoint on a tile — 16 guided presets for common self-hosted services, or a fully custom request |
 
 The **API widget** is the escape hatch for everything without a dedicated widget. Sixteen presets — AdGuard Home, Paperless-ngx, Immich, Jellyfin, Sonarr, Radarr, SABnzbd, Tautulli, Overseerr/Jellyseerr, Bazarr, Prowlarr, Home Assistant, Uptime Kuma, Forgejo/Gitea, Speedtest Tracker and Nextcloud — ask you for one to three fields and compose the rest. Anything else goes in Advanced: URL, method, headers, JSON field paths, list or metric layout, and number/bytes/percent formatting. The request runs **on the server**, so it reaches private IPs and accepts self-signed certificates that a browser would refuse.
