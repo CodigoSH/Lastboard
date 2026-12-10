@@ -245,9 +245,9 @@ ${CONTROLS_CSS}
 
 .days { display: flex; gap: 6px; padding: 8px 14px; align-items: center; }
 .w > .kpis + .days { flex: 1; }
-.day { flex: 1; min-width: 0; text-align: center; font-size: 11px; line-height: 1.2; color: var(--text-dim); display: flex; flex-direction: column; gap: 4px; position: relative; cursor: default; }
-.day > b { color: var(--text-main); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.day > b small { font-size: 11px; font-weight: 500; color: var(--text-dim); }
+.day { flex: 1; min-width: 0; text-align: center; font-size: calc(11px * var(--fs, 1)); line-height: 1.2; color: var(--text-dim); display: flex; flex-direction: column; gap: 4px; position: relative; cursor: default; }
+.day > b { color: var(--text-main); font-size: calc(12.5px * var(--fs, 1)); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.day > b small { font-size: calc(11px * var(--fs, 1)); font-weight: 500; color: var(--text-dim); }
 
 /* ── Forecast tooltip ── */
 .fc-tooltip {
@@ -293,13 +293,13 @@ ${CONTROLS_CSS}
     z-index: 101;
 }
 .tt-date {
-    font-size: 12px;
+    font-size: calc(12px * var(--fs, 1));
     font-weight: 600;
     color: var(--text-main);
     margin-bottom: 6px;
 }
 .tt-desc {
-    font-size: 11px;
+    font-size: calc(11px * var(--fs, 1));
     color: var(--text-dim);
     margin-bottom: 8px;
     padding-bottom: 8px;
@@ -308,7 +308,7 @@ ${CONTROLS_CSS}
 .fc-tooltip .tt-row {
     display: flex;
     justify-content: space-between;
-    font-size: 11px;
+    font-size: calc(11px * var(--fs, 1));
     padding: 2px 0;
     color: var(--text-main);
 }

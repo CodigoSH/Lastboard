@@ -5,7 +5,7 @@ import { placeMenu } from '../service/serviceView.template';
  * from here, so a service and a note read as one family.
  */
 export const CONTROLS_CSS = `
-.foot { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-top: 1px solid var(--border); font: 400 10.5px/1 var(--font-mono); color: var(--text-dim); white-space: nowrap; overflow: hidden; margin-top: auto; }
+.foot { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-top: 1px solid var(--border); font: 400 calc(10.5px * var(--fs, 1))/1 var(--font-mono); color: var(--text-dim); white-space: nowrap; overflow: hidden; margin-top: auto; }
 .foot .st { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .foot .sp { flex: 1; }
 .foot a { color: var(--accent); text-decoration: none; flex: none; }
@@ -13,7 +13,7 @@ export const CONTROLS_CSS = `
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(var(--ok-rgb), .15); flex: none; }
 .dot.warn { background: var(--warn); box-shadow: 0 0 0 3px rgba(var(--warn-rgb), .15); }
 .act { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px;
-    font: 500 10.5px/1 var(--font-sans); letter-spacing: .04em; text-transform: uppercase; color: var(--text-main); background: transparent;
+    font: 500 calc(10.5px * var(--fs, 1))/1 var(--font-sans); letter-spacing: .04em; text-transform: uppercase; color: var(--text-main); background: transparent;
     white-space: nowrap; flex: none; cursor: pointer; }
 .act:hover:not(:disabled) { border-color: rgba(var(--accent-rgb), .5); }
 .act:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

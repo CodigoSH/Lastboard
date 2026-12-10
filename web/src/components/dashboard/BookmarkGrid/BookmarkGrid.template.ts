@@ -9,6 +9,7 @@ import { accessAllows, widgetAllowed } from '../../../services/access';
 import { statusCorner } from '../../../services/bookmarkContent';
 import { resolveIconUrl } from '../../../services/iconUrl';
 import { userStore } from '../../../store/userStore';
+import { insideStyle, readLook, tileClass, tileStyle } from '../../../services/widgetLook';
 import { cleanWidgetTitle, widgetTakesPill } from '../../../services/widgetTitle';
 
 /**
@@ -147,22 +148,26 @@ function renderBookmarkCard(b: GridItem, data: any, isEditing: boolean, vPos: { 
         // A name makes the tile wear a pill on its border, the way a section does;
         // no name, no pill.
         const title = widgetTakesPill(widgetId) ? cleanWidgetTitle(data.title) : '';
+        const look = readLook(data);
+        // Written even when empty: a redraw keeps the widget's element and only brings its attributes up to date.
+        const inside = insideStyle(look, isEditing, widgetId);
 
         return `
-        <div class="bookmark-grid__card${title ? ' has-title' : ''}${selected ? ' is-selected' : ''}"
+        <div class="bookmark-grid__card${title ? ' has-title' : ''}${tileClass(look, isEditing)}${selected ? ' is-selected' : ''}"
             draggable="${isEditing && !isTouchDevice}"
             data-id="${b.id}"
             data-type="${b.type}"
             data-orig-x="${b.x}" data-orig-y="${b.y}"
-            ${!isTouchDevice ? `style="--x: ${vPos.x}; --y: ${vPos.y}; --w: ${clampedW}; --h: ${finalH}; ${borderStyle(data, isEditing)}"` : ''}>
+            ${!isTouchDevice ? `style="--x: ${vPos.x}; --y: ${vPos.y}; --w: ${clampedW}; --h: ${finalH}; ${tileStyle(look, isEditing)}"` : ''}>
 
             ${cardControl(b.id, isEditing, selecting, selected)}
             ${title ? `<span class="widget-title" title="${esc(title)}">${pillIcon(widgetId, data)}${esc(title)}</span>` : ''}
             ${widgetAllowed(userStore.getUser(), widgetId, data.source || 'local') ? `<${tagName}
                 item-id="${b.id}"
                 data-editing="${isEditing}"
+                style="${inside}"
                 ${widgetId === 'notepad' ? `content="${dataContent}"` : ''}
-            ></${tagName}>` : `<div class="widget-locked">${i18n.t('access.not_enabled')}</div>`}
+            ></${tagName}>` : `<div class="widget-locked"${inside ? ` style="${inside}"` : ''}>${i18n.t('access.not_enabled')}</div>`}
 
             ${isEditing && !selecting ? '<div class="resize-handle"></div>' : ''}
         </div>

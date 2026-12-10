@@ -30,6 +30,8 @@
     --accent: #e8520e;
     --accent-alt: #c2410c;
     --accent-rgb: 232, 82, 14;
+    /* How much a pale colour chosen for a widget keeps of itself: deepened on light, whole on dark. */
+    --bright: 70%;
 
     /* Borders & Text — light equivalents of dark's #333/#444 */
     --border: rgba(0, 0, 0, 0.05);
@@ -136,6 +138,7 @@
     --off-veil: rgba(0, 0, 0, 0.42);
 
     /* Accents */
+    --bright: 100%;
     --accent-rgb: 232, 82, 14;
     /* Default fallback, overridden by JS */
 

@@ -58,7 +58,7 @@ Link and image addresses have to be `http`, `https` or `mailto`. Anything else i
 
 ## Configuration Options
 
-The text is written in the widget itself; its settings are about how it looks. **General** holds the title, the letter size and how the source is shown, and **Personalize** the border:
+The text is written in the widget itself; its settings are about how it looks. **General** holds the title, the letter size and how the source is shown, and **Personalize** the colors, the border and the corners of the tile (see [Personalize a widget](personalize.md)):
 
 | Option | Default | Description |
 | :--- | :--- | :--- |
@@ -66,8 +66,6 @@ The text is written in the widget itself; its settings are about how it looks. *
 | **Letter size** | Medium | Small, Medium or Large. |
 | **Source and preview side by side if they fit** | On | The split view. |
 | **Source in a monospace font** | On | Off, the source uses the board's own letter. |
-| **Border Color** | None | Border color for the widget's card. |
-| **Border Width** | Thin | Thin, Regular or Thick. |
 
 ## Notes
 

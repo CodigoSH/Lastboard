@@ -77,6 +77,18 @@ describe('the border of what is on the board', () => {
         }
     });
 
+    test('a widget\'s look is written as it was chosen, and nothing else is', () => {
+        const widget = (look: object, isEditing = false) => board([item('widget', { widgetId: 'api', look })], isEditing);
+        const html = widget({ bg: 'solid', bgColor: '#1f2937', corners: 'round', line: 'side', accent: '#60a5fa' });
+        expect(html).toContain('--tile-bg: #1f2937;');
+        expect(html).toContain('--tile-r: 16px;');
+        expect(html).toContain('bookmark-grid__card edge-side');
+        expect(html).toMatch(/<widget-api[^>]*style="--text-main: #ffffff;[^"]*--accent: /);
+        for (const evil of HOSTILE) expect(widget({ bg: 'solid', bgColor: evil, accent: evil, line: evil })).not.toContain('evil.test');
+        // Written empty too, or a redraw would leave the colours of before on the widget it keeps.
+        expect(widget({ bg: 'solid', bgColor: '#1f2937' }, true)).toMatch(/<widget-api[^>]*style=""/);
+    });
+
     test('draws neither for the default grey, nor any while editing', () => {
         expect(styled({ borderColor: '#333333' })).not.toContain('--edge:');
         const editing = styled({ borderColor: '#ef4444', borderWidth: 2 }, true);

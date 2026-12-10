@@ -11,12 +11,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .kpis.under { border-bottom: 1px solid var(--border); }
 .kpis.mid { flex: 1; align-items: center; }
 .rows { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; padding-block: 2px; }
-.row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 14px; font-size: 12px; min-width: 0; transition: background .15s; }
+.row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 14px; font-size: calc(12px * var(--fs, 1)); min-width: 0; transition: background .15s; }
 .row:hover { background: rgba(var(--accent-rgb), .07); }
 .row:focus-visible, .open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .row .n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row.o .n { color: var(--text-dim); }
-.row .v { flex: none; min-width: 48px; text-align: end; font: 600 11px/1 var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.row .v { flex: none; min-width: 48px; text-align: end; font: 600 calc(11px * var(--fs, 1))/1 var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .row .v.warn { color: var(--warn); } .row .v.bad { color: var(--danger); }
 .ic { flex: none; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 5px; overflow: hidden; border: 1px solid var(--border); background: var(--track); }
 .ic img { width: 100%; height: 100%; object-fit: contain; }

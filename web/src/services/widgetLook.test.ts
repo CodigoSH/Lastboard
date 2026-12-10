@@ -1,0 +1,121 @@
+import { describe, expect, test } from 'bun:test';
+import {
+    insideStyle, LOOK_PRESETS, lookParts, PLAIN_LOOK, presetLook, readLook, sameLook, takesLightInk, tileClass, tileStyle, writeLook, type Look,
+} from './widgetLook';
+
+const look = (more: Partial<Look> = {}): Look => ({ ...PLAIN_LOOK, ...more });
+const stored = (more: Partial<Look>) => { const c: Record<string, any> = {}; writeLook(c, look(more)); return c; };
+
+describe('a look in a widget\'s content', () => {
+    test('a widget nobody has touched has the plain one and stores nothing of it', () => {
+        expect(readLook({})).toEqual(look());
+        expect(readLook(null)).toEqual(look());
+        expect(stored({})).toEqual({ borderColor: '', borderWidth: 1 });
+    });
+
+    test('a border chosen before there was anything else is still that border', () => {
+        expect(readLook({ borderColor: '#EF4444', borderWidth: 2 })).toEqual(look({ edge: '#EF4444', width: 2 }));
+        expect(readLook({ borderColor: '#333333' }).edge).toBe('');
+        expect(readLook({ borderWidth: 0 }).width).toBe(0);
+    });
+
+    test('comes back as it was written, every part of it', () => {
+        const all = look({ accent: '#60a5fa', second: '#4ade80', bg: 'tint', bgColor: '#f472b6', tint: 33, edge: '#facc15', width: 3, line: 'dashed', corners: 'round', text: 'large' });
+        expect(readLook(stored(all))).toEqual(all);
+    });
+
+    test('goes away when it is put back as it was', () => {
+        const content: Record<string, unknown> = { text: 'mine', ...stored({ bg: 'solid', text: 'small' }) };
+        writeLook(content, look());
+        expect(content).toEqual({ text: 'mine', borderColor: '', borderWidth: 1 });
+    });
+
+    test('keeps the colour of a background only while there is one', () => {
+        expect(stored({ bg: 'none', bgColor: '#123456', tint: 20 }).look).toEqual({ bg: 'none' });
+        expect(stored({ bg: 'solid', bgColor: '#123456', tint: 20 }).look).toEqual({ bg: 'solid', bgColor: '#123456' });
+    });
+
+    test('lets nothing but colours and known words into a style', () => {
+        // A whole colour first, short or long: what follows it must not come along.
+        for (const start of ['#fff', '#ffffff']) {
+            const evil = `${start}; background-image: url(//evil.test/x)"><b>`;
+            const l = readLook({ borderColor: evil, borderWidth: evil, look: { accent: evil, second: evil, bg: evil, bgColor: evil, tint: evil, line: evil, corners: evil, text: evil } });
+            expect(l).toEqual(look());
+        }
+        for (const value of [null, 5, 'solid', [], true]) expect(readLook({ look: value })).toEqual(look());
+        for (const tint of [5, 41, 12.5, NaN, null]) expect(readLook({ look: { bg: 'tint', tint } }).tint).toBe(PLAIN_LOOK.tint);
+    });
+});
+
+describe('one-click styles', () => {
+    test('each is told from the others, and none changes the size of the letters', () => {
+        const names = Object.keys(LOOK_PRESETS);
+        for (const a of names) {
+            expect(presetLook(a, look({ text: 'large', accent: '#123456' })).text).toBe('large');
+            for (const b of names) expect(sameLook(presetLook(a, look()), presetLook(b, look()))).toBe(a === b);
+        }
+    });
+});
+
+describe('the tile', () => {
+    test('is the theme\'s when nothing was chosen, inside and out', () => {
+        expect(tileStyle(look(), false)).toBe('--edge-w: 1px;');
+        expect(insideStyle(look(), false, 'service')).toBe('');
+        expect(tileClass(look(), false)).toBe('');
+    });
+
+    test('takes its ground, its edge and its corners', () => {
+        expect(tileStyle(look({ bg: 'tint', bgColor: '#60a5fa', tint: 20 }), false)).toContain('--tile-bg: color-mix(in srgb, #60a5fa 20%, var(--surface));');
+        expect(tileStyle(look({ bg: 'none' }), false)).toContain('--tile-bg: transparent; --card-shadow: 0 0 #0000;');
+        expect(tileStyle(look({ corners: 'square' }), false)).toContain('--tile-r: 0px;');
+        expect(tileStyle(look({ line: 'dashed' }), false)).toContain('--edge-style: dashed;');
+        expect(tileClass(look({ line: 'side' }), false)).toBe(' edge-side');
+    });
+
+    // The board draws its own dashed edge and ground then; text written for a dark colour would be lost on them.
+    test('keeps only its colours and letters while the board is edited', () => {
+        const l = look({ bg: 'solid', bgColor: '#4ade80', edge: '#facc15', width: 3, line: 'side', corners: 'round' });
+        expect(tileStyle(l, true)).toBe('');
+        expect(tileClass(l, true)).toBe('');
+        expect(insideStyle(l, true, 'api')).toBe('');
+        expect(insideStyle({ ...l, accent: '#60a5fa', text: 'small' }, true, 'api')).toContain('--fs: 0.9;');
+    });
+});
+
+describe('what is written over a plain colour', () => {
+    test('is white or near-black, whichever reads better', () => {
+        for (const dark of ['#000000', '#1f2937', '#7c3aed', '#b91c1c']) expect(takesLightInk(dark)).toBe(true);
+        for (const pale of ['#ffffff', '#facc15', '#4ade80', '#9ca3af']) expect(takesLightInk(pale)).toBe(false);
+        expect(insideStyle(look({ bg: 'solid', bgColor: '#1f2937' }), false, 'api')).toContain('--text-main: #ffffff;');
+        expect(insideStyle(look({ bg: 'solid', bgColor: '#facc15' }), false, 'api')).toContain('--text-main: #0f172a;');
+    });
+
+    test('takes the place of an accent nobody could see there, and only then', () => {
+        const unseen = '--accent: var(--text-main);';
+        expect(insideStyle(look({ bg: 'solid', bgColor: '#4ade80' }), false, 'api')).toContain(unseen);
+        expect(insideStyle(look({ bg: 'solid', bgColor: '#1f2937' }), false, 'api')).not.toContain(unseen);
+        expect(insideStyle(look({ bg: 'solid', bgColor: '#ffffff' }), false, 'api')).not.toContain(unseen);
+        expect(insideStyle(look({ bg: 'solid', bgColor: '#4ade80', accent: '#1f2937' }), false, 'api')).not.toContain(unseen);
+    });
+});
+
+describe('the colours of the figures', () => {
+    test('a pale one is deepened where the ground is light', () => {
+        expect(insideStyle(look({ accent: '#facc15' }), false, 'api')).toContain('--accent: color-mix(in srgb, #facc15 var(--bright, 100%), black); --accent-rgb: 250, 204, 21;');
+        expect(insideStyle(look({ accent: '#e8520e' }), false, 'api')).toContain('--accent: #e8520e;');
+    });
+
+    // The tick boxes of a note take the account's accent, as every other in the product: no look changes them.
+    test('never reach a note, whose tick boxes are the house\'s', () => {
+        for (const note of ['notepad', 'markdown']) {
+            for (const name of Object.keys(LOOK_PRESETS)) expect(insideStyle(presetLook(name, look()), false, note)).not.toContain('--accent');
+            expect(insideStyle(look({ bg: 'solid', bgColor: '#4ade80', accent: '#60a5fa', text: 'large' }), false, note)).not.toMatch(/--accent|--fs/);
+            expect(lookParts(note)).toEqual({ accent: false, second: false, text: false });
+        }
+    });
+
+    test('a second one is only for who draws two series', () => {
+        expect(insideStyle(look({ second: '#e8520e' }), false, 'service')).toContain('--second: #e8520e;');
+        expect(insideStyle(look({ second: '#e8520e' }), false, 'api')).toBe('');
+    });
+});

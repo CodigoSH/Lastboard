@@ -200,7 +200,7 @@ export function monitorHtml(rows: WRow[], s: MonitorSettings, f: MonitorFrame): 
 
 export const MONITOR_CSS = `
 .pills { display: flex; flex: none; gap: 6px; padding: 5px 14px 4px; overflow: hidden; }
-.pl { flex: none; font: 600 10px/1 var(--font-mono); border-radius: 99px; padding: 4px 8px; border: 1px solid var(--border); color: var(--text-dim); white-space: nowrap; }
+.pl { flex: none; font: 600 calc(10px * var(--fs, 1))/1 var(--font-mono); border-radius: 99px; padding: 4px 8px; border: 1px solid var(--border); color: var(--text-dim); white-space: nowrap; }
 .pl b { font-weight: 700; }
 .pl.ok { color: var(--ok); border-color: rgba(var(--ok-rgb), .4); }
 .pl.er { color: var(--danger); border-color: rgba(var(--danger-rgb), .4); }

@@ -44,7 +44,7 @@ A bar turns amber and then red as the value climbs: above **60%** and **80%** fo
 
 In **What to show** you choose the figures, the chart, the list of programs and the foot. Of CPU, RAM and TEMP at least one has to stay on — the last one you try to switch off comes back. Network and the list of programs start off.
 
-The **Personalize** tab adds a border color and a border width (Thin, Regular or Thick) for the widget's card. The **General** tab begins with the **Title** — a name shown on the tile's top border, like the one a section wears (leave it empty for none).
+The **Personalize** tab is [how the widget looks](personalize.md). The **General** tab begins with the **Title** — a name shown on the tile's top border, like the one a section wears (leave it empty for none).
 
 ## Reading another server
 

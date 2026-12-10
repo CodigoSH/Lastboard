@@ -52,15 +52,13 @@ The **Toolbar** setting changes that: *Automatic* is the above, *Short* always k
 
 ## Configuration Options
 
-The note is written in the widget itself; its settings are about how it looks. **General** holds the title, the letter size and the toolbar, and **Personalize** the border:
+The note is written in the widget itself; its settings are about how it looks. **General** holds the title, the letter size and the toolbar, and **Personalize** the colors, the border and the corners of the tile (see [Personalize a widget](personalize.md)):
 
 | Option | Default | Description |
 | :--- | :--- | :--- |
 | **Title** | None | A name shown on the tile's top border. Leave it empty for none. |
 | **Letter size** | Medium | Small, Medium or Large. |
 | **Toolbar** | Automatic | Automatic, Short, Full or Hidden. |
-| **Border Color** | None | Border color for the widget's card. |
-| **Border Width** | Thin | Thin, Regular or Thick. |
 
 ## Notes
 

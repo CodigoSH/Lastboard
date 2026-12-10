@@ -124,16 +124,19 @@
     --edge-w: 1px;
     --edge-style: solid;
     --edge-ring: 0px;
+    /* The ground and the corners its owner chose for a widget; empty is the theme's. */
+    --tile-bg: initial;
+    --tile-r: initial;
 
     /* Items positioned by Coordinates (Strict) */
     grid-column: var(--x, auto) / span var(--w, 1);
     grid-row: var(--y, auto) / span var(--h, 1);
 
     width: 100%;
-    background: var(--surface);
+    background: var(--tile-bg, var(--surface));
     border: var(--edge-w) var(--edge-style) var(--edge, var(--card-border, transparent));
     box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent), var(--card-shadow);
-    border-radius: var(--radius);
+    border-radius: var(--tile-r, var(--radius));
 
     /* Responsive Padding */
     padding: 8% 4% !important;
@@ -349,6 +352,12 @@
     border-color: var(--edge, rgba(var(--accent-rgb), 0.5));
 }
 
+/* A border on one side only, the one a line of text starts from. */
+.bookmark-grid__card.edge-side:not(:has(> [writing])) {
+    border-style: none;
+    border-inline-start-style: var(--edge-style);
+}
+
 /* Open for writing, the whole tile wears a thick accent edge, its pill included, so nobody walks away from a
    text that is not saved. The part over its own border is a ring: outside the tile, it takes no space. */
 .bookmark-grid__card:has(> [writing]) {
@@ -406,7 +415,7 @@
 
 .bookmark-grid__card:hover {
     border-color: var(--edge, rgba(var(--accent-rgb), 0.3));
-    background: var(--surface-solid);
+    background: var(--tile-bg, var(--surface-solid));
     /* Removed card lift, moved to icon */
 }
 

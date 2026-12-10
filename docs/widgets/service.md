@@ -25,7 +25,7 @@ Add a widget and pick **Service**. The settings open on three tabs.
 
 **What to show.** Every block of the tile has a switch, grouped as the tile is: figures, chart, lists, footer and actions. Some services add a choice of their own here, such as how many rows a list has or which period a chart covers. **Refresh every** sets how often the widget reads the service again.
 
-**Personalize.** The border's colour and width, as on every widget.
+**Personalize.** The look of the tile, as on every widget, and the color of the second line or bar of its charts. See [Personalize a widget](personalize.md).
 
 ## What the tile shows
 

@@ -201,8 +201,8 @@ export function infraHtml(s: InfraSpec, f: InfraFrame): string {
 }
 
 export const INFRA_CSS = `
-.row .n small { font-size: 11px; color: var(--text-dim); }
-.row .v small { font: 400 9.5px/1 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; opacity: .8; }
+.row .n small { font-size: calc(11px * var(--fs, 1)); color: var(--text-dim); }
+.row .v small { font: 400 calc(9.5px * var(--fs, 1))/1 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; opacity: .8; }
 .row .v.note { flex: 0 1 auto; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
 .row.r .v.note { color: var(--danger); } .row.w-row .v.note { color: var(--warn); }
 div.row:hover { background: none; }

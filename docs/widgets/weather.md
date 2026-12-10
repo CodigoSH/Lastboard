@@ -49,7 +49,7 @@ A wider widget has room for more figures: what it feels like, the wind, the humi
 | **Sky conditions** | On | The sky in words, in the foot. |
 | **Sunrise and sunset** | On | Today's, in the foot. |
 
-The first three are in the **General** tab, with the **Title**; the rest are in **What to show**. The **Personalize** tab adds a border color and a border width (Thin, Regular or Thick) for the widget's card. The title is a name shown on the tile's top border, like the one a section wears (leave it empty for none).
+The first three are in the **General** tab, with the **Title**; the rest are in **What to show**. The **Personalize** tab is [how the widget looks](personalize.md). The title is a name shown on the tile's top border, like the one a section wears (leave it empty for none).
 
 ## The forecast row
 

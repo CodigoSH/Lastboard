@@ -72,7 +72,7 @@ async function saved(content: Record<string, unknown>, rows: Row[]) {
     const modal = new Modal();
     modal.currentItem = { ...item };
     modal.rows = rows;
-    modal._selectedColor = '#222222';
+    modal._look = { ...modal._look, edge: '#222222' };
     modal._widgetTitle = 'Mine';
     modal._showSaveError = () => {};
     modal.close = () => {};

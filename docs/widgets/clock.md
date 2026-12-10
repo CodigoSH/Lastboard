@@ -46,7 +46,7 @@ The city is written inside only when the widget's title does not already say it.
 | **Sunrise and sunset** | Off | Today's, in the foot, at the city's own time. |
 | **Other time zones** | None | Up to six more cities. Each shows its time, and **+1** or **−1** when it is on another day. |
 
-The city and the **Title** are in the **General** tab, the rest in **What to show**. The **Personalize** tab adds a border color and a border width (Thin, Regular or Thick) for the widget's card. The title is a name shown on the tile's top border, like the one a section wears (leave it empty for none).
+The city and the **Title** are in the **General** tab, the rest in **What to show**. The **Personalize** tab is [how the widget looks](personalize.md). The title is a name shown on the tile's top border, like the one a section wears (leave it empty for none).
 
 ## Notes
 

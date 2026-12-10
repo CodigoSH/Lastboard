@@ -17,7 +17,10 @@ import type { AppSelect } from '../Select/Select';
 import '../ColorPicker/ColorPicker';
 import css from './WidgetConfigModal.css' with { type: 'text' };
 import { adoptSharedStyles } from '../../../services/sharedStyles';
+import { WidgetContentHelper } from '../../../services/widgetContentHelper';
+import { initLookForm, lookFormTemplate } from './LookForm';
 import { appearanceControlsTemplate, widgetTitleField } from './WidgetConfigModal.template';
+import { PLAIN_LOOK, readLook, sameLook, writeLook, type Look } from '../../../services/widgetLook';
 import { METRICS, TELEMETRY_PARTS } from '../../../widgets/core/telemetryView';
 import { PLAIN_FORMS, SHOW_FORMS, zoneRows, sectionForm } from './WidgetConfigModal.forms.template';
 import { setupPasswordToggles } from '../../../services/passwordToggle';
@@ -74,6 +77,9 @@ class WidgetConfigModal extends HTMLElement {
     private _clockZones: ClockZone[] = [];
     private _selectedColor: string = '#333333';
     private _selectedBorderWidth: number = 1;
+    /** How a widget's tile looks, as it was and as its tab has it now. A section keeps the two above. */
+    private _look: Look = { ...PLAIN_LOOK };
+    private _lookForm: ReturnType<typeof initLookForm> | null = null;
     private _widgetTitle: string = '';
     /** What the widget on screen keeps secret is not known yet, so it cannot be saved. */
     private _savedUnknown = false;
@@ -123,6 +129,7 @@ class WidgetConfigModal extends HTMLElement {
         }
         this._selectedColor = content.borderColor || '';
         this._selectedBorderWidth = content.borderWidth || 1;
+        this._look = readLook(content);
         this._widgetTitle = cleanWidgetTitle(content.title);
 
         this.render();
@@ -182,6 +189,12 @@ class WidgetConfigModal extends HTMLElement {
 
         // Save button
         this.shadowRoot.getElementById('save-btn')?.addEventListener('click', () => this.save());
+
+        this._lookForm = null;
+        if (this.currentItem?.type === 'widget') {
+            const { widgetId } = WidgetContentHelper.parse(this.currentItem.content);
+            this._lookForm = initLookForm(this.shadowRoot, this.currentItem.id, widgetId, this._look, look => void this.copyLook(look));
+        }
 
         // Widget-specific bindings
         if (this.currentItem) {
@@ -325,6 +338,10 @@ class WidgetConfigModal extends HTMLElement {
         this.shadowRoot.querySelectorAll('.tab-content').forEach(content => {
             content.classList.toggle('active', content.id === `tab-${tabName}`);
         });
+
+        const look = tabName === 'customization' && this._lookForm;
+        this.dialog?.classList.toggle('dialog--look', !!look);
+        if (look) look.shown();
     }
 
     /**
@@ -377,8 +394,12 @@ class WidgetConfigModal extends HTMLElement {
         }
 
         // Persist Appearance
-        newContent.borderColor = this._selectedColor;
-        newContent.borderWidth = this._selectedBorderWidth;
+        if (this.currentItem.type === 'widget') {
+            writeLook(newContent, this._lookForm?.look() ?? this._look);
+        } else {
+            newContent.borderColor = this._selectedColor;
+            newContent.borderWidth = this._selectedBorderWidth;
+        }
         this._writeTitle(newContent);
 
         // Optimistic / Store update
@@ -398,6 +419,35 @@ class WidgetConfigModal extends HTMLElement {
         }
 
         this.close();
+    }
+
+    /**
+     * Gives the look on screen to every widget of the board, this one among them, once the person has said so:
+     * it takes the place of the one each had. Nothing else of theirs is touched.
+     */
+    private async copyLook(look: Look) {
+        const modal = document.querySelector('confirmation-modal') as
+            { confirm(title: string, message: string, label?: string): Promise<boolean> } | null;
+        const widgets = dashboardStore.getState().items.filter(i => i.type === 'widget');
+        if (!await modal?.confirm(i18n.t('widget.look.copy_title'),
+            i18n.t('widget.look.copy_text', { count: i18n.formatNumber(widgets.length) }), i18n.t('widget.look.copy_button'))) return;
+        this._showSaveError('');
+        let failed = false;
+        for (const { id } of widgets) {
+            // As the board has it now: one may have changed while the others were saved.
+            const item = dashboardStore.getState().items.find(i => i.id === id);
+            const content = item && { ...WidgetContentHelper.parse(item.content) };
+            if (!content || sameLook(readLook(content), look)) continue;
+            writeLook(content, look);
+            try {
+                if (content.widgetId === 'notepad' || content.widgetId === 'markdown') await saveNoteSettings(id, content);
+                else await dashboardStore.updateItem({ id, content: JSON.stringify(content) });
+            } catch {
+                failed = true;
+            }
+        }
+        if (failed) this._showSaveError(i18n.t('general.error'));
+        else window.notifier?.show(i18n.t('widget.look.copied'), 'success');
     }
 
     /**
@@ -736,11 +786,11 @@ class WidgetConfigModal extends HTMLElement {
 
         const renderForm = (): { general: string; customization: string; show?: string } => {
             if (!this.currentItem) return { general: '', customization: '' };
-            const appearance = () => appearanceControlsTemplate(this.premiumColors, this._selectedColor, this._selectedBorderWidth);
+            const appearance = () => lookFormTemplate(widgetId);
 
             const plain = PLAIN_FORMS.get(widgetId);
             if (plain) return { general: plain(content), show: SHOW_FORMS.get(widgetId)?.(content), customization: appearance() };
-            if (this.currentItem.type === 'section') return { general: sectionForm(content), customization: appearance() };
+            if (this.currentItem.type === 'section') return { general: sectionForm(content), customization: appearanceControlsTemplate(this.premiumColors, this._selectedColor, this._selectedBorderWidth) };
             if (widgetId === 'proxmox') return this.renderProxmoxForm(content);
             if (widgetId === 'monitor') return this.renderMonitorForm(content);
             if (widgetId === 'docker') return this.renderDockerForm(content);
@@ -1076,7 +1126,6 @@ class WidgetConfigModal extends HTMLElement {
      * tile shows.
      */
     private renderProxmoxForm(content: any) {
-        const renderAppearanceControls = () => appearanceControlsTemplate(this.premiumColors, this._selectedColor, this._selectedBorderWidth);
         const refresh = Number(content.refreshSec) > 0 ? Number(content.refreshSec) : 30;
 
         // Which hypervisors there are is only known once they answer, so the list
@@ -1105,7 +1154,7 @@ class WidgetConfigModal extends HTMLElement {
             </div>
         `;
 
-        return { general: generalTab, show: SHOW_FORMS.get('proxmox')!(content), customization: renderAppearanceControls() };
+        return { general: generalTab, show: SHOW_FORMS.get('proxmox')!(content), customization: lookFormTemplate('proxmox') };
     }
 
     /** Fills the refresh choices and the list of machines. The tile only reads, so nothing here is about driving them. */
@@ -1254,7 +1303,6 @@ class WidgetConfigModal extends HTMLElement {
     }
 
     private renderMonitorForm(content: any) {
-        const renderAppearanceControls = () => appearanceControlsTemplate(this.premiumColors, this._selectedColor, this._selectedBorderWidth);
         const refresh = Number(content.refreshSec) > 0 ? Number(content.refreshSec) : 60;
 
         const generalTab = `
@@ -1271,7 +1319,7 @@ class WidgetConfigModal extends HTMLElement {
             </div>
         `;
 
-        return { general: generalTab, show: SHOW_FORMS.get('monitor')!(content), customization: renderAppearanceControls() };
+        return { general: generalTab, show: SHOW_FORMS.get('monitor')!(content), customization: lookFormTemplate('monitor') };
     }
 
     /**
@@ -1343,7 +1391,6 @@ class WidgetConfigModal extends HTMLElement {
      * widget, not to whichever host is selected.
      */
     private renderDockerForm(content: any) {
-        const renderAppearanceControls = () => appearanceControlsTemplate(this.premiumColors, this._selectedColor, this._selectedBorderWidth);
 
         const hosts = this.dockerPickableHosts();
         const refresh = Number(content.refreshSec) > 0 ? Number(content.refreshSec) : 60;
@@ -1446,7 +1493,7 @@ class WidgetConfigModal extends HTMLElement {
             </div>
         `;
 
-        return { general: generalTab, show: SHOW_FORMS.get('docker')!(content), customization: renderAppearanceControls() };
+        return { general: generalTab, show: SHOW_FORMS.get('docker')!(content), customization: lookFormTemplate('docker') };
     }
 
     /**

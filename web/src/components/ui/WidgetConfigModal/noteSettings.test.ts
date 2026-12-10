@@ -98,8 +98,7 @@ async function opened(kind: string, more: Content = {}) {
     };
 
     w.modal.currentItem = { ...state.items[0] };
-    w.modal._selectedColor = '#222222';
-    w.modal._selectedBorderWidth = 3;
+    w.modal._look = { ...w.modal._look, edge: '#222222', width: 3 };
     w.modal._widgetTitle = 'Mine';
     w.modal._showSaveError = (message: string) => { if (message) w.errors.push(message); };
     w.modal.close = () => { w.closed++; };
@@ -182,6 +181,14 @@ for (const kind of ['notepad', 'markdown']) {
             expect(w.sent).toHaveLength(1);
         });
 
+        test('takes the look the window holds, over the one it had', async () => {
+            const w = await opened(kind, { look: { corners: 'round' } });
+            w.modal._look = { ...w.modal._look, bg: 'solid', bgColor: '#facc15' };
+            await w.modal.save();
+            expect(w.server).toMatchObject({ text: 'before', look: { bg: 'solid', bgColor: '#facc15' } });
+            expect(w.server!.look).not.toHaveProperty('corners');
+        });
+
         test('keeps what else changed, and still takes away a title that was cleared', async () => {
             const w = await opened(kind, { title: 'Old' });
             w.modal._widgetTitle = '';
@@ -238,3 +245,42 @@ for (const kind of ['notepad', 'markdown']) {
         });
     });
 }
+
+describe('copying a look to the whole dashboard', () => {
+    /** A note, a weather tile and a bookmark; the note was rewritten elsewhere since the window opened. */
+    async function copied(answer: boolean) {
+        const w = await opened('notepad', { look: { corners: 'round' } });
+        const { dashboardStore } = await import('../../../store/dashboardStore');
+        const state = (dashboardStore as any).state;
+        const at = (id: number, type: string, content: Content) => ({ id, type, x: 1, y: id, w: 1, h: 1, content: JSON.stringify(content) });
+        state.items = [...state.items, at(8, 'widget', { widgetId: 'weather', city: 'Madrid' }), at(9, 'bookmark', { label: 'b', borderColor: '#111111' })];
+        const asked: string[] = [];
+        const found = Object.getOwnPropertyDescriptor(document, 'querySelector');
+        Object.defineProperty(document, 'querySelector', {
+            value: () => ({ confirm: async (title: string) => { asked.push(title); return answer; } }), configurable: true, writable: true,
+        });
+        try {
+            await w.modal.copyLook({ ...w.modal._look, bg: 'none' });
+        } finally {
+            if (found) Object.defineProperty(document, 'querySelector', found); else delete (document as any).querySelector;
+        }
+        const on = (id: number) => JSON.parse(state.items.find((i: { id: number }) => i.id === id).content);
+        return { w, asked, on };
+    }
+
+    test('gives it to every widget and to nothing else, and leaves what they hold', async () => {
+        const { w, on } = await copied(true);
+        expect(w.sent.map(s => s.id)).toEqual([7, 8]);
+        expect(on(7)).toMatchObject({ text: 'before', borderColor: '#222222', look: { bg: 'none' } });
+        expect(on(8)).toEqual({ widgetId: 'weather', city: 'Madrid', borderColor: '#222222', borderWidth: 3, look: { bg: 'none' } });
+        expect(on(9)).toEqual({ label: 'b', borderColor: '#111111' });
+        expect(w.errors).toEqual([]);
+        expect(w.closed).toBe(0);
+    });
+
+    test('does nothing until it is confirmed', async () => {
+        const { w, asked } = await copied(false);
+        expect(asked).toHaveLength(1);
+        expect(w.sent).toEqual([]);
+    });
+});

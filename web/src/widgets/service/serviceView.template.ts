@@ -53,7 +53,8 @@ export interface Frame {
 export const MORE = 'more';
 
 const TONE_COLOUR: Record<string, string> = { accent: 'var(--accent)', ok: 'var(--ok)' };
-const MUTED = '#6b7280';
+/** The series that is not the main one: a quiet grey, or the colour its owner chose. */
+const MUTED = 'var(--second, #6b7280)';
 
 const colour = (tone?: string) => TONE_COLOUR[tone || ''] || MUTED;
 
