@@ -3,6 +3,7 @@ import { listWidgetSecrets } from '../../../services/widgetSecrets';
 import { SECRET_MASK, secretsSave, type SecretsSave } from '../../../services/secretField';
 import { API_PRESETS, getPreset } from '../../../widgets/apiPresets';
 import { HEADER_NAME, planApiSecrets } from '../../../widgets/apiSecrets';
+import { API_PARTS, ROW_CHOICES, type Mapping } from '../../../widgets/core/apiView';
 import type { AppSelect } from '../Select/Select';
 import type { SelectOption } from '../Select/Select.template';
 
@@ -34,12 +35,18 @@ export function initApiForm(root: ShadowRoot, content: any, hooks: ApiFormHooks)
             { value: 'metrics', label: i18n.t('widget.api.view_metrics') || 'Metrics' },
             { value: 'list', label: i18n.t('widget.api.view_list') || 'List' },
         ];
-        // The array path only means anything in list view.
+        // The array path, and the figures over it, only mean anything in list view.
         viewSel.addEventListener('change', () => {
-            const group = root.getElementById('api-array-group');
-            if (group) group.style.display = viewSel.value === 'list' ? 'flex' : 'none';
+            for (const id of ['api-array-group', 'api-figures-group']) {
+                const group = root.getElementById(id);
+                if (group) group.style.display = viewSel.value === 'list' ? 'flex' : 'none';
+            }
+            applyShowUI();
         });
     }
+
+    const rowsSel = root.getElementById('api-rows') as AppSelect | null;
+    if (rowsSel) rowsSel.options = ROW_CHOICES.map(n => ({ value: String(n), label: i18n.formatNumber(n) }));
 
     const refreshSel = root.getElementById('api-refresh') as AppSelect | null;
     if (refreshSel) refreshSel.options = [
@@ -72,6 +79,16 @@ export function initApiForm(root: ShadowRoot, content: any, hooks: ApiFormHooks)
         presetSel.searchable = true;
         presetSel.searchPlaceholder = i18n.t('monitor.search_placeholder');
     }
+
+    // "What to show" offers what this widget can have: a list, or figures; a preset's list comes without figures.
+    const applyShowUI = () => {
+        const p = getPreset(presetSel?.value || '');
+        const list = p ? !!p.build('', false, '').arrayPath : viewSel?.value === 'list';
+        const listGroup = root.getElementById('api-show-list-group') as HTMLElement | null;
+        const figuresGroup = root.getElementById('api-show-figures-group') as HTMLElement | null;
+        if (listGroup) listGroup.hidden = !list;
+        if (figuresGroup) figuresGroup.hidden = !!p && list;
+    };
 
     const applyPresetUI = (id: string) => {
         const simple = root.getElementById('api-simple') as HTMLElement | null;
@@ -112,19 +129,52 @@ export function initApiForm(root: ShadowRoot, content: any, hooks: ApiFormHooks)
         }
     };
     if (presetSel) {
-        presetSel.addEventListener('change', (e: any) => applyPresetUI(e.detail));
+        presetSel.addEventListener('change', (e: any) => { applyPresetUI(e.detail); applyShowUI(); });
         applyPresetUI(presetSel.value || '');
     }
+    applyShowUI();
     root.getElementById('api-service-convert')?.addEventListener('click', () => {
         const p = getPreset(content.preset);
         if (p?.service) hooks.convert(p.service, true, p.name);
     });
 }
 
+/** The fields written one per line: "Label = path | format". */
+export function readFields(text: string): Mapping[] {
+    const mappings: Mapping[] = [];
+    text.split('\n').forEach(line => {
+        if (!line.trim()) return;
+        const eq = line.indexOf('=');
+        if (eq < 0) return;
+        const label = line.slice(0, eq).trim();
+        let rest = line.slice(eq + 1).trim();
+        let format: string | undefined;
+        const pipe = rest.lastIndexOf('|');
+        if (pipe >= 0) {
+            format = rest.slice(pipe + 1).trim().toLowerCase() || undefined;
+            rest = rest.slice(0, pipe).trim();
+        }
+        if (rest) mappings.push({ label, path: rest, format });
+    });
+    return mappings;
+}
+
+/** What to show: only what differs from how a widget is when nobody has said. */
+function readShown(root: ShadowRoot, newContent: Record<string, any>): void {
+    const box = (part: string) => (root.getElementById(`api-show-${part}`) as HTMLInputElement | null)?.checked;
+    const show: Record<string, boolean> = {};
+    for (const part of API_PARTS) if (box(part) === false) show[part] = false;
+    if (box('history')) show.history = true;
+    if (Object.keys(show).length) newContent.show = show; else delete newContent.show;
+    const rows = Number((root.getElementById('api-rows') as AppSelect | null)?.value);
+    if (rows && rows !== Math.max(...ROW_CHOICES)) newContent.rows = rows; else delete newContent.rows;
+}
+
 /** Writes the form into newContent; gives what the credentials need saved, or null for nothing. */
 export function readApiForm(root: ShadowRoot, newContent: Record<string, any>, savedHeaderNames: string[]): SecretsSave | null {
     const val = (id: string) => (root.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement)?.value ?? '';
     const presetId = val('api-preset');
+    readShown(root, newContent);
 
     if (presetId) {
         // Guided preset: compose the whole config from base URL + key.
@@ -149,25 +199,11 @@ export function readApiForm(root: ShadowRoot, newContent: Record<string, any>, s
             // rather than leaving the widget to infer it.
             newContent.viewMode = cfg.arrayPath ? 'list' : 'metrics';
             newContent.mappings = cfg.mappings || [];
+            delete newContent.figures;
             newContent.refreshSec = cfg.refreshSec || 60;
         }
     } else {
         // Advanced (manual). Names stay in the widget; values are secrets.
-        const mappings: { label: string; path: string; format?: string }[] = [];
-        val('api-fields').split('\n').forEach(line => {
-            if (!line.trim()) return;
-            const eq = line.indexOf('=');
-            if (eq < 0) return;
-            const label = line.slice(0, eq).trim();
-            let rest = line.slice(eq + 1).trim();
-            let format: string | undefined;
-            const pipe = rest.lastIndexOf('|');
-            if (pipe >= 0) {
-                format = rest.slice(pipe + 1).trim().toLowerCase() || undefined;
-                rest = rest.slice(0, pipe).trim();
-            }
-            if (rest) mappings.push({ label, path: rest, format });
-        });
         newContent.preset = '';
         newContent.url = val('api-url').trim();
         newContent.method = val('api-method') || 'GET';
@@ -177,7 +213,9 @@ export function readApiForm(root: ShadowRoot, newContent: Record<string, any>, s
         // Only meaningful in list view; clearing it keeps the saved config
         // honest about what the widget will render.
         newContent.arrayPath = newContent.viewMode === 'list' ? val('api-array').trim() : '';
-        newContent.mappings = mappings;
+        newContent.mappings = readFields(val('api-fields'));
+        const figures = newContent.viewMode === 'list' ? readFields(val('api-figures')) : [];
+        if (figures.length) newContent.figures = figures; else delete newContent.figures;
         newContent.refreshSec = parseInt(val('api-refresh')) || 60;
     }
 

@@ -22,6 +22,9 @@ const SERIES: Record<string, { base: number; perMinute: number }> = {
     // AdGuard Home — the demo's network tile.
     num_dns_queries: { base: 184_320, perMinute: 47 },
     num_blocked_filtering: { base: 23_871, perMinute: 9 },
+    // A document archive, as one is set up from its preset.
+    documents_total: { base: 1_284, perMinute: 0 },
+    documents_inbox: { base: 7, perMinute: 0 },
 };
 
 /**
@@ -76,6 +79,19 @@ export function demoApiValues(paths: string[], now: number = Date.now()): Record
             : stableFallback(path);
     }
     return values;
+}
+
+/** The points an API widget's chart would have kept: thirty days of hours, growing to what its figure says now. */
+export function demoApiHistory(path: string, now: number = Date.now()): [number, number][] {
+    const last = Number(demoApiValues([path], now)[path]) || 0;
+    const hour = Math.floor(now / 3600_000) * 3600;
+    const hours = 30 * 24;
+    return Array.from({ length: hours }, (_, i) => {
+        const left = (hours - 1 - i) / hours;
+        // Falls behind the figure the further back, in steps, as a thing that is added to now and then.
+        const grown = last * (1 - 0.14 * left - 0.012 * Math.abs(Math.sin(i / 37)) * left * 4);
+        return [hour - (hours - 1 - i) * 3600, Math.round(grown)];
+    });
 }
 
 /**

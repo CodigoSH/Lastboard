@@ -68,21 +68,29 @@ type apiFetchInput struct {
 	Paths   []string          `json:"paths"`
 }
 
-// serveAPIFetch makes the request and answers with the values at the paths. It
-// is the one place the widget's outgoing request is built, whether the browser
-// sent the whole thing or only named the widget.
+// serveAPIFetch makes the request and answers with the values at the paths.
 func serveAPIFetch(w http.ResponseWriter, r *http.Request, input apiFetchInput) {
+	reply, refused := runAPIFetch(r.Context(), input)
+	if refused != "" {
+		http.Error(w, refused, http.StatusBadRequest)
+		return
+	}
+	writeJSON(w, reply)
+}
 
+// runAPIFetch is the one place the widget's outgoing request is built, whether
+// the browser sent the whole thing, only named the widget, or nobody is looking
+// and its history is being kept. refused says why a request that must not be
+// made was not.
+func runAPIFetch(parent context.Context, input apiFetchInput) (reply map[string]any, refused string) {
 	target, err := url.Parse(strings.TrimSpace(input.URL))
 	if err != nil || (target.Scheme != "http" && target.Scheme != "https") {
-		http.Error(w, "error.invalid_url", http.StatusBadRequest)
-		return
+		return nil, "error.invalid_url"
 	}
 	// Pointing at your own network is the product; pointing at the instance
 	// metadata service is not — see util.IsCloudMetadataHost.
 	if util.IsCloudMetadataHost(target.Hostname()) {
-		http.Error(w, "error.invalid_url", http.StatusBadRequest)
-		return
+		return nil, "error.invalid_url"
 	}
 
 	method := strings.ToUpper(strings.TrimSpace(input.Method))
@@ -90,17 +98,15 @@ func serveAPIFetch(w http.ResponseWriter, r *http.Request, input apiFetchInput) 
 		method = http.MethodGet
 	}
 	if method != http.MethodGet && method != http.MethodPost && method != http.MethodHead {
-		http.Error(w, "general.invalid_input", http.StatusBadRequest)
-		return
+		return nil, "general.invalid_input"
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
+	ctx, cancel := context.WithTimeout(parent, 8*time.Second)
 	defer cancel()
 
 	req, err := http.NewRequestWithContext(ctx, method, target.String(), nil)
 	if err != nil {
-		http.Error(w, "error.invalid_url", http.StatusBadRequest)
-		return
+		return nil, "error.invalid_url"
 	}
 	// The widget forwards headers so it can carry an API key, which is what it
 	// is for. The ones that say who the request is from, rather than what it
@@ -118,15 +124,13 @@ func serveAPIFetch(w http.ResponseWriter, r *http.Request, input apiFetchInput) 
 
 	resp, err := apiWidgetClient.Do(req)
 	if err != nil {
-		writeJSON(w, map[string]any{"ok": false, "error": "unreachable"})
-		return
+		return map[string]any{"ok": false, "error": "unreachable"}, ""
 	}
 	defer resp.Body.Close()
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, apiWidgetMaxBody))
 	if err != nil {
-		writeJSON(w, map[string]any{"ok": false, "status_code": resp.StatusCode, "error": "read"})
-		return
+		return map[string]any{"ok": false, "status_code": resp.StatusCode, "error": "read"}, ""
 	}
 
 	values := map[string]any{}
@@ -139,13 +143,13 @@ func serveAPIFetch(w http.ResponseWriter, r *http.Request, input apiFetchInput) 
 		}
 	}
 
-	writeJSON(w, map[string]any{
+	return map[string]any{
 		// A redirect that was not followed is no answer either: the widget shows
 		// its code instead of empty values.
 		"ok":          resp.StatusCode < 300,
 		"status_code": resp.StatusCode,
 		"values":      values,
-	})
+	}, ""
 }
 
 // extractPath walks a decoded JSON value following a dot/bracket path and

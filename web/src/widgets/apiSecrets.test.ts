@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { SECRET_MASK } from '../services/secretField';
-import { apiErrorKey, planApiSecrets } from './apiSecrets';
+import { planApiSecrets } from './apiSecrets';
 
 const base = { preset: false, rows: [], keyRaw: '', keySaved: false, previousHeaderNames: [], hadKey: false, usesKey: true };
 
@@ -63,13 +63,5 @@ describe('the saved secrets a form goes on using', () => {
             { name: 'X-C', raw: '', saved: false },
         ], previousHeaderNames: ['X-A', 'X-B'] });
         expect(p.keep).toEqual(['header.x-a']);
-    });
-});
-
-describe('why the widget has nothing to show', () => {
-    test('a secret kept for another server says so; anything else is unreachable', () => {
-        expect(apiErrorKey('secret_again')).toBe('error.secret_again');
-        expect(apiErrorKey('unreachable')).toBe('widget.api.unreachable');
-        expect(apiErrorKey(undefined)).toBe('widget.api.unreachable');
     });
 });

@@ -21,6 +21,8 @@ export interface Words {
     day(ms: number): string;
     /** A day with its date ("Wed 9 Dec"). */
     date(ms: number): string;
+    /** A day with its month alone ("9 Dec"), where a chart of weeks is drawn. */
+    dayMonth?(ms: number): string;
     /** A span of time named ("42 min"). */
     span(seconds: number): string;
 }
@@ -147,18 +149,20 @@ function linesSvg(c: Chart): string {
     return fill + lines;
 }
 
-/** Labels under a chart: five times of day over a day, one a day over a week. */
+/** Labels under a chart: five times of day over a day, one a day over a week, and five dates over more. */
 export function axisLabels(times: number[], words: Words, ahead = false): string[] {
     if (times.length < 2) return [];
     const first = times[0];
     const span = times[times.length - 1] - first;
     const days = span > 36 * 3600_000;
     const last = times[times.length - 1];
-    // One label a day, counted back from today, so no day is skipped however long the span is.
-    const count = days ? Math.min(7, Math.max(2, Math.floor(span / 86400_000) + 1)) : 5;
+    // One label a day, counted back from today, so no day is skipped; past a week they would not be under their day.
+    const weeks = span > 7.5 * 86400_000;
+    const count = days && !weeks ? Math.min(7, Math.max(2, Math.floor(span / 86400_000) + 1)) : 5;
     return Array.from({ length: count }, (_, i) => {
         if (ahead && !days) return i === 0 ? words.t('widget.service.now') : words.clock(first + (span * i) / (count - 1));
         if (i === count - 1) return words.t(days ? 'widget.service.today' : 'widget.service.now');
+        if (weeks) return (words.dayMonth ?? words.date)(first + (span * i) / (count - 1));
         return days ? words.day(last - (count - 1 - i) * 86400_000) : words.clock(first + (span * i) / (count - 1));
     });
 }

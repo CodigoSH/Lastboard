@@ -26,6 +26,7 @@ Saves and restores what you have set up — every user, every dashboard, your se
 
 A restore replaces the accounts and the boards, and what the server had recorded about them goes too, **even on the server the backup came from**:
 
+- **The charts of API widgets.** Their points start again from nothing.
 - **Monitoring history.** Past checks, availability figures and the list of outages start again from nothing. Certificate expiry dates are read again by later checks.
 - **What each notification channel had already been told.** With 24/7 monitoring, a service that is down can be alerted again, and so can a certificate close to expiring or a new version already announced.
 - **Push notification devices.** On the same server, a device is added back the next time Lastboard is opened on it, and **receives nothing until then**. The browser you restore from has its stored data cleared: check Push there and press **Enable** if it is not listed. On another server, press **Enable** on every device.

@@ -2,6 +2,7 @@ import { i18n } from '../../../services/i18n';
 import { escapeHtml as esc } from '../../../services/escape';
 import { telemetryInterval } from '../../../widgets/core/telemetryInterval';
 import { MARKDOWN_PARTS, noteFontSize, noteShows } from '../../../widgets/shell/noteFrame';
+import { apiShows, resolveViewMode, rowsOf, type ApiPart } from '../../../widgets/core/apiView';
 import type { ClockZone } from '../../../widgets/core/clockView';
 import { monitorShows, type MonitorPart } from '../../../widgets/core/monitorView';
 import { showsForecast, weatherShows, type WeatherPart } from '../../../widgets/core/weatherView';
@@ -163,6 +164,18 @@ export function proxmoxShowForm(content: any): string {
     </div>`;
 }
 
+export function apiShowForm(content: any): string {
+    const part = (p: ApiPart, label: string) => check(`api-show-${p}`, label, apiShows(content, p));
+    return `<div class="svc-form">
+        <div id="api-show-figures-group">${group('widget.service.group_figures', `${checks(part('figures', 'widget.service.group_figures'), part('history', 'widget.api.show_history'))}
+            <small class="svc-hint">${i18n.t('widget.api.show_history_hint')}</small>`)}</div>
+        <div id="api-show-list-group">${group('widget.service.group_lists', `${checks(part('list', 'widget.api.show_list'))}
+            <div class="svc-row">${esc(i18n.t('widget.service.rows'))} <app-select id="api-rows" value="${attr(rowsOf(content))}"></app-select></div>`)}</div>
+        ${group('widget.service.group_foot', checks(part('updated', 'widget.api.show_updated'), part('link', 'widget.api.show_link')))}
+        <small class="svc-hint">${i18n.t('widget.show_size_hint')}</small>
+    </div>`;
+}
+
 /** The other zones a clock has, each with its way out. */
 export function zoneRows(zones: ClockZone[]): string {
     return zones.map((z, i) => `<div class="zone-row"><span>${esc(z.city)}</span>
@@ -224,9 +237,7 @@ export function apiForm(content: any): string {
     const method = content.method || 'GET';
     const refreshSec = content.refreshSec || 60;
     const arrayPath = content.arrayPath || '';
-    // Widgets saved before the view was an explicit choice inferred it
-    // from arrayPath; keep showing them the mode they actually get.
-    const viewMode = content.viewMode || (arrayPath ? 'list' : 'metrics');
+    const viewMode = resolveViewMode(content);
     const preset = content.preset || '';
     const baseUrl = content.baseUrl || '';
     const apiExtra = content.apiExtra || '';
@@ -236,7 +247,7 @@ export function apiForm(content: any): string {
             <input type="text" class="api-header-name" value="${esc(headerNames[n] || '')}" placeholder="X-Api-Key" spellcheck="false" autocomplete="off" aria-label="${i18n.t('widget.api.header_name')}" />
             <input type="password" class="api-header-value" value="" spellcheck="false" autocomplete="new-password" data-secret aria-label="${i18n.t('widget.api.header_value')}" />
         </div>`).join('');
-    const fieldsText = (Array.isArray(content.mappings) ? content.mappings : [])
+    const asText = (fields: any) => (Array.isArray(fields) ? fields : [])
         .map((m: any) => `${m.label || ''} = ${m.path || ''}${m.format ? ' | ' + m.format : ''}`).join('\n');
 
     return `
@@ -288,13 +299,18 @@ export function apiForm(content: any): string {
             </div>
             <div class="field-group">
                 <label>${i18n.t('widget.api.fields_label') || 'Fields'}</label>
-                <textarea class="field-textarea" id="api-fields" rows="4" spellcheck="false" placeholder="Queries = dns_queries_today | number&#10;Blocked = ads_percentage_today | percent">${esc(fieldsText)}</textarea>
+                <textarea class="field-textarea" id="api-fields" rows="4" spellcheck="false" placeholder="Queries = dns_queries_today | number&#10;Blocked = ads_percentage_today | percent">${esc(asText(content.mappings))}</textarea>
                 <small>${i18n.t('widget.api.fields_hint') || 'One per line: "Label = path". Path is dot/bracket (a.b[0].c). Optional "| number|bytes|percent".'}</small>
             </div>
             <div class="field-group field-span" id="api-array-group" style="display:${viewMode === 'list' ? 'flex' : 'none'}">
                 <label>${i18n.t('widget.api.array_label') || 'List array'}</label>
                 <input type="text" id="api-array" value="${esc(arrayPath)}" placeholder="queue.records" />
                 <small>${i18n.t('widget.api.array_hint_list') || 'Path to the array to list. The fields below are then relative to each item.'}</small>
+            </div>
+            <div class="field-group field-span" id="api-figures-group" style="display:${viewMode === 'list' ? 'flex' : 'none'}">
+                <label>${i18n.t('widget.api.figures_label')}</label>
+                <textarea class="field-textarea" id="api-figures" rows="2" spellcheck="false" placeholder="Total = total | number">${esc(asText(content.figures))}</textarea>
+                <small>${i18n.t('widget.api.figures_hint')}</small>
             </div>
             <div class="field-group row-aligned field-span">
                 <label>${i18n.t('widget.api.refresh_label') || 'Refresh'}</label>
@@ -328,6 +344,7 @@ export const PLAIN_FORMS: ReadonlyMap<string, (content: any) => string> = new Ma
 
 /** The "What to show" tab of the widgets that have one. */
 export const SHOW_FORMS: ReadonlyMap<string, (content: any) => string> = new Map([
+    ['api', apiShowForm],
     ['clock', clockShowForm],
     ['docker', dockerShowForm],
     ['monitor', monitorShowForm],

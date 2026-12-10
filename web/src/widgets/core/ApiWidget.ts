@@ -1,122 +1,67 @@
 import { dashboardStore } from '../../store/dashboardStore';
-import { adoptSharedStyles } from '../../services/sharedStyles';
 import { i18n } from '../../services/i18n';
 import { apiService } from '../../services/apiService';
-import { escapeHtml } from '../../services/escape';
+import { shortSpan } from '../../services/serviceWidgets';
 import { whenVisible } from '../../services/whenVisible';
-import { apiErrorKey } from '../apiSecrets';
-
-interface Mapping {
-    label: string;
-    path: string;
-    format?: string; // 'number' | 'bytes' | 'percent' | undefined (raw)
-}
-
-interface ApiConfig {
-    title?: string;
-    url?: string;
-    method?: string;
-    /** Templates and constants only; a credential is never in here. */
-    headers?: Record<string, string>;
-    /** Header names whose values the server keeps. */
-    secret_headers?: string[];
-    arrayPath?: string;
-    mappings?: Mapping[];
-    refreshSec?: number;
-    /** How to lay the data out. Absent on widgets created before this existed. */
-    viewMode?: ViewMode;
-}
-
-type ViewMode = 'metrics' | 'list';
-
-/**
- * The layout used to be inferred from whether arrayPath was filled in, which
- * meant the user had to deduce what they would get. It is an explicit choice
- * now, but widgets saved before that keep working: with no viewMode stored,
- * fall back to the old inference.
- */
-function resolveViewMode(c: ApiConfig): ViewMode {
-    if (c.viewMode === 'list' || c.viewMode === 'metrics') return c.viewMode;
-    return c.arrayPath ? 'list' : 'metrics';
-}
-
-/** Dot/bracket path resolver (mirrors the backend's, used for list-item fields). */
-function tokenizePath(path: string): (string | number)[] {
-    const tokens: (string | number)[] = [];
-    for (const seg of path.split('.')) {
-        const i = seg.indexOf('[');
-        if (i < 0) { if (seg) tokens.push(seg); continue; }
-        const name = seg.slice(0, i);
-        if (name) tokens.push(name);
-        let rest = seg.slice(i);
-        while (rest.startsWith('[')) {
-            const end = rest.indexOf(']');
-            if (end < 0) break;
-            const n = parseInt(rest.slice(1, end), 10);
-            if (!isNaN(n)) tokens.push(n);
-            rest = rest.slice(end + 1);
-        }
-    }
-    return tokens;
-}
-
-function extractPath(data: any, path: string): any {
-    let cur = data;
-    for (const tok of tokenizePath(path)) {
-        if (cur == null) return undefined;
-        if (typeof tok === 'number') {
-            if (!Array.isArray(cur) || tok < 0 || tok >= cur.length) return undefined;
-            cur = cur[tok];
-        } else {
-            if (typeof cur !== 'object' || Array.isArray(cur)) return undefined;
-            cur = cur[tok];
-        }
-    }
-    return cur;
-}
+import { stateHtml, type Words } from '../service/serviceView.template';
+import { BLOCK_HOST_CSS, BLOCKS_CSS } from '../shell/blocks';
+import { chartUnder, leaveChart, pointAtChart } from '../shell/chartPointer';
+import { CONTROLS_CSS } from '../shell/controls';
+import { ROWS_CSS } from '../shell/rows';
+import { tileSize } from '../shell/tileSize';
+import {
+    API_CSS, apiFailed, apiHtml, apiMissing, chartedOf, footText, historyChart, pathsOf,
+    type ApiConfig, type ApiFrame, type ApiReading, type Point,
+} from './apiView';
 
 const MIN_REFRESH_SEC = 15;
+/** One unanswered reading is a hiccup; this many in a row is a service that is down. */
+const DOWN_AFTER = 2;
+/** How often the foot counts again the time since the last reading. */
+const TICK_MS = 10_000;
 
 /** What goes into a request and how often it is made. The widget asks again only when this changes. */
 function fetchKey(c: ApiConfig): string {
-    return JSON.stringify([c.url, c.method, c.headers, c.secret_headers, c.arrayPath, c.mappings, c.refreshSec]);
+    return JSON.stringify([c.url, c.method, c.headers, c.secret_headers, c.viewMode, c.arrayPath, c.mappings, c.figures, c.refreshSec, chartedOf(c)?.path]);
 }
 
-function humanBytes(n: number): string {
-    if (!isFinite(n)) return String(n);
-    const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
-    let i = 0;
-    let v = Math.abs(n);
-    while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
-    return `${v.toFixed(v < 10 && i > 0 ? 1 : 0)} ${units[i]}`;
-}
+/** The words of the board's language. */
+const WORDS: Words = {
+    t: (key, params) => i18n.t(key, params),
+    num: (v, decimals = 0) => i18n.formatNumber(v, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }),
+    clock: ms => i18n.formatDateTime(ms, { hour: '2-digit', minute: '2-digit' }),
+    day: ms => i18n.formatDateTime(ms, { weekday: 'short' }),
+    date: ms => i18n.formatDateTime(ms, { weekday: 'short', day: 'numeric', month: 'short' }),
+    dayMonth: ms => i18n.formatDateTime(ms, { day: 'numeric', month: 'short' }),
+    span: shortSpan,
+};
 
-function formatValue(v: any, fmt?: string): string {
-    if (v === null || v === undefined) return '—';
-    const num = Number(v);
-    if (fmt === 'bytes' && !isNaN(num)) return humanBytes(num);
-    if (fmt === 'percent' && !isNaN(num)) return `${Math.round(num)}%`;
-    if (fmt === 'number' && !isNaN(num)) return i18n.formatNumber(num);
-    if (typeof v === 'object') return Array.isArray(v) ? `${v.length}` : JSON.stringify(v);
-    return String(v);
-}
+interface Reply { ok: boolean; values?: Record<string, any>; error?: string; status_code?: number; history?: Point[] }
 
+/** Any service's JSON on a tile: the server asks, with what it has stored of the widget, and this draws the answer. */
 class ApiWidget extends HTMLElement {
     private _itemId = 0;
     private _config: ApiConfig = {};
     private _fetchKey = '';
-    private _unsub: (() => void) | null = null;
-    private _unsubI18n: (() => void) | undefined;
-    private _timer: ReturnType<typeof setInterval> | null = null;
-    private _values: Record<string, any> | null = null;
-    private _ok = true;
-    private _error: string | undefined;
-    private _loading = false;
+    private _reading: ApiReading | null = null;
+    private _failures = 0;
+    private _error = '';
+    private _code = 0;
+    /** The hour the chart was last read in: it gains one point an hour. */
+    private _historyHour = 0;
+    private _html = '';
+    private _size = { w: 2, h: 1 };
+    /** Where the pointer is along the chart, so a new reading keeps the tip it had. */
+    private _hover: number | null = null;
+    private _resize: ResizeObserver | undefined;
+    private _timer: ReturnType<typeof setInterval> | undefined;
+    private _tick: ReturnType<typeof setInterval> | undefined;
+    private _unsubs: (() => void)[] = [];
 
     constructor() {
         super();
         this.attachShadow({ mode: 'open' });
-        adoptSharedStyles(this.shadowRoot);
+        this.shadowRoot!.innerHTML = `<style>${BLOCK_HOST_CSS}${BLOCKS_CSS}${CONTROLS_CSS}${ROWS_CSS}${API_CSS}</style><div class="root"></div>`;
     }
 
     static get observedAttributes() { return ['item-id']; }
@@ -126,151 +71,151 @@ class ApiWidget extends HTMLElement {
     }
 
     connectedCallback() {
-        this._syncConfig();
-        // The server asks with what it has stored. While these settings are being saved that is
-        // still the old content, so the notice that ends the save is the one that asks.
-        const saving = dashboardStore.isSavingContent(this._itemId);
-        if (saving) this._fetchKey = '';
-        this._loading = saving;
-        this.render();
-        if (!saving) this.fetchData();
-
-        this._unsub = dashboardStore.subscribe((state) => {
-            if (!this._itemId || dashboardStore.isSavingContent(this._itemId)) return;
-            const item = state.items.find(i => i.id === this._itemId);
-            if (!item?.content) return;
-            let data: any = {};
-            try {
-                data = typeof item.content === 'string' ? JSON.parse(item.content) : item.content;
-            } catch { return; }
-            if (data.widgetId !== 'api') return;
-
-            const prevKey = this._fetchKey;
-            this._config = data;
-            this._fetchKey = fetchKey(data);
-
-            if (this._fetchKey !== prevKey) {
-                this._scheduleRefresh();
-                this.fetchData();
-            } else {
-                // Only cosmetic fields changed — repaint without refetch.
-                this.render();
-            }
+        const root = this.shadowRoot!;
+        root.addEventListener('pointermove', this.onChartMove as EventListener);
+        root.addEventListener('pointerdown', this.onChartMove as EventListener);
+        root.addEventListener('pointerout', this.onChartLeave);
+        this._resize = new ResizeObserver(() => {
+            const size = tileSize(this);
+            if (size.w === this._size.w && size.h === this._size.h) return;
+            this._size = size;
+            this.draw();
         });
-
-        this._unsubI18n = i18n.subscribe(() => this.render());
-        this._scheduleRefresh();
+        this._resize.observe(this);
+        this.draw();
+        this.takeContent();
+        this._unsubs = [dashboardStore.subscribe(() => this.takeContent()), i18n.subscribe(() => this.draw())];
+        this._tick = setInterval(whenVisible(() => this.tick()), TICK_MS);
     }
 
     disconnectedCallback() {
-        if (this._unsub) this._unsub();
-        if (this._unsubI18n) this._unsubI18n();
-        if (this._timer) clearInterval(this._timer);
+        const root = this.shadowRoot!;
+        root.removeEventListener('pointermove', this.onChartMove as EventListener);
+        root.removeEventListener('pointerdown', this.onChartMove as EventListener);
+        root.removeEventListener('pointerout', this.onChartLeave);
+        this._resize?.disconnect();
+        this._unsubs.forEach(u => u());
+        this._unsubs = [];
+        clearInterval(this._timer);
+        this._timer = undefined;
+        clearInterval(this._tick);
     }
 
-    private _syncConfig() {
+    /* ------------------------------------------------------------ reading */
+
+    private takeContent() {
+        // The server asks with what it has stored. While these settings are being saved that is still the old
+        // content, so the notice that ends the save is the one that asks.
+        if (!this._itemId || dashboardStore.isSavingContent(this._itemId)) return;
         const item = dashboardStore.getState().items.find(i => i.id === this._itemId);
         if (!item?.content) return;
+        let config: any;
         try {
-            const data = typeof item.content === 'string' ? JSON.parse(item.content) : item.content;
-            if (data.widgetId === 'api') {
-                this._config = data;
-                this._fetchKey = fetchKey(data);
-            }
-        } catch { /* ignore */ }
-    }
-
-    private _scheduleRefresh() {
-        if (this._timer) clearInterval(this._timer);
-        const sec = Math.max(MIN_REFRESH_SEC, this._config.refreshSec || 60);
-        this._timer = setInterval(whenVisible(() => this.fetchData()), sec * 1000);
-    }
-
-    private async fetchData() {
-        if (!this._config.url) {
-            this._values = null;
-            this.render();
-            return;
+            config = typeof item.content === 'string' ? JSON.parse(item.content) : item.content;
+        } catch { return; }
+        if (config?.widgetId !== 'api') return;
+        this._config = config;
+        const key = fetchKey(config);
+        const changed = key !== this._fetchKey;
+        if (changed) {
+            // Another request: what was read does not answer it.
+            this._fetchKey = key;
+            this._reading = null;
+            this._failures = 0;
+            this._historyHour = 0;
+            this._hover = null;
         }
-        this._loading = this._values === null;
-        this.render();
+        // Back on the board after a move, its timer was stopped on the way out.
+        if (changed || this._timer === undefined) this.start();
+        this.draw();
+    }
+
+    private start() {
+        clearInterval(this._timer);
+        const sec = Math.max(MIN_REFRESH_SEC, Number(this._config.refreshSec) || 60);
+        this._timer = setInterval(whenVisible(() => this.load()), sec * 1000);
+        void this.load();
+    }
+
+    private async load() {
+        if (apiMissing(this._config, WORDS) !== null) return;
+        const key = this._fetchKey;
+        const hour = Math.floor(Date.now() / 3600_000);
+        const history = !!chartedOf(this._config) && (hour !== this._historyHour || (this._reading?.history?.length ?? 0) < 2);
+        let reply: Reply;
         try {
-            const mappings = this._config.mappings || [];
-            // List mode fetches the array; metric mode fetches each field path.
-            const paths = resolveViewMode(this._config) === 'list' && this._config.arrayPath
-                ? [this._config.arrayPath]
-                : mappings.map(m => m.path).filter(Boolean);
-            const res = await apiService.post<{ ok: boolean; values: Record<string, any>; error?: string }>(
-                `/api/widget/${this._itemId}/api-fetch`,
-                { paths }
-            );
-            this._ok = !!res.ok;
-            this._error = res.error;
-            this._values = res.values || {};
+            reply = await apiService.post<Reply>(`/api/widget/${this._itemId}/api-fetch`, { paths: pathsOf(this._config), ...(history ? { history } : {}) });
         } catch {
-            this._ok = false;
-            this._error = undefined;
+            reply = { ok: false };
         }
-        this._loading = false;
-        this.render();
-    }
-
-    render() {
-        const c = this._config;
-        const mappings = c.mappings || [];
-
-        let body: string;
-        if (!c.url) {
-            body = `<div class="state">${i18n.t('widget.api.needs_config') || 'Configure an endpoint'}</div>`;
-        } else if (this._loading) {
-            body = `<div class="state">${i18n.t('general.loading') || 'Loading…'}</div>`;
-        } else if (!this._ok) {
-            body = `<div class="state state--err">${i18n.t(apiErrorKey(this._error))}</div>`;
-        } else if (!mappings.length) {
-            body = `<div class="state">${i18n.t('widget.api.no_fields') || 'No fields mapped'}</div>`;
-        } else if (resolveViewMode(c) === 'list') {
-            // List mode: iterate the fetched array, extracting each field per item.
-            const arr = c.arrayPath ? (this._values || {})[c.arrayPath] : undefined;
-            if (!c.arrayPath) {
-                // Picking the list view without saying where the array lives used
-                // to render an empty box with no clue as to why.
-                body = `<div class="state">${i18n.t('widget.api.needs_array') || 'Set the array path'}</div>`;
-            } else if (!Array.isArray(arr) || arr.length === 0) {
-                body = `<div class="state">${i18n.t('widget.api.empty_list') || 'Empty'}</div>`;
-            } else {
-                body = `<div class="list">${arr.slice(0, 50).map(item => `
-                    <div class="row">${mappings.map((m, i) => `<span class="cell${i === 0 ? ' cell--primary' : ''}">${escapeHtml(formatValue(extractPath(item, m.path), m.format))}</span>`).join('')}</div>`).join('')}</div>`;
-            }
+        // The settings changed while it was out: this answer is for the old ones.
+        if (key !== this._fetchKey) return;
+        if (reply.ok) {
+            this._failures = 0;
+            this._reading = { values: reply.values || {}, at: Date.now(), history: reply.history ?? this._reading?.history };
+            if (reply.history) this._historyHour = hour;
         } else {
-            const vals = this._values || {};
-            body = `<div class="metrics">${mappings.map(m => `
-                <div class="metric">
-                    <div class="metric__val">${escapeHtml(formatValue(vals[m.path], m.format))}</div>
-                    <div class="metric__label">${escapeHtml(m.label || m.path)}</div>
-                </div>`).join('')}</div>`;
+            this._failures++;
+            this._error = reply.error || '';
+            this._code = reply.status_code || 0;
         }
-
-        this.shadowRoot!.innerHTML = `
-            <style>
-                :host { display:block; width:100%; height:100%; }
-                .wrap { display:flex; flex-direction:column; height:100%; box-sizing:border-box; padding:12px 14px; container-type:size; }
-                .metrics { flex:1; display:flex; flex-wrap:wrap; align-content:center; justify-content:space-around; gap:8px 14px; min-height:0; }
-                .metric { display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; }
-                .metric__val { font-size:clamp(1rem,11cqi,2rem); font-weight:700; color:var(--text-main); line-height:1.1; }
-                .metric__label { font-size:clamp(.5rem,3.4cqi,.72rem); color:var(--text-dim); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
-                .list { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:2px; }
-                .row { display:flex; align-items:baseline; gap:8px; padding:5px 6px; border-radius:6px; }
-                .row:nth-child(odd) { background:rgba(128,128,128,.06); }
-                .cell { font-size:clamp(.55rem,3.4cqi,.8rem); color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:0 1 auto; }
-                .cell--primary { color:var(--text-main); font-weight:600; flex:1 1 auto; }
-                .state { flex:1; display:flex; align-items:center; justify-content:center; text-align:center; color:var(--text-dim); font-size:clamp(.6rem,4cqi,.85rem); opacity:.7; padding:4px; }
-                .state--err { color:var(--danger-color); opacity:.85; }
-            </style>
-            <div class="wrap">
-                ${body}
-            </div>
-        `;
+        this.draw();
     }
+
+    /* ------------------------------------------------------------ drawing */
+
+    private frame(): ApiFrame {
+        return { ...this._size, now: Date.now(), stale: this._failures > 0 };
+    }
+
+    private body(): string {
+        const loading = () => stateHtml({ title: '', text: i18n.t('general.loading'), error: false });
+        // Not read yet: its settings are on their way, or being saved.
+        if (!this._config.widgetId) return loading();
+        const missing = apiMissing(this._config, WORDS);
+        if (missing !== null) return missing;
+        // One lost reading keeps the last one on screen; a credential that will not go is said at once.
+        if (this._failures >= DOWN_AFTER || (this._failures > 0 && (!this._reading || this._error === 'secret_again'))) {
+            return apiFailed(this._error, this._code, WORDS, this._reading?.at ?? 0, Date.now());
+        }
+        return this._reading ? apiHtml(this._config, this._reading, this.frame(), WORDS) : loading();
+    }
+
+    private draw() {
+        const root = this.shadowRoot?.querySelector('.root');
+        if (!root) return;
+        const html = this.body();
+        // Written only when it changed: a reading that says the same leaves the tile, and a scrolled list, alone.
+        if (html === this._html) return;
+        this._html = html;
+        const top = root.querySelector('.rows')?.scrollTop ?? 0;
+        root.innerHTML = html;
+        const rows = top ? root.querySelector('.rows') : null;
+        if (rows) rows.scrollTop = top;
+        if (this._hover !== null) this.pointAt(this._hover);
+    }
+
+    /** Counts again the time in the foot, and leaves the rest of the tile as it is. */
+    private tick() {
+        const st = this.shadowRoot?.querySelector('.foot .st');
+        if (st && this._reading) st.textContent = footText(this._reading, this.frame(), WORDS);
+    }
+
+    /* ----------------------------------------------------------- pointing */
+
+    private pointAt(fraction: number) {
+        const chart = historyChart(this._config, this._reading?.history);
+        this._hover = chart && pointAtChart(this.shadowRoot!, chart, fraction, WORDS) ? fraction : null;
+    }
+
+    private readonly onChartMove = (ev: PointerEvent) => {
+        const at = chartUnder(ev);
+        if (at) this.pointAt(at.fraction);
+    };
+
+    private readonly onChartLeave = (ev: Event) => {
+        if (leaveChart(ev)) this._hover = null;
+    };
 }
 
 if (!customElements.get('widget-api')) {

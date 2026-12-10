@@ -109,6 +109,8 @@ func (s *Server) StartBackground(ctx context.Context, wg *sync.WaitGroup) {
 			h.Texts, h.Push = alerttext.New(s.assets), api.NewPushSender(s.DB)
 			h.CheckForUpdatesBackground(ctx, s.WSHub)
 		},
+		// Idle unless some API widget draws its figure over time.
+		"widget history": func() { api.NewWidgetAPIHandler(s.DB).KeepHistory(ctx) },
 		// Idle unless monitoring_mode is "background"; then it records status
 		// history 24/7 on its own interval.
 		"monitor scheduler": func() { api.NewMonitorScheduler(s.DB).WithCatalog(alerttext.New(s.assets)).Run(ctx) },

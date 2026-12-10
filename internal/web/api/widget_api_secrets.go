@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -11,6 +12,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/middleware"
 )
@@ -62,8 +64,9 @@ func NewWidgetAPIHandler(db *sql.DB) *WidgetAPIHandler {
 	return &WidgetAPIHandler{DB: db, secrets: NewWidgetSecrets(db)}
 }
 
-// POST /api/widget/{id}/api-fetch — {"paths": [...]}. The address, method and
-// headers come from the widget.
+// POST /api/widget/{id}/api-fetch — {"paths": [...], "history": true}. The
+// address, method and headers come from the widget; history asks for the points
+// of its chart too, when it keeps them.
 func (h *WidgetAPIHandler) Fetch(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil || id <= 0 {
@@ -72,7 +75,8 @@ func (h *WidgetAPIHandler) Fetch(w http.ResponseWriter, r *http.Request) {
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 32*1024)
 	var in struct {
-		Paths []string `json:"paths"`
+		Paths   []string `json:"paths"`
+		History bool     `json:"history"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
@@ -86,21 +90,87 @@ func (h *WidgetAPIHandler) Fetch(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "error.not_found", http.StatusNotFound)
 		return
 	}
-	var c struct {
-		WidgetID      string            `json:"widgetId"`
-		URL           string            `json:"url"`
-		Method        string            `json:"method"`
-		Headers       map[string]string `json:"headers"`
-		SecretHeaders []string          `json:"secret_headers"`
-	}
-	if json.Unmarshal([]byte(content.String), &c) != nil || c.WidgetID != "api" {
+	c, ok := readAPIWidget(content.String)
+	if !ok {
 		http.Error(w, "error.not_found", http.StatusNotFound)
 		return
 	}
-	secrets, err := h.secrets.All(id)
+	input, err := h.request(id, c)
+	if errors.Is(err, errSecretAgain) {
+		writeJSON(w, map[string]any{"ok": false, "error": remoteSecretAgain})
+		return
+	}
 	if err != nil {
 		http.Error(w, "general.db_error", http.StatusInternalServerError)
 		return
+	}
+	input.Paths = in.Paths
+	reply, refused := runAPIFetch(r.Context(), input)
+	if refused != "" {
+		http.Error(w, refused, http.StatusBadRequest)
+		return
+	}
+	if c.historyPath() != "" {
+		now := time.Now()
+		h.keepPoint(r.Context(), id, c, reply, now)
+		if in.History {
+			// Without its chart the reading is still worth having.
+			if points, err := h.history(r.Context(), id, c, now); err == nil {
+				reply["history"] = points
+			} else if r.Context().Err() == nil {
+				slog.Error("Failed to read a widget's history", "item", id, "error", err)
+			}
+		}
+	}
+	writeJSON(w, reply)
+}
+
+// apiWidget is what the server reads of an API widget's content.
+type apiWidget struct {
+	WidgetID      string            `json:"widgetId"`
+	URL           string            `json:"url"`
+	Method        string            `json:"method"`
+	Headers       map[string]string `json:"headers"`
+	SecretHeaders []string          `json:"secret_headers"`
+	apiWidgetView `json:"-"`
+}
+
+// apiWidgetView is what the widget draws, for the server to follow the figure
+// of its chart.
+type apiWidgetView struct {
+	ViewMode  string     `json:"viewMode"`
+	ArrayPath string     `json:"arrayPath"`
+	Mappings  []apiField `json:"mappings"`
+	Figures   []apiField `json:"figures"`
+	Show      struct {
+		History bool `json:"history"`
+	} `json:"show"`
+}
+
+type apiField struct {
+	Path string `json:"path"`
+}
+
+func readAPIWidget(content string) (c apiWidget, ok bool) {
+	if json.Unmarshal([]byte(content), &c) != nil || c.WidgetID != "api" {
+		return c, false
+	}
+	// Read apart: a view written oddly keeps no history, but its request, which
+	// does not depend on it, is still made.
+	if json.Unmarshal([]byte(content), &c.apiWidgetView) != nil {
+		c.apiWidgetView = apiWidgetView{}
+	}
+	return c, true
+}
+
+// errSecretAgain: a credential of the widget was typed for another server.
+var errSecretAgain = errors.New(remoteSecretAgain)
+
+// request is what the widget asks of its service, with its credentials in it.
+func (h *WidgetAPIHandler) request(id int, c apiWidget) (apiFetchInput, error) {
+	secrets, err := h.secrets.All(id)
+	if err != nil {
+		return apiFetchInput{}, err
 	}
 
 	// Only the secrets this request carries have a say in where it may go.
@@ -117,8 +187,7 @@ func (h *WidgetAPIHandler) Fetch(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, name := range used {
 		if s, ok := secrets[name]; ok && !s.mayGoTo(c.URL) {
-			writeJSON(w, map[string]any{"ok": false, "error": remoteSecretAgain})
-			return
+			return apiFetchInput{}, errSecretAgain
 		}
 	}
 
@@ -132,12 +201,7 @@ func (h *WidgetAPIHandler) Fetch(w http.ResponseWriter, r *http.Request) {
 			headers[name] = s.value
 		}
 	}
-	serveAPIFetch(w, r, apiFetchInput{
-		URL:     resolveKey(c.URL, key),
-		Method:  c.Method,
-		Headers: headers,
-		Paths:   in.Paths,
-	})
+	return apiFetchInput{URL: resolveKey(c.URL, key), Method: c.Method, Headers: headers}, nil
 }
 
 // migrateWidgetContent moves the credentials out of a widget's content, whichever

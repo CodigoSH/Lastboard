@@ -4,16 +4,22 @@ import { install, StandIns } from '../../testing/standIns';
 // The API widget asks the server once when it appears, and again only when something that goes into
 // the request changes. A title is not a reason to ask again.
 
-/** As much of an element as the widget uses: a shadow root it writes its content into. */
+/** As much of an element as the widget uses: a shadow root with a body it writes its content into, at two by two cells. */
 class FakeElement {
     shadowRoot: any = null;
     attachShadow() {
-        this.shadowRoot = { adoptedStyleSheets: [], innerHTML: '' };
+        const body = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] };
+        this.shadowRoot = {
+            innerHTML: '', body, addEventListener() {}, removeEventListener() {},
+            querySelector: (s: string) => (s === '.root' ? body : null),
+        };
         return this.shadowRoot;
     }
+    closest() { return null; }
+    getBoundingClientRect() { return { width: 216, height: 216 }; }
 }
 
-const NAMES = ['HTMLElement', 'customElements'] as const;
+const NAMES = ['HTMLElement', 'customElements', 'ResizeObserver'] as const;
 const before = NAMES.map(n => [n, Object.getOwnPropertyDescriptor(globalThis, n)] as const);
 
 let browser: StandIns;
@@ -29,6 +35,7 @@ beforeAll(async () => {
     const tags = new Map<string, new () => any>();
     const define = (name: string, value: unknown) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
     define('HTMLElement', FakeElement);
+    define('ResizeObserver', class { constructor(private cb: () => void) {} observe() { this.cb(); } disconnect() {} });
     define('customElements', { define: (tag: string, c: new () => any) => { tags.set(tag, c); }, get: (tag: string) => tags.get(tag) });
     // The name is new each time: a module is evaluated once in a run, and its element has to be defined here.
     await import(`./ApiWidget.ts?fetches-${Math.random()}`);
@@ -100,7 +107,7 @@ describe('the API widget asks once for what it shows', () => {
         setItem(CONFIG);
         const widget = await mount();
         expect(asked).toEqual([['total']]);
-        expect(widget.shadowRoot.innerHTML).toContain('>7<');
+        expect(widget.shadowRoot.body.innerHTML).toContain('>7<');
     });
 
     test('one request when it appears with headers whose values the server keeps', async () => {
@@ -148,4 +155,81 @@ describe('the API widget asks once for what it shows', () => {
             expect(asked.length - first).toBe(1);
         });
     }
+});
+
+describe('the API widget and an answer that does not come', () => {
+    const shown = (widget: any) => widget.shadowRoot.body.innerHTML as string;
+
+    /** Answers with each reply in turn, then with the last one. */
+    function replies(...list: object[]) {
+        let n = 0;
+        browser.setFetch(async () => new Response(JSON.stringify(list[Math.min(n++, list.length - 1)]), { status: 200 }));
+    }
+
+    test('one lost reading keeps the last one and says so; two are a service that is down', async () => {
+        replies({ ok: true, values: { total: 7 } }, { ok: false, error: 'unreachable' });
+        setItem(CONFIG);
+        const widget = await mount();
+        expect(shown(widget)).toContain('class="dot"');
+        await widget.load();
+        expect(shown(widget)).toContain('>7<');
+        expect(shown(widget)).toContain('class="dot warn"');
+        await widget.load();
+        expect(shown(widget)).not.toContain('>7<');
+        expect(shown(widget)).toContain('state err');
+    });
+
+    test('a key kept for another server is said at once', async () => {
+        replies({ ok: true, values: { total: 7 } }, { ok: false, error: 'secret_again' });
+        setItem(CONFIG);
+        const widget = await mount();
+        await widget.load();
+        expect(shown(widget)).not.toContain('>7<');
+    });
+
+    test('an answer to the settings there were before is dropped', async () => {
+        const waiting: Array<() => void> = [];
+        let n = 0;
+        browser.setFetch(url => {
+            if (!String(url).includes('api-fetch')) return Promise.resolve(new Response('{}', { status: 200 }));
+            const total = ++n;
+            return new Promise(r => waiting.push(() => r(new Response(JSON.stringify({ ok: true, values: { total } }), { status: 200 }))));
+        });
+        setItem(CONFIG);
+        const widget = await mount();
+        await change({ ...CONFIG, url: 'http://service.test/other' });
+        expect(waiting).toHaveLength(2);
+        waiting[1]();
+        await settle();
+        waiting[0]();
+        await settle();
+        expect(shown(widget)).toContain('>2<');
+    });
+
+    test('a move keeps the reading on screen, and reads again', async () => {
+        const asked = server();
+        setItem(CONFIG);
+        const widget = await mount();
+        widget.disconnectedCallback();
+        widget.connectedCallback();
+        expect(shown(widget)).toContain('>7<');
+        await settle();
+        expect(asked).toHaveLength(2);
+    });
+
+    test('the points of the chart are asked for when it is on, and once an hour', async () => {
+        const bodies: any[] = [];
+        browser.setFetch(async (_url, init) => {
+            bodies.push(JSON.parse(String(init?.body)));
+            const points = bodies[bodies.length - 1].history ? { history: [[0, 1], [3600, 2]] } : {};
+            return new Response(JSON.stringify({ ok: true, values: { total: 7 }, ...points }), { status: 200 });
+        });
+        setItem(CONFIG);
+        const widget = await mount();
+        expect(bodies).toEqual([{ paths: ['total'] }]);
+        await change({ ...CONFIG, show: { history: true } });
+        await widget.load();
+        expect(bodies.slice(1)).toEqual([{ paths: ['total'], history: true }, { paths: ['total'] }]);
+        expect(shown(widget)).toContain('data-chart="history"');
+    });
 });

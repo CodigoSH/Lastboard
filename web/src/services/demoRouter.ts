@@ -166,8 +166,10 @@ export async function demoRequest<T>(url: string, options: RequestInit): Promise
 
         // API widget (Demo: synthetic counters, see demoApi)
         if (/^\/api\/widget\/(\d+\/)?api-fetch$/.test(url) && method === 'POST') {
-            const { demoApiValues } = await import('./demoApi');
-            return { ok: true, values: demoApiValues(body.paths || []) } as any;
+            const { demoApiHistory, demoApiValues } = await import('./demoApi');
+            const values = demoApiValues(body.paths || []);
+            const figure = body.history && (body.paths || []).find((p: string) => !Array.isArray(values[p]));
+            return { ok: true, values, ...(figure ? { history: demoApiHistory(figure) } : {}) } as any;
         }
 
         // Service widgets (Demo: the adapters' own readings of a made-up service, see demoServices)

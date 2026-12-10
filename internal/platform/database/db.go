@@ -217,6 +217,17 @@ func initSchema(db *sql.DB) error {
 			PRIMARY KEY (item_id, name),
 			FOREIGN KEY(item_id) REFERENCES items(id) ON DELETE CASCADE
 		);`,
+		// What a figure of an API widget was, once an hour, for its chart. source
+		// names the address and the path it was read from, so another address or
+		// another figure starts a line of its own. at is the hour (Unix seconds).
+		`CREATE TABLE IF NOT EXISTS widget_history (
+			item_id INTEGER NOT NULL,
+			source  TEXT NOT NULL,
+			at      INTEGER NOT NULL,
+			value   REAL NOT NULL,
+			PRIMARY KEY (item_id, source, at),
+			FOREIGN KEY(item_id) REFERENCES items(id) ON DELETE CASCADE
+		) WITHOUT ROWID;`,
 		// What belongs to one account and is not a preference of its own: how its
 		// monitoring runs and where its alerts go, its Proxmox connections. A row
 		// follows the account out of the database when it is deleted.

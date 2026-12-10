@@ -128,6 +128,10 @@ describe('what is drawn from a reading', () => {
         const byDay: Words = { ...words, day: ms => String(Math.floor(ms / 86400_000)) };
         expect(axisLabels([0.9 * 86400_000, 7.86 * 86400_000], byDay)).toEqual(['1', '2', '3', '4', '5', '6', 'widget.service.today']);
     });
+    test('the axis of a month: five dates evenly apart from its first day, not the last week of it', () => {
+        const byDay: Words = { ...words, dayMonth: ms => String(ms / 86400_000) };
+        expect(axisLabels([0, 28 * 86400_000], byDay)).toEqual(['0', '7', '14', '21', 'widget.service.today']);
+    });
     test('the foot says the state, when it comes back and its facts as label and number', () => {
         const text = statusText({ tone: 'warn', text: 'Paused', until: 1_000_000 + 120_000, facts: [{ label: 'Rules', value: 9 }] }, 1_000_000, words);
         expect(text).toBe('Paused · widget.service.back_in{"time":"120s"} · Rules: 9');

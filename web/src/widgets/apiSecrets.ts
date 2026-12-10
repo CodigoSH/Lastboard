@@ -1,4 +1,4 @@
-import { SECRET_AGAIN, SecretChange, secretChange, secretsPatch } from '../services/secretField';
+import { SecretChange, secretChange, secretsPatch } from '../services/secretField';
 
 /**
  * What the API widget's settings form does with credentials, decided without
@@ -72,9 +72,4 @@ export function planApiSecrets(i: ApiSecretsInput): ApiSecretsPlan {
     }
     if (i.hadKey) changes.key = { action: 'clear' };
     return { headerNames: names, patch: secretsPatch(changes), keep };
-}
-
-/** The i18n key for why the widget has nothing to show. */
-export function apiErrorKey(error: string | undefined): string {
-    return error === 'secret_again' ? SECRET_AGAIN : 'widget.api.unreachable';
 }

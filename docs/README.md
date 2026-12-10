@@ -68,7 +68,7 @@ also has a **Personalize** tab with a border color and border width, which go ro
 | **[Docker](widgets/docker.md)** | Containers from one or many hosts, with live CPU/RAM; a click opens that container's panel over the board | Hosts, which containers and their names, what to show, refresh |
 | **[Proxmox](widgets/proxmox.md)** | The busiest node's health and the machines that need attention; a click opens that machine's panel over the board | Title, which machines, what to show, refresh |
 | **[Service](widgets/service.md)** | A self-hosted service read through its own API, with its buttons: [AdGuard Home](services/adguard-home.md) (pause protection, switch filters) and [MySpeed](services/myspeed.md) (run a test, pause the tests) | Service, address, credential, what to show, refresh |
-| **[API](widgets/api.md)** | Any JSON endpoint as a tile — as big metric numbers or as a scrolling list | Preset or fully manual |
+| **[API](widgets/api.md)** | Any JSON endpoint as a tile: figures, a list, or both, and a 30-day chart of the first figure | Preset or fully manual, what to show |
 
 The **API widget** is the escape hatch: **15 guided presets** (Paperless-ngx,
 Immich, Jellyfin, Sonarr, Radarr, SABnzbd, Tautulli, Overseerr/Jellyseerr, Bazarr, Prowlarr,

@@ -10,20 +10,23 @@ class FakeElement {
     isConnected = false;
     shadowRoot: any = null;
     attachShadow() {
+        const body = { innerHTML: '', querySelector: () => null };
         this.shadowRoot = {
-            adoptedStyleSheets: [], innerHTML: '',
-            getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
+            adoptedStyleSheets: [], innerHTML: '', body,
+            getElementById: () => null, querySelector: (s: string) => (s === '.root' ? body : null), querySelectorAll: () => [],
             addEventListener() {}, removeEventListener() {},
         };
         return this.shadowRoot;
     }
+    closest() { return null; }
+    getBoundingClientRect() { return { width: 216, height: 216 }; }
     addEventListener() {}
     removeEventListener() {}
     toggleAttribute() {}
     removeAttribute() {}
 }
 
-const NAMES = ['HTMLElement', 'customElements'] as const;
+const NAMES = ['HTMLElement', 'customElements', 'ResizeObserver'] as const;
 const before = NAMES.map(n => [n, Object.getOwnPropertyDescriptor(globalThis, n)] as const);
 
 let browser: StandIns;
@@ -38,6 +41,7 @@ beforeAll(async () => {
     browser = install();
     const define = (name: string, value: unknown) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
     define('HTMLElement', FakeElement);
+    define('ResizeObserver', class { observe() {} disconnect() {} });
     define('customElements', { define: (tag: string, c: new () => any) => { tags.set(tag, c); }, get: (tag: string) => tags.get(tag) });
     // The name is new each time: a module is evaluated once in a run, and its element has to be defined here.
     await import(`./ApiWidget.ts?saved-${Math.random()}`);
@@ -134,7 +138,7 @@ describe('the API widget after its settings change', () => {
         await s.saves[0]();
         expect(await done).toBe('saved');
         expect(s.read).toEqual(['http://old.test', 'http://new.test']);
-        expect(widget.shadowRoot.innerHTML).toContain('from http://new.test');
+        expect(widget.shadowRoot.body.innerHTML).toContain('from http://new.test');
     });
 
     test('does not ask again for settings that were not saved', async () => {
@@ -145,7 +149,7 @@ describe('the API widget after its settings change', () => {
         await s.saves[0](403);
         expect(await done).toBe('refused');
         expect(s.read).toEqual(['http://old.test']);
-        expect(widget.shadowRoot.innerHTML).toContain('from http://old.test');
+        expect(widget.shadowRoot.body.innerHTML).toContain('from http://old.test');
     });
 
     test('waits for the last of two saves', async () => {
@@ -166,7 +170,7 @@ describe('the API widget after its settings change', () => {
         const done = save({ id: ID, content: JSON.stringify(api('http://new.test')) });
         const widget = await mount('widget-api');
         expect(s.read).toEqual([]);
-        expect(widget.shadowRoot.innerHTML).toContain('general.loading');
+        expect(widget.shadowRoot.body.innerHTML).toContain('general.loading');
         await s.saves[0]();
         await done;
         expect(s.read).toEqual(['http://new.test']);

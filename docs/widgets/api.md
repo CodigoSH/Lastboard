@@ -6,9 +6,21 @@ The API widget turns any JSON HTTP endpoint into a live tile on your dashboard. 
 
 ## Description
 
-Most self-hosted apps expose a JSON API. The API widget fetches one and renders selected fields, either as **big metric numbers** or as a **scrolling list**. The request runs **on the Lastboard server**, not in your browser — so it can reach services on private IPs and accept self-signed certificates, which a browser can't do because of CORS and network isolation.
+Most self-hosted apps expose a JSON API. The API widget fetches one and renders selected fields as **figures**, as a **list**, or as a list with figures above it, and can chart its first figure over **30 days**. The request runs **on the Lastboard server**, not in your browser — so it can reach services on private IPs and accept self-signed certificates, which a browser can't do because of CORS and network isolation.
 
 Typical uses: Paperless document counts, Immich photo/video totals, Sonarr/Radarr queue size, a Home Assistant sensor reading, a Forgejo repo list, and anything else with a JSON endpoint.
+
+## What It Shows at Each Size
+
+| Size | What it shows |
+| :--- | :--- |
+| **One row** | The figures. If there is no room for all of them side by side, they become a row each. A list with no figures shows its rows |
+| **Two rows** | The figures, then the list, or the [chart](#the-chart) when there is no list, and the foot |
+| **Four columns by three rows, or more** | The same, with the chart and the list side by side when it has both |
+
+Figures that do not fit across the widget move down to rows of their own. In a widget too small for both, the chart takes their place.
+
+**The foot** has a dot, when the widget was last read, and **Open**, which leads to the service in a new tab: to the base URL of a preset, or to the server of a custom address, without its path or its query. The dot is green while the service answers and amber after a reading that failed.
 
 ## Two Ways to Configure It
 
@@ -34,8 +46,10 @@ Full control for any endpoint that has no preset. Set the **Service** selector t
 | :--- | :--- |
 | **Endpoint URL** | The full endpoint, including path and any query string. `http://` or `https://`. |
 | **Method** | `GET` (default) or `POST`. |
+| **View** | `Metrics` (figures) or `List`. See [Display Modes](#display-modes). |
 | **Headers** | Custom request headers: a **name** and, beside it, a **value** (three rows; leave a name empty to skip it) — typically for authentication, e.g. `Authorization` with `Bearer …` or `X-Api-Key`. Every value is a secret: shown as dots once saved, never shown again; type a new one to replace it, or empty the box to remove it. |
-| **List array** *(optional)* | A path to an array in the response. Fill it to render a **list**; leave it empty for **metrics**. See [Display Modes](#display-modes). |
+| **List array** *(optional)* | For a list: the path to the array in the response that holds its rows. See [Display Modes](#display-modes). |
+| **Figures above the list** *(optional)* | For a list: values to show above it, written like the fields but read from the **whole response** |
 | **Fields** | The values to show, **one per line** — see [Field Mappings](#field-mappings). |
 | **Title** | A name shown on the tile's top border, as on every widget. Empty means no name. |
 | **Refresh** | How often to re-fetch: 30s, 1m, 5m or 10m. |
@@ -52,11 +66,38 @@ A saved key or header value is only sent to the server it was typed for. If the 
 
 ### Metric mode (default)
 
-Each mapping becomes a large number with a caption. Great for counts and totals. If you map two or three fields, they sit side by side.
+Each mapping becomes a figure with a caption. Great for counts and totals. They sit side by side while there is room, as many as the widget's width allows, and the rest are rows below.
 
 ### List mode
 
-Set an **array path** — the location of a JSON array in the response (e.g. `data`, `response.results`). The widget renders one **row per array item**, and each mapping becomes a **column** within the row. The first column is emphasized as the primary label. Up to **50 rows** are shown, scrolling if needed.
+Set an **array path** — the location of a JSON array in the response (e.g. `data`, `response.results`). The widget renders one **row per array item**, and each mapping becomes a **column** within the row. The first column is emphasized as the primary label. Up to **50 rows** are shown, scrolling if needed; choose fewer under [What to show](#what-to-show).
+
+A list can have **figures above it**: the total of a queue, its speed, what is left. They are read from the whole response, not from each row.
+
+## What to Show
+
+The **What to show** tab of the widget's settings has a box for each part. Everything is on until you turn it off, except the chart:
+
+| Option | Description |
+| :--- | :--- |
+| Figures | The figures at the top. A widget with nothing else to show keeps them |
+| Chart over time | The line of the first figure. **Off by default**, see below |
+| List of items | The rows |
+| Rows per list | 5, 10, 20 or 50 |
+| Time of the last reading | When it was last read, in the foot. A reading that failed is always said |
+| Link to the service | **Open**, in the foot |
+
+Only what the widget can have is offered: a widget of figures has no list options, and a preset that shows a list has no figures.
+
+### The chart
+
+Turn on **Chart over time** and the widget draws its **first figure** over the last 30 days. Point at it to read each value and its time.
+
+- **The server keeps one point an hour**, also with no board open. The line begins with the second point, so a new chart takes up to an hour to appear.
+- **Nothing is kept until you turn it on**, and points older than 30 days are deleted.
+- An hour in which the service did not answer is a gap in the line. So is a value that is not a number.
+- Changing the address, or which figure is first, starts a new line: the old values do not follow from the new ones.
+- The points are removed with the widget, and a [backup](../using/import-export.md#what-a-backup-leaves-out) does not carry them.
 
 ## Field Mappings
 
@@ -134,7 +175,7 @@ Two presets need one extra detail because they read a specific thing rather than
 - **Server-side.** Lastboard's backend makes the request, so the target can be a **private IP** (`10.x`, `192.168.x`, `.local`) unreachable from your browser.
 - **Self-signed certificates are accepted.** Internal HTTPS services with their own certificate work without extra setup.
 - **Limits.** Each request times out after **8 seconds** and reads at most **512 KiB** of the response. Keep endpoints lightweight (many APIs accept a `limit` or `pageSize` query parameter).
-- **Failure is graceful.** If the service is down or the request fails, the tile shows an **Unreachable** state instead of an error, and retries on the next refresh.
+- **One lost reading is not an outage.** If a reading fails, the widget keeps the last one on screen with an amber dot. If the next fails too, it says why: the service does not answer and since when, it rejected the credential, or the code it answered with (`HTTP 404`). It tries again at every refresh.
 
 > **Security note:** Reaching private IPs and skipping TLS verification are intentional for a self-hosted, single-tenant instance. Any credential you enter — the preset's key, or an advanced header's value — is kept on the Lastboard server apart from the widget's configuration, so the board your browser loads never contains it. The server adds it to the request, which is sent only to the URL you configured: if that address answers with a redirect to a different server, the request stops there and the widget shows the redirect's status code instead of following it, so the key never reaches the other server. A redirect on the same server — a missing slash, or plain `http` moving to its own `https` — is still followed. A dashboard export leaves credentials out; a full [backup](../using/import-export.md) carries them, so give it a password if it will leave your server.
 
@@ -142,7 +183,9 @@ Two presets need one extra detail because they read a specific thing rather than
 
 | Symptom | Likely cause |
 | :--- | :--- |
-| **Unreachable** | Wrong host/port, service down, or the credential is missing/invalid. Confirm the URL works with `curl` from the Lastboard host. |
+| **Not responding** | Wrong host or port, or the service is down. Confirm the URL works with `curl` from the Lastboard host. |
+| **Credentials rejected** | The service answered `401` or `403`: the credential is missing, wrong, or may not read that endpoint. |
+| **`HTTP` and a number** | The service answered, but with that code. `404` is usually a wrong path; `301` or `302`, a redirect to another server. |
 | **All values show `—`** | The **path** doesn't match the JSON. Check the real response shape and adjust the path. |
 | **Empty list** | The **array path** doesn't point at an array, or the array is empty. |
 | **A list is impossible to configure** | The response is a **top-level array** rather than an object, so there is no path to give the **List array** field. See the note in [Advanced](#2-advanced-manual). |
