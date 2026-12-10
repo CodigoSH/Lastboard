@@ -124,6 +124,17 @@ func TestTheServersTelemetryNeedsItsPermission(t *testing.T) {
 	if w := blind(http.MethodGet, "/ws", ""); w.Code != http.StatusForbidden {
 		t.Errorf("GET /ws without the permission = %d, want 403", w.Code)
 	}
+	if w := blind(http.MethodGet, "/api/server/history", ""); w.Code != http.StatusForbidden {
+		t.Errorf("the last hour without the permission = %d, want 403", w.Code)
+	}
+	// With it an account sees how loaded the machine is, not what runs on it.
+	viewer := asMember(t, srv, "viewer", access.Viewer())
+	if w := viewer(http.MethodGet, "/api/server/history", ""); w.Code != http.StatusOK {
+		t.Errorf("the last hour with the permission = %d, want 200", w.Code)
+	}
+	if w := viewer(http.MethodGet, "/api/server/processes", ""); w.Code != http.StatusForbidden {
+		t.Errorf("the processes for a member = %d, want 403", w.Code)
+	}
 }
 
 // What a member points the server at may only be on the internet unless it was

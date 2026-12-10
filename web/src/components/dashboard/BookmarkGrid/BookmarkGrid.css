@@ -138,11 +138,6 @@
     /* Responsive Padding */
     padding: 8% 4% !important;
 
-    /* Telemetry widgets need tighter margins (5x smaller than standard) */
-    &:has(widget-telemetry) {
-        padding: 1.6% 0.8% !important;
-    }
-
     /* Content widgets manage their own internal padding, so the card's
        percentage padding is redundant and wastes interior space (it also
        scales with widget size). Let them fill the tile. */
@@ -154,7 +149,8 @@
     &:has(widget-markdown),
     &:has(widget-monitor),
     &:has(widget-proxmox),
-    &:has(widget-service) {
+    &:has(widget-service),
+    &:has(widget-telemetry) {
         padding: 0 !important;
     }
 

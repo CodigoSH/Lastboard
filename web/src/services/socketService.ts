@@ -1,10 +1,17 @@
 
-interface SystemStats {
+export interface SystemStats {
     cpu_usage: number;
     ram_usage: number;
-    ram_total: number;
-    ram_used: number;
+    ram_total?: number;
+    ram_used?: number;
     temperature: number;
+    // What not every machine gives.
+    disk?: number;
+    load?: number;
+    net_rx?: number;
+    net_tx?: number;
+    uptime?: number;
+    host?: string;
 }
 
 interface WSMessage {

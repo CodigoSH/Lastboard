@@ -80,7 +80,7 @@ The permissions, by area:
 - **Network reach** — **reach the local network**. What the account points the server at may be on your LAN only if this is on ([what counts as local](../security/overview.md#authorization)). Off, the server reaches only the internet on its behalf, and a bookmark that points at an address on your LAN has no up/down dot for that account: the server was not allowed to look, so it does not say the service is down.
 - **Infrastructure** — **Docker** and **Proxmox**, each at **None**, **View** or **Control**. They are the account's *own* Docker agents and Proxmox servers (see [Docker](#docker--podman) and [Proxmox](#proxmox)); Proxmox is further limited by what its API token allows.
 - **Monitoring** — see the up/down dots; monitor around the clock; send alerts (needs monitoring).
-- **Server** — see the load (CPU, memory, temperature) of the machine Lastboard runs on.
+- **Server** — see the load, disk, network and temperature of the machine Lastboard runs on. The list of its busiest programs is only for the administrator.
 
 A permission that depends on another is shown switched off and cannot be touched while the one it needs is off. Changes apply from the account's next request; nobody has to sign in again.
 

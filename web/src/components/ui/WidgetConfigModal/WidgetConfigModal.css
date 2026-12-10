@@ -651,46 +651,6 @@ dialog[open] {
     font-weight: 500;
 }
 
-/* ── Metric toggles (Telemetry widget) ── */
-.metric-toggles {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-top: 4px;
-}
-
-.metric-toggle-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 10px 14px;
-    transition: border-color 0.2s;
-}
-
-.metric-toggle-row:has(.metric-toggle:checked) {
-    border-color: rgba(var(--accent-rgb), 0.3);
-}
-
-.metric-toggle-icon {
-    display: flex;
-    align-items: center;
-    color: var(--text-dim);
-    flex-shrink: 0;
-}
-
-.metric-toggle-label {
-    flex: 1;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--text-main);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    font-size: 12px;
-}
-
 /* Toggle switch pill */
 .toggle-switch {
     position: relative;
@@ -1165,7 +1125,8 @@ dialog[open] {
 
 #w-metrics[hidden] { display: none; }
 
-.remote-fields[hidden] {
+.remote-fields[hidden],
+.svc-ck[hidden] {
     display: none;
 }
 

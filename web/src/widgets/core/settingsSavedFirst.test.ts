@@ -85,6 +85,8 @@ function server(content: { url: string }) {
         stored: content.url,
         /** The address the server used for each reading it was asked for. */
         read: [] as string[],
+        /** What it was asked, in the page's words. */
+        urls: [] as string[],
         saves: [] as Array<(status?: number) => Promise<void>>,
     };
     store.state.items = [
@@ -106,6 +108,7 @@ function server(content: { url: string }) {
         }
         if (String(url).includes(`/api/widget/${ID}/`)) {
             state.read.push(state.stored);
+            state.urls.push(String(url));
             return json({ ok: true, values: { name: `from ${state.stored}` }, stats: { cpu: 1 } });
         }
         return json([]);
@@ -215,6 +218,16 @@ describe('Server Health of another server after its settings change', () => {
         await s.saves[0]();
         await done;
         expect(s.read).toEqual(['http://old.test', 'http://new.test']);
+    });
+
+    test('asks for the last hour when its size shows it, and not when its owner does not', async () => {
+        const s = server(remote('http://old.test'));
+        await mount('widget-telemetry');
+        expect(s.urls[0]).toEndWith('/remote-stats?history=1');
+        const done = save({ id: ID, content: JSON.stringify({ ...remote('http://old.test'), metrics: ['cpu'], show: { history: false } }) });
+        await s.saves[0]();
+        await done;
+        expect(s.urls[1]).toEndWith('/remote-stats?want=disk,load');
     });
 
     test('goes on as it was when the new settings are not saved', async () => {

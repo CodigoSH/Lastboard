@@ -79,6 +79,11 @@ describe('the demo answers for the API', () => {
         const r = await a.get<{ ok: boolean; stats: Record<string, number | string> }>('/api/widget/7/remote-stats');
         expect(r.ok).toBe(true);
         expect(Object.keys(r.stats).sort()).toEqual(['cpu', 'ram', 'temp', 'version']);
+        const full = await a.get<{ stats: object; history: number[][] }>('/api/widget/7/remote-stats?want=disk,net,processes&history=1');
+        expect(Object.keys(full.stats).sort()).toEqual(['cpu', 'disk', 'net_rx', 'net_tx', 'processes', 'ram', 'temp', 'version']);
+        expect(full.history).toHaveLength(61);
+        expect((await a.get<{ history: number[][] }>('/api/server/history')).history).toHaveLength(61);
+        expect((await a.get<{ ok: boolean }>('/api/server/processes')).ok).toBe(true);
     });
 
     test('boards are a list, and a URL the demo does not know answers with an empty object', async () => {

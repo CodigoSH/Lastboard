@@ -2,6 +2,7 @@ import { dashboardService } from '../services/dashboardService';
 import { retryOnRateLimit } from '../services/retryOnRateLimit';
 import { demoService } from '../services/demoService';
 import { noteDrafts } from '../widgets/core/noteDrafts';
+import type { SystemStats } from '../services/socketService';
 import { Dashboard, GridItem } from '../types';
 
 type Listener = (state: DashboardState) => void;
@@ -15,11 +16,7 @@ export interface DashboardState {
     isOffline: boolean;
     updateAvailable: boolean;
     loading: boolean;
-    stats: {
-        cpu_usage: number;
-        ram_usage: number;
-        temperature: number;
-    } | null;
+    stats: SystemStats | null;
     availableWidth: number;
     gridColumns: number;
     dashboards: Dashboard[];
@@ -86,7 +83,7 @@ class DashboardStore {
     // sit at 0. Feed it a gentle synthetic random-walk so visitors see the
     // widget working. Real installs never call this (guarded by isDemo()).
     private startDemoStats() {
-        let cpu = 22, ram = 48, temp = 46;
+        let cpu = 22, ram = 48, temp = 46, load = 0.84, rx = 1.4e6, tx = 2.1e5;
         const step = (v: number, min: number, max: number, amp: number) => {
             v += (Math.random() - 0.5) * amp;
             return Math.max(min, Math.min(max, v));
@@ -95,10 +92,15 @@ class DashboardStore {
             cpu = step(cpu, 6, 72, 10);
             ram = step(ram, 38, 70, 5);
             temp = step(temp, 40, 60, 3);
+            load = step(load, 0.3, 2.4, 0.2);
+            rx = step(rx, 2e5, 6e6, 6e5);
+            tx = step(tx, 4e4, 9e5, 1e5);
             this.state.stats = {
                 cpu_usage: cpu,
                 ram_usage: ram,
-                temperature: temp
+                temperature: temp,
+                disk: 71, load, net_rx: rx, net_tx: tx,
+                uptime: 41 * 86400, host: 'homelab',
             };
             this.notify();
         };
@@ -110,11 +112,7 @@ class DashboardStore {
         // Import socketService dynamically to avoid circular dependencies if any
         import('../services/socketService').then(({ socketService }) => {
             socketService.subscribe((stats) => {
-                this.state.stats = {
-                    cpu_usage: stats.cpu_usage,
-                    ram_usage: stats.ram_usage,
-                    temperature: stats.temperature
-                };
+                this.state.stats = stats;
                 this.notify();
             });
 

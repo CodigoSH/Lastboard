@@ -4,31 +4,47 @@ The Telemetry widget shows how hard the machine running Lastboard is working rig
 
 ## Description
 
-Up to three ring gauges — CPU, RAM and temperature. By default they show the server Lastboard itself is installed on, with no agent, no exporter and no configuration. Set a **Source** and they show another server instead — see [Reading another server](#reading-another-server).
+The figures of a server — CPU, RAM, temperature and more — with the last hour as a chart. By default it is the server Lastboard itself is installed on, with no agent, no exporter and no configuration. Set a **Source** and it is another server instead — see [Reading another server](#reading-another-server).
 
 ![Telemetry Widget](../assets/w-telemetry.png)
 
-## Metrics Displayed
+## What the widget shows
 
-| Metric | Meaning |
+How much of it you see depends on the size you give the widget:
+
+| Size | What it shows |
+| :--- | :--- |
+| **One row** | The figures, one for each column |
+| **Two rows** | Three figures or more, the chart and the foot |
+| **Four columns by three rows, or more** | The same, with the programs that use the processor most beside the chart, if you turn them on, and how long the server has been up |
+
+The figures come in this order, and the ones there is no column for are left out:
+
+| Figure | Meaning |
 | :--- | :--- |
 | **CPU** | Processor use, as a percentage. |
 | **RAM** | Memory in use, as a percentage of the total. |
 | **TEMP** | The server's temperature reading. |
+| **Disk** | How full the disk is. On this server, the one that holds Lastboard's data. |
+| **Load** | The load average of the last minute, as the system gives it. |
+| **Network** ↓ ↑ | What comes in and what goes out, each second, through the server's connection to the network. |
 
-Each ring is green while the value is comfortable, amber as it climbs and red when it is high: above **60%** and **80%** for CPU and RAM, above **50 °C** and **70 °C** for temperature. Those two temperatures are the thresholds whichever unit you display.
+A bar turns amber and then red as the value climbs: above **60%** and **80%** for CPU and RAM, above **75%** and **90%** for the disk. The temperature changes color above **50 °C** and **70 °C**, whichever unit you display.
+
+- **The chart** is the last hour of the first figure you show among CPU, RAM and TEMP, one reading a minute. Point at it to read a value. It is kept in memory, so it starts again when Lastboard restarts. A minute in which the server did not answer is a gap in the line.
+- **Most CPU use** adds up the processes of each program and gives their share of the whole machine. It is off until you turn it on. This server's list is only for the administrator.
+- **The foot** names the server and says how often it is read or, for a server with a page of its own, has an **Open** link.
 
 ## Configuration Options
 
 | Option | Default | Description |
 | :--- | :--- | :--- |
 | **Source** | This server | Where the numbers come from: **This server**, **Glances**, **Netdata** or **Custom JSON**. |
-| **Metrics** | All three | Which of CPU, RAM and TEMP the widget draws. At least one has to stay on — the last one you try to switch off comes back. |
 | **Refresh Rate** | 5s | How often the widget redraws, or asks the other server when it reads one: **5s, 10s, 30s or 1m**. A widget saved earlier with 1s or 2s now runs at 5s. |
 
-The **Personalize** tab adds a border color and a border width (Thin, Regular or Thick) for the widget's card. The **General** tab begins with the **Title** — a name shown on the tile's top border, like the one a section wears (leave it empty for none).
+In **What to show** you choose the figures, the chart, the list of programs and the foot. Of CPU, RAM and TEMP at least one has to stay on — the last one you try to switch off comes back. Network and the list of programs start off.
 
-**Saving the metrics resizes the widget.** One metric takes one cell, two take two, three take three — so the gauges keep their proportions instead of stretching. The widget has no resize handle of its own in Edit Mode; this is how its width is set.
+The **Personalize** tab adds a border color and a border width (Thin, Regular or Thick) for the widget's card. The **General** tab begins with the **Title** — a name shown on the tile's top border, like the one a section wears (leave it empty for none).
 
 ## Reading another server
 
@@ -42,21 +58,33 @@ Pick **Glances**, **Netdata** or **Custom JSON** as the **Source** and enter the
 
 ![Server Health settings pointed at a Glances server](../assets/w-telemetry-conf.png)
 
+What each source gives beyond CPU, RAM and temperature:
+
+| | Disk | Load | Network | Uptime | Most CPU use |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **This server** | yes | yes | yes | yes | yes |
+| **Glances** | yes | yes | yes | yes | Glances 4 |
+| **Netdata** | yes | yes | yes | yes | no |
+| **Custom JSON** | no | no | no | no | no |
+
+When Lastboard runs in a container, **This server** gives neither its network, its name nor its programs: from inside, a container only sees its own.
+
 **Test connection** tries what is on the form, without saving: it tells you whether the server answered, which API version it speaks, and which of the metrics you chose it does not report.
 
-- **A metric the server does not report** — the usual case is temperature on a virtual machine or a server without sensors — draws a **gray ring** with a dash, and hovering it says why. It is not drawn as 0.
+- **A metric the server does not report** — the usual case is temperature on a virtual machine or a server without sensors — shows a **dash**, and hovering it says why. It is not shown as 0. Disk, load and network are simply left out when the server does not give them.
 - **Temperature** is the processor's package reading. Disks, batteries, ACPI zones and Wi-Fi cards are ignored, so an NVMe drive never stands for the CPU.
-- **A server that cannot be reached** turns every ring gray. One lost reading keeps the last numbers; the second in a row grays them, so a hiccup does not make the widget flash. Wrong or missing credentials gray it at once.
+- **A server that cannot be reached** shows dashes, and the foot says why. One lost reading keeps the last numbers; the second in a row takes them away, so a hiccup does not make the widget flash. Wrong or missing credentials do it at once.
 - **Clicking the widget** opens the server's own page in a new tab — the address you entered for Glances and Netdata, and the optional **Page to open on click** for Custom JSON. Nothing opens while you are editing the board, and only `http` and `https` addresses are followed.
 - **The password is a secret.** It is stored on the Lastboard server apart from the widget, shown as dots, never sent back to your browser and left out of a dashboard export. A full [backup](../using/import-export.md) does carry it, so give the backup a password if it will leave your server. Type a new one to replace it, or empty the box to remove it. Your browser only names the widget; the address and password are read on the server.
 - **It stays with its server.** A saved password or header value is only sent to the server it was typed for. If you change the address to another server or port, **Test connection** and **Save** ask you to type it again (or empty the box); another path on the same server, or moving from `http` to `https` on port 443 of the same host, keeps it.
+- **The chart of another server** is read by Lastboard once a minute, also while nobody has the board open, for as long as a widget of two rows or more shows it. Turn **Last hour** off and it is only read while you look.
 - Several widgets, or several open tabs, pointing at the same server share one reading for a few seconds instead of asking it each time.
 
 ## Notes
 
-- The numbers of **This server** are measured once a second and pushed to every open Lastboard tab. It skips the measurement entirely when nobody has Lastboard open. The **Refresh Rate** setting decides how often the widget redraws with what arrives.
-- Nothing is recorded. This widget is the present moment only — for a history of your services over time, see [Monitoring & Uptime](../monitoring/overview.md).
-- Readings are read from the Linux kernel. On a server that is not running Linux there is nothing to read: CPU and RAM sit at 0%.
-- Temperature needs a thermal sensor the server can read. Where there is none — which includes most virtual machines and LXC containers — the ring is gray with a dash, and hovering it says **No temperature sensor**. CPU and RAM are read all the same.
-- The numbers of **This server** arrive over a WebSocket. When the browser cannot open it, every ring shows a dash, and hovering says there is **no connection to the server for live data**. Behind a proxy that is nearly always the proxy: see [The telemetry widget shows only dashes](../help/troubleshooting.md#the-telemetry-widget-shows-only-dashes).
+- The numbers of **This server** are measured once a second and pushed to every open Lastboard tab. When nobody has Lastboard open, only the chart's reading of each minute is taken. The **Refresh Rate** setting decides how often the widget redraws with what arrives.
+- Nothing is written to disk: the last hour is all the widget remembers. For a history of your services over time, see [Monitoring & Uptime](../monitoring/overview.md).
+- Readings are read from the Linux kernel. On a server that is not running Linux there is nothing to read: the figures show a dash.
+- Temperature needs a thermal sensor the server can read. Where there is none — which includes most virtual machines and LXC containers — there is a dash, and hovering it says **No temperature sensor**. CPU and RAM are read all the same.
+- The numbers of **This server** arrive over a WebSocket. When the browser cannot open it, every figure shows a dash, and hovering says there is **no connection to the server for live data**. Behind a proxy that is nearly always the proxy: see [The telemetry widget shows only dashes](../help/troubleshooting.md#the-telemetry-widget-shows-only-dashes).
 - The temperature unit follows **Measurement Units** in your preferences: °C or °F.

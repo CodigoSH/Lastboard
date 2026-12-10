@@ -22,6 +22,13 @@ type SystemStats struct {
 	RAMTotal    uint64  `json:"ram_total"`
 	RAMUsed     uint64  `json:"ram_used"`
 	Temperature float64 `json:"temperature"`
+	// What not every machine gives; absent where it does not.
+	Disk   *float64 `json:"disk,omitempty"` // Percent of the disk the data is on.
+	Load   *float64 `json:"load,omitempty"` // The average of the last minute.
+	NetRx  *float64 `json:"net_rx,omitempty"`
+	NetTx  *float64 `json:"net_tx,omitempty"` // Bytes a second.
+	Uptime int64    `json:"uptime,omitempty"` // Seconds.
+	Host   string   `json:"host,omitempty"`
 }
 
 // WSMessage represents a typed message sent over WebSocket
@@ -124,6 +131,7 @@ func (h *Hub) Run(ctx context.Context) {
 func (h *Hub) StartBroadcasting(ctx context.Context, interval time.Duration) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
+	var net netMeter
 
 	for {
 		select {
@@ -146,6 +154,7 @@ func (h *Hub) StartBroadcasting(ctx context.Context, interval time.Duration) {
 			slog.Warn("Error gathering stats for WS", "error", err)
 			continue
 		}
+		stats.NetRx, stats.NetTx = net.rate(time.Now())
 
 		// Run may already be gone, and nothing would ever read this. Give up on
 		// the send instead of leaving the goroutine parked on it forever.
@@ -190,6 +199,7 @@ func gatherStats() (SystemStats, error) {
 		stats.Temperature = -1
 	}
 
+	stats.more()
 	return stats, nil
 }
 

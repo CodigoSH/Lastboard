@@ -51,14 +51,6 @@ func diskAttention(free, total uint64) (attentionItem, bool) {
 	return attentionItem{Key: "disk", Tone: tone, Params: map[string]any{"free_bytes": free, "total_bytes": total}}, true
 }
 
-// dbFile is where the database is, as the server was started with it.
-func dbFile() string {
-	if f := os.Getenv("DB_FILE"); f != "" {
-		return f
-	}
-	return "./lastboard.db"
-}
-
 // installKind says how this server is installed, because what to do about a setting depends on it: a
 // container's environment is changed where the container is defined, a native installation's in its service file.
 func installKind() string {
@@ -74,7 +66,7 @@ func installKind() string {
 func (s *Server) handleAttention(w http.ResponseWriter, r *http.Request) {
 	out := []attentionItem{}
 
-	if free, total, ok := diskFree(filepath.Dir(dbFile())); ok {
+	if free, total, ok := util.DiskFree(filepath.Dir(api.DBFile())); ok {
 		if item, full := diskAttention(free, total); full {
 			out = append(out, item)
 		}
@@ -128,7 +120,7 @@ func (s *Server) handleServerDetails(w http.ResponseWriter, r *http.Request) {
 		"started_at":     s.startedAt.Unix(),
 	}
 
-	file := dbFile()
+	file := api.DBFile()
 	var dbBytes int64
 	for _, suffix := range []string{"", "-wal", "-shm"} {
 		if info, err := os.Stat(file + suffix); err == nil {
@@ -142,7 +134,7 @@ func (s *Server) handleServerDetails(w http.ResponseWriter, r *http.Request) {
 	if err := s.DB.QueryRow("PRAGMA user_version").Scan(&schema); err == nil {
 		out["schema"] = schema
 	}
-	if free, total, ok := diskFree(filepath.Dir(file)); ok {
+	if free, total, ok := util.DiskFree(filepath.Dir(file)); ok {
 		out["disk_free_bytes"] = free
 		out["disk_total_bytes"] = total
 	}

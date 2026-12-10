@@ -3,6 +3,7 @@ import { escapeHtml as esc } from '../../../services/escape';
 import { telemetryInterval } from '../../../widgets/core/telemetryInterval';
 import { MARKDOWN_PARTS, noteFontSize, noteShows } from '../../../widgets/shell/noteFrame';
 import { apiShows, resolveViewMode, rowsOf, type ApiPart } from '../../../widgets/core/apiView';
+import { metricsOf, telemetryShows, type TelemetryPart } from '../../../widgets/core/telemetryView';
 import type { ClockZone } from '../../../widgets/core/clockView';
 import { monitorShows, type MonitorPart } from '../../../widgets/core/monitorView';
 import { showsForecast, weatherShows, type WeatherPart } from '../../../widgets/core/weatherView';
@@ -82,8 +83,9 @@ export function weatherForm(content: any): string {
 
 /* ---- What to show: the same groups with a pill the services have ---- */
 
-const check = (id: string, label: string, on: boolean): string =>
-    `<label class="svc-ck"><input type="checkbox" class="tick" id="${id}"${on ? ' checked' : ''}>${esc(i18n.t(label))}</label>`;
+/** `from`: the sources of Server Health that have it; the others do not offer it. */
+const check = (id: string, label: string, on: boolean, from = ''): string =>
+    `<label class="svc-ck"${from && ` data-for="${from}"`}><input type="checkbox" class="tick" id="${id}"${on ? ' checked' : ''}>${esc(i18n.t(label))}</label>`;
 
 const group = (title: string, body: string): string =>
     `<fieldset class="svc-grp"><legend>${esc(i18n.t(title))}</legend>${body}</fieldset>`;
@@ -182,37 +184,31 @@ export function zoneRows(zones: ClockZone[]): string {
         <button type="button" class="zone-remove" data-zone="${i}" aria-label="${esc(`${i18n.t('general.delete')}: ${z.city}`)}">×</button></div>`).join('');
 }
 
-const TELEMETRY_METRICS = [
-    { key: 'cpu', label: 'widget.telemetry.cpu', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="15" x2="23" y2="15"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="15" x2="4" y2="15"/></svg>` },
-    { key: 'ram', label: 'widget.telemetry.ram', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><rect x="2" y="7" width="20" height="10" rx="1"/><line x1="6" y1="17" x2="6" y2="20"/><line x1="10" y1="17" x2="10" y2="20"/><line x1="14" y1="17" x2="14" y2="20"/><line x1="18" y1="17" x2="18" y2="20"/><line x1="5" y1="10" x2="5" y2="14"/><line x1="9" y1="10" x2="9" y2="14"/><line x1="13" y1="10" x2="13" y2="14"/></svg>` },
-    { key: 'temp', label: 'widget.telemetry.temp', icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>` },
-];
-
 export function telemetryForm(content: any): string {
     const interval = telemetryInterval(content.interval);
-    const active: string[] = Array.isArray(content.metrics) ? content.metrics : ['cpu', 'ram', 'temp'];
-    const rows = TELEMETRY_METRICS.map(m => `
-        <div class="metric-toggle-row">
-            <span class="metric-toggle-icon">${m.icon}</span>
-            <span class="metric-toggle-label">${i18n.t(m.label)}</span>
-            <label class="toggle-switch">
-                <input type="checkbox" class="metric-toggle" id="metric-${m.key}" ${active.includes(m.key) ? 'checked' : ''} data-metric="${m.key}" />
-                <span class="toggle-slider"></span>
-            </label>
-        </div>
-    `).join('');
     return `
         ${telemetrySourceTemplate(content)}
-        <div class="field-group">
-            <label>${i18n.t('widget.telemetry.metrics') || 'Metrics'}</label>
-            <div class="metric-toggles">${rows}</div>
-            <small>${i18n.t('widget.telemetry.metrics_hint') || 'At least one metric must remain active.'}</small>
-        </div>
         <div class="field-group row-aligned">
             <label>${i18n.t('widget.telemetry.update_interval')}</label>
             <app-select id="telemetry-interval" value="${attr(interval)}"></app-select>
         </div>
     `;
+}
+
+export function telemetryShowForm(content: any): string {
+    const metric = (m: 'cpu' | 'ram' | 'temp') => check(`metric-${m}`, `widget.telemetry.${m}`, metricsOf(content).includes(m));
+    const part = (p: TelemetryPart, label: string, from = '') => check(`telemetry-show-${p}`, label, telemetryShows(content, p), from);
+    const more = 'local glances netdata';
+    return `<div class="svc-form">
+        ${group('widget.service.group_figures', `${checks(metric('cpu'), metric('ram'), metric('temp'), part('disk', 'server_info.disk', more),
+            part('load', 'widget.telemetry.load', more), part('net', 'widget.telemetry.network', more))}
+            <small class="svc-hint">${i18n.t('widget.telemetry.metrics_hint')}</small>`)}
+        ${group('widget.service.group_chart', checks(part('history', 'widget.telemetry.last_hour')))}
+        <div class="remote-fields" data-for="local glances">${group('widget.service.group_lists', `${checks(part('processes', 'widget.telemetry.processes_title'))}
+            <small class="svc-hint">${i18n.t('widget.telemetry.processes_hint')}</small>`)}</div>
+        ${group('widget.service.group_foot', checks(part('name', 'widget.telemetry.show_name')))}
+        <small class="svc-hint">${i18n.t('widget.show_size_hint')}</small>
+    </div>`;
 }
 
 /** Notepad and Markdown are written in the widget itself: their General tab holds how they look, and points the way. */
@@ -349,5 +345,6 @@ export const SHOW_FORMS: ReadonlyMap<string, (content: any) => string> = new Map
     ['docker', dockerShowForm],
     ['monitor', monitorShowForm],
     ['proxmox', proxmoxShowForm],
+    ['telemetry', telemetryShowForm],
     ['weather', weatherShowForm],
 ]);

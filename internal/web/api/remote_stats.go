@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"math"
 	"strings"
 )
@@ -15,6 +16,39 @@ type RemoteStats struct {
 	Temp    *float64 `json:"temp,omitempty"`
 	Source  string   `json:"source,omitempty"`
 	Version string   `json:"version,omitempty"`
+
+	// Read only when the widget shows them, and left out where the server does
+	// not say.
+	Disk      *float64     `json:"disk,omitempty"` // Percent of the system's disk.
+	Load      *float64     `json:"load,omitempty"` // The average of the last minute.
+	NetRx     *float64     `json:"net_rx,omitempty"`
+	NetTx     *float64     `json:"net_tx,omitempty"` // Bytes a second.
+	Uptime    int64        `json:"uptime,omitempty"` // Seconds.
+	Processes []ProcessUse `json:"processes,omitempty"`
+}
+
+// remoteWant is what a widget shows beyond processor, memory and temperature.
+type remoteWant struct {
+	disk, load, net, uptime, processes bool
+}
+
+func parseWant(s string) remoteWant {
+	var w remoteWant
+	for _, part := range strings.Split(s, ",") {
+		switch part {
+		case "disk":
+			w.disk = true
+		case "load":
+			w.load = true
+		case "net":
+			w.net = true
+		case "uptime":
+			w.uptime = true
+		case "processes":
+			w.processes = true
+		}
+	}
+	return w
 }
 
 func pct(v float64) *float64 {
@@ -182,5 +216,166 @@ func parseNetdataAllmetrics(body []byte) (RemoteStats, bool) {
 		}
 	}
 	out.Temp = pickCPUTemperature(cands)
+
+	value := func(chart, dimension string) *float64 { return all[chart].Dimensions[dimension].Value }
+	for _, chart := range []string{"disk_space./", "disk_space._"} {
+		if used, avail := value(chart, "used"), value(chart, "avail"); used != nil && avail != nil && *used+*avail > 0 {
+			out.Disk = pct(*used / (*used + *avail) * 100)
+			break
+		}
+	}
+	out.Load = value("system.load", "load1")
+	// In kilobits, and what is sent below zero: that is how its chart is drawn.
+	for _, way := range []struct {
+		id, name string
+		to       **float64
+	}{{"InOctets", "received", &out.NetRx}, {"OutOctets", "sent", &out.NetTx}} {
+		v := value("system.net", way.id)
+		if v == nil {
+			v = value("system.net", way.name)
+		}
+		if v != nil {
+			*way.to = round1(math.Abs(*v) * 1000 / 8)
+		}
+	}
+	if v := value("system.uptime", "uptime"); v != nil {
+		out.Uptime = int64(*v)
+	}
 	return out, found
+}
+
+// parseGlancesDisk is how full the system's disk is: the one mounted at the
+// root or, when Glances does not list it, the largest.
+func parseGlancesDisk(body []byte) *float64 {
+	var disks []struct {
+		Mount   string   `json:"mnt_point"`
+		Percent *float64 `json:"percent"`
+		Size    float64  `json:"size"`
+	}
+	if json.Unmarshal(body, &disks) != nil {
+		return nil
+	}
+	var best *float64
+	largest := -1.0
+	for _, d := range disks {
+		if d.Percent == nil {
+			continue
+		}
+		if d.Mount == "/" {
+			return pct(*d.Percent)
+		}
+		if d.Size > largest {
+			best, largest = pct(*d.Percent), d.Size
+		}
+	}
+	return best
+}
+
+func parseGlancesLoad(body []byte) *float64 {
+	var l struct {
+		Min1 *float64 `json:"min1"`
+	}
+	if json.Unmarshal(body, &l) != nil {
+		return nil
+	}
+	return l.Min1
+}
+
+// virtualInterface is a name whose traffic also goes by a physical card.
+func virtualInterface(name string) bool {
+	for _, p := range []string{"lo", "veth", "docker", "br-", "bridge", "vmbr", "virbr", "fwbr", "fwln", "fwpr", "tap", "tun", "wg", "cni", "flannel", "cali", "podman", "tailscale"} {
+		if strings.HasPrefix(name, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// parseGlancesNetwork adds up the physical cards, in bytes a second. Version 4
+// gives the rate; both give the bytes since its last reading and how long ago
+// that was, under different names.
+func parseGlancesNetwork(body []byte) (rx, tx *float64) {
+	var cards []struct {
+		Name   string   `json:"interface_name"`
+		Since  float64  `json:"time_since_update"`
+		Recv4  *float64 `json:"bytes_recv"`
+		Sent4  *float64 `json:"bytes_sent"`
+		Recv3  *float64 `json:"rx"`
+		Sent3  *float64 `json:"tx"`
+		RateIn *float64 `json:"bytes_recv_rate_per_sec"`
+		RateTo *float64 `json:"bytes_sent_rate_per_sec"`
+	}
+	if json.Unmarshal(body, &cards) != nil {
+		return nil, nil
+	}
+	var in, out float64
+	found := false
+	for _, c := range cards {
+		if virtualInterface(c.Name) {
+			continue
+		}
+		recv, sent := c.RateIn, c.RateTo
+		if recv == nil || sent == nil {
+			if recv, sent = c.Recv4, c.Sent4; recv == nil || sent == nil {
+				recv, sent = c.Recv3, c.Sent3
+			}
+			if recv == nil || sent == nil || c.Since <= 0 {
+				continue
+			}
+			a, b := *recv/c.Since, *sent/c.Since
+			recv, sent = &a, &b
+		}
+		in, out, found = in+*recv, out+*sent, true
+	}
+	if !found {
+		return nil, nil
+	}
+	return round1(in), round1(out)
+}
+
+// parseGlancesUptime reads "19 days, 5:41:56", or the hours alone, as seconds.
+func parseGlancesUptime(body []byte) int64 {
+	var s string
+	if json.Unmarshal(body, &s) != nil {
+		return 0
+	}
+	var days, h, m, sec int64
+	if before, after, ok := strings.Cut(s, ","); ok {
+		if _, err := fmt.Sscanf(before, "%d day", &days); err != nil {
+			return 0
+		}
+		s = after
+	}
+	if _, err := fmt.Sscanf(strings.TrimSpace(s), "%d:%d:%d", &h, &m, &sec); err != nil {
+		return 0
+	}
+	return days*86400 + h*3600 + m*60 + sec
+}
+
+// parseGlancesProcesses is the use of each program as a share of the machine:
+// Glances counts a whole core as a hundred.
+func parseGlancesProcesses(body []byte, cores int) []ProcessUse {
+	var list []struct {
+		Name string   `json:"name"`
+		CPU  *float64 `json:"cpu_percent"`
+	}
+	if json.Unmarshal(body, &list) != nil || cores < 1 {
+		return nil
+	}
+	use := map[string]float64{}
+	for _, p := range list {
+		if p.CPU != nil {
+			use[p.Name] += *p.CPU / float64(cores)
+		}
+	}
+	return topProcesses(use)
+}
+
+// glancesCores is how many processors a quicklook lists.
+func glancesCores(body []byte) int {
+	var q struct {
+		PerCPU []json.RawMessage `json:"percpu"`
+	}
+	_ = json.Unmarshal(body, &q)
+	return len(q.PerCPU)
 }

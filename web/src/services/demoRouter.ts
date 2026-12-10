@@ -200,9 +200,22 @@ export async function demoRequest<T>(url: string, options: RequestInit): Promise
         }
 
         // Server Health reading another server (Demo: plausible numbers that drift)
-        if (/^\/api\/widget\/(\d+\/remote-stats|remote-stats\/test)$/.test(url)) {
+        if (url === '/api/server/history') return { history: (await import('./demoApi')).demoHealthHistory() } as any;
+        if (url === '/api/server/processes') return { ok: true, processes: (await import('./demoApi')).demoProcesses() } as any;
+        if (/^\/api\/widget\/(\d+\/remote-stats|remote-stats\/test)(\?|$)/.test(url)) {
             const wobble = (base: number, spread: number) => Math.round((base + (Math.random() - 0.5) * spread) * 10) / 10;
-            return { ok: true, stats: { cpu: wobble(24, 16), ram: wobble(52, 6), temp: wobble(51, 6), version: '4' } } as any;
+            const { demoHealthHistory, demoProcesses } = await import('./demoApi');
+            const asked = new URLSearchParams(url.split('?')[1] || '');
+            const more: Record<string, object> = {
+                disk: { disk: 63 }, load: { load: wobble(1.1, 0.6) }, net: { net_rx: wobble(9e5, 4e5), net_tx: wobble(1.6e5, 6e4) },
+                uptime: { uptime: 12 * 86400 }, processes: { processes: demoProcesses() },
+            };
+            return {
+                ok: true,
+                stats: Object.assign({ cpu: wobble(24, 16), ram: wobble(52, 6), temp: wobble(51, 6), version: '4' },
+                    ...(asked.get('want') || '').split(',').map(part => more[part])),
+                ...(asked.has('history') ? { history: demoHealthHistory() } : {}),
+            } as any;
         }
 
         // Active sessions (Demo: only the visitor's own; closing is a no-op)

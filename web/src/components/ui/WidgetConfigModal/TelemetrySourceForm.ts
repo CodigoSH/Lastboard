@@ -74,7 +74,7 @@ export function telemetrySourceTemplate(content: any): string {
 
 /** Shows only the fields of the chosen source. */
 export function applySourceVisibility(root: ShadowRoot, source: TelemetrySource): void {
-    root.querySelectorAll<HTMLElement>('.remote-fields').forEach(el => {
+    root.querySelectorAll<HTMLElement>('[data-for]').forEach(el => {
         el.hidden = !(el.dataset.for || '').split(' ').includes(source);
     });
 }

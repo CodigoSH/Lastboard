@@ -12,7 +12,7 @@ describe('source', () => {
 });
 
 describe('readings', () => {
-    test('a missing metric is a grey ring, not a zero', () => {
+    test('a missing metric is nothing, not a zero', () => {
         const v = nextRemoteView(EMPTY_VIEW, good);
         expect(v.cpu).toBe(12);
         expect(v.temp).toBeNull();
@@ -28,6 +28,13 @@ describe('readings', () => {
         expect(v.offline).toBe(true);
         expect(v.cpu).toBeNull();
         expect(v.ram).toBeNull();
+    });
+
+    test('what the server never gave has no place, and what it gave keeps an empty one while it is down', () => {
+        let v = nextRemoteView(EMPTY_VIEW, { ok: true, stats: { cpu: 1, disk: 60, net_rx: '9' as any, uptime: 90 } });
+        expect([v.disk, v.load, v.net_rx, v.uptime, v.processes]).toEqual([60, undefined, undefined, 90, null]);
+        v = nextRemoteView(v, { ok: false, error: 'auth_rejected' });
+        expect([v.disk, v.load, v.uptime]).toEqual([null, undefined, undefined]);
     });
 
     test('a good reading in between resets the count', () => {

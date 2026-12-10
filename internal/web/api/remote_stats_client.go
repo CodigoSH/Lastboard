@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/util"
@@ -39,6 +40,11 @@ type remoteConfig struct {
 	TempPath   string `json:"temp_path"`
 }
 
+// remote says whether the configuration is another server's.
+func (c remoteConfig) remote() bool {
+	return c.Source == remoteGlances || c.Source == remoteNetdata || c.Source == remoteCustom
+}
+
 // Why a read failed, in terms the widget can explain.
 var (
 	errRemoteUnreachable  = errors.New("unreachable")
@@ -63,18 +69,24 @@ type remoteAsk struct {
 	config       remoteConfig
 	secret       string
 	internetOnly bool
+	want         remoteWant
+}
+
+// askOf is the question a configuration asks, made with the reach ctx has.
+func askOf(ctx context.Context, c remoteConfig, secret string, want remoteWant) remoteAsk {
+	return remoteAsk{c, secret, util.IsInternetOnly(ctx), want}
 }
 
 var remoteCache = util.NewTTLCache[remoteAsk, RemoteStats](remoteCacheTTL, 256)
 
 // readRemote returns the numbers for one configured server. secret is the
 // widget's stored password (Glances) or header value (custom).
-func readRemote(ctx context.Context, c remoteConfig, secret string) (RemoteStats, error) {
+func readRemote(ctx context.Context, c remoteConfig, secret string, want remoteWant) (RemoteStats, error) {
 	base, err := remoteBase(c.URL)
 	if err != nil {
 		return RemoteStats{}, err
 	}
-	key := remoteAsk{c, secret, util.IsInternetOnly(ctx)}
+	key := askOf(ctx, c, secret, want)
 	if stats, err, ok := remoteCache.Get(key); ok {
 		return stats, err
 	}
@@ -82,7 +94,7 @@ func readRemote(ctx context.Context, c remoteConfig, secret string) (RemoteStats
 	var stats RemoteStats
 	switch c.Source {
 	case remoteGlances:
-		stats, err = readGlances(ctx, base, c.Username, secret)
+		stats, err = readGlances(ctx, base, c.Username, secret, want)
 	case remoteNetdata:
 		stats, err = readNetdata(ctx, base)
 	case remoteCustom:
@@ -141,7 +153,7 @@ func remoteGet(ctx context.Context, target string, setup func(*http.Request)) (r
 // which a server still on Glances 3 answers with a 404 for /api/4. The
 // credentials are sent with Basic auth when a password is stored; the user name
 // defaults to "glances", which is what Glances itself uses.
-func readGlances(ctx context.Context, base, user, password string) (RemoteStats, error) {
+func readGlances(ctx context.Context, base, user, password string, want remoteWant) (RemoteStats, error) {
 	if user == "" {
 		user = "glances"
 	}
@@ -171,10 +183,29 @@ func readGlances(ctx context.Context, base, user, password string) (RemoteStats,
 			return RemoteStats{}, errRemoteUnsupported
 		}
 		out := RemoteStats{CPU: cpu, RAM: mem, Source: remoteGlances, Version: version}
-		// Sensors are optional: a server may not run the plugin, or have none.
-		if sensors, err := remoteGet(ctx, root+"/sensors", setup); err == nil && sensors.status == http.StatusOK {
-			out.Temp = parseGlancesSensors(sensors.body)
+		// The rest is optional: a server may not run the plugin, or have nothing
+		// to say. Asked all at once, each for a field of its own.
+		var wg sync.WaitGroup
+		also := func(wanted bool, plugin string, take func(body []byte)) {
+			if !wanted {
+				return
+			}
+			wg.Go(func() {
+				if r, err := remoteGet(ctx, root+"/"+plugin, setup); err == nil && r.status == http.StatusOK {
+					take(r.body)
+				}
+			})
 		}
+		also(true, "sensors", func(b []byte) { out.Temp = parseGlancesSensors(b) })
+		also(want.disk, "fs", func(b []byte) { out.Disk = parseGlancesDisk(b) })
+		also(want.load, "load", func(b []byte) { out.Load = parseGlancesLoad(b) })
+		also(want.net, "network", func(b []byte) { out.NetRx, out.NetTx = parseGlancesNetwork(b) })
+		also(want.uptime, "uptime", func(b []byte) { out.Uptime = parseGlancesUptime(b) })
+		// Version 3 only gives every process there is, command lines and all.
+		also(want.processes && version == "4", "processlist/top/30", func(b []byte) {
+			out.Processes = parseGlancesProcesses(b, glancesCores(quick.body))
+		})
+		wg.Wait()
 		return out, nil
 	}
 	return RemoteStats{}, errRemoteUnsupported

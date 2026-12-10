@@ -25,19 +25,19 @@ func TestAKeptRemoteReadingIsNotHandedAcrossReach(t *testing.T) {
 
 	t.Run("read with the local network first", func(t *testing.T) {
 		c := netdata(t)
-		if _, err := readRemote(home, c, ""); err != nil {
+		if _, err := readRemote(home, c, "", remoteWant{}); err != nil {
 			t.Fatalf("with the local network: %v", err)
 		}
-		if got, err := readRemote(outside, c, ""); err == nil {
+		if got, err := readRemote(outside, c, "", remoteWant{}); err == nil {
 			t.Errorf("an account without the local network was given %+v", got)
 		}
 	})
 	t.Run("refused first", func(t *testing.T) {
 		c := netdata(t)
-		if _, err := readRemote(outside, c, ""); err == nil {
+		if _, err := readRemote(outside, c, "", remoteWant{}); err == nil {
 			t.Fatal("without the local network the server was reached")
 		}
-		if _, err := readRemote(home, c, ""); err != nil {
+		if _, err := readRemote(home, c, "", remoteWant{}); err != nil {
 			t.Errorf("another account was handed the refusal: %v", err)
 		}
 	})
@@ -57,14 +57,14 @@ func TestARemoteReadingIsSharedOnlyByTheSameRequest(t *testing.T) {
 	c := remoteConfig{Source: remoteCustom, URL: srv.URL, HeaderName: "X-Key", CPUPath: "cpu"}
 
 	for range 2 {
-		if _, err := readRemote(context.Background(), c, "right"); err != nil {
+		if _, err := readRemote(context.Background(), c, "right", remoteWant{}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	if asked != 1 {
 		t.Errorf("the same request twice asked the server %d times", asked)
 	}
-	if _, err := readRemote(context.Background(), c, "wrong"); err == nil {
+	if _, err := readRemote(context.Background(), c, "wrong", remoteWant{}); err == nil {
 		t.Error("another secret was given the reading")
 	}
 }

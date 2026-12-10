@@ -6,6 +6,7 @@
  */
 
 import { SECRET_AGAIN, SecretChange } from '../../services/secretField';
+import type { HealthPoint, ProcessUse, Readings } from './telemetryView';
 
 export type TelemetrySource = 'local' | 'glances' | 'netdata' | 'custom';
 
@@ -19,14 +20,15 @@ export function telemetrySource(raw: unknown): TelemetrySource {
 export interface RemoteReply {
     ok: boolean;
     error?: string;
-    stats?: { cpu?: number; ram?: number; temp?: number; version?: string };
+    stats?: {
+        cpu?: number; ram?: number; temp?: number; version?: string;
+        disk?: number; load?: number; net_rx?: number; net_tx?: number; uptime?: number; processes?: ProcessUse[];
+    };
+    /** The last hour, when it was asked for. */
+    history?: HealthPoint[];
 }
 
-export interface RemoteView {
-    /** The numbers to draw; null draws a grey ring. */
-    cpu: number | null;
-    ram: number | null;
-    temp: number | null;
+export interface RemoteView extends Readings {
     /** Readings in a row that failed. */
     failures: number;
     offline: boolean;
@@ -41,8 +43,8 @@ export const OFFLINE_AFTER = 2;
 
 /**
  * The next thing to draw. A failed reading keeps the last numbers, so a single
- * dropped request does not make every ring flash grey; the second in a row
- * turns the widget offline and blanks the rings. Credentials that are wrong or
+ * dropped request does not make every figure flash away; the second in a row
+ * turns the widget offline and leaves a dash in each place there was a figure. Credentials that are wrong or
  * missing do not wait: nothing will change by asking again.
  */
 export function nextRemoteView(prev: RemoteView, reply: RemoteReply): RemoteView {
@@ -51,6 +53,9 @@ export function nextRemoteView(prev: RemoteView, reply: RemoteReply): RemoteView
             cpu: num(reply.stats.cpu),
             ram: num(reply.stats.ram),
             temp: num(reply.stats.temp),
+            ...Object.fromEntries(EXTRAS.filter(k => num(reply.stats![k]) !== null).map(k => [k, reply.stats![k]])),
+            uptime: num(reply.stats.uptime) ?? undefined,
+            processes: Array.isArray(reply.stats.processes) ? reply.stats.processes : null,
             failures: 0,
             offline: false,
         };
@@ -58,9 +63,17 @@ export function nextRemoteView(prev: RemoteView, reply: RemoteReply): RemoteView
     const failures = prev.failures + 1;
     const final = reply.error === 'auth_required' || reply.error === 'auth_rejected' || reply.error === 'invalid_url';
     if (failures >= OFFLINE_AFTER || final) {
-        return { cpu: null, ram: null, temp: null, failures, offline: true, error: reply.error };
+        return { ...blank(prev), failures, offline: true, error: reply.error };
     }
     return { ...prev, failures };
+}
+
+/** What a server may not give. */
+const EXTRAS = ['disk', 'load', 'net_rx', 'net_tx'] as const;
+
+/** The same places with nothing in them: what the machine never gave does not get one now. */
+export function blank(r: Readings): Readings {
+    return { cpu: null, ram: null, temp: null, ...Object.fromEntries(EXTRAS.filter(k => r[k] !== undefined).map(k => [k, null])) };
 }
 
 function num(v: unknown): number | null {

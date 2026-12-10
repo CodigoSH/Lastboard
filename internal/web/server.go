@@ -50,6 +50,7 @@ type Server struct {
 	DB            *sql.DB
 	Router        *http.ServeMux
 	WSHub         *api.Hub
+	health        *api.HealthHistory
 	assets        fs.FS
 	sessionSecret []byte
 	// authProxy is signing in through a proxy in front, read once at start.
@@ -87,6 +88,7 @@ func NewServer(db *sql.DB) *Server {
 		DB:            db,
 		Router:        http.NewServeMux(),
 		WSHub:         api.NewHub(),
+		health:        api.NewHealthHistory(db),
 		assets:        assets,
 		sessionSecret: secret,
 		locales:       shippedLocales(assets),
@@ -109,6 +111,8 @@ func (s *Server) StartBackground(ctx context.Context, wg *sync.WaitGroup) {
 			h.Texts, h.Push = alerttext.New(s.assets), api.NewPushSender(s.DB)
 			h.CheckForUpdatesBackground(ctx, s.WSHub)
 		},
+		// This machine once a minute, and the servers some Server Health widget charts.
+		"server health history": func() { s.health.Run(ctx) },
 		// Idle unless some API widget draws its figure over time.
 		"widget history": func() { api.NewWidgetAPIHandler(s.DB).KeepHistory(ctx) },
 		// Idle unless monitoring_mode is "background"; then it records status
@@ -342,6 +346,10 @@ func (s *Server) routes() {
 	s.Router.Handle("PUT /api/widget/{id}/secrets", protect(need(access.BoardEdit, widgetSecretsHandler.Update)))
 	s.Router.Handle("POST /api/widget/{id}/api-fetch", protect(need(access.WidgetAPI, api.NewWidgetAPIHandler(s.DB).Fetch)))
 	remoteStatsHandler := api.NewRemoteStatsHandler(s.DB)
+	remoteStatsHandler.History = s.health
+	s.Router.Handle("GET /api/server/history", protect(need(access.ServerTelemetry, s.health.Get)))
+	// What runs on the machine is more than how loaded it is, which is all that permission gives.
+	s.Router.Handle("GET /api/server/processes", protect(need(access.Admin, api.GetProcesses)))
 	s.Router.Handle("GET /api/widget/{id}/remote-stats", protect(need(access.WidgetRemoteStats, remoteStatsHandler.Get)))
 	s.Router.Handle("POST /api/widget/remote-stats/test", protect(need(access.WidgetRemoteStats, remoteStatsHandler.Test)))
 	// Service widgets: reading a service is an API widget's reach; its buttons

@@ -85,7 +85,7 @@ Live widgets and status updates use long-lived connections (WebSocket/SSE). Some
 
 ## The telemetry widget shows only dashes
 
-The [telemetry widget](../widgets/telemetry.md) gets the numbers of this server over a WebSocket. A dash in **every** ring, with **no connection to the server for live data** when you hover it, means that socket was not opened. It is not the virtual machine or the LXC container: CPU and RAM are read there like anywhere else. A dash in the temperature ring alone is different — the machine has no sensor Lastboard can read, which is normal in a virtual machine or a container.
+The [telemetry widget](../widgets/telemetry.md) gets the numbers of this server over a WebSocket. A dash in **every** figure, with **no connection to the server for live data** when you hover it, means that socket was not opened. It is not the virtual machine or the LXC container: CPU and RAM are read there like anywhere else. A dash in the temperature alone is different — the machine has no sensor Lastboard can read, which is normal in a virtual machine or a container.
 
 Two causes, both in the proxy in front:
 

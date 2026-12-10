@@ -15,6 +15,8 @@ import (
 type RemoteStatsHandler struct {
 	DB      *sql.DB
 	secrets *WidgetSecrets
+	// History is where the chart of each server is kept; nil where none is.
+	History *HealthHistory
 }
 
 func NewRemoteStatsHandler(db *sql.DB) *RemoteStatsHandler {
@@ -54,20 +56,29 @@ type remoteReplyJSON struct {
 	OK    bool         `json:"ok"`
 	Error string       `json:"error,omitempty"`
 	Stats *RemoteStats `json:"stats,omitempty"`
+	// The last hour, when it was asked for, whether or not the server answers.
+	History []healthPoint `json:"history,omitzero"`
 }
 
 func (h *RemoteStatsHandler) reply(w http.ResponseWriter, c remoteConfig, secret string, r *http.Request) {
-	stats, err := readRemote(r.Context(), c, secret)
+	q := r.URL.Query()
+	stats, err := readRemote(r.Context(), c, secret, parseWant(q.Get("want")))
 	out := remoteReplyJSON{OK: err == nil}
 	if err != nil {
 		out.Error = err.Error()
 	} else {
 		out.Stats = &stats
 	}
+	if h.History != nil && q.Get("history") == "1" {
+		out.History = h.History.line(askOf(r.Context(), c, secret, remoteWant{}))
+	}
 	writeRemoteReply(w, out)
 }
 
-func writeRemoteReply(w http.ResponseWriter, out remoteReplyJSON) {
+func writeRemoteReply(w http.ResponseWriter, out remoteReplyJSON) { writeFresh(w, out) }
+
+// writeFresh answers with a reading of this moment, which nothing may keep.
+func writeFresh(w http.ResponseWriter, out any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	json.NewEncoder(w).Encode(out)
@@ -100,7 +111,7 @@ func (h *RemoteStatsHandler) Get(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "error.not_found", http.StatusNotFound)
 		return
 	}
-	if c.Source != remoteGlances && c.Source != remoteNetdata && c.Source != remoteCustom {
+	if !c.remote() {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
 		return
 	}
@@ -130,7 +141,7 @@ func (h *RemoteStatsHandler) Test(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
 		return
 	}
-	if in.Config.Source != remoteGlances && in.Config.Source != remoteNetdata && in.Config.Source != remoteCustom {
+	if !in.Config.remote() {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
 		return
 	}

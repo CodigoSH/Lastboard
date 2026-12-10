@@ -68,10 +68,7 @@ func (h *SystemHandler) FactoryReset(w http.ResponseWriter, r *http.Request) {
 		}
 
 		// Delete DB File
-		dbPath := os.Getenv("DB_FILE")
-		if dbPath == "" {
-			dbPath = "./lastboard.db"
-		}
+		dbPath := DBFile()
 		if err := eraseDatabase(dbPath); err != nil {
 			slog.Error("Failed to delete database file", "error", err)
 			os.Exit(1)
@@ -1263,39 +1260,41 @@ func readMemInfo() (MemInfo, error) {
 	return m, nil
 }
 
-func calculateCPUUsage(interval time.Duration) (float64, error) {
-	readStat := func() (idle, total uint64, err error) {
-		content, err := os.ReadFile("/proc/stat")
-		if err != nil {
-			return 0, 0, err
-		}
-		lines := strings.Split(string(content), "\n")
-		if len(lines) == 0 {
-			return 0, 0, fmt.Errorf("empty stat")
-		}
-		fields := strings.Fields(lines[0])
-		if len(fields) < 5 || fields[0] != "cpu" {
-			return 0, 0, fmt.Errorf("bad stat format")
-		}
-
-		// user + nice + system + idle + iowait + irq + softirq + steal
-		var sum uint64
-		for _, v := range fields[1:] {
-			n, _ := strconv.ParseUint(v, 10, 64)
-			sum += n
-		}
-		idleVal, _ := strconv.ParseUint(fields[4], 10, 64)
-		return idleVal, sum, nil
+// cpuTimes is how long the processor has been idle and how long it has run in
+// all, in the kernel's ticks since the machine started.
+func cpuTimes() (idle, total uint64, err error) {
+	content, err := os.ReadFile("/proc/stat")
+	if err != nil {
+		return 0, 0, err
+	}
+	lines := strings.Split(string(content), "\n")
+	if len(lines) == 0 {
+		return 0, 0, fmt.Errorf("empty stat")
+	}
+	fields := strings.Fields(lines[0])
+	if len(fields) < 5 || fields[0] != "cpu" {
+		return 0, 0, fmt.Errorf("bad stat format")
 	}
 
-	idle1, total1, err := readStat()
+	// user + nice + system + idle + iowait + irq + softirq + steal
+	var sum uint64
+	for _, v := range fields[1:] {
+		n, _ := strconv.ParseUint(v, 10, 64)
+		sum += n
+	}
+	idleVal, _ := strconv.ParseUint(fields[4], 10, 64)
+	return idleVal, sum, nil
+}
+
+func calculateCPUUsage(interval time.Duration) (float64, error) {
+	idle1, total1, err := cpuTimes()
 	if err != nil {
 		return 0, err
 	}
 
 	time.Sleep(interval)
 
-	idle2, total2, err := readStat()
+	idle2, total2, err := cpuTimes()
 	if err != nil {
 		return 0, err
 	}

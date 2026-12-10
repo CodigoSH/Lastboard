@@ -114,3 +114,20 @@ export function demoSessions(now: number = Date.now()): Array<{
         ip: '192.168.1.20',
     }];
 }
+
+/** The last hour of a machine, a point a minute: processor, memory and temperature. */
+export function demoHealthHistory(now = Date.now()): [number, number, number, number][] {
+    const last = Math.floor(now / 60_000);
+    const wave = (minute: number, ...spans: number[]) => spans.reduce((sum, span) => sum + Math.sin(minute / span), 0) / spans.length;
+    return Array.from({ length: 61 }, (_, i) => {
+        const minute = last - 60 + i;
+        const cpu = 30 + 17 * wave(minute, 3.1, 7.3, 17) + 6 * wave(minute, 1.3);
+        return [minute * 60, Math.round(cpu), Math.round(52 + 5 * wave(minute, 23)), Math.round(46 + cpu / 6)];
+    });
+}
+
+/** The programs that use that machine most. */
+export function demoProcesses(): { name: string; cpu: number }[] {
+    const use = (base: number) => Math.round((base + Math.random() * base * 0.2) * 10) / 10;
+    return [{ name: 'jellyfin', cpu: use(14) }, { name: 'immich-ml', cpu: use(9) }, { name: 'postgres', cpu: use(5) }, { name: 'caddy', cpu: use(1.5) }, { name: 'lastboard', cpu: use(0.4) }];
+}

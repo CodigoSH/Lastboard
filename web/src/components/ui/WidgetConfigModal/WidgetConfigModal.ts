@@ -18,6 +18,7 @@ import '../ColorPicker/ColorPicker';
 import css from './WidgetConfigModal.css' with { type: 'text' };
 import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { appearanceControlsTemplate, widgetTitleField } from './WidgetConfigModal.template';
+import { METRICS, TELEMETRY_PARTS } from '../../../widgets/core/telemetryView';
 import { PLAIN_FORMS, SHOW_FORMS, zoneRows, sectionForm } from './WidgetConfigModal.forms.template';
 import { setupPasswordToggles } from '../../../services/passwordToggle';
 import { cleanWidgetTitle, widgetTakesPill } from '../../../services/widgetTitle';
@@ -226,19 +227,9 @@ class WidgetConfigModal extends HTMLElement {
                     });
                 }
             } else if (widgetId === 'telemetry') {
-                // "At least one" guard: prevent deselecting all metric toggles
-                this.shadowRoot.querySelectorAll('.metric-toggle').forEach(toggle => {
-                    toggle.addEventListener('change', () => {
-                        const all = Array.from(
-                            this.shadowRoot!.querySelectorAll<HTMLInputElement>('.metric-toggle')
-                        );
-                        const checked = all.filter(cb => cb.checked);
-                        if (checked.length === 0) {
-                            // Re-check the one that was just unchecked
-                            (toggle as HTMLInputElement).checked = true;
-                        }
-                    });
-                });
+                // The last of the three that is on does not go off.
+                const boxes = METRICS.map(m => this.shadowRoot!.getElementById(`metric-${m}`) as HTMLInputElement);
+                for (const box of boxes) box.addEventListener('change', () => { if (!boxes.some(b => b.checked)) box.checked = true; });
             } else if (widgetId === 'proxmox') {
                 this.setupProxmoxEvents(content);
             } else if (widgetId === 'monitor') {
@@ -351,8 +342,6 @@ class WidgetConfigModal extends HTMLElement {
 
         const widgetId = oldContent.widgetId;
         let newContent = { ...oldContent };
-        // Only Server Health changes the size of its tile with what it shows.
-        let size: { w: number; h: number } | null = null;
 
         // Notepad and Markdown are written in the widget itself, not here: their
         // settings form only points at the Personalize tab. Saving used to read
@@ -377,8 +366,7 @@ class WidgetConfigModal extends HTMLElement {
         } else if (widgetId === 'notepad' || widgetId === 'markdown') {
             this.readNote(newContent, widgetId);
         } else if (widgetId === 'telemetry') {
-            size = await this.readTelemetry(newContent);
-            if (!size) return;
+            if (!await this.readTelemetry(newContent)) return;
         }
 
         if (this.currentItem.type === 'section') {
@@ -402,7 +390,6 @@ class WidgetConfigModal extends HTMLElement {
                 await dashboardStore.updateItem({
                     id: this.currentItem.id,
                     content: JSON.stringify(newContent),
-                    ...(size ?? {}),
                 });
             }
         } catch (err) {
@@ -695,34 +682,22 @@ class WidgetConfigModal extends HTMLElement {
         }
     }
 
-    /** The tile's new size, or null when a secret would not save and nothing is to be written. */
-    private async readTelemetry(newContent: Record<string, any>): Promise<{ w: number; h: number } | null> {
+    /** False when a secret would not save and nothing is to be written. */
+    private async readTelemetry(newContent: Record<string, any>): Promise<boolean> {
         for (const k of ['source', 'url', 'username', 'header_name', 'cpu_path', 'ram_path', 'ram_used_path', 'ram_total_path', 'temp_path', 'link']) delete newContent[k];
         const root = this.shadowRoot!;
         const settings = readSourceSettings(root);
         Object.assign(newContent, settings);
         const changes = secretChanges(root);
         const keep = remoteKeep(settings, changes, savedSecretBoxes(root));
-        if (!await this._saveSecrets(secretsSave(secretsPatch(changes), keep, settings.url || ''))) return null;
+        if (!await this._saveSecrets(secretsSave(secretsPatch(changes), keep, settings.url || ''))) return false;
         const intervalInput = this.shadowRoot?.getElementById('telemetry-interval') as HTMLSelectElement;
         newContent.interval = intervalInput ? telemetryInterval(intervalInput.value) : DEFAULT_TELEMETRY_INTERVAL;
 
-        // Collect selected metrics (guarantee at least one)
-        const allKeys = ['cpu', 'ram', 'temp'];
-        const selected = allKeys.filter(k =>
-            (this.shadowRoot?.getElementById(`metric-${k}`) as HTMLInputElement)?.checked
-        );
-        newContent.metrics = selected.length > 0 ? selected : allKeys;
-
-        // Auto-resize grid cell based on metric count
-        const sizeMap: Record<number, { w: number; h: number }> = {
-            1: { w: 1, h: 1 },
-            2: { w: 2, h: 1 },
-            3: { w: 3, h: 1 }
-        };
-        const newSize = sizeMap[newContent.metrics.length] ?? { w: 3, h: 1 };
-
-        return newSize;
+        const on = (id: string) => !!(root.getElementById(id) as HTMLInputElement | null)?.checked;
+        newContent.metrics = METRICS.filter(m => on(`metric-${m}`));
+        newContent.show = Object.fromEntries(TELEMETRY_PARTS.map(p => [p, on(`telemetry-show-${p}`)]));
+        return true;
     }
 
     /** A widget offers a title; a section has its own field and nothing else does. */
@@ -865,7 +840,9 @@ class WidgetConfigModal extends HTMLElement {
         if (!root || !select || !this.currentItem) return;
 
         select.options = telemetrySources(userStore.getUser(), sourceOptions(), String(select.value || 'local'));
-        select.addEventListener('change', () => applySourceVisibility(root, telemetrySource(select.value)));
+        const onlyIts = () => applySourceVisibility(root, telemetrySource(select.value));
+        select.addEventListener('change', onlyIts);
+        onlyIts();
         wireSecretBoxes(root);
 
         const id = this.currentItem.id;
@@ -882,7 +859,7 @@ class WidgetConfigModal extends HTMLElement {
             const typed = secretChanges(root);
             const password = typed.password?.action === 'set' ? typed.password.token
                 : typed.header_value?.action === 'set' ? typed.header_value.token : '';
-            const metrics = ['cpu', 'ram', 'temp'].filter(k => (root.getElementById(`metric-${k}`) as HTMLInputElement | null)?.checked);
+            const metrics = METRICS.filter(k => (root.getElementById(`metric-${k}`) as HTMLInputElement | null)?.checked);
             try {
                 const reply = await testRemoteStats({ id, config: readSourceSettings(root), password });
                 result.textContent = describeTest(reply, metrics);
