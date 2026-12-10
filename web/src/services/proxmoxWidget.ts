@@ -30,7 +30,7 @@ export type ProxmoxSettings = GuestSettings & InfraSettings;
 
 /** What can be turned on and off, apart from the link to the page. */
 export const PROXMOX_PARTS = [
-    'cpu', 'mem', 'disk', 'running', 'nodes', 'machines', 'row_cpu', 'row_mem', 'row_disk', 'stopped_first', 'start_stop', 'restart', 'notice',
+    'cpu', 'mem', 'disk', 'running', 'nodes', 'machines', 'row_cpu', 'row_mem', 'row_disk', 'stopped_first', 'start_stop', 'restart', 'foot', 'notice',
 ] as const;
 export type ProxmoxPart = typeof PROXMOX_PARTS[number];
 /** The ones that are off until somebody asks for them. */
@@ -172,14 +172,16 @@ export function proxmoxSpec(i: WidgetInput): InfraSpec {
     if (i.state !== undefined) return blank(i.state);
     const guests = orderedGuests(i.guests, i.settings, i.linked);
     if (!guests.length) return blank(i.t('widget.proxmox.empty'));
+    // Without a foot its buttons go too, and one comes back only to say that a hypervisor cannot be read.
+    const foot = proxmoxShows(i.settings, 'foot');
     // With no machine that says it, a column of dashes would only take the names their room.
     const withDisk = guests.some(g => g.running && (g.disk_total ?? 0) > 0);
     return {
         figures: figuresOf(i, guests),
         nodes: nodesOf(i),
         rows: proxmoxShows(i.settings, 'machines') ? guests.map(g => rowOf(g, i, withDisk)) : null,
-        foot: noticeOf(i, guests),
-        buttons: buttonsOf(i, guests),
-        link: i.settings.showAll !== false,
+        foot: foot || i.failed.length ? noticeOf(i, guests) : null,
+        buttons: foot ? buttonsOf(i, guests) : [],
+        link: foot && i.settings.showAll !== false,
     };
 }

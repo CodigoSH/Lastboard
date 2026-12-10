@@ -70,6 +70,7 @@ The **What to show** tab has the rest. Everything is on until you turn it off, e
 | Stopped or failing ones first | Off once you arrange the machines, unless you turn it on as well |
 | Start and stop | The **Start** and **Shut down** buttons |
 | Restart | The **Restart** button. **Off by default** |
+| Show the footer | Turn it off to give its room to the rest. Its buttons and **Open** go with it. A hypervisor that cannot be read is still said |
 | What is stopped or failing | The notice about stopped machines in the foot. A hypervisor that cannot be read is always said |
 | Show the link to the page | The link in the foot. Clicking a row still opens the page |
 

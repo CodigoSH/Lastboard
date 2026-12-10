@@ -36,6 +36,8 @@ export const BLOCKS_CSS = `
 .sep { border-top: 1px solid var(--border); }
 
 .chart { padding: 8px 14px 4px; flex: 1; min-height: 0; display: flex; flex-direction: column; min-width: 0; }
+/* With no foot under it, off the edge of the tile. */
+.w > .chart:last-child, .w > .cols:last-child .chart { padding-bottom: 12px; }
 .chart .head { display: flex; justify-content: space-between; gap: 10px; font: 400 9.5px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 6px; white-space: nowrap; }
 .chart .head > span:last-child { display: flex; gap: 10px; }
 .lg::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-inline-end: 4px; vertical-align: -1px; background: var(--c); }

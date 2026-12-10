@@ -92,6 +92,11 @@ const group = (title: string, body: string): string =>
 
 const checks = (...boxes: string[]): string => `<div class="svc-checks">${boxes.join('')}</div>`;
 
+/** The foot: a switch for all of it, and what it says. */
+const footGroup = (id: string, on: boolean, boxes: string[], hint = 'widget.show_foot_hint'): string =>
+    group('widget.service.group_foot', checks(check(id, 'widget.show_foot', on).replace('svc-ck', 'svc-ck whole'), ...boxes)
+        + (hint && `<small class="svc-hint">${esc(i18n.t(hint))}</small>`));
+
 export function weatherShowForm(content: any): string {
     const part = (p: WeatherPart, label: string) => check(`weather-show-${p}`, label, weatherShows(content, p));
     return `<div class="svc-form">
@@ -99,7 +104,7 @@ export function weatherShowForm(content: any): string {
             part('feels_wind', 'widget.weather.show_feels_wind'), part('humidity_rain', 'widget.weather.show_humidity_rain')))}
         ${group('widget.service.group_chart', checks(part('hourly', 'widget.weather.show_hourly')))}
         ${group('widget.service.group_lists', checks(check('weather-forecast', 'widget.weather.show_forecast', showsForecast(content))))}
-        ${group('widget.service.group_foot', checks(part('sky', 'widget.weather.show_sky'), part('sun', 'widget.weather.show_sun')))}
+        ${footGroup('weather-show-foot', weatherShows(content, 'foot'), [part('sky', 'widget.weather.show_sky'), part('sun', 'widget.weather.show_sun')], '')}
         <small class="svc-hint">${i18n.t('widget.show_size_hint')}</small>
     </div>`;
 }
@@ -109,8 +114,8 @@ export function clockShowForm(content: any): string {
         ${group('widget.clock.name', checks(check('clock-seconds', 'widget.clock.show_seconds', content.showSeconds === true),
             check('clock-date', 'widget.clock.show_date', content.showDate !== false),
             check('clock-show-city', 'widget.clock.show_city', content.showCity !== false),
-            check('clock-12h', 'widget.clock.use_12h', !!content.hour12),
-            check('clock-sun', 'widget.weather.show_sun', !!content.showSun)))}
+            check('clock-12h', 'widget.clock.use_12h', !!content.hour12)))}
+        ${footGroup('clock-foot', content.showFoot !== false, [check('clock-sun', 'widget.weather.show_sun', !!content.showSun)], '')}
         ${group('widget.clock.other_zones', `
             <div id="clock-zones" class="zone-list"></div>
             <div class="field-group" id="clock-zone-add"><div class="input-row">
@@ -130,7 +135,7 @@ export function monitorShowForm(content: any): string {
             part('uptime', 'monitorpage.kpi_availability'), part('latency', 'widget.monitor.avg_latency')))}
         ${group('widget.service.group_lists', checks(part('services', 'widget.monitor.show_services'), part('beats', 'widget.monitor.show_beats'),
             part('row_latency', 'monitor.latency'), part('row_uptime', 'monitorpage.sort_uptime'), part('down_first', 'widget.monitor.show_down_first')))}
-        ${group('widget.service.group_foot', checks(part('incident', 'widget.monitor.show_outage'), check('w-see-all', 'widget.show_see_all', content.showAll !== false)))}
+        ${footGroup('monitor-show-foot', monitorShows(content, 'foot'), [part('incident', 'widget.monitor.show_outage'), check('w-see-all', 'widget.show_see_all', content.showAll !== false)])}
         <small class="svc-hint">${i18n.t('widget.show_size_hint')}</small>
     </div>`;
 }
@@ -146,7 +151,7 @@ export function dockerShowForm(content: any): string {
             part('row_mem', eachRow('widget.telemetry.ram')), part('stopped_first', 'widget.infra.stopped_first')))}
         ${group('widget.service.group_actions', `${checks(part('start_stop', 'widget.infra.start_stop'), part('restart', 'docker.action_restart'),
             part('logs', 'widget.docker.view_logs'))}<small class="svc-hint">${i18n.t('widget.infra.actions_hint')}</small>`)}
-        ${group('widget.service.group_foot', checks(part('notice', 'widget.infra.notice'), check('w-see-all', 'widget.show_see_all', content.showAll !== false)))}
+        ${footGroup('docker-show-foot', dockerShows(content, 'foot'), [part('notice', 'widget.infra.notice'), check('w-see-all', 'widget.show_see_all', content.showAll !== false)])}
         <small class="svc-hint">${i18n.t('widget.show_size_hint')}</small>
     </div>`;
 }
@@ -161,7 +166,7 @@ export function proxmoxShowForm(content: any): string {
             part('row_disk', eachRow('widget.proxmox.disk')), part('stopped_first', 'widget.infra.stopped_first')))}
         ${group('widget.service.group_actions', `${checks(part('start_stop', 'widget.infra.start_stop'), part('restart', 'docker.action_restart'))}
             <small class="svc-hint">${i18n.t('widget.infra.actions_hint')}</small>`)}
-        ${group('widget.service.group_foot', checks(part('notice', 'widget.infra.notice'), check('w-see-all', 'widget.show_see_all', content.showAll !== false)))}
+        ${footGroup('proxmox-show-foot', proxmoxShows(content, 'foot'), [part('notice', 'widget.infra.notice'), check('w-see-all', 'widget.show_see_all', content.showAll !== false)])}
         <small class="svc-hint">${i18n.t('widget.show_size_hint')}</small>
     </div>`;
 }
@@ -173,7 +178,7 @@ export function apiShowForm(content: any): string {
             <small class="svc-hint">${i18n.t('widget.api.show_history_hint')}</small>`)}</div>
         <div id="api-show-list-group">${group('widget.service.group_lists', `${checks(part('list', 'widget.api.show_list'))}
             <div class="svc-row">${esc(i18n.t('widget.service.rows'))} <app-select id="api-rows" value="${attr(rowsOf(content))}"></app-select></div>`)}</div>
-        ${group('widget.service.group_foot', checks(part('updated', 'widget.api.show_updated'), part('link', 'widget.api.show_link')))}
+        ${footGroup('api-show-foot', apiShows(content, 'foot'), [part('updated', 'widget.api.show_updated'), part('link', 'widget.api.show_link')])}
         <small class="svc-hint">${i18n.t('widget.show_size_hint')}</small>
     </div>`;
 }
@@ -206,7 +211,7 @@ export function telemetryShowForm(content: any): string {
         ${group('widget.service.group_chart', checks(part('history', 'widget.telemetry.last_hour')))}
         <div class="remote-fields" data-for="local glances">${group('widget.service.group_lists', `${checks(part('processes', 'widget.telemetry.processes_title'))}
             <small class="svc-hint">${i18n.t('widget.telemetry.processes_hint')}</small>`)}</div>
-        ${group('widget.service.group_foot', checks(part('name', 'widget.telemetry.show_name')))}
+        ${footGroup('telemetry-show-name', telemetryShows(content, 'name'), [])}
         <small class="svc-hint">${i18n.t('widget.show_size_hint')}</small>
     </div>`;
 }

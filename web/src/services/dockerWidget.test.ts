@@ -85,6 +85,13 @@ describe('the figures of the Docker widget', () => {
 
 describe('the foot of the Docker widget', () => {
     const foot = (hosts: WHost[], over: Partial<DockerWidgetInput> = {}) => dockerSpec(input(hosts, over)).foot;
+    test('with no foot wanted there is nothing in it, but for a host that does not answer, and the rows keep their buttons', () => {
+        const settings = { show: { foot: false } };
+        const spec = dockerSpec(input([hostRows([off('/a')])], { settings }));
+        expect(spec).toMatchObject({ foot: null, buttons: [], link: false });
+        expect(spec.rows![0]!.actions.map(a => a.id)).toContain('start');
+        expect(dockerSpec(input([hostRows([off('/a')], { failed: true })], { settings }))).toMatchObject({ foot: { tone: 'warn' }, buttons: [], link: false });
+    });
     test('names the only stopped one and since when; counts them when there are more', () => {
         expect(foot([hostRows([off('/a')])], { stoppedFor: () => '2 d' })).toEqual({ text: 'a · [docker.state_stopped] · [widget.service.ago 2 d]', tone: 'off' });
         expect(foot([hostRows([off('/a')])])!.text).toBe('a · [docker.state_stopped]');

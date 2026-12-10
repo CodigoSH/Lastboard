@@ -264,9 +264,12 @@ export function statusText(s: Status, now: number, words: Words): string {
     return parts.join(' · ');
 }
 
+/** The switch every service has for the whole foot, beside the options of its own. */
+export const FOOT = 'foot';
+
 /** The buttons a reading allows, as its owner chose to show them: the ones in the foot and the switches. */
 export function visibleActions(view: View, schema: Schema, frame: Frame): { buttons: Action[]; toggles: Action[] } {
-    if (!frame.canAct || tierOf(frame.w, frame.h) === 'mini') return { buttons: [], toggles: [] };
+    if (!frame.canAct || !frame.shows(FOOT) || tierOf(frame.w, frame.h) === 'mini') return { buttons: [], toggles: [] };
     const now = new Set(view.actions ?? []);
     const wanted = (schema.actions ?? []).filter(a => now.has(a.id) && (!a.option || frame.shows(a.option)));
     return { buttons: wanted.filter(a => !a.toggle), toggles: wanted.filter(a => a.toggle) };
@@ -365,7 +368,7 @@ export function bodyHtml(view: View, schema: Schema, frame: Frame, words: Words)
         if (view.table) parts.push(`<div class="sep"></div>${tableHtml(view.table, words)}`);
         if (view.runs) parts.push(runsHtml(view.runs, words));
     }
-    parts.push(footHtml(view, schema, frame, words));
+    if (frame.shows(FOOT)) parts.push(footHtml(view, schema, frame, words));
     return `<div class="w">${parts.join('')}</div>${menuHtml(view, schema, frame, words)}`;
 }
 

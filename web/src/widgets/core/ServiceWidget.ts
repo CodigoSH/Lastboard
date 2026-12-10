@@ -7,7 +7,7 @@ import { eventBus, EVENTS } from '../../services/EventBus';
 import { actOnService, readService, serviceSchema, shortSpan } from '../../services/serviceWidgets';
 import type { Action, Schema, ServiceContent, ServiceReply, View } from '../service/serviceTypes';
 import {
-    bodyHtml, Frame, needsConfirm, MORE, reasonKey, stateFor, stateHtml, visibleActions, Words,
+    bodyHtml, FOOT, Frame, needsConfirm, MORE, reasonKey, stateFor, stateHtml, visibleActions, Words,
 } from '../service/serviceView.template';
 import { BLOCK_HOST_CSS, BLOCKS_CSS } from '../shell/blocks';
 import { chartUnder, leaveChart, pointAtChart } from '../shell/chartPointer';
@@ -253,7 +253,7 @@ class ServiceWidget extends HTMLElement {
         return {
             ...this._size,
             canAct: this.canAct(),
-            shows: key => (key in show ? !!show[key] : !!options.find(o => o.key === key)?.default),
+            shows: key => (key in show ? !!show[key] : options.find(o => o.key === key)?.default ?? key === FOOT),
             now: Date.now(),
             busy: this._busy,
             open: this._open,

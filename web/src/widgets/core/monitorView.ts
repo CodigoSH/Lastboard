@@ -23,7 +23,7 @@ export interface WRow {
 }
 
 /** What can be turned off, apart from the link to the page, which has had a setting of its own from the start. */
-export const MONITOR_PARTS = ['summary', 'uptime', 'latency', 'services', 'beats', 'row_latency', 'row_uptime', 'down_first', 'incident'] as const;
+export const MONITOR_PARTS = ['summary', 'uptime', 'latency', 'services', 'beats', 'row_latency', 'row_uptime', 'down_first', 'foot', 'incident'] as const;
 export type MonitorPart = typeof MONITOR_PARTS[number];
 
 export interface MonitorSettings {
@@ -160,6 +160,8 @@ function rowHtml(r: WRow, s: MonitorSettings, f: MonitorFrame): string {
 }
 
 function footHtml(s: MonitorSettings, k: Totals, f: MonitorFrame): string {
+    // Without a foot, one comes back only while the widget cannot be refreshed.
+    if (!f.stale && !monitorShows(s, 'foot')) return '';
     const link = s.showAll !== false;
     const outage = monitorShows(s, 'incident') ? k.latest : null;
     // With the link off there is a foot only while it has something to warn about.

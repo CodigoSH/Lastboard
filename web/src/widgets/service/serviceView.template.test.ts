@@ -174,6 +174,11 @@ describe('the buttons', () => {
         const { buttons } = visibleActions(view(), schema, frame({ shows: k => k !== 'opt_pause' }));
         expect(buttons.map(a => a.id)).toEqual(['run']);
     });
+    test('without the foot there are no buttons and no menu of theirs either', () => {
+        const html = bodyHtml(view(), schema, frame({ w: 6, h: 3, open: MORE, shows: k => k !== 'foot' }), words);
+        expect(html).not.toContain('class="foot"');
+        expect(html).not.toContain('data-act');
+    });
     test('only what the reading allows now is offered', () => {
         const { buttons, toggles } = visibleActions(view({ actions: ['run', 'kids'] }), schema, frame());
         expect(buttons.map(a => a.id)).toEqual(['run']);

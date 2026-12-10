@@ -86,7 +86,7 @@ export function readForecast(data: any): Forecast | null {
 /* --------------------------------------------------------------- the settings */
 
 /** What can be turned off, apart from the forecast, which has had a setting of its own from the start. */
-export const WEATHER_PARTS = ['high_low', 'feels_wind', 'humidity_rain', 'hourly', 'sky', 'sun'] as const;
+export const WEATHER_PARTS = ['high_low', 'feels_wind', 'humidity_rain', 'hourly', 'foot', 'sky', 'sun'] as const;
 export type WeatherPart = typeof WEATHER_PARTS[number];
 
 export interface WeatherSettings {
@@ -228,6 +228,8 @@ function daysHtml(days: Day[], frame: WeatherFrame, words: Words): string {
 }
 
 function footHtml(f: Forecast, s: WeatherSettings, frame: WeatherFrame, words: Words, figures: FigureKey[]): string {
+    // Without a foot, one comes back only while the forecast cannot be read again.
+    if (frame.staleSince === undefined && !weatherShows(s, 'foot')) return '';
     const t = words.t;
     const today = f.days[0];
     const said: string[] = [];

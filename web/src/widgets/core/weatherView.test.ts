@@ -107,6 +107,12 @@ describe('what fits', () => {
         expect(html).toContain('dot warn');
         expect(html).toContain('widget.service.ago(40m)');
     });
+
+    test('with no foot wanted, has one only while it could not be renewed', () => {
+        const none = { ...S, show: { foot: false } };
+        expect(draw(4, 3, none)).not.toContain('class="foot"');
+        expect(draw(4, 3, none, { staleSince: NOW - 40 * 60_000 })).toContain('widget.service.ago(40m)');
+    });
 });
 
 test('the hours start at the one running in the place, not here', () => {

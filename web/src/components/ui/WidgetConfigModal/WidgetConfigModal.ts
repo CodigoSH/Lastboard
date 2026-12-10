@@ -499,6 +499,7 @@ class WidgetConfigModal extends HTMLElement {
         newContent.showDate = checked('clock-date');
         newContent.showCity = checked('clock-show-city');
         newContent.showSeconds = checked('clock-seconds');
+        if (checked('clock-foot')) delete newContent.showFoot; else newContent.showFoot = false;
         if (checked('clock-sun')) newContent.showSun = true; else delete newContent.showSun;
         if (this._clockZones.length) newContent.zones = this._clockZones; else delete newContent.zones;
 

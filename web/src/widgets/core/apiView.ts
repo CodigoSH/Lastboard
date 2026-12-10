@@ -42,7 +42,7 @@ export interface ApiConfig {
 }
 
 /** What is drawn until its owner turns it off. */
-export const API_PARTS = ['figures', 'list', 'updated', 'link'] as const;
+export const API_PARTS = ['figures', 'list', 'foot', 'updated', 'link'] as const;
 export type ApiPart = (typeof API_PARTS)[number] | 'history';
 
 /** Everything is on until it is turned off, but the chart: it has the server keep a reading an hour. */
@@ -236,6 +236,8 @@ export function footText(r: ApiReading, frame: ApiFrame, words: Words): string {
 }
 
 function footHtml(c: ApiConfig, r: ApiReading, frame: ApiFrame, words: Words): string {
+    // Without a foot, one comes back only while the service cannot be read.
+    if (!frame.stale && !apiShows(c, 'foot')) return '';
     const link = apiShows(c, 'link') ? linkOf(c) : '';
     const says = frame.stale || apiShows(c, 'updated');
     if (!says && !link) return '';

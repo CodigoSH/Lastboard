@@ -45,6 +45,7 @@ A wider widget has room for more figures: what it feels like, the wind, the humi
 | **Humidity and rain** | On | Two figures: the humidity now, and today's chance of rain. |
 | **Hour by hour** | On | The chart of the next 24 hours. |
 | **Show Forecast** | On | The row of coming days. |
+| **Show the footer** | On | Turn it off to give its room to the rest. It comes back only while the forecast cannot be refreshed. |
 | **Sky conditions** | On | The sky in words, in the foot. |
 | **Sunrise and sunset** | On | Today's, in the foot. |
 

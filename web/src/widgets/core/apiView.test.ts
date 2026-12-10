@@ -113,6 +113,7 @@ describe('what its owner turns off', () => {
         expect(html({ link: false })).not.toContain('href=');
         expect(html({ updated: false })).not.toContain('widget.api.updated');
         expect(html({ updated: false, link: false })).not.toContain('class="foot"');
+        expect(html({ foot: false })).not.toContain('class="foot"');
     });
     test('figures with nothing else to show stay', () => {
         expect(html({ figures: false }, FIGURES)).toContain('class="kpi"');
@@ -120,8 +121,9 @@ describe('what its owner turns off', () => {
         expect(apiHtml({ ...FIGURES, show: { figures: false, history: true } }, read(VALUES, HISTORY), frame(3, 1), words)).toContain('class="kpi"');
     });
     test('a reading that failed is said all the same', () => {
-        const c = { ...FIGURES, show: { updated: false, link: false } };
-        expect(apiHtml(c, read(VALUES), frame(3, 2, { stale: true }), words)).toContain('widget.api.unreachable');
+        for (const show of [{ updated: false, link: false }, { foot: false }] as Record<string, boolean>[]) {
+            expect(apiHtml({ ...FIGURES, show }, read(VALUES), frame(3, 2, { stale: true }), words)).toContain('widget.api.unreachable');
+        }
     });
 });
 

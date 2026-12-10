@@ -84,6 +84,7 @@ The **What to show** tab of the widget's settings has a box for each part. Every
 | Chart over time | The line of the first figure. **Off by default**, see below |
 | List of items | The rows |
 | Rows per list | 5, 10, 20 or 50 |
+| Show the footer | Turn it off to give its room to the rest. A reading that failed is still said |
 | Time of the last reading | When it was last read, in the foot. A reading that failed is always said |
 | Link to the service | **Open**, in the foot |
 

@@ -80,6 +80,13 @@ describe('the foot of the Proxmox widget', () => {
         expect(foot({})!.text).toBe('[widget.running_label]: 1/1');
         expect(foot({ settings: { showAll: false } })).toBeNull();
     });
+    test('with no foot wanted there is nothing in it, but for a hypervisor that could not be read', () => {
+        const settings = { show: { foot: false } };
+        const guests = [g({ running: false })];
+        expect(proxmoxSpec(input({ guests, settings }))).toMatchObject({ foot: null, buttons: [], link: false });
+        const failed = [{ name: 'Lab', error: 'proxmox.bad_token' }];
+        expect(proxmoxSpec(input({ guests, settings, failed }))).toMatchObject({ foot: { tone: 'warn' }, buttons: [], link: false });
+    });
 });
 
 describe('the buttons of the Proxmox widget', () => {

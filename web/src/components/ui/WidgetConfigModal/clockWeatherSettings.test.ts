@@ -61,7 +61,7 @@ function form(fields: Record<string, string | boolean>) {
 
 const MADRID = { name: 'Madrid', country: 'Spain', latitude: 40.4165, longitude: -3.7026, timezone: 'Europe/Madrid' };
 const BOGOTA = { name: 'Madrid', country: 'Colombia', latitude: 4.7, longitude: -74.2, timezone: 'America/Bogota' };
-const CLOCK = { 'clock-city': 'Madrid', 'clock-12h': false, 'clock-date': true, 'clock-show-city': true, 'clock-seconds': false, 'clock-sun': false };
+const CLOCK = { 'clock-city': 'Madrid', 'clock-12h': false, 'clock-date': true, 'clock-show-city': true, 'clock-seconds': false, 'clock-foot': true, 'clock-sun': false };
 const OLD = { city: 'Madrid', timezone: 'Europe/Madrid' };
 
 describe('the clock', () => {
@@ -70,6 +70,14 @@ describe('the clock', () => {
         await form(CLOCK).readClock(out, OLD);
         expect(out).toEqual({ ...OLD, hour12: false, showDate: true, showCity: true, showSeconds: false });
         expect(asked).toEqual([]);
+    });
+
+    test('keeps that its owner wants no foot, and nothing once they do', async () => {
+        const out: any = { ...OLD };
+        await form({ ...CLOCK, 'clock-foot': false }).readClock(out, OLD);
+        expect(out.showFoot).toBe(false);
+        await form(CLOCK).readClock(out, OLD);
+        expect('showFoot' in out).toBe(false);
     });
 
     test('with the sun turned on looks up where its city is, the one in its own time zone', async () => {

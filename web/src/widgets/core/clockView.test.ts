@@ -69,6 +69,9 @@ describe('the tile', () => {
         expect(sun).toMatch(/↓17:4\d</);
         expect(draw({ ...MADRID, showSun: true, latitude: undefined }, 2, 2)).not.toContain('class="sun"');
     });
+    test('has none when its owner wants the room', () => {
+        expect(draw({ ...MADRID, showSun: true, showFoot: false }, 2, 2)).not.toContain('class="foot"');
+    });
 
     test('lists the other zones with their time and the day they are on', () => {
         const html = draw({ ...MADRID, zones: ZONES }, 4, 2);

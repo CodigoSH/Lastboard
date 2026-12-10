@@ -3,7 +3,7 @@ import { escapeHtml as esc } from '../../../services/escape';
 import { SECRET_MASK, secretChange, secretsPatch, secretsSave, type SecretChange, type SecretsSave } from '../../../services/secretField';
 import { listWidgetSecrets } from '../../../services/widgetSecrets';
 import { serviceSchemas, shortSpan, testService } from '../../../services/serviceWidgets';
-import { stateFor, type Words } from '../../../widgets/service/serviceView.template';
+import { FOOT, stateFor, type Words } from '../../../widgets/service/serviceView.template';
 import type { Field, Schema, ServiceContent, ServiceReply } from '../../../widgets/service/serviceTypes';
 import type { AppSelect } from '../Select/Select';
 
@@ -80,8 +80,10 @@ export function showHtml(schema: Schema | undefined, content: ServiceContent): s
     const actionOptions = new Set((schema.actions ?? []).map(a => a.option).filter(Boolean));
 
     const body = groups.map(g => {
-        const checks = options.filter(o => o.group === g).map(o =>
-            `<label class="svc-ck"><input type="checkbox" class="tick" data-opt="${esc(o.key)}"${shown(content, o.key, o.default) ? ' checked' : ''}>${esc(t(o.label))}</label>`).join('');
+        const foot = g === 'widget.service.group_foot';
+        const whole = { key: FOOT, label: 'widget.show_foot', default: true };
+        const checks = [...(foot ? [whole] : []), ...options.filter(o => o.group === g)].map(o =>
+            `<label class="svc-ck${o.key === FOOT ? ' whole' : ''}"><input type="checkbox" class="tick" data-opt="${esc(o.key)}"${shown(content, o.key, o.default) ? ' checked' : ''}>${esc(t(o.label))}</label>`).join('');
         // A choice named like its group is the group's own (a period) and leads it; one with a name of
         // its own (rows per list) follows the boxes it tunes.
         const seg = (f: Field) => segHtml(f.key, (f.choices ?? []).map(c => ({ value: c.value, label: t(c.label) })), content.values?.[f.key] ?? f.default ?? '');
@@ -89,7 +91,7 @@ export function showHtml(schema: Schema | undefined, content: ServiceContent): s
         const tuned = selects.filter(f => f.group === g && f.label !== g).map(f => `<div class="svc-row">${esc(t(f.label))} ${seg(f)}</div>`).join('');
         const forActions = options.some(o => o.group === g && actionOptions.has(o.key));
         return `<fieldset class="svc-grp"><legend>${esc(t(g))}</legend>${own}${checks ? `<div class="svc-checks">${checks}</div>` : ''}${tuned}`
-            + `${forActions ? `<small class="svc-hint">${esc(t('widget.service.actions_hint'))}</small>` : ''}</fieldset>`;
+            + `${foot ? `<small class="svc-hint">${esc(t('widget.show_foot_hint'))}</small>` : ''}${forActions ? `<small class="svc-hint">${esc(t('widget.service.actions_hint'))}</small>` : ''}</fieldset>`;
     }).join('');
 
     const refresh = schema.refresh ?? [];

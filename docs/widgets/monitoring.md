@@ -56,5 +56,6 @@ The **What to show** tab has the rest. Everything is on until you turn it off:
 | Latency | The latency of each service |
 | Availability | The uptime of each service, from four columns |
 | The ones down first | Puts what is down at the top; the rest keep the order you gave them |
+| Show the footer | Turn it off to give its room to the rest. What is down is still red and first, and a list that could not be refreshed is still said |
 | Outage in progress | Which service is down and since when, in the foot |
 | Show the link to the page | The link in the foot |

@@ -37,7 +37,7 @@ The tile adapts to its size, not to the window:
 
 Point at a **chart** — or touch it — to read it: a mark follows the pointer and a box beside it says when that bar or point is from and the value of each line in it, with its unit. A dash means there was no reading then, such as a speed test that failed.
 
-The **footer** says what the service is doing — *Protection on*, *Automatic tests paused* — with a coloured dot, and what you chose to add: its version, and **Open →** to go to the service itself.
+The **footer** says what the service is doing — *Protection on*, *Automatic tests paused* — with a coloured dot, and what you chose to add: its version, and **Open →** to go to the service itself. Turn off **Show the footer** to give its room to the chart or the lists: its buttons go with it, and a service that does not answer is still said.
 
 ## The buttons
 

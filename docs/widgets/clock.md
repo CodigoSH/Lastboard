@@ -42,6 +42,7 @@ The city is written inside only when the widget's title does not already say it.
 | **Show Date** | On | Weekday, day and month, under the time. |
 | **Show City** | On | The city name, above the time. |
 | **Show Seconds** | Off | Add seconds to the time. |
+| **Show the footer** | On | Turn it off to give its room to the time. |
 | **Sunrise and sunset** | Off | Today's, in the foot, at the city's own time. |
 | **Other time zones** | None | Up to six more cities. Each shows its time, and **+1** or **−1** when it is on another day. |
 

@@ -29,7 +29,7 @@ export type DockerSettings = ContainerSettings & InfraSettings;
 
 /** What can be turned on and off, apart from the link to the page. */
 export const DOCKER_PARTS = [
-    'running', 'cpu', 'mem', 'images', 'containers', 'row_cpu', 'row_mem', 'stopped_first', 'start_stop', 'restart', 'logs', 'notice',
+    'running', 'cpu', 'mem', 'images', 'containers', 'row_cpu', 'row_mem', 'stopped_first', 'start_stop', 'restart', 'logs', 'foot', 'notice',
 ] as const;
 export type DockerPart = typeof DOCKER_PARTS[number];
 /** The ones that are off until somebody asks for them. */
@@ -219,8 +219,10 @@ export function dockerSpec(i: DockerWidgetInput): InfraSpec {
         rows.push({ sel: '', face: '', name: h.host.name, tone: 'r', said: note, values: [], note, actions: [] });
     }
 
+    // Without a foot its buttons go too, and one comes back only to say that a host does not answer.
+    const foot = dockerShows(i.settings, 'foot');
     const buttons: InfraButton[] = [];
-    if (i.canAct && dockerShows(i.settings, 'start_stop')) {
+    if (foot && i.canAct && dockerShows(i.settings, 'start_stop')) {
         buttons.push({
             id: 'start', label: i.t('docker.action_start'),
             on: entries.filter(e => !e.host.failed && isOff(e.c)).map(e => ({ sel: containerSel(e), name: entryOf(i.settings, e.host.host.id, e.c).label || containerName(e.c) })),
@@ -230,8 +232,8 @@ export function dockerSpec(i: DockerWidgetInput): InfraSpec {
         figures: figuresOf(entries, i),
         nodes: [],
         rows: dockerShows(i.settings, 'containers') ? rows : null,
-        foot: noticeOf(entries, i),
+        foot: foot || i.hosts.some(h => h.failed) ? noticeOf(entries, i) : null,
         buttons,
-        link: i.settings.showAll !== false,
+        link: foot && i.settings.showAll !== false,
     };
 }

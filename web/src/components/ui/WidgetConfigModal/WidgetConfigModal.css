@@ -1130,6 +1130,15 @@ dialog[open] {
     display: none;
 }
 
+/* The switch for the whole foot has a line of its own; off, what the foot would say counts for nothing. */
+.svc-ck.whole {
+    grid-column: 1 / -1;
+}
+
+.svc-checks:has(.whole input:not(:checked)) .svc-ck:not(.whole) {
+    opacity: .45;
+}
+
 /* The API widget's headers: a name and, beside it, a value that is a secret. */
 .header-rows {
     display: flex;

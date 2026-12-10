@@ -70,6 +70,7 @@ The **What to show** tab has a box for each part. Everything is on until you tur
 | Stopped or failing ones first | Off once you arrange the list, unless you turn it on as well |
 | Start and stop, Restart | The buttons |
 | View logs | A button on each row that opens the container's logs. **Off by default** |
+| Show the footer | Turn it off to give its room to the rest. **Start** and **Open** go with it; the buttons on each row stay. A host that does not answer is still said |
 | What is stopped or failing | The notice in the foot |
 | Show the link to the page | The link in the foot. Clicking a row still opens the page |
 

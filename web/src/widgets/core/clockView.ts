@@ -22,6 +22,7 @@ export interface ClockSettings {
     showCity?: boolean;
     showSeconds?: boolean;
     showSun?: boolean;
+    showFoot?: boolean;
     zones?: ClockZone[];
 }
 
@@ -133,5 +134,5 @@ export function clockHtml(s: ClockSettings, f: ClockFrame): string {
     const list = place ? `<div class="lst zones"><h4>${e(f.t('widget.clock.other_zones'))}</h4><ol>${rows}</ol></div>` : '';
 
     const body = place === 'beside' ? `<div class="cols beside">${time}${list}</div>` : place ? `${time}<div class="sep"></div>${list}` : time;
-    return `<div class="w${f.h <= 1 ? ' one' : ''}">${body}${f.h >= 2 ? footHtml(s, f) : ''}</div>`;
+    return `<div class="w${f.h <= 1 ? ' one' : ''}">${body}${f.h >= 2 && s.showFoot !== false ? footHtml(s, f) : ''}</div>`;
 }

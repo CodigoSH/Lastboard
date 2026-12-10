@@ -104,6 +104,11 @@ describe('the foot', () => {
         expect(html).toContain('dot warn');
         expect(html).toContain('>5m<');
     });
+
+    test('with no foot wanted, has one only then, whatever is down', () => {
+        expect(draw(3, 2, { show: { foot: false } })).not.toContain('class="foot"');
+        expect(draw(3, 2, { show: { foot: false } }, undefined, { stale: '5m' })).toContain('class="foot"');
+    });
 });
 
 describe('what is turned off', () => {
