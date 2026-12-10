@@ -35,6 +35,8 @@ If you try to leave the page with unsaved changes, the browser asks you to confi
 
 From start to end, in groups: undo and redo; heading 1, 2 and 3; bold, italic, underline, strikethrough and text color; bullet list, numbered list and checklist; insert link and insert image; align left, center, right and justify; quote, code block and clear formatting.
 
+Point at a code block, or touch it, and a button appears in its corner that copies the code. It works with the note locked too.
+
 How much of it shows follows the width of the widget. A narrow note keeps the everyday tools — bold, italic, bullet list and checklist — and puts the rest behind the three dots at the end, in a small panel with the same icons; rest the pointer on one to read its name. Escape or a click outside closes it. A wider one adds headings, underline, strikethrough, numbered list, link and image, and one wide enough for every tool shows them all in a single row.
 
 The **Toolbar** setting changes that: *Automatic* is the above, *Short* always keeps the everyday tools and the three dots, *Full* always shows every tool (on more than one row in a narrow note) and *Hidden* shows none, which gives a small note its space back; formatting as you type still works. Before 1.12 the toolbar was folded with an arrow and each browser remembered it: a note folded that way stays without its toolbar in that browser until you pick a setting.

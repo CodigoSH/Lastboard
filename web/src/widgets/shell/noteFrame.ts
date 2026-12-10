@@ -187,7 +187,7 @@ ${CONTROLS_CSS}
 :host([writing]) :is(.editor-container.fade-box, .preview)::before { content: ""; float: inline-end; width: 44px; height: 34px; }
 :host([writing]:not([data-view="split"])) .preview::before { width: 72px; }
 /* While the board is being arranged a click on a tile moves it: the way into the text waits. */
-:host([data-editing="true"]) .note-corner { display: none; }
+:host([data-editing="true"]) :is(.note-corner, .note-copy) { display: none; }
 .note-btn {
     position: relative; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0;
     border: 1px solid var(--border); border-radius: 6px; background: var(--surface-solid); color: var(--text-dim); cursor: pointer; transition: color .2s, border-color .2s;
@@ -202,6 +202,10 @@ ${CONTROLS_CSS}
     background: var(--warning-color); box-shadow: 0 0 0 2px var(--surface-solid);
 }
 .note-btn.failed::after { background: var(--danger-color); }
+/* The one that copies a block of code, over the block that is pointed at. */
+.note-copy { position: absolute; z-index: 9; width: 24px; height: 24px; opacity: 0; visibility: hidden; transition: opacity .15s, color .2s, border-color .2s; }
+.note-copy.on { opacity: 1; visibility: visible; }
+.note-btn.note-copy.done { color: var(--success-color); }
 :host([data-more]) .fade-box {
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 34px), transparent);
     mask-image: linear-gradient(to bottom, #000 calc(100% - 34px), transparent);

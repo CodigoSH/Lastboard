@@ -12,6 +12,7 @@ import { boardNoteIO } from './boardNoteIO';
 import { noteDrafts, type NoteDraft } from './noteDrafts';
 import { saveErrorMessage } from '../../services/saveError';
 import { markLock, noteFontSize, NOTE_FRAME_CSS, noteShows, tightBlocks, watchNoteSize } from '../shell/noteFrame';
+import { watchCode } from '../shell/noteCode';
 
 // ============================================================================
 // ICONS
@@ -37,6 +38,7 @@ export class MarkdownWidget extends HTMLElement {
     private _unsubscribeI18n: (() => void) | undefined;
     private _lastLockTime = 0;
     private _stopSize: (() => void) | undefined;
+    private _stopCode: (() => void) | undefined;
     private _note = new GuardedNote();
     private _unsubscribeStore: (() => void) | undefined;
     private _boundBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -61,6 +63,7 @@ export class MarkdownWidget extends HTMLElement {
         this.render();
         this.loadContent();
         this._stopSize = watchNoteSize(this, () => this.updateView());
+        this._stopCode = watchCode(this, this.shadowRoot!, () => ({ copy: i18n.t('attention.copy'), copied: i18n.t('attention.copied') }));
         this._unsubscribeI18n = i18n.subscribe(() => this.applyWords());
         // Drawn from the copy this browser kept; the real one arrives afterwards.
         this._unsubscribeStore = dashboardStore.subscribe(() => this.syncFromStore());
@@ -70,6 +73,7 @@ export class MarkdownWidget extends HTMLElement {
     disconnectedCallback() {
         window.removeEventListener('beforeunload', this._boundBeforeUnload);
         this._stopSize?.();
+        this._stopCode?.();
         this._unsubscribeI18n?.();
         this._unsubscribeStore?.();
         if (this._isDirty && this._editor) noteDrafts.hold(this._itemId, { text: this._editor.value, note: this._note });

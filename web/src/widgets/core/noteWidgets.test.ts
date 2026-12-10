@@ -20,6 +20,7 @@ function fakeElement() {
         },
         addEventListener() {}, setAttribute() {}, querySelector: () => null, querySelectorAll: () => [], childNodes: [],
         focus() { this.focused++; },
+        remove() {}, contains: () => false,
     };
 }
 
@@ -43,10 +44,12 @@ class FakeHost {
             // The tools menu lives in the markup; it is not drawn here.
             getElementById: () => null,
             getSelection: () => null,
+            appendChild() {}, addEventListener() {},
         };
         return this.shadowRoot;
     }
     toggleAttribute(name: string, on: boolean) { if (on) this.flags.add(name); else this.flags.delete(name); }
+    addEventListener() {}
     // The size the frame follows: a tile with none yet.
     setAttribute() {}
     removeAttribute() {}
@@ -63,6 +66,7 @@ const sanitizers: Array<() => void> = [];
 let browser: StandIns;
 beforeAll(async () => {
     browser = install();
+    (document as any).createElement = fakeElement;
     Object.defineProperty(globalThis, 'HTMLElement', { value: FakeHost, configurable: true, writable: true });
     Object.defineProperty(globalThis, 'customElements', {
         value: { define: (tag: string, c: new () => any) => { tags.set(tag, c); }, get: (tag: string) => tags.get(tag) },

@@ -43,7 +43,7 @@ Lastboard renders Markdown with its own small parser, not a full Markdown implem
 | `**bold**`, `__bold__` | Bold. |
 | `*italic*`, `_italic_` | Italic. |
 | `` `code` `` | Inline code. |
-| Three backticks around a block | A fenced code block, with an optional language name after the opening fence. |
+| Three backticks around a block | A fenced code block, with an optional language name after the opening fence. Point at it, or touch it, for the button that copies it. |
 | `- item`, `* item` | A bullet list. |
 | `1. item` | A numbered list. |
 | `[ ] task`, `[x] task` | A task box, ticked or not; a ticked one is crossed out. `- [ ] task` works too. |

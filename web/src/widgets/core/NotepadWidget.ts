@@ -24,6 +24,7 @@ import {
     markLock, noteFontSize, NOTE_FRAME_CSS, noteToolbar, noteToolbarTier, toolbarFolded, toolShown, watchNoteSize,
     type NoteTier, type NoteToolbar, type ToolTier,
 } from '../shell/noteFrame';
+import { watchCode } from '../shell/noteCode';
 import { placeOverButton, raiseTile } from '../shell/controls';
 
 // ============================================================================
@@ -323,6 +324,7 @@ export class NotepadWidget extends HTMLElement {
     private _unsubscribeStore: (() => void) | undefined;
     private _note = new GuardedNote();
     private _stopSize: (() => void) | undefined;
+    private _stopCode: (() => void) | undefined;
     private _toolbar: NoteToolbar = 'auto';
     private _menu: HTMLElement | null = null;
     /** The last save did not go through, and nothing was typed since. */
@@ -353,6 +355,7 @@ export class NotepadWidget extends HTMLElement {
         this.render();
         this.loadContent();
         this._stopSize = watchNoteSize(this, () => this.relayout());
+        this._stopCode = watchCode(this, this.shadowRoot!, () => ({ copy: i18n.t('attention.copy'), copied: i18n.t('attention.copied') }));
         document.addEventListener('mousedown', this._onOutside);
         document.addEventListener('keydown', this._onEscape, true);
         // The note is read once when drawn, from the copy this browser kept, and
@@ -368,6 +371,7 @@ export class NotepadWidget extends HTMLElement {
         document.removeEventListener('mousedown', this._onOutside);
         document.removeEventListener('keydown', this._onEscape, true);
         this._stopSize?.();
+        this._stopCode?.();
         this.closeMenu();
         if (this._unsubscribeI18n) this._unsubscribeI18n();
         if (this._unsubscribeStore) this._unsubscribeStore();
