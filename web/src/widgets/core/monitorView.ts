@@ -2,6 +2,7 @@ import { escapeHtml as e } from '../../services/escape';
 import { chooseServices } from '../../services/monitorServices';
 import { FALLBACK_ICON } from '../shell/rows';
 import { stateHtml } from '../service/serviceView.template';
+import { figureHtml, type FigureParts, type Shape } from '../shell/figure';
 
 /**
  * How the Monitoring widget draws the services being watched. Pure: the widget hands in what the server said,
@@ -57,6 +58,7 @@ export interface MonitorFrame {
     /** A moment as short as it can be said: only the time, when it was today. */
     since(iso: string): string;
     icon(icon: string): string;
+    shape?: Shape;
 }
 
 /* ---------------------------------------------------------------- the totals */
@@ -102,14 +104,16 @@ const level = (pct: number) => (rounded(pct) >= 99 ? '' : rounded(pct) >= 95 ? '
 
 /* ---------------------------------------------------------------- the pieces */
 
-const figure = (label: string, value: string, unit = '', accent = false) =>
-    `<div class="kpi"><i title="${e(label)}">${e(label)}</i><b${accent ? ' class="acc"' : ''}><span dir="ltr">${e(value)}${unit ? `<small>${unit}</small>` : ''}</span></b></div>`;
+const figure = (f: MonitorFrame, label: string, value: string, unit = '', more: Partial<FigureParts> = {}) => figureHtml({
+    label: e(label), labelAttrs: ` title="${e(label)}"`,
+    value: `<span dir="ltr">${e(value)}${unit ? `<small>${unit}</small>` : ''}</span>`, ...more,
+}, f.shape);
 
 function figuresHtml(s: MonitorSettings, k: Totals, f: MonitorFrame): string {
-    const online = figure(f.t('status.online'), `${f.num(k.up)}/${f.num(k.all)}`);
-    const down = figure(f.t('monitorpage.down'), f.num(k.down), '', k.down > 0);
-    const uptime = monitorShows(s, 'uptime') && k.uptime !== null ? figure(f.t(f.w >= 5 ? 'monitorpage.kpi_availability' : 'monitorpage.sort_uptime'), percent(k.uptime, f), '%') : '';
-    const latency = monitorShows(s, 'latency') && k.latency !== null ? figure(f.t('widget.monitor.avg_latency'), f.num(Math.round(k.latency)), 'ms') : '';
+    const online = figure(f, f.t('status.online'), `${f.num(k.up)}/${f.num(k.all)}`);
+    const down = figure(f, f.t('monitorpage.down'), f.num(k.down), '', { tone: k.down > 0 ? 'acc' : '' });
+    const uptime = monitorShows(s, 'uptime') && k.uptime !== null ? figure(f, f.t(f.w >= 5 ? 'monitorpage.kpi_availability' : 'monitorpage.sort_uptime'), percent(k.uptime, f), '%', { share: k.uptime }) : '';
+    const latency = monitorShows(s, 'latency') && k.latency !== null ? figure(f, f.t('widget.monitor.avg_latency'), f.num(Math.round(k.latency)), 'ms') : '';
     const summary = monitorShows(s, 'summary');
     // A small tile says what is wrong before the averages; a wide one has room for everything.
     const all = f.h <= 1

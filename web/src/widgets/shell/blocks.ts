@@ -30,6 +30,24 @@ export const BLOCKS_CSS = `
 .kpi b.acc { color: var(--accent); }
 .kpi .bar { height: 4px; border-radius: 99px; background: var(--track); margin-top: 6px; overflow: hidden; }
 .kpi .bar > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.kpi .bar.none { background: none; }
+.kpi .bar.good > span { background: var(--ok); } .kpi .bar.warn > span { background: var(--warn); } .kpi .bar.bad > span { background: var(--danger); }
+.kpi b.good { color: var(--ok); } .kpi b.warn { color: var(--warn); } .kpi b.bad { color: var(--danger); }
+/* The ring gives way to the value: smaller where the two are tight, and away where they do not fit. */
+.kpi.ringed { display: flex; align-items: center; gap: 8px; flex: 1.2; container-type: inline-size; }
+.kpi.ringed .tx { min-width: 0; flex: 1; }
+.ring { width: 36px; height: 36px; flex: none; fill: none; stroke: var(--accent); stroke-width: 4; }
+@container (max-width: 94px) { .ring { width: 26px; height: 26px; margin-inline-end: -2px; stroke-width: 5; } }
+@container (max-width: 82px) { .ring { display: none; } }
+.ring .t { stroke: var(--track); }
+.ring .v { stroke-linecap: round; }
+.spk { display: block; width: 100%; height: 16px; margin-top: 5px; fill: none; stroke: var(--accent); stroke-width: 1.5; }
+.spk polyline { vector-effect: non-scaling-stroke; }
+:is(.ring, .spk).good { stroke: var(--ok); } :is(.ring, .spk).warn { stroke: var(--warn); } :is(.ring, .spk).bad { stroke: var(--danger); }
+/* The place kept for a bar or a line is only needed beside one. */
+:is(.kpis, .mini):not(:has(svg.spk, .bar > span)) .gap { display: none; }
+/* Rings are taller than the figures beside them that have none. */
+.kpis:has(.ringed) { align-items: center; }
 .mini { flex: 1; display: flex; align-items: center; gap: 12px; padding: 0 14px 6px; }
 .mini .kpi b { font-size: calc(17px * var(--fs, 1)); margin-top: 4px; }
 .arrow-dn { color: var(--ok); } .arrow-up { color: var(--accent); }
@@ -58,6 +76,10 @@ export const BLOCKS_CSS = `
 .tip .k { width: 7px; height: 7px; border-radius: 2px; background: var(--c); flex: none; }
 .chart svg .s-mut { opacity: .45; }
 .chart svg .area { opacity: .10; stroke: none; }
+.chart svg .area.full { opacity: .28; }
+/* The first and the last sit on the edges, whole. */
+.chart svg:has(.dotted) { overflow: visible; }
+.chart svg .dotted { fill: none; stroke-width: 5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .chart svg .line { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
 .chart .axis { display: flex; justify-content: space-between; font: 400 calc(9px * var(--fs, 1))/1 var(--font-mono); color: var(--text-dim); opacity: .7; padding-top: 4px; }
 /* Time runs left to right in every language, as the chart above it is drawn: oldest first, now last. */

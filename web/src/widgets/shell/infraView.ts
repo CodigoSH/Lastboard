@@ -1,6 +1,7 @@
 import { icon, type IconName } from '../../components/ui/infra/infra.template';
 import { escapeHtml as e } from '../../services/escape';
 import { FALLBACK_ICON } from './rows';
+import { figureHtml, type Shape } from './figure';
 
 /**
  * How Docker and Proxmox are drawn on a tile: figures, the nodes, one row per container or machine, and a foot
@@ -111,6 +112,7 @@ export interface InfraFrame {
     open: string | null;
     /** What is being started or stopped. */
     busy: { action: string; sel: string } | null;
+    shape?: Shape;
     t: T;
 }
 
@@ -123,9 +125,15 @@ export const clampPct = (n: number): number => (Number.isFinite(n) ? Math.min(10
 
 /* ---------------------------------------------------------------- the pieces */
 
-function figureHtml(k: InfraFigure): string {
-    const bar = k.pct === undefined ? '' : `<div class="bar"><span style="width:${Math.round(clampPct(k.pct))}%;background:${barColour(k.pct)}"></span></div>`;
-    return `<div class="kpi" title="${e(k.title ?? k.label)}"><i>${e(k.label)}</i><b${k.accent ? ' class="acc"' : ''}><span dir="ltr">${e(k.value)}${k.unit ? `<small>${e(k.unit)}</small>` : ''}</span></b>${bar}</div>`;
+function figure(k: InfraFigure, shape?: Shape): string {
+    return figureHtml({
+        label: e(k.label), attrs: ` title="${e(k.title ?? k.label)}"`,
+        value: `<span dir="ltr">${e(k.value)}${k.unit ? `<small>${e(k.unit)}</small>` : ''}</span>`,
+        tone: k.accent ? 'acc' : '',
+        share: k.pct === undefined ? undefined : Math.round(clampPct(k.pct)),
+        level: k.pct === undefined ? '' : k.pct >= 90 ? 'bad' : k.pct >= 60 ? 'warn' : '',
+        bar: true, strains: true,
+    }, shape);
 }
 
 function valueHtml(v: InfraValue): string {
@@ -184,7 +192,7 @@ export function infraHtml(s: InfraSpec, f: InfraFrame): string {
     if (s.state !== undefined) return `<div class="w"><div class="state">${e(s.state)}</div></div>`;
     const tier = infraTier(f.w, f.h);
     const ordered = tier === 'mini' ? [...s.figures.filter(k => !k.miniLast), ...s.figures.filter(k => k.miniLast)] : s.figures;
-    const figures = ordered.slice(0, Math.max(1, f.w)).map(figureHtml).join('');
+    const figures = ordered.slice(0, Math.max(1, f.w)).map(k => figure(k, f.shape)).join('');
     if (tier === 'mini') return `<div class="w"><div class="mini">${figures}</div></div>`;
 
     const rows = s.rows;

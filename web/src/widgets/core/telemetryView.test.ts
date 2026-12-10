@@ -3,6 +3,7 @@ import type { Words } from '../service/serviceView.template';
 import {
     drawsProcesses, hourChart, metricsOf, nameOf, telemetryHtml, telemetryShows, wanted,
     type HealthPoint, type Readings, type TelemetryConfig, type TelemetryFrame,
+    needsHistory,
 } from './telemetryView';
 
 const words: Words = {
@@ -181,4 +182,11 @@ describe('the foot', () => {
         expect(draw(3, 2, { interval: 10000 })).toContain('monitorpage.every{&quot;time&quot;:&quot;10s&quot;}');
         expect(count(draw(3, 2, { source: 'custom', url: 'http://x/api', link: 'javascript:alert(1)' }), '<a ')).toBe(0);
     });
+});
+
+test('the last hour is asked for by the small line under each figure too, with the chart off or in a single row', () => {
+    const off = { widgetId: 'telemetry', show: { history: false } } as TelemetryConfig;
+    expect(needsHistory(off, { w: 3, h: 1 })).toBe(false);
+    expect(needsHistory({ ...off, look: { figures: 'spark' } } as TelemetryConfig, { w: 3, h: 1 })).toBe(true);
+    expect(needsHistory({ widgetId: 'telemetry' } as TelemetryConfig, { w: 3, h: 2 })).toBe(true);
 });

@@ -1,0 +1,66 @@
+import { describe, expect, test } from 'bun:test';
+import { figureHtml, type FigureParts, type Shape } from './figure';
+
+const shape = (more: Partial<Shape>): Shape => ({ figures: '', chart: '', levels: false, ...more });
+const draw = (p: Partial<FigureParts>, s: Partial<Shape> = {}) => figureHtml({ label: 'CPU', value: '42', ...p }, shape(s));
+
+describe('a figure', () => {
+    test('is drawn as its widget does while nothing is chosen', () => {
+        expect(draw({ share: 42, bar: true })).toContain('<div class="bar"><span style="width:42%"></span></div>');
+        expect(draw({ share: 42 })).not.toContain('class="bar');
+        expect(draw({ spacer: true })).toContain('class="bar none"');
+        expect(figureHtml({ label: 'CPU', value: '42', share: 42, bar: true })).toBe(draw({ share: 42, bar: true }));
+    });
+
+    test('takes what its owner chose', () => {
+        const p = { share: 42, bar: true, past: [1, 2, 3] };
+        expect(draw(p, { figures: 'number' })).not.toMatch(/class="(bar|ring|spk)/);
+        expect(draw({ share: 42 }, { figures: 'bar' })).toContain('width:42%');
+        expect(draw(p, { figures: 'ring' })).toContain('stroke-dasharray="42 100"');
+        expect(draw(p, { figures: 'spark' })).toMatch(/<svg class="spk"[^>]*><polyline points="0\.0,/);
+    });
+
+    test('keeps to a number where there is no whole to be a share of', () => {
+        expect(draw({}, { figures: 'ring' })).toBe(draw({}));
+        expect(draw({}, { figures: 'bar' })).not.toContain('<span style');
+    });
+
+    test('leaves a hole where nobody read, and draws nothing from a single reading', () => {
+        const lines = (past: (number | null)[]) => draw({ past }, { figures: 'spark' }).match(/<polyline/g)?.length ?? 0;
+        expect(lines([1, 2, null, 3, 4])).toBe(2);
+        expect(lines([5])).toBe(0);
+        expect(lines([])).toBe(0);
+    });
+
+    test('never draws less than nothing nor more than the whole', () => {
+        expect(draw({ share: 140 }, { figures: 'ring' })).toContain('stroke-dasharray="100 100"');
+        expect(draw({ share: -3, bar: true })).toContain('width:0%');
+        expect(draw({ share: 0 }, { figures: 'ring' })).not.toContain('class="v"');
+    });
+
+    test('says what can be chosen for it, and how it is while nothing is', () => {
+        expect(draw({ share: 1, strains: true, past: [], bar: true })).toContain('data-can="share spark level" data-own="bar"');
+        expect(draw({ share: 1 })).toContain('data-can="share" data-own="number"');
+        expect(draw({ strains: true })).not.toContain('data-can');
+    });
+});
+
+describe('told by colours', () => {
+    const tone = (share: number, more: Partial<FigureParts> = {}) => draw({ share, strains: true, bar: true, tone: 'acc', ...more }, { levels: true }).match(/<b class="(\w+)"/)![1];
+
+    test('a share is green, amber from 70 and red from 90', () => {
+        expect([0, 69.9, 70, 89.9, 90, 100].map(v => tone(v))).toEqual(['good', 'good', 'warn', 'warn', 'bad', 'bad']);
+    });
+
+    test('in place of what its widget warns about, on its bar, its ring and its line too', () => {
+        expect(tone(65, { level: 'warn' })).toBe('good');
+        for (const figures of ['bar', 'ring', 'spark'] as const) {
+            expect(draw({ share: 95, strains: true, past: [1, 2] }, { levels: true, figures })).toMatch(/class="(bar|ring|spk) bad"/);
+        }
+    });
+
+    test('not where more is better, nor where there is no share', () => {
+        expect(tone(99, { strains: false })).toBe('acc');
+        expect(draw({ tone: 'acc', strains: true }, { levels: true })).toContain('<b class="acc">');
+    });
+});

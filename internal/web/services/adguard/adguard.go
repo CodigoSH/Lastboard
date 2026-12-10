@@ -334,8 +334,8 @@ func activity(sx stats, now time.Time) services.Chart {
 		}
 	}
 	return services.Chart{Key: "activity", Kind: "bars", Title: title, Times: times, Series: []services.Series{
-		{Label: k("queries"), Points: queries},
-		{Label: k("blocked_short"), Tone: "accent", Points: blocked},
+		{Label: k("queries"), Of: "queries", Points: queries},
+		{Label: k("blocked_short"), Of: "blocked", Tone: "accent", Points: blocked},
 	}}
 }
 

@@ -272,6 +272,8 @@ type Chart struct {
 type Series struct {
 	Label string `json:"label"`
 	Tone  string `json:"tone,omitempty"`
+	// Of: the key of the figure these points are the past of.
+	Of string `json:"of,omitempty"`
 	// Unit the points are in, written after a value when one is pointed at.
 	Unit   string     `json:"unit,omitempty"`
 	Points []*float64 `json:"points"`

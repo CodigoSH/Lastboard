@@ -6,7 +6,7 @@ Open it in edit mode: the tile's **⋮** menu, **Edit**, **Personalize**. Beside
 
 ## Quick style
 
-Five styles that set everything below at once, except the letter size. Change anything you like afterwards.
+Five styles that set the colors, the background and the border at once. They leave the letter size and what you chose under [Display](#display) as they are. Change anything you like afterwards.
 
 | Style | What it does |
 | :--- | :--- |
@@ -15,6 +15,21 @@ Five styles that set everything below at once, except the letter size. Change an
 | **Solid** | A plain dark background, with no border. |
 | **Line** | A colored line down one side and square corners. |
 | **Clean** | No background and no border: the widget sits straight on the board. |
+
+## Display
+
+How the readings are drawn. Only what the tile can show at its size is offered: a ring needs a percentage, and a mini chart needs a past.
+
+| Option | Choices | Where |
+| :--- | :--- | :--- |
+| **Figures** | **Number only**, **With a bar**, **Ring**, **Mini chart** | The bar and the ring, on percentages. The mini chart, on Server Health, on the figures a [service](service.md) keeps a history of, and on the first figure of an [API widget](api.md) with its chart turned on. |
+| **Chart** | **Line**, **Area**, **Bars**, **Steps**, **Dots**, **Heat** | Any widget with a chart on the tile. |
+| **Color by value** | Off | Percentages in green, amber from 70 % and red from 90 %, on Server Health, Docker, Proxmox and the API widget. |
+
+- A ring gets smaller, or is left out, where it does not fit beside its value.
+- **Bars** always start at zero, so a temperature that changes little looks flat. A line shows it better.
+- In **Heat** each square is a reading, stronger the higher it is. Each series has its own scale.
+- Pointing at the chart, or touching it, says the time and the value in all six.
 
 ## Options
 

@@ -20,7 +20,7 @@ describe('a look in a widget\'s content', () => {
     });
 
     test('comes back as it was written, every part of it', () => {
-        const all = look({ accent: '#60a5fa', second: '#4ade80', bg: 'tint', bgColor: '#f472b6', tint: 33, edge: '#facc15', width: 3, line: 'dashed', corners: 'round', text: 'large' });
+        const all = look({ accent: '#60a5fa', second: '#4ade80', bg: 'tint', bgColor: '#f472b6', tint: 33, edge: '#facc15', width: 3, line: 'dashed', corners: 'round', text: 'large', figures: 'ring', chart: 'heat', levels: true });
         expect(readLook(stored(all))).toEqual(all);
     });
 
@@ -39,7 +39,7 @@ describe('a look in a widget\'s content', () => {
         // A whole colour first, short or long: what follows it must not come along.
         for (const start of ['#fff', '#ffffff']) {
             const evil = `${start}; background-image: url(//evil.test/x)"><b>`;
-            const l = readLook({ borderColor: evil, borderWidth: evil, look: { accent: evil, second: evil, bg: evil, bgColor: evil, tint: evil, line: evil, corners: evil, text: evil } });
+            const l = readLook({ borderColor: evil, borderWidth: evil, look: { accent: evil, second: evil, bg: evil, bgColor: evil, tint: evil, line: evil, corners: evil, text: evil, figures: evil, chart: evil, levels: evil } });
             expect(l).toEqual(look());
         }
         for (const value of [null, 5, 'solid', [], true]) expect(readLook({ look: value })).toEqual(look());
@@ -48,10 +48,11 @@ describe('a look in a widget\'s content', () => {
 });
 
 describe('one-click styles', () => {
-    test('each is told from the others, and none changes the size of the letters', () => {
+    test('each is told from the others, and none changes the size of the letters or what is drawn', () => {
         const names = Object.keys(LOOK_PRESETS);
         for (const a of names) {
-            expect(presetLook(a, look({ text: 'large', accent: '#123456' })).text).toBe('large');
+            expect(presetLook(a, look({ text: 'large', accent: '#123456', figures: 'ring', chart: 'dots', levels: true })))
+                .toMatchObject({ text: 'large', figures: 'ring', chart: 'dots', levels: true });
             for (const b of names) expect(sameLook(presetLook(a, look()), presetLook(b, look()))).toBe(a === b);
         }
     });

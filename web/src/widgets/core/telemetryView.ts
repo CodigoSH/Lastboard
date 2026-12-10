@@ -4,6 +4,8 @@ import type { Chart } from '../service/serviceTypes';
 import { valueParts } from './apiView';
 import { serverLink, telemetrySource } from './remoteTelemetry';
 import { telemetryInterval } from './telemetryInterval';
+import { figureHtml, type Shape } from '../shell/figure';
+import { readLook } from '../../services/widgetLook';
 
 /**
  * How Server Health is drawn: the figures of a machine, the last hour of the first of them, the programs that use
@@ -76,6 +78,9 @@ function columns({ w, h }: Size): number {
 
 export const drawsChart = (c: TelemetryConfig, s: Size): boolean => tierOf(s.w, s.h) !== 'mini' && telemetryShows(c, 'history');
 
+/** The last hour is asked for by its chart, and by the small line under each figure. */
+export const needsHistory = (c: TelemetryConfig, s: Size): boolean => drawsChart(c, s) || readLook(c).figures === 'spark';
+
 /** Only this machine and Glances list their processes. */
 export const drawsProcesses = (c: TelemetryConfig, s: Size): boolean =>
     tierOf(s.w, s.h) === 'full' && telemetryShows(c, 'processes') && ['local', 'glances'].includes(telemetrySource(c.source));
@@ -104,6 +109,7 @@ export interface TelemetryFrame extends Size {
     reason?: string;
     /** The last try failed and what is shown is the reading before it. */
     stale?: boolean;
+    shape?: Shape;
 }
 
 interface Figure {
@@ -115,13 +121,15 @@ interface Figure {
     share?: number;
     level?: Level;
     accent?: boolean;
+    /** The last hour of it. */
+    past?: (number | null)[];
     /** Why it is a dash. */
     title?: string;
 }
 
 const degrees = (c: number, imperial: boolean) => (imperial ? c * 9 / 5 + 32 : c);
 
-function figures(c: TelemetryConfig, r: Readings, f: TelemetryFrame, words: Words): Figure[] {
+function figures(c: TelemetryConfig, r: Readings, points: HealthPoint[] | undefined, f: TelemetryFrame, words: Words): Figure[] {
     const share = (label: string, v: number | null, warn: number, bad: number, missing: string): Figure => {
         if (v === null) return { label, text: '—', title: f.reason || missing };
         const whole = Math.round(Math.min(100, Math.max(0, v)));
@@ -130,11 +138,12 @@ function figures(c: TelemetryConfig, r: Readings, f: TelemetryFrame, words: Word
     const none = words.t('widget.telemetry.remote.no_metric');
     const out: Figure[] = metricsOf(c).map(m => {
         const label = words.t(`widget.telemetry.${m}`);
-        if (m !== 'temp') return { ...share(label, r[m], 60, 80, none), accent: m === 'cpu' };
+        const past = minutesOf(points, m);
+        if (m !== 'temp') return { ...share(label, r[m], 60, 80, none), accent: m === 'cpu', past };
         if (r.temp === null) return { label, text: '—', title: f.reason || words.t('widget.telemetry.remote.no_sensor') };
         return {
             label, text: words.num(Math.round(degrees(r.temp, f.imperial))), unit: f.imperial ? '°F' : '°C',
-            level: level(Math.round(r.temp), 50, 70),
+            level: level(Math.round(r.temp), 50, 70), past,
         };
     });
     if (r.disk !== undefined && telemetryShows(c, 'disk')) out.push(share(words.t('server_info.disk'), r.disk, 75, 90, none));
@@ -151,20 +160,34 @@ function figures(c: TelemetryConfig, r: Readings, f: TelemetryFrame, words: Word
     return out;
 }
 
-function figureHtml(k: Figure): string {
+function figure(k: Figure, shape?: Shape): string {
     const arrow = k.arrow ? `<span class="arrow-${k.arrow}">${k.arrow === 'dn' ? '↓' : '↑'}</span> ` : '';
-    const cls = [k.accent ? 'acc' : '', k.level && k.share === undefined ? k.level : ''].filter(Boolean).join(' ');
-    // One with nothing to fill keeps the place of its bar, so the figures of a row stand level.
-    const bar = k.share === undefined ? '<div class="bar none"></div>'
-        : `<div class="bar${k.level ? ` ${k.level}` : ''}"><span style="width:${k.share}%"></span></div>`;
-    return `<div class="kpi"${k.title ? ` title="${e(k.title)}"` : ''}><i title="${e(k.label)}">${arrow}${e(k.label)}</i>`
-        + `<b${cls ? ` class="${cls}"` : ''}><bdi dir="ltr">${e(k.text)}${k.unit ? `<small>${e(k.unit)}</small>` : ''}</bdi></b>`
-        + `${bar}</div>`;
+    return figureHtml({
+        label: `${arrow}${e(k.label)}`, labelAttrs: ` title="${e(k.label)}"`,
+        value: `<bdi dir="ltr">${e(k.text)}${k.unit ? `<small>${e(k.unit)}</small>` : ''}</bdi>`,
+        attrs: k.title ? ` title="${e(k.title)}"` : '',
+        tone: k.accent ? 'acc' : '',
+        share: k.share, level: k.level, past: k.past, bar: true, spacer: true, strains: true,
+    }, shape);
 }
 
 /* -------------------------------------------------------- the last hour */
 
 const MINUTES = 60;
+
+/** The last hour of a reading on an even scale of minutes: one nobody read is a gap. */
+function minutesOf(points: HealthPoint[] | undefined, metric: Metric): (number | null)[] {
+    if (!points?.length) return [];
+    const column = METRICS.indexOf(metric) + 1;
+    const last = points[points.length - 1][0];
+    const out: (number | null)[] = Array(MINUTES + 1).fill(null);
+    for (const p of points) {
+        const i = MINUTES - Math.round((last - p[0]) / 60);
+        const v = p[column];
+        if (i >= 0 && typeof v === 'number') out[i] = v;
+    }
+    return out;
+}
 
 /** The last hour of the first figure shown, on an even scale of minutes: one nobody read is a gap in its line. */
 export function hourChart(c: TelemetryConfig, points: HealthPoint[] | undefined, imperial: boolean): Chart | null {
@@ -172,12 +195,7 @@ export function hourChart(c: TelemetryConfig, points: HealthPoint[] | undefined,
     const column = METRICS.indexOf(metric) + 1;
     if (!points || points.filter(p => typeof p[column] === 'number').length < 2) return null;
     const last = points[points.length - 1][0];
-    const values: (number | null)[] = Array(MINUTES + 1).fill(null);
-    for (const p of points) {
-        const i = MINUTES - Math.round((last - p[0]) / 60);
-        const v = p[column];
-        if (i >= 0 && typeof v === 'number') values[i] = metric === 'temp' ? degrees(v, imperial) : v;
-    }
+    const values = minutesOf(points, metric).map(v => (v !== null && metric === 'temp' ? degrees(v, imperial) : v));
     return {
         key: 'history',
         kind: 'lines',
@@ -234,16 +252,16 @@ function footHtml(c: TelemetryConfig, r: Readings, f: TelemetryFrame, words: Wor
 
 export function telemetryHtml(c: TelemetryConfig, r: Readings, points: HealthPoint[] | undefined, f: TelemetryFrame, words: Words): string {
     const tier = tierOf(f.w, f.h);
-    const shown = figures(c, r, f, words).slice(0, columns(f));
+    const shown = figures(c, r, points, f, words).slice(0, columns(f));
     // What comes in without what goes out is half a figure.
     if (shown[shown.length - 1]?.arrow === 'dn') shown.pop();
-    const top = shown.map(figureHtml).join('');
+    const top = shown.map(k => figure(k, f.shape)).join('');
     if (tier === 'mini') return `<div class="w"><div class="mini">${top}</div></div>`;
 
     const parts: string[] = [];
     if (drawsChart(c, f)) {
         const chart = hourChart(c, points, f.imperial);
-        parts.push(chart ? chartHtml(chart, words, tier === 'full') : note(f.reason || words.t('widget.telemetry.history_wait')));
+        parts.push(chart ? chartHtml(chart, words, tier === 'full', f.shape) : note(f.reason || words.t('widget.telemetry.history_wait')));
     }
     if (drawsProcesses(c, f)) parts.push(processesHtml(r.processes, f.h, words));
     const body = parts.length > 1 ? `<div class="cols">${parts.join('')}</div>` : parts.join('');
@@ -252,11 +270,6 @@ export function telemetryHtml(c: TelemetryConfig, r: Readings, points: HealthPoi
 
 export const TELEMETRY_CSS = `
 :host([data-link]) { cursor: pointer; }
-.kpi b.warn { color: var(--warn); }
-.kpi b.bad { color: var(--danger); }
-.kpi .bar.warn > span { background: var(--warn); }
-.kpi .bar.bad > span { background: var(--danger); }
-.kpi .bar.none { background: none; }
 .slim .lg { display: none; }
 .cols { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 .foot .dot.bad { background: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 15%, transparent); }

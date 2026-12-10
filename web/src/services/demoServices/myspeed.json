@@ -203,6 +203,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "of": "down",
        "unit": "Mb/s",
        "points": [
         747.09,
@@ -218,6 +219,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "of": "up",
        "unit": "Mb/s",
        "points": [
         254.22,
@@ -232,6 +234,7 @@
       },
       {
        "label": "widget.service.myspeed.ping",
+       "of": "ping",
        "unit": "ms",
        "points": [
         12,
@@ -395,6 +398,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "of": "down",
        "unit": "Mb/s",
        "points": [
         787.31,
@@ -452,6 +456,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "of": "up",
        "unit": "Mb/s",
        "points": [
         259.72,
@@ -508,6 +513,7 @@
       },
       {
        "label": "widget.service.myspeed.ping",
+       "of": "ping",
        "unit": "ms",
        "points": [
         18,
@@ -753,6 +759,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "of": "down",
        "unit": "Mb/s",
        "points": [
         787.31,
@@ -810,6 +817,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "of": "up",
        "unit": "Mb/s",
        "points": [
         259.72,
@@ -866,6 +874,7 @@
       },
       {
        "label": "widget.service.myspeed.ping",
+       "of": "ping",
        "unit": "ms",
        "points": [
         18,
@@ -1111,6 +1120,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "of": "down",
        "unit": "Mb/s",
        "points": [
         787.31,
@@ -1168,6 +1178,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "of": "up",
        "unit": "Mb/s",
        "points": [
         259.72,
@@ -1224,6 +1235,7 @@
       },
       {
        "label": "widget.service.myspeed.ping",
+       "of": "ping",
        "unit": "ms",
        "points": [
         18,
@@ -1467,6 +1479,7 @@
       {
        "label": "widget.service.myspeed.down",
        "tone": "ok",
+       "of": "down",
        "unit": "Mb/s",
        "points": [
         787.31,
@@ -1524,6 +1537,7 @@
       {
        "label": "widget.service.myspeed.up",
        "tone": "accent",
+       "of": "up",
        "unit": "Mb/s",
        "points": [
         259.72,
@@ -1580,6 +1594,7 @@
       },
       {
        "label": "widget.service.myspeed.ping",
+       "of": "ping",
        "unit": "ms",
        "points": [
         18,

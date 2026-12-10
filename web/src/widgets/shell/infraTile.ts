@@ -5,10 +5,13 @@ import { CONTROLS_CSS, placeOverButton, raiseTile } from './controls';
 import { infraHtml, INFRA_CSS, type InfraFrame, type InfraSpec } from './infraView';
 import { ROWS_CSS } from './rows';
 import { tileSize } from './tileSize';
+import type { Shape } from './figure';
 
 /** What a widget tells its tile to do. */
 export interface InfraTileOwner {
     spec(): InfraSpec;
+    /** How its owner wants the figures drawn. */
+    shape(): Shape;
     /** "Open": the page, at the whole list. */
     all(): void;
     /** A row was clicked: the page, at that one. */
@@ -63,8 +66,7 @@ export class InfraTile {
     paint(): void {
         const root = this.host.shadowRoot?.querySelector('.root');
         if (!root) return;
-        const frame: InfraFrame = { ...this.size, open: this.open, busy: this.busy, t: (key, params) => i18n.t(key, params) };
-        const html = infraHtml(this.owner.spec(), frame);
+        const html = this.drawnWith(this.owner.shape(), this.open);
         if (html !== this.html) {
             this.html = html;
             const scrolls = ['.rows', '.nodes', '.pick'].map(s => [s, root.querySelector(s)?.scrollTop ?? 0] as const);
@@ -81,6 +83,11 @@ export class InfraTile {
             }
         }
         this.placeMenu();
+    }
+
+    drawnWith(shape: Shape, open: string | null = null): string {
+        const frame: InfraFrame = { ...this.size, open, busy: this.busy, shape, t: (key, params) => i18n.t(key, params) };
+        return infraHtml(this.owner.spec(), frame);
     }
 
     private placeMenu(): void {

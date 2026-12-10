@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
-    needsConfirm, chartHtml, chartPointAt, chartTipHtml, chartWhen,
+    needsConfirm, shaped, chartHtml, chartPointAt, chartTipHtml, chartWhen,
     axisLabels, bodyHtml, footHtml, kpiCount, menuHtml, MORE, placeMenu, reasonKey, stateFor, statusText, tierOf,
     visibleActions, type Frame, type Words,
 } from './serviceView.template';
@@ -68,7 +68,7 @@ describe('the three sizes', () => {
     });
     test('a mid tile has the chart without its axis and no list beside it', () => {
         const html = bodyHtml(view(), schema, frame(), words);
-        expect(html).toContain('<svg class="lines"');
+        expect(html).toContain('class="plot" data-chart="c" data-own="line"');
         expect(html).not.toContain('class="axis"');
         expect(html).not.toContain('class="lst"');
         expect(html).toContain('class="foot"');
@@ -308,7 +308,7 @@ describe('pointing at a chart', () => {
 
     test('a chart carries the mark and the tip the widget moves, named by its key', () => {
         const html = chartHtml(bars, words, true);
-        expect(html).toContain('<div class="plot" data-chart="activity">');
+        expect(html).toContain('<div class="plot" data-chart="activity" data-own="bars">');
         expect(html).toContain('<i class="cur"></i><div class="tip" role="tooltip"></div></div>');
     });
     test('a chart that fits its readings has its lowest at the foot, where others start at nothing', () => {
@@ -327,5 +327,60 @@ describe('pointing at a chart', () => {
         const html = (c: any) => chartHtml(c, words, true);
         expect(html({ ...hours, ahead: true }).indexOf(now)).toBeLessThan(html({ ...hours, ahead: true }).indexOf(`c${4 * H}`));
         expect(html(hours).indexOf(now)).toBeGreaterThan(html(hours).indexOf('c0'));
+    });
+});
+
+describe('a chart drawn as its owner wants', () => {
+    const H3 = [0, 3600_000, 7200_000];
+    const lines = { key: 'k', kind: 'lines', title: 't', times: H3, series: [{ label: 'a', tone: 'ok', points: [10, null, 30] }, { label: 'b', tone: 'accent', points: [1, 2, 3] }] };
+    const counts = { key: 'k', kind: 'bars', title: 't', times: H3, series: [{ label: 'a', points: [4, 8, 2] }] };
+    const draw = (c: any, chart: any) => chartHtml(c, words, false, { figures: '', chart, levels: false });
+    const n = (html: string, what: string) => html.split(what).length - 1;
+
+    test('is as its readings ask for while nothing is chosen', () => {
+        for (const c of [lines, counts]) expect(draw(c, '')).toBe(chartHtml(c, words, false));
+        expect(draw(lines, 'line')).toBe(draw(lines, ''));
+        expect(draw(counts, 'bars')).toBe(draw(counts, ''));
+    });
+
+    test('takes the six ways, whatever it was', () => {
+        expect(n(draw(lines, 'area'), 'class="area full"')).toBe(1);
+        expect(n(draw(lines, 'bars'), '<rect')).toBe(5);
+        expect(n(draw(lines, 'dots'), 'class="dotted"')).toBe(5);
+        expect(n(draw(lines, 'heat'), '<rect')).toBe(5);
+        // Broken where nobody read.
+        expect(n(draw(lines, 'steps'), 'class="line"')).toBe(3);
+        expect(n(draw(counts, 'line'), 'class="line"')).toBe(1);
+        expect(draw(counts, 'line')).not.toContain('<rect');
+    });
+
+    test('keeps the tallest series behind the rest when lines share their columns', () => {
+        const back = draw({ ...lines, series: [...lines.series].reverse() }, 'bars').match(/<rect class="(s|s-mut)"[^>]*fill:([^"]+)"/)!;
+        expect([back[1], back[2]]).toEqual(['s-mut', 'var(--ok)']);
+    });
+
+    test('stands its bars on zero, and hangs what is below it', () => {
+        const html = draw({ ...lines, fit: true, series: [{ label: 't', points: [-5, 10] }] }, 'bars');
+        const [low, high] = [...html.matchAll(/ y="([\d.]+)" width="[\d.]+" height="([\d.]+)"/g)].map(m => [Number(m[1]), Number(m[2])]);
+        expect(high[0] + high[1]).toBeCloseTo(low[0], 1);
+        expect(high[1]).toBeCloseTo(low[1] * 2, 1);
+        expect(low[0] + low[1]).toBeCloseTo(100, 1);
+    });
+
+    test('is pointed at by columns or by points as it is drawn, and says the time its readings have', () => {
+        const at = (chart: any, f: number) => chartPointAt(shaped(lines as any, { chart }), f).x;
+        for (const c of ['bars', 'steps', 'heat']) expect(at(c, 0)).toBeCloseTo(1 / 6);
+        for (const c of ['', 'line', 'area', 'dots']) expect(at(c, 0)).toBe(0);
+        expect(chartWhen(shaped(lines as any, { chart: 'bars' }), 1, words)).toBe(chartWhen(lines as any, 1, words));
+    });
+});
+
+describe('the past of a figure', () => {
+    test('is the series that says it is of it', () => {
+        const v: any = { status: { tone: 'ok', text: 's' }, kpis: [{ key: 'q', label: 'Q', value: 1 }, { key: 'x', label: 'X', value: 2 }],
+            charts: [{ key: 'c', kind: 'bars', title: 't', times: [0, 1], series: [{ label: 's', of: 'q', points: [1, 2] }] }] };
+        const html = bodyHtml(v, schema, { ...frame(), shape: { figures: 'spark', chart: '', levels: false } }, words);
+        expect(html.match(/<svg class="spk"/g)?.length).toBe(1);
+        expect(html.match(/data-can="spark"/g)?.length).toBe(1);
     });
 });

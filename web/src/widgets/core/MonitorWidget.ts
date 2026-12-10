@@ -11,9 +11,12 @@ import { CONTROLS_CSS } from '../shell/controls';
 import { ROWS_CSS } from '../shell/rows';
 import { tileSize } from '../shell/tileSize';
 import { MONITOR_CSS, monitorHtml, type MonitorFrame, type MonitorSettings, type WRow } from './monitorView';
+import type { Shape } from '../shell/figure';
+import { readLook } from '../../services/widgetLook';
 
 interface MonitorConfig extends MonitorSettings {
     refreshSec: number;
+    look?: unknown;
 }
 
 const DEFAULT_CONFIG: MonitorConfig = { items: [], itemOrder: [], refreshSec: 60 };
@@ -27,6 +30,7 @@ function parseConfig(data: any): MonitorConfig {
         showAll: data.showAll,
         showNode: data.showNode,
         show: data.show && typeof data.show === 'object' ? data.show : undefined,
+        look: data.look,
         refreshSec: Number(data.refreshSec) > 0 ? Number(data.refreshSec) : DEFAULT_CONFIG.refreshSec,
     };
 }
@@ -53,6 +57,8 @@ class MonitorWidget extends HTMLElement {
     private timer: ReturnType<typeof setInterval> | null = null;
     /** Last list markup written, so an unchanged refresh writes nothing. */
     private _lastBody: string | null = null;
+    /** What the settings window is trying on, while it asks for a drawing of it. */
+    private _tried: Shape | null = null;
     private _unsubscribe: (() => void) | null = null;
     private _unsubscribeI18n: (() => void) | undefined;
 
@@ -169,7 +175,16 @@ class MonitorWidget extends HTMLElement {
             since: iso => i18n.formatDateTime(iso, new Date(iso).toDateString() === new Date().toDateString()
                 ? clock : { day: 'numeric', month: 'short', ...clock }),
             icon: resolveIconUrl,
+            shape: this.shape(),
         };
+    }
+
+    private shape(): Shape { return this._tried ?? readLook(this._config); }
+
+    /** The tile as it would be with another look, for the settings to show before it is saved. */
+    drawnWith(shape: Shape): string {
+        this._tried = shape;
+        try { return this.body(); } finally { this._tried = null; }
     }
 
     private body(): string {

@@ -23,6 +23,12 @@ export interface Look {
     line: 'solid' | 'dashed' | 'side';
     corners: 'square' | 'theme' | 'round';
     text: 'small' | 'normal' | 'large';
+    /** What goes with each figure; '' is what its widget draws by itself. */
+    figures: '' | 'number' | 'bar' | 'ring' | 'spark';
+    /** How a chart is drawn; '' is as its readings ask for. */
+    chart: '' | 'line' | 'area' | 'bars' | 'steps' | 'dots' | 'heat';
+    /** The figures that are a share, told by colours. */
+    levels: boolean;
 }
 
 export const TINT_MIN = 6;
@@ -31,9 +37,10 @@ export const TINT_MAX = 40;
 export const PLAIN_LOOK: Readonly<Look> = {
     accent: '', second: '', bg: 'theme', bgColor: '#60a5fa', tint: 14,
     edge: '', width: 1, line: 'solid', corners: 'theme', text: 'normal',
+    figures: '', chart: '', levels: false,
 };
 
-/** One click each. They leave the size of the letters as it is: that is about reading, not about style. */
+/** One click each. They leave the size of the letters and what is drawn as they are: that is about reading, not about style. */
 export const LOOK_PRESETS: Readonly<Record<string, Partial<Look>>> = {
     plain: {},
     tinted: { bg: 'tint', bgColor: '#60a5fa', accent: '#60a5fa', second: '#4ade80', edge: '#60a5fa' },
@@ -48,11 +55,11 @@ export const LOOK_COLOURS = ['#e8520e', '#f87171', '#fb923c', '#facc15', '#4ade8
 const hex = (value: unknown): string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : '';
 /** A border's colour has been stored in the shorter and longer forms too. */
 const edgeHex = (value: unknown): string => typeof value === 'string' && /^#[0-9a-f]{3,8}$/i.test(value) && value !== '#333333' ? value : '';
-const oneOf = <T extends string>(value: unknown, all: readonly T[], otherwise: T): T => all.includes(value as T) ? value as T : otherwise;
+const oneOf = <T extends string, O extends string = T>(value: unknown, all: readonly T[], otherwise: O): T | O => all.includes(value as T) ? value as T : otherwise;
 
 /** The look kept in a widget's content, with anything unreadable in it left at the theme's. */
-export function readLook(content: Record<string, unknown> | null | undefined): Look {
-    const c = content ?? {};
+export function readLook(content: object | null | undefined): Look {
+    const c = (content ?? {}) as Record<string, unknown>;
     const l = (c.look && typeof c.look === 'object' ? c.look : {}) as Record<string, unknown>;
     const tint = Number(l.tint);
     return {
@@ -66,6 +73,9 @@ export function readLook(content: Record<string, unknown> | null | undefined): L
         line: oneOf(l.line, ['solid', 'dashed', 'side'], 'solid'),
         corners: oneOf(l.corners, ['square', 'theme', 'round'], 'theme'),
         text: oneOf(l.text, ['small', 'normal', 'large'], 'normal'),
+        figures: oneOf(l.figures, ['number', 'bar', 'ring', 'spark'], ''),
+        chart: oneOf(l.chart, ['line', 'area', 'bars', 'steps', 'dots', 'heat'], ''),
+        levels: l.levels === true,
     };
 }
 
@@ -74,7 +84,7 @@ export function writeLook(content: Record<string, unknown>, look: Look): void {
     content.borderColor = look.edge;
     content.borderWidth = look.width;
     const kept: Record<string, unknown> = {};
-    for (const key of ['accent', 'second', 'bg', 'line', 'corners', 'text'] as const) {
+    for (const key of ['accent', 'second', 'bg', 'line', 'corners', 'text', 'figures', 'chart', 'levels'] as const) {
         if (look[key] !== PLAIN_LOOK[key]) kept[key] = look[key];
     }
     if (look.bg === 'tint' || look.bg === 'solid') kept.bgColor = look.bgColor;
@@ -82,8 +92,10 @@ export function writeLook(content: Record<string, unknown>, look: Look): void {
     if (Object.keys(kept).length) content.look = kept; else delete content.look;
 }
 
-/** A preset over the size of letters there is. */
-export const presetLook = (name: string, now: Look): Look => ({ ...PLAIN_LOOK, ...LOOK_PRESETS[name], text: now.text });
+/** A preset over the size of letters and the drawings there are. */
+export const presetLook = (name: string, now: Look): Look => ({
+    ...PLAIN_LOOK, ...LOOK_PRESETS[name], text: now.text, figures: now.figures, chart: now.chart, levels: now.levels,
+});
 
 /** Whether two looks draw the same: the colour of a background that is not shown does not count. */
 export function sameLook(a: Look, b: Look): boolean {

@@ -1,3 +1,5 @@
+import type { Look } from '../../services/widgetLook';
+
 /**
  * A service widget as the server describes it: what a service asks for, shows
  * and does (its schema), and one reading of it (a view made of blocks). These
@@ -64,12 +66,17 @@ export interface KPI {
     full?: boolean;
 }
 
-export interface Series { label: string; tone?: string; unit?: string; points: (number | null)[] }
+export interface Series { label: string; tone?: string; unit?: string; points: (number | null)[];
+    /** The figure these points are the past of. */
+    of?: string;
+}
 export interface Chart { key: string; kind: 'bars' | 'lines' | string; title: string; times: number[]; series: Series[];
     /** Readings that do not count from zero (a temperature): drawn between their lowest and their highest. */
     fit?: boolean;
     /** What is to come and not what was: the first reading is now. */
     ahead?: boolean;
+    /** How its owner wants it drawn, when not as `kind` says. */
+    as?: Look['chart'];
 }
 export interface ListItem { label: string; value: number }
 export interface List { key: string; title: string; tone?: string; items: ListItem[] }

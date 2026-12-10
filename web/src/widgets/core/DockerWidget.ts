@@ -28,6 +28,8 @@ import { eventBus, EVENTS } from '../../services/EventBus';
 import { whenVisible } from '../../services/whenVisible';
 import { holdReading } from '../../services/infraReadings';
 import { InfraTile } from '../shell/infraTile';
+import type { Shape } from '../shell/figure';
+import { readLook } from '../../services/widgetLook';
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -121,6 +123,7 @@ class DockerWidget extends HTMLElement {
         // No heading of its own: the tile's name, when it has one, is the pill on its border.
         this._tile = new InfraTile(this, {
             spec: () => dockerSpec(this.input()),
+            shape: () => readLook(this._config),
             all: () => eventBus.emit(EVENTS.SHOW_DOCKER_PAGE, { tab: 'containers' }),
             open: sel => eventBus.emit(EVENTS.SHOW_DOCKER_PAGE, { tab: 'containers', sel, panel: true }),
             ask: (action, sel) => this.ask(action, sel),
@@ -149,6 +152,9 @@ class DockerWidget extends HTMLElement {
             } catch (_) { }
         }
     }
+
+    /** The tile as it would be with another look, for the settings to show before it is saved. */
+    drawnWith(shape: Shape): string { return this._tile.drawnWith(shape); }
 
     connectedCallback() {
         this._tile.connect();
@@ -213,7 +219,7 @@ class DockerWidget extends HTMLElement {
     /** What decides how the tile is drawn: the settings a repaint has to follow. */
     private drawnConfig() {
         const c = this._config;
-        return [c.containerConfig, c.containerOrder, c.showNew !== false, c.show, c.showAll !== false, c.metrics, c.showNode !== false];
+        return [c.containerConfig, c.containerOrder, c.showNew !== false, c.show, c.showAll !== false, c.metrics, c.showNode !== false, readLook(c)];
     }
 
     // ── Starting and stopping ────────────────────────────────────────────────

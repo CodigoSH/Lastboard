@@ -1,6 +1,7 @@
 import boardCss from '../../dashboard/BookmarkGrid/BookmarkGrid.css' with { type: 'text' };
 import { escapeHtml as esc } from '../../../services/escape';
 import { i18n } from '../../../services/i18n';
+import { LEVELS } from '../../../widgets/shell/figure';
 import {
     insideStyle, LOOK_COLOURS, LOOK_PRESETS, lookParts, PLAIN_LOOK, presetLook, sameLook, tileClass, tileStyle, TINT_MAX, TINT_MIN,
     type Look,
@@ -13,7 +14,7 @@ import {
 
 const t = (key: string, params?: Record<string, string>) => i18n.t(key, params);
 
-type Choice = 'bg' | 'width' | 'line' | 'corners' | 'text';
+type Choice = 'bg' | 'width' | 'line' | 'corners' | 'text' | 'figures' | 'chart';
 type Colour = 'accent' | 'second' | 'bgColor' | 'edge';
 
 const CHOICES: Record<Choice, [value: string, label: string][]> = {
@@ -22,12 +23,26 @@ const CHOICES: Record<Choice, [value: string, label: string][]> = {
     line: [['solid', 'widget.look.line_solid'], ['dashed', 'widget.look.line_dashed'], ['side', 'widget.look.line_side']],
     corners: [['square', 'widget.look.corners_square'], ['theme', 'widget.look.corners_theme'], ['round', 'widget.look.corners_round']],
     text: [['small', 'widget.note.font_small'], ['normal', 'widget.note.font_medium'], ['large', 'widget.note.font_large']],
+    figures: [['number', 'widget.look.fig_number'], ['bar', 'widget.look.fig_bar'], ['ring', 'widget.look.fig_ring'], ['spark', 'widget.look.fig_spark']],
+    chart: [['line', 'widget.look.chart_line'], ['area', 'widget.look.chart_area'], ['bars', 'widget.look.chart_bars'],
+        ['steps', 'widget.look.chart_steps'], ['dots', 'widget.look.chart_dots'], ['heat', 'widget.look.chart_heat']],
 };
 
+/** The same few readings in each way of drawing a chart, for its button. */
+const CHART_ICONS: Record<string, string> = {
+    line: '<polyline points="1,11 7,4 13,8 21,2"/>',
+    area: '<path class="f" d="M1 13V10L7 4l6 4 8-6v11z"/><polyline points="1,10 7,4 13,8 21,2"/>',
+    bars: '<path class="f" d="M2 13V8h3v5zM7 13V3h3v10zM12 13V6h3v7zM17 13V1h3v12z"/>',
+    steps: '<polyline points="1,11 6,11 6,4 11,4 11,8 16,8 16,2 21,2"/>',
+    dots: '<path class="d" d="M2 11h0M7 4h0M13 8h0M20 2h0"/>',
+    heat: '<path class="f" opacity=".3" d="M1 2h4v10H1z"/><path class="f" d="M6 2h4v10H6z"/><path class="f" opacity=".55" d="M11 2h4v10h-4z"/><path class="f" d="M16 2h4v10h-4z"/>',
+};
+const drawing = (key: Choice, value: string) => (key === 'chart' ? `<svg viewBox="0 0 22 14" aria-hidden="true">${CHART_ICONS[value]}</svg>` : '');
+
 const choice = (key: Choice, label: string) => `
-    <div class="look-opt"><span class="look-lab">${esc(t(label))}</span>
+    <div class="look-opt" data-choice="${key}"><span class="look-lab">${esc(t(label))}</span>
         <div class="svc-seg look-seg" role="radiogroup" aria-label="${esc(t(label))}">
-            ${CHOICES[key].map(([v, l]) => `<button type="button" role="radio" data-look="${key}" data-value="${v}">${esc(t(l))}</button>`).join('')}
+            ${CHOICES[key].map(([v, l]) => `<button type="button" role="radio" data-look="${key}" data-value="${v}">${drawing(key, v)}${esc(t(l))}</button>`).join('')}
         </div>
     </div>`;
 
@@ -54,6 +69,9 @@ export function lookFormTemplate(widgetId: unknown): string {
     return `<div class="look">
         <div class="look-opts">
             ${group('widget.look.presets', `<div class="look-pres">${Object.keys(LOOK_PRESETS).map(sample).join('')}</div>`)}
+            <div id="look-shape" hidden>${group('widget.look.shape', `${choice('figures', 'widget.look.figures')}
+                <label class="svc-ck" id="look-levels-row"><input type="checkbox" class="tick" id="look-levels">${esc(t('widget.look.levels', { warn: String(LEVELS.warn), bad: String(LEVELS.bad) }))}</label>
+                ${choice('chart', 'widget.look.chart')}`)}</div>
             ${parts.accent ? group('widget.look.colours', colours('accent', 'widget.look.accent') + (parts.second ? colours('second', 'widget.look.second') : '')) : ''}
             ${group('widget.look.background', `${choice('bg', 'widget.look.background')}${colours('bgColor', 'widget.look.bg_colour')}
                 <label class="look-opt" id="look-tint-row"><span class="look-lab">${esc(t('widget.look.strength'))} <output id="look-tint-value" dir="ltr"></output></span>
@@ -83,10 +101,34 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
     const form = { look: () => look, shown: () => {} };
     if (!box) return form;
     const range = root.getElementById('look-tint') as HTMLInputElement;
+    const levels = root.getElementById('look-levels') as HTMLInputElement;
     const preview = tilePreview(root.getElementById('look-tile')!, itemId);
 
+    /** Only what would be seen on this tile is offered: a ring needs a share, and a small line, a past. */
+    const offer = () => {
+        const { share, spark, level, figures, chart } = preview.can();
+        const row = (key: Choice, on: boolean) => { box.querySelector<HTMLElement>(`[data-choice="${key}"]`)!.hidden = !on; };
+        row('figures', share || spark);
+        row('chart', !!chart);
+        for (const [value, on] of [['bar', share], ['ring', share], ['spark', spark]] as const) {
+            box.querySelector<HTMLElement>(`[data-look="figures"][data-value="${value}"]`)!.hidden = !on;
+        }
+        root.getElementById('look-levels-row')!.hidden = !level;
+        root.getElementById('look-shape')!.hidden = !share && !spark && !chart;
+        own = { figures, chart };
+    };
+    /** How the widget draws them while nothing is chosen. */
+    let own = { figures: '', chart: '' };
+
     const draw = () => {
-        box.querySelectorAll<HTMLElement>('[data-look]').forEach(b => b.setAttribute('aria-checked', String(String(look[b.dataset.look as keyof Look]) === b.dataset.value)));
+        preview.paint(look, widgetId);
+        offer();
+        box.querySelectorAll<HTMLElement>('[data-look]').forEach(b => {
+            const key = b.dataset.look as keyof Look;
+            const now = String(look[key]) || (key === 'figures' || key === 'chart' ? own[key] : '');
+            b.setAttribute('aria-checked', String(now === b.dataset.value));
+        });
+        levels.checked = look.levels;
         box.querySelectorAll<HTMLElement>('[data-preset]').forEach(b => b.setAttribute('aria-pressed', String(sameLook(look, presetLook(b.dataset.preset!, look)))));
         box.querySelectorAll<HTMLElement & { value: string }>('[data-pick]').forEach(p => {
             const now = look[p.dataset.pick as Colour];
@@ -99,7 +141,6 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
         root.getElementById('look-tint-row')!.hidden = look.bg !== 'tint';
         range.value = String(look.tint);
         root.getElementById('look-tint-value')!.textContent = `${look.tint} %`;
-        preview.paint(look, widgetId);
     };
     const choose = (key: string, value: string) => {
         look = { ...look, [key]: key === 'width' || key === 'tint' ? Number(value) : value };
@@ -119,10 +160,11 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
     box.addEventListener('input', e => {
         const el = e.target as HTMLInputElement;
         if (el === range) choose('tint', el.value);
+        else if (el === levels) { look = { ...look, levels: levels.checked }; draw(); }
         else if (el.dataset.pick) choose(el.dataset.pick, el.value.toLowerCase());
     });
     draw();
-    return { look: () => look, shown: () => { preview.take(); preview.paint(look, widgetId); } };
+    return { look: () => look, shown: () => { preview.take(); draw(); } };
 }
 
 /**
@@ -132,6 +174,7 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
 function tilePreview(host: HTMLElement, itemId: number) {
     let card: HTMLElement | null = null;
     let inside: HTMLElement | null = null;
+    let source: (HTMLElement & { drawnWith?(look: Look): string }) | null = null;
 
     const take = () => {
         const tile = document.querySelector('bookmark-grid')?.shadowRoot?.querySelector<HTMLElement>(`.bookmark-grid__card[data-id="${itemId}"]`);
@@ -143,6 +186,7 @@ function tilePreview(host: HTMLElement, itemId: number) {
             :host { display: block; position: relative; padding: 0; }
             .bookmark-grid__card { width: ${w}px; height: ${h}px !important; max-width: none; max-height: none; aspect-ratio: auto !important; transition: none; }</style>
             <div data-type="widget"><div item-id="${itemId}"></div></div>`;
+        source = widget;
         card = root.querySelector<HTMLElement>('[data-type]')!;
         inside = card.firstElementChild as HTMLElement;
         const title = tile.querySelector(':scope > .widget-title');
@@ -167,6 +211,21 @@ function tilePreview(host: HTMLElement, itemId: number) {
         card.className = `bookmark-grid__card${card.dataset.kind}${tileClass(look, false)}`;
         card.style.cssText = `padding: ${card.dataset.top} 0 0 !important; position: absolute; left: 0; top: 0; transform-origin: 0 0; transform: scale(${card.dataset.scale}); ${tileStyle(look, false)}`;
         inside.style.cssText = insideStyle(look, false, widgetId);
+        // What is drawn changes too, so the widget itself is asked for it: it has the readings.
+        const body = source?.drawnWith && inside.shadowRoot!.querySelector('.root');
+        if (body) body.innerHTML = source!.drawnWith!(look);
     };
-    return { take, paint };
+
+    /** What of this tile can be drawn otherwise, as its widget marks it. */
+    const can = () => {
+        const tile = inside?.shadowRoot;
+        const figures = [...tile?.querySelectorAll<HTMLElement>('.kpi[data-can]') ?? []];
+        const any = (what: string) => figures.some(f => f.dataset.can!.split(' ').includes(what));
+        return {
+            share: any('share'), spark: any('spark'), level: any('level'),
+            figures: figures.some(f => f.dataset.own === 'bar') ? 'bar' : 'number',
+            chart: tile?.querySelector<HTMLElement>('.plot')?.dataset.own ?? '',
+        };
+    };
+    return { take, paint, can };
 }

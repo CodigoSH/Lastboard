@@ -1,4 +1,4 @@
-import { chartPointAt, chartTipHtml, type Words } from '../service/serviceView.template';
+import { chartPointAt, chartTipHtml, inColumns, type Words } from '../service/serviceView.template';
 import type { Chart } from '../service/serviceTypes';
 
 /** Reading a chart with the pointer: what is under it, the mark on its column and the tip beside it. */
@@ -31,7 +31,7 @@ export function pointAtChart(root: ShadowRoot, chart: Chart, fraction: number, w
     const { index, x } = chartPointAt(chart, fraction);
     const n = Math.max(chart.times.length, ...chart.series.map(s => s.points.length), 1);
     // A bar is marked as its whole column; a line's point by a thin line through it.
-    const band = chart.kind === 'lines' ? 0 : 100 / n;
+    const band = inColumns(chart) ? 100 / n : 0;
     cur.classList.toggle('band', band > 0);
     cur.style.left = `${x * 100 - band / 2}%`;
     cur.style.width = band ? `${band}%` : '';

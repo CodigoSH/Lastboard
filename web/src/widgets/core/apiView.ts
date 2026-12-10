@@ -1,6 +1,7 @@
 import { escapeHtml as e, safeUrl } from '../../services/escape';
 import { chartHtml, stateFor, stateHtml, tierOf, type Words } from '../service/serviceView.template';
 import type { Chart } from '../service/serviceTypes';
+import { figureHtml, type Shape } from '../shell/figure';
 
 /**
  * How the API widget is drawn: the figures of a response, its list, the chart of its first figure over time, and a
@@ -208,6 +209,7 @@ export interface ApiFrame {
     now: number;
     /** The last try failed: what is shown is the reading before it. */
     stale: boolean;
+    shape?: Shape;
 }
 
 /** How many figures are drawn as such: one a column, and one more where that leaves none out. */
@@ -216,11 +218,14 @@ function columns(w: number, available: number): number {
     return available === fit + 1 && w >= 3 ? available : fit;
 }
 
-function figureHtml(m: Mapping, v: any, accent: boolean, words: Words): string {
+function figure(m: Mapping, v: any, accent: boolean, words: Words, shape?: Shape, past?: (number | null)[]): string {
     const { text, unit } = valueParts(v, m.format, words);
     const label = e(m.label || m.path);
-    return `<div class="kpi"><i title="${label}">${label}</i><b${accent ? ' class="acc"' : ''} title="${e(written(v, m.format, words))}">`
-        + `<bdi${unit ? ' dir="ltr"' : ''}>${e(text)}${unit ? `<small>${e(unit)}</small>` : ''}</bdi></b></div>`;
+    return figureHtml({
+        label, labelAttrs: ` title="${label}"`,
+        value: `<bdi${unit ? ' dir="ltr"' : ''}>${e(text)}${unit ? `<small>${e(unit)}</small>` : ''}</bdi>`, valueAttrs: ` title="${e(written(v, m.format, words))}"`,
+        tone: accent ? 'acc' : '', share: unit === '%' ? Number(v) : undefined, strains: true, past,
+    }, shape);
 }
 
 const rowHtml = (name: string, values: string[]): string =>
@@ -262,7 +267,9 @@ export function apiHtml(c: ApiConfig, r: ApiReading, frame: ApiFrame, words: Wor
     const allRows = mini && figures.length > cols;
     const heads = allRows ? [] : figures.slice(0, cols);
     const rest = allRows ? figures : charted && tier === 'mid' ? [] : figures.slice(cols);
-    const top = heads.map((m, i) => figureHtml(m, r.values[m.path], i === 1, words)).join('');
+    // Only the first figure is kept hour by hour, and only where its chart was asked for.
+    const past = historyChart(c, r.history);
+    const top = heads.map((m, i) => figure(m, r.values[m.path], i === 1, words, frame.shape, m === chartedOf(c) ? past?.series[0]?.points : undefined)).join('');
 
     const rows = rest.map(m => rowHtml(m.label || m.path, [written(r.values[m.path], m.format, words)]));
     const items = listed ? r.values[c.arrayPath!] : undefined;
@@ -280,8 +287,7 @@ export function apiHtml(c: ApiConfig, r: ApiReading, frame: ApiFrame, words: Wor
 
     let body = list;
     if (charted) {
-        const chart = historyChart(c, r.history);
-        const drawn = chart ? chartHtml(chart, words, tier === 'full') : note(words.t('widget.api.history_wait'));
+        const drawn = past ? chartHtml(past, words, tier === 'full', frame.shape) : note(words.t('widget.api.history_wait'));
         body = list ? `<div class="cols"><div class="col">${drawn}</div><div class="col">${list}</div></div>` : drawn;
     }
     const head = top ? `<div class="kpis${body ? '' : ' mid'}">${top}</div>` : '';

@@ -13,6 +13,9 @@ import {
     API_CSS, apiFailed, apiHtml, apiMissing, chartedOf, footText, historyChart, pathsOf,
     type ApiConfig, type ApiFrame, type ApiReading, type Point,
 } from './apiView';
+import type { Shape } from '../shell/figure';
+import { readLook } from '../../services/widgetLook';
+import { shaped } from '../service/serviceView.template';
 
 const MIN_REFRESH_SEC = 15;
 /** One unanswered reading is a hiccup; this many in a row is a service that is down. */
@@ -50,6 +53,8 @@ class ApiWidget extends HTMLElement {
     /** The hour the chart was last read in: it gains one point an hour. */
     private _historyHour = 0;
     private _html = '';
+    /** What the settings window is trying on, while it asks for a drawing of it. */
+    private _tried: Shape | null = null;
     private _size = { w: 2, h: 1 };
     /** Where the pointer is along the chart, so a new reading keeps the tip it had. */
     private _hover: number | null = null;
@@ -165,7 +170,15 @@ class ApiWidget extends HTMLElement {
     /* ------------------------------------------------------------ drawing */
 
     private frame(): ApiFrame {
-        return { ...this._size, now: Date.now(), stale: this._failures > 0 };
+        return { ...this._size, now: Date.now(), stale: this._failures > 0, shape: this.shape() };
+    }
+
+    private shape(): Shape { return this._tried ?? readLook(this._config); }
+
+    /** The tile as it would be with another look, for the settings to show before it is saved. */
+    drawnWith(shape: Shape): string {
+        this._tried = shape;
+        try { return this.body(); } finally { this._tried = null; }
     }
 
     private body(): string {
@@ -205,7 +218,7 @@ class ApiWidget extends HTMLElement {
 
     private pointAt(fraction: number) {
         const chart = historyChart(this._config, this._reading?.history);
-        this._hover = chart && pointAtChart(this.shadowRoot!, chart, fraction, WORDS) ? fraction : null;
+        this._hover = chart && pointAtChart(this.shadowRoot!, shaped(chart, this.shape()), fraction, WORDS) ? fraction : null;
     }
 
     private readonly onChartMove = (ev: PointerEvent) => {

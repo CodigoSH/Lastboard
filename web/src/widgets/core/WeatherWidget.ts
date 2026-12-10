@@ -9,6 +9,9 @@ import { chartUnder, leaveChart, pointAtChart } from '../shell/chartPointer';
 import { clipRect, CONTROLS_CSS, raiseTile, sideShift } from '../shell/controls';
 import { tileSize } from '../shell/tileSize';
 import { hoursChart, readForecast, weatherHtml, type Forecast, type WeatherFrame, type WeatherSettings } from './weatherView';
+import type { Shape } from '../shell/figure';
+import { readLook } from '../../services/widgetLook';
+import { shaped } from '../service/serviceView.template';
 
 /** How often the weather is asked for. */
 const REFRESH_MS = 15 * 60 * 1000;
@@ -62,6 +65,8 @@ class WeatherWidget extends HTMLElement {
     private _retry: number | undefined;
     private _timer: number | undefined;
     private _html = '';
+    /** What the settings window is trying on, while it asks for a drawing of it. */
+    private _tried: Shape | null = null;
     private _size = { w: 3, h: 2 };
     /** Where the pointer is along the chart, so a new reading keeps the tip it had. */
     private _hover: number | null = null;
@@ -171,17 +176,29 @@ class WeatherWidget extends HTMLElement {
             now: Date.now(),
             imperial: userStore.getUser()?.preferences?.unit_system === 'imperial',
             staleSince: this._failed ? this._reading?.at : undefined,
+            shape: this.shape(),
         };
+    }
+
+    private shape(): Shape { return this._tried ?? readLook(this._config); }
+
+    /** The tile as it would be with another look, for the settings to show before it is saved. */
+    drawnWith(shape: Shape): string {
+        this._tried = shape;
+        try { return this.body(); } finally { this._tried = null; }
+    }
+
+    private body(): string {
+        if (!this.hasPlace()) return stateHtml({ title: i18n.t('widget.weather.no_location'), text: '', error: false });
+        if (this._reading) return weatherHtml(this._reading.forecast, this._config, this.frame(), WORDS);
+        if (this._failed) return stateHtml({ title: i18n.t('widget.service.down_title'), text: i18n.t('widget.service.down_retry'), error: true });
+        return stateHtml({ title: '', text: i18n.t('general.loading'), error: false });
     }
 
     private draw() {
         const root = this.shadowRoot?.querySelector('.root');
         if (!root) return;
-        let html: string;
-        if (!this.hasPlace()) html = stateHtml({ title: i18n.t('widget.weather.no_location'), text: '', error: false });
-        else if (this._reading) html = weatherHtml(this._reading.forecast, this._config, this.frame(), WORDS);
-        else if (this._failed) html = stateHtml({ title: i18n.t('widget.service.down_title'), text: i18n.t('widget.service.down_retry'), error: true });
-        else html = stateHtml({ title: '', text: i18n.t('general.loading'), error: false });
+        const html = this.body();
         if (html === this._html) return;
         this._html = html;
         root.innerHTML = html;
@@ -192,7 +209,7 @@ class WeatherWidget extends HTMLElement {
 
     private pointAt(fraction: number) {
         const chart = this._reading && hoursChart(this._reading.forecast, this.frame());
-        this._hover = chart && pointAtChart(this.shadowRoot!, chart, fraction, WORDS) ? fraction : null;
+        this._hover = chart && pointAtChart(this.shadowRoot!, shaped(chart, this.shape()), fraction, WORDS) ? fraction : null;
     }
 
     private readonly onChartMove = (ev: PointerEvent) => {

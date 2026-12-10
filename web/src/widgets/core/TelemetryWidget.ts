@@ -15,9 +15,12 @@ import { tileSize } from '../shell/tileSize';
 import { EMPTY_VIEW, blank, nextRemoteView, remoteErrorKey, remoteSignature, serverLink, telemetrySource, type RemoteReply, type RemoteView } from './remoteTelemetry';
 import { telemetryInterval } from './telemetryInterval';
 import {
-    TELEMETRY_CSS, drawsChart, drawsProcesses, hourChart, telemetryHtml, wanted,
+    TELEMETRY_CSS, needsHistory, drawsProcesses, hourChart, telemetryHtml, wanted,
     type HealthPoint, type Readings, type TelemetryConfig, type TelemetryFrame,
 } from './telemetryView';
+import type { Shape } from '../shell/figure';
+import { readLook } from '../../services/widgetLook';
+import { shaped } from '../service/serviceView.template';
 
 /** The server takes a point a minute; asked a little sooner, so a one-minute widget does not skip every other one. */
 const HISTORY_MS = 55_000;
@@ -62,6 +65,8 @@ class TelemetryWidget extends HTMLElement {
     private _socket: 'idle' | 'ok' | 'failing' = 'idle';
 
     private _html = '';
+    /** What the settings window is trying on, while it asks for a drawing of it. */
+    private _tried: Shape | null = null;
     private _size = { w: 3, h: 1 };
     /** Where the pointer is along the chart, so a new reading keeps the tip it had. */
     private _hover: number | null = null;
@@ -156,7 +161,7 @@ class TelemetryWidget extends HTMLElement {
     /** Asks now and from here on for what this tile shows and the stream does not bring. */
     private ask() {
         if (!this._config.widgetId) return;
-        const chart = drawsChart(this._config, this._size), processes = drawsProcesses(this._config, this._size);
+        const chart = needsHistory(this._config, this._size), processes = drawsProcesses(this._config, this._size);
         const every = telemetryInterval(this._config.interval);
         const asks = JSON.stringify([this._remoteSig, this.remote && wanted(this._config, this._size), chart, processes, every]);
         if (asks === this._asks) return;
@@ -175,7 +180,7 @@ class TelemetryWidget extends HTMLElement {
         if (this._polling) return;
         this._polling = true;
         const asks = this._asks;
-        const chart = drawsChart(this._config, this._size) && Date.now() - this._historyAt >= HISTORY_MS;
+        const chart = needsHistory(this._config, this._size) && Date.now() - this._historyAt >= HISTORY_MS;
         try {
             if (this.remote) {
                 const reply: RemoteReply = await fetchRemoteStats(this._itemId, wanted(this._config, this._size), chart)
@@ -217,11 +222,16 @@ class TelemetryWidget extends HTMLElement {
 
     private get imperial(): boolean { return userStore.getUser()?.preferences?.unit_system === 'imperial'; }
 
-    private draw() {
-        const root = this.shadowRoot?.querySelector('.root');
-        // Not read yet: its settings are on their way, or being saved.
-        if (!root || !this._config.widgetId) return;
-        const frame: TelemetryFrame = { ...this._size, imperial: this.imperial };
+    private shape(): Shape { return this._tried ?? readLook(this._config); }
+
+    /** The tile as it would be with another look, for the settings to show before it is saved. */
+    drawnWith(shape: Shape): string {
+        this._tried = shape;
+        try { return this.body(); } finally { this._tried = null; }
+    }
+
+    private body(): string {
+        const frame: TelemetryFrame = { ...this._size, imperial: this.imperial, shape: this.shape() };
         let readings: Readings;
         if (this.remote) {
             readings = this._view;
@@ -234,7 +244,14 @@ class TelemetryWidget extends HTMLElement {
             readings = { ...(failing ? { ...blank(this._host), host: this._host.host } : this._host), processes: this._processes };
             if (failing) frame.reason = i18n.t('widget.telemetry.no_connection');
         }
-        const html = telemetryHtml(this._config, readings, this._history, frame, WORDS);
+        return telemetryHtml(this._config, readings, this._history, frame, WORDS);
+    }
+
+    private draw() {
+        const root = this.shadowRoot?.querySelector('.root');
+        // Not read yet: its settings are on their way, or being saved.
+        if (!root || !this._config.widgetId) return;
+        const html = this.body();
         // Written only when it changed: a reading that says the same leaves the tile alone.
         if (html === this._html) return;
         this._html = html;
@@ -246,7 +263,7 @@ class TelemetryWidget extends HTMLElement {
 
     private pointAt(fraction: number) {
         const chart = hourChart(this._config, this._history, this.imperial);
-        this._hover = chart && pointAtChart(this.shadowRoot!, chart, fraction, WORDS) ? fraction : null;
+        this._hover = chart && pointAtChart(this.shadowRoot!, shaped(chart, this.shape()), fraction, WORDS) ? fraction : null;
     }
 
     private readonly onChartMove = (ev: PointerEvent) => {

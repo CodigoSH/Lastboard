@@ -7,12 +7,14 @@ import { eventBus, EVENTS } from '../../services/EventBus';
 import { actOnService, readService, serviceSchema, shortSpan } from '../../services/serviceWidgets';
 import type { Action, Schema, ServiceContent, ServiceReply, View } from '../service/serviceTypes';
 import {
-    bodyHtml, FOOT, Frame, needsConfirm, MORE, reasonKey, stateFor, stateHtml, visibleActions, Words,
+    bodyHtml, FOOT, Frame, needsConfirm, MORE, reasonKey, shaped, stateFor, stateHtml, visibleActions, Words,
 } from '../service/serviceView.template';
 import { BLOCK_HOST_CSS, BLOCKS_CSS } from '../shell/blocks';
 import { chartUnder, leaveChart, pointAtChart } from '../shell/chartPointer';
 import { CONTROLS_CSS, placeOverButton, raiseTile } from '../shell/controls';
 import { tileSize } from '../shell/tileSize';
+import type { Shape } from '../shell/figure';
+import { readLook } from '../../services/widgetLook';
 
 /** One unanswered reading is a hiccup; this many in a row is a service that is down. */
 const DOWN_AFTER = 2;
@@ -73,6 +75,8 @@ class ServiceWidget extends HTMLElement {
     private _schemaFailed = false;
     private _retry: number | undefined;
     private _html = '';
+    /** What the settings window is trying on, while it asks for a drawing of it. */
+    private _tried: Shape | null = null;
     private _size = { w: 3, h: 2 };
     private _resize: ResizeObserver | undefined;
     private _unsubs: (() => void)[] = [];
@@ -256,7 +260,8 @@ class ServiceWidget extends HTMLElement {
             shows: key => (key in show ? !!show[key] : options.find(o => o.key === key)?.default ?? key === FOOT),
             now: Date.now(),
             busy: this._busy,
-            open: this._open,
+            open: this._tried ? null : this._open,
+            shape: this.shape(),
         };
     }
 
@@ -264,20 +269,32 @@ class ServiceWidget extends HTMLElement {
         return (this._content.title || '').trim() || this._schema?.name || '';
     }
 
+    private shape(): Shape { return this._tried ?? readLook(this._content); }
+
+    /** The tile as it would be with another look, for the settings to show before it is saved. */
+    drawnWith(shape: Shape): string {
+        this._tried = shape;
+        try { return this.body(); } finally { this._tried = null; }
+    }
+
+    private body(): string {
+        const now = Date.now();
+        if (!this._content.service || !this._content.url || (!this._schema && !this._loading && !this._schemaFailed)) {
+            return stateHtml(stateFor('setup', WORDS, { service: '', now }));
+        }
+        if (this._view && this._schema) {
+            return bodyHtml(this._view, this._schema, this.frame(), WORDS);
+        }
+        if (this._error && !this._loading) {
+            return stateHtml(stateFor(this._error, WORDS, { service: this._schema?.name || '', lastAt: this._lastAt || undefined, now }));
+        }
+        return stateHtml(stateFor('loading', WORDS, { service: '', now }));
+    }
+
     private draw() {
         const root = this.shadowRoot?.querySelector('.root');
         if (!root) return;
-        const now = Date.now();
-        let html: string;
-        if (!this._content.service || !this._content.url || (!this._schema && !this._loading && !this._schemaFailed)) {
-            html = stateHtml(stateFor('setup', WORDS, { service: '', now }));
-        } else if (this._view && this._schema) {
-            html = bodyHtml(this._view, this._schema, this.frame(), WORDS);
-        } else if (this._error && !this._loading) {
-            html = stateHtml(stateFor(this._error, WORDS, { service: this._schema?.name || '', lastAt: this._lastAt || undefined, now }));
-        } else {
-            html = stateHtml(stateFor('loading', WORDS, { service: '', now }));
-        }
+        const html = this.body();
         // Written only when it changed: a reading that says the same leaves the tile alone.
         if (html !== this._html) {
             // A redraw replaces the buttons: the one that had the keyboard's focus gets it back.
@@ -307,7 +324,7 @@ class ServiceWidget extends HTMLElement {
     /** Shows the reading under a point of a chart: a mark on its column and a tip beside it. */
     private pointAt(key: string, fraction: number) {
         const chart = this._view?.charts?.find(c => c.key === key);
-        this._hover = chart && pointAtChart(this.shadowRoot!, chart, fraction, WORDS) ? { chart: key, fraction } : null;
+        this._hover = chart && pointAtChart(this.shadowRoot!, shaped(chart, this.shape()), fraction, WORDS) ? { chart: key, fraction } : null;
     }
 
     /** Puts an open menu over its button, with its point over the button's middle. */

@@ -1,6 +1,7 @@
 import { escapeHtml as e } from '../../services/escape';
 import { chartHtml, type Words } from '../service/serviceView.template';
 import type { Chart } from '../service/serviceTypes';
+import { figureHtml, type FigureParts, type Shape } from '../shell/figure';
 
 /**
  * How the weather widget draws a forecast. Pure: the widget hands in what the service answered, what its owner
@@ -131,6 +132,7 @@ export interface WeatherFrame {
     /** When it was read, if the last try failed: the tile says how old what it shows is. */
     staleSince?: number;
     imperial: boolean;
+    shape?: Shape;
 }
 
 const degrees = (c: number, f: WeatherFrame) => (f.imperial ? c * 9 / 5 + 32 : c);
@@ -141,8 +143,8 @@ const whole = (v: number, words: Words) => words.num(Math.round(v) || 0);
 /** A figure reads left to right in every language: its sign stays before it and its unit after. */
 const ltr = (s: string) => `<span dir="ltr">${s}</span>`;
 
-function figure(label: string, value: string, unit: string, accent = false, pair = false): string {
-    return `<div class="kpi${pair ? ' pair' : ''}"><i>${e(label)}</i><b${accent ? ' class="acc"' : ''}>${ltr(`${value}${unit ? `<small>${unit}</small>` : ''}`)}</b></div>`;
+function figure(label: string, value: string, unit: string, shape: Shape | undefined, more: Partial<FigureParts> = {}): string {
+    return figureHtml({ label: e(label), value: ltr(`${value}${unit ? `<small>${unit}</small>` : ''}`), ...more }, shape);
 }
 
 /** How many figures fit beside the icon: one a column, two at least and six at most. */
@@ -173,13 +175,13 @@ function figuresHtml(keys: FigureKey[], f: Forecast, s: WeatherSettings, frame: 
     const t = words.t;
     return keys.map(k => {
         switch (k) {
-            case 'now': return figure(cityInside(s) || t('widget.service.now'), whole(degrees(f.temp, frame), words), '°', true);
+            case 'now': return figure(cityInside(s) || t('widget.service.now'), whole(degrees(f.temp, frame), words), '°', frame.shape, { tone: 'acc' });
             case 'high_low': return figure(t('widget.weather.max_min'),
-                `${whole(degrees(today.hi, frame), words)} / ${whole(degrees(today.lo, frame), words)}`, '°', false, true);
-            case 'feels': return figure(t('widget.weather.feels'), whole(degrees(f.feels!, frame), words), '°');
-            case 'wind': return figure(t('widget.weather.wind'), whole(speed(f.wind!, frame), words), speedUnit(frame));
-            case 'humidity': return figure(t('widget.weather.humidity'), whole(f.humidity!, words), '%');
-            case 'rain': return figure(t('widget.weather.rain'), whole(today.rain!, words), '%');
+                `${whole(degrees(today.hi, frame), words)} / ${whole(degrees(today.lo, frame), words)}`, '°', frame.shape, { cls: 'pair' });
+            case 'feels': return figure(t('widget.weather.feels'), whole(degrees(f.feels!, frame), words), '°', frame.shape);
+            case 'wind': return figure(t('widget.weather.wind'), whole(speed(f.wind!, frame), words), speedUnit(frame), frame.shape);
+            case 'humidity': return figure(t('widget.weather.humidity'), whole(f.humidity!, words), '%', frame.shape, { share: f.humidity! });
+            case 'rain': return figure(t('widget.weather.rain'), whole(today.rain!, words), '%', frame.shape, { share: today.rain! });
         }
     }).join('');
 }
@@ -258,7 +260,7 @@ export function weatherHtml(f: Forecast, s: WeatherSettings, frame: WeatherFrame
     // Two rows have room for one of them: the days, when they are wanted.
     const chart = weatherShows(s, 'hourly') && (frame.h >= 3 || !days.length) ? hoursChart(f, frame) : null;
     return `<div class="w"><div class="kpis">${figures}</div>`
-        + (chart ? `<div class="sep"></div>${chartHtml(chart, words, true)}` : '')
+        + (chart ? `<div class="sep"></div>${chartHtml(chart, words, true, frame.shape)}` : '')
         + (days.length ? daysHtml(days, frame, words) : '')
         + `${footHtml(f, s, frame, words, keys)}</div>`;
 }

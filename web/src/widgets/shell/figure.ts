@@ -1,0 +1,99 @@
+import type { Look } from '../../services/widgetLook';
+
+/** The part of a look that says how readings are drawn, and not in which colours. */
+export type Shape = Pick<Look, 'figures' | 'chart' | 'levels'>;
+
+/** One figure as its widget has it. The texts are markup, already escaped by who writes them. */
+export interface FigureParts {
+    label: string;
+    value: string;
+    /** Classes of the figure and of its value ("acc" for the one that stands out). */
+    cls?: string;
+    tone?: string;
+    /** Attributes of the figure, its label and its value: what they say when pointed at. */
+    attrs?: string;
+    labelAttrs?: string;
+    valueAttrs?: string;
+    /** How much of a whole it is, from 0 to 100, where it is a share of something. */
+    share?: number;
+    /** What its widget warns about by itself. */
+    level?: '' | 'warn' | 'bad';
+    /** The higher its share the worse, so it can be told by colours. */
+    strains?: boolean;
+    /** A share of this widget has its bar while its owner chooses nothing. */
+    bar?: boolean;
+    /** Without a bar it keeps the place of one, so the figures of a row stand level. */
+    spacer?: boolean;
+    /** What it was until now; empty when it is still to be asked for. */
+    past?: (number | null)[];
+}
+
+/** From which share a figure told by colours is amber, and red. */
+export const LEVELS = { warn: 70, bad: 90 } as const;
+
+/** The size every drawing is made in; it is stretched to the room there is. */
+export const W = 300;
+export const H = 100;
+
+/** A line broken where nobody read, so a missing reading is a gap and not a fall to zero. */
+export function segments(points: (number | null)[], min: number, max: number, count: number): string[][] {
+    // The chart's own width in readings, not this line's: a shorter series stops short, as the pointer reads it.
+    const n = Math.max(count - 1, 1);
+    const out: string[][] = [];
+    let run: string[] = [];
+    points.forEach((v, i) => {
+        if (typeof v !== 'number') {
+            if (run.length) out.push(run);
+            run = [];
+            return;
+        }
+        run.push(`${((i / n) * W).toFixed(1)},${(H - 2 - ((v - min) / (max - min)) * (H - 6)).toFixed(1)}`);
+    });
+    if (run.length) out.push(run);
+    return out;
+}
+
+export const said = (points: (number | null)[]): number[] => points.filter((v): v is number => typeof v === 'number');
+
+/** Room above and below, and never a flat day drawn as a cliff. */
+export function fitted(values: number[]): [number, number] {
+    const pad = Math.max(1, (Math.max(...values) - Math.min(...values)) * 0.12);
+    return [Math.min(...values) - pad, Math.max(...values) + pad];
+}
+
+const sparkHtml = (points: (number | null)[], level: string): string => {
+    const values = said(points);
+    const lines = values.length < 2 ? '' : segments(points, ...fitted(values), points.length).map(s => `<polyline points="${s.join(' ')}"/>`).join('');
+    return `<svg class="spk${level}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>`;
+};
+
+const ringHtml = (share: number, level: string): string =>
+    `<svg class="ring${level}" viewBox="0 0 40 40" aria-hidden="true"><circle class="t" cx="20" cy="20" r="17"/>`
+    // Nothing is nothing: a round end would leave a dot.
+    + `${share > 0 ? `<circle class="v" cx="20" cy="20" r="17" pathLength="100" stroke-dasharray="${share} 100" transform="rotate(-90 20 20)"/>` : ''}</svg>`;
+
+/**
+ * A figure: its name, its value and, beside or under them, how much of the whole it is or how it has gone. Every
+ * widget draws its figures here, so what their owner chooses reaches them all.
+ */
+export function figureHtml(p: FigureParts, shape?: Shape): string {
+    const share = p.share === undefined ? undefined : Number(Math.min(100, Math.max(0, p.share)).toFixed(1));
+    const kind = shape?.figures || (p.bar || p.spacer ? 'bar' : 'number');
+    const told = !!shape?.levels && !!p.strains && share !== undefined;
+    const level = told ? (share >= LEVELS.bad ? 'bad' : share >= LEVELS.warn ? 'warn' : 'good') : p.level || '';
+    const mark = level && ` ${level}`;
+    // A share its widget warns about by itself says so on its bar; told by colours, on its value too.
+    const tone = told || share === undefined ? level || p.tone || '' : p.tone || '';
+
+    let under = '';
+    if (kind === 'bar' && share !== undefined) under = `<div class="bar${mark}"><span style="width:${share}%"></span></div>`;
+    else if (kind === 'bar' && (p.spacer || shape?.figures)) under = `<div class="bar none${p.spacer ? '' : ' gap'}"></div>`;
+    else if (kind === 'spark') under = p.past ? sparkHtml(p.past, mark) : '<div class="spk gap"></div>';
+
+    const ring = kind === 'ring' && share !== undefined;
+    // What can be chosen for it, which the settings offer only where it would be seen.
+    const can = [share !== undefined ? 'share' : '', p.past ? 'spark' : '', p.strains && share !== undefined ? 'level' : ''].filter(Boolean).join(' ');
+    const text = `<i${p.labelAttrs ?? ''}>${p.label}</i><b${tone ? ` class="${tone}"` : ''}${p.valueAttrs ?? ''}>${p.value}</b>${under}`;
+    return `<div class="kpi${p.cls ? ` ${p.cls}` : ''}${ring ? ' ringed' : ''}"${p.attrs ?? ''}${can ? ` data-can="${can}" data-own="${p.bar ? 'bar' : 'number'}"` : ''}>`
+        + `${ring ? `${ringHtml(share, mark)}<div class="tx">${text}</div>` : text}</div>`;
+}

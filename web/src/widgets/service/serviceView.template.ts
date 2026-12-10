@@ -1,5 +1,6 @@
 import { escapeHtml as e, safeUrl } from '../../services/escape';
-import type { Action, Chart, KPI, List, Runs, Schema, Status, Table, View } from './serviceTypes';
+import type { Action, Chart, KPI, List, Runs, Schema, Series, Status, Table, View } from './serviceTypes';
+import { figureHtml, fitted, H, said, segments, W, type Shape } from '../shell/figure';
 
 /**
  * How a service widget draws a reading. Pure: the widget hands in the reading,
@@ -47,6 +48,7 @@ export interface Frame {
     busy?: { action: string; since: number } | null;
     /** The menu that is open: an action's id, or MORE for the toggles. */
     open?: string | null;
+    shape?: Shape;
 }
 
 /** The "⋯" button's id: the menu of switches. */
@@ -70,13 +72,15 @@ function arrowHtml(arrow?: string): string {
     return '';
 }
 
-export function kpiHtml(k: KPI, words: Words): string {
-    const unit = k.unit && k.value !== null ? `<small>${e(k.unit)}</small>` : '';
-    const share = typeof k.share === 'number'
-        ? `<div class="bar"><span style="width:${(Math.min(1, Math.max(0, k.share)) * 100).toFixed(1)}%"></span></div>`
-        : '';
-    return `<div class="kpi"><i>${arrowHtml(k.arrow)}${e(words.t(k.label))}</i>`
-        + `<b${k.tone === 'accent' ? ' class="acc"' : ''}>${figure(k.value, words, k.decimals)}${unit}</b>${share}</div>`;
+export function kpiHtml(k: KPI, words: Words, shape?: Shape, past?: (number | null)[]): string {
+    return figureHtml({
+        label: `${arrowHtml(k.arrow)}${e(words.t(k.label))}`,
+        value: `${figure(k.value, words, k.decimals)}${k.unit && k.value !== null ? `<small>${e(k.unit)}</small>` : ''}`,
+        tone: k.tone === 'accent' ? 'acc' : '',
+        share: typeof k.share === 'number' ? k.share * 100 : undefined,
+        bar: true,
+        past,
+    }, shape);
 }
 
 /** How many figures a tile keeps: two in one row, then one a column, three at least and six at most. */
@@ -87,67 +91,102 @@ export function kpiCount(frame: Pick<Frame, 'w' | 'h'>, available: number): numb
 
 /* ------------------------------------------------------------------- charts */
 
-const W = 300;
-const H = 100;
+/** The ways a chart can be drawn: what its owner chose, or the one its readings ask for. */
+const drawnAs = (c: Chart) => c.as || (c.kind === 'lines' ? 'line' : 'bars');
+/** Whether each reading has a slice of the width to itself, and not a point on the edges and between. */
+export const inColumns = (c: Chart): boolean => ['bars', 'steps', 'heat'].includes(drawnAs(c));
 
+/** A chart as the owner of the widget wants it drawn. */
+export const shaped = (c: Chart, shape?: Pick<Shape, 'chart'>): Chart => (shape?.chart ? { ...c, as: shape.chart } : c);
+
+const width = (c: Chart): number => Math.max(c.times.length, ...c.series.map(s => s.points.length), 1);
+const top = (values: number[]): number => Math.max(1, ...values);
+
+/** Bars stand on zero, so one twice as tall is twice as much; below it they hang. */
 function barsSvg(c: Chart): string {
-    const n = Math.max(c.times.length, ...c.series.map(s => s.points.length), 1);
-    const max = Math.max(1, ...c.series.flatMap(s => s.points.filter((v): v is number => typeof v === 'number')));
+    const n = width(c);
+    const values = c.series.flatMap(s => said(s.points));
+    const max = top(values);
+    const min = Math.min(0, ...values);
+    const ground = H + (min / (max - min)) * (H - 2);
     const gw = W / n;
     const bw = gw * 0.7;
     let out = '';
-    c.series.forEach((s, si) => {
-        s.points.forEach((v, i) => {
-            if (typeof v !== 'number' || v <= 0) return;
-            const h = (v / max) * (H - 2);
-            out += `<rect class="${si === 0 && !s.tone ? 's-mut' : 's'}" x="${(i * gw + (gw - bw) / 2).toFixed(2)}" y="${(H - h).toFixed(2)}" `
-                + `width="${bw.toFixed(2)}" height="${h.toFixed(2)}" rx="1" style="fill:${colour(s.tone)}"/>`;
-        });
+    const bars = (s: Series, cls: string) => s.points.forEach((v, i) => {
+        if (typeof v !== 'number' || v === 0) return;
+        const h = (Math.abs(v) / (max - min)) * (H - 2);
+        out += `<rect class="${cls}" x="${(i * gw + (gw - bw) / 2).toFixed(2)}" y="${(v > 0 ? ground - h : ground).toFixed(2)}" `
+            + `width="${bw.toFixed(2)}" height="${h.toFixed(2)}" rx="1" style="fill:${colour(s.tone)}"/>`;
     });
+    if (c.kind !== 'lines') c.series.forEach((s, si) => bars(s, si === 0 && !s.tone ? 's-mut' : 's'));
+    else {
+        // Lines drawn as bars share their columns: the tallest goes behind, and faint.
+        const order = [...c.series].sort((a, b) => top(said(b.points)) - top(said(a.points)));
+        order.forEach((s, i) => bars(s, order.length > 1 && i === 0 ? 's-mut' : 's'));
+    }
     return out;
 }
 
-/** A line broken where the service did not say, so a missing reading is a gap and not a fall to zero. */
-function segments(points: (number | null)[], min: number, max: number, count: number): string[][] {
-    // The chart's own width in readings, not this line's: a shorter series stops short, as the pointer reads it.
-    const n = Math.max(count - 1, 1);
-    const out: string[][] = [];
-    let run: string[] = [];
-    points.forEach((v, i) => {
-        if (typeof v !== 'number') {
-            if (run.length) out.push(run);
-            run = [];
-            return;
-        }
-        run.push(`${((i / n) * W).toFixed(1)},${(H - 2 - ((v - min) / (max - min)) * (H - 6)).toFixed(1)}`);
-    });
-    if (run.length) out.push(run);
-    return out;
+/** Between which values a line is drawn: from zero, or between its lowest and its highest. */
+function scale(c: Chart, values: number[]): [number, number] {
+    if (c.fit && values.length) return fitted(values);
+    return [Math.min(0, ...values), top(values) * 1.05];
 }
 
 function linesSvg(c: Chart): string {
-    const values = c.series.flatMap(s => s.points.filter((v): v is number => typeof v === 'number'));
-    let [min, max] = [0, Math.max(1, ...values) * 1.05];
-    if (c.fit && values.length) {
-        // Room above and below, and never a flat day drawn as a cliff.
-        const pad = Math.max(1, (Math.max(...values) - Math.min(...values)) * 0.12);
-        [min, max] = [Math.min(...values) - pad, Math.max(...values) + pad];
-    }
+    const [min, max] = scale(c, c.series.flatMap(s => said(s.points)));
+    const as = drawnAs(c);
+    const count = width(c);
     let fill = '';
     let lines = '';
-    const count = Math.max(c.times.length, ...c.series.map(s => s.points.length), 1);
     c.series.forEach((s, si) => {
+        const paint = `style="stroke:${colour(s.tone)}"`;
         for (const seg of segments(s.points, min, max, count)) {
+            if (as === 'dots') {
+                // A line of no length with round ends: a point that stays round however the chart is stretched.
+                lines += seg.map(p => `<polyline class="dotted" points="${p} ${p}" ${paint}/>`).join('');
+                continue;
+            }
             // The first series is filled under, faintly: the reading that matters most.
-            if (si === 0 && seg.length > 1) {
+            if ((si === 0 || as === 'area') && seg.length > 1) {
                 const x0 = seg[0].split(',')[0];
                 const x1 = seg[seg.length - 1].split(',')[0];
-                fill += `<polyline class="area" points="${x0},${H} ${seg.join(' ')} ${x1},${H}" style="fill:${colour(s.tone)}"/>`;
+                fill += `<polyline class="area${as === 'area' ? ' full' : ''}" points="${x0},${H} ${seg.join(' ')} ${x1},${H}" style="fill:${colour(s.tone)}"/>`;
             }
-            lines += `<polyline class="line" points="${seg.join(' ')}" style="stroke:${colour(s.tone)}"/>`;
+            lines += `<polyline class="line" points="${seg.join(' ')}" ${paint}/>`;
         }
     });
     return fill + lines;
+}
+
+/** A line that stays at each reading until the next one. */
+function stepsSvg(c: Chart): string {
+    const [min, max] = scale(c, c.series.flatMap(s => said(s.points)));
+    const n = width(c);
+    const y = (v: number) => (H - 2 - ((v - min) / (max - min)) * (H - 6)).toFixed(1);
+    return c.series.map(s => {
+        const runs: string[][] = [[]];
+        s.points.forEach((v, i) => {
+            if (typeof v !== 'number') runs.push([]);
+            else runs[runs.length - 1].push(`${((i / n) * W).toFixed(1)},${y(v)} ${(((i + 1) / n) * W).toFixed(1)},${y(v)}`);
+        });
+        return runs.filter(r => r.length).map(r => `<polyline class="line" points="${r.join(' ')}" style="stroke:${colour(s.tone)}"/>`).join('');
+    }).join('');
+}
+
+/** A row of squares a series: the more, the stronger. Each is read on its own scale. */
+function heatSvg(c: Chart): string {
+    const n = width(c);
+    const gw = W / n;
+    const rh = H / Math.max(c.series.length, 1);
+    // Many narrow ones are drawn together: a gap a hair wide comes and goes as it is stretched.
+    const gap = n > 40 ? 0 : 0.07;
+    return c.series.map((s, si) => {
+        const [min, max] = scale(c, said(s.points));
+        return s.points.map((v, i) => (typeof v !== 'number' ? ''
+            : `<rect x="${(i * gw + gw * gap).toFixed(2)}" y="${(si * rh + (si ? 1.5 : 0)).toFixed(2)}" width="${(gw * (1 - 2 * gap)).toFixed(2)}" height="${(rh - (c.series.length > 1 ? 1.5 : 0)).toFixed(2)}" ${gap ? ' rx="1"' : ' shape-rendering="crispEdges"'}`
+                + ` style="fill:${colour(s.tone)};opacity:${(0.12 + 0.88 * ((v - min) / (max - min))).toFixed(2)}"/>`)).join('');
+    }).join('');
 }
 
 /** Labels under a chart: five times of day over a day, one a day over a week, and five dates over more. */
@@ -175,9 +214,9 @@ export function axisLabels(times: number[], words: Words, ahead = false): string
  * The drawing runs left to right in every language, as time does on its axis.
  */
 export function chartPointAt(c: Chart, fraction: number): { index: number; x: number } {
-    const n = Math.max(c.times.length, ...c.series.map(s => s.points.length), 1);
+    const n = width(c);
     const f = Math.min(Math.max(Number.isFinite(fraction) ? fraction : 0, 0), 1);
-    if (c.kind === 'lines') {
+    if (!inColumns(c)) {
         if (n < 2) return { index: 0, x: 0 };
         const index = Math.round(f * (n - 1));
         return { index, x: index / (n - 1) };
@@ -212,14 +251,16 @@ export function chartTipHtml(c: Chart, index: number, words: Words): string {
     return `${when ? `<div class="tt-when" dir="auto">${e(when)}</div>` : ''}${rows}`;
 }
 
-export function chartHtml(c: Chart, words: Words, withAxis: boolean): string {
+export function chartHtml(chart: Chart, words: Words, withAxis: boolean, shape?: Shape): string {
+    const c = shaped(chart, shape);
+    const as = drawnAs(c);
     const legend = c.series.map(s => `<span class="lg" style="--c:${colour(s.tone)}">${e(words.t(s.label))}</span>`).join('');
-    const svg = c.kind === 'lines' ? linesSvg(c) : barsSvg(c);
+    const svg = as === 'bars' ? barsSvg(c) : as === 'steps' ? stepsSvg(c) : as === 'heat' ? heatSvg(c) : linesSvg(c);
     const axis = withAxis ? axisLabels(c.times, words, c.ahead) : [];
     // The plot carries the line that follows the pointer and the tip it opens; the widget moves them.
     return `<div class="chart"><div class="head"><span>${e(words.t(c.title))}</span><span>${legend}</span></div>`
-        + `<div class="plot" data-chart="${e(c.key)}">`
-        + `<svg class="${c.kind === 'lines' ? 'lines' : 'bars'}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${svg}</svg>`
+        + `<div class="plot" data-chart="${e(c.key)}" data-own="${drawnAs(chart)}">`
+        + `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${svg}</svg>`
         + `<i class="cur"></i><div class="tip" role="tooltip"></div></div>`
         + (axis.length ? `<div class="axis">${axis.map(a => `<span>${e(a)}</span>`).join('')}</div>` : '')
         + '</div>';
@@ -346,14 +387,15 @@ export function bodyHtml(view: View, schema: Schema, frame: Frame, words: Words)
     const tier = tierOf(frame.w, frame.h);
     const fit = (view.kpis ?? []).filter(k => !k.full || tierOf(frame.w, frame.h) === 'full');
     const kpis = fit.slice(0, kpiCount(frame, fit.length));
-    const figures = kpis.map(k => kpiHtml(k, words)).join('');
+    const past = new Map((view.charts?.[0]?.series ?? []).filter(s => s.of).map(s => [s.of, s.points]));
+    const figures = kpis.map(k => kpiHtml(k, words, frame.shape, past.get(k.key))).join('');
     if (tier === 'mini') return `<div class="w"><div class="mini">${figures}</div></div>`;
 
     const chart = view.charts?.[0];
     const parts: string[] = [];
     if (kpis.length) parts.push(`<div class="kpis">${figures}</div>`);
     if (tier === 'mid') {
-        const middle = chart ? chartHtml(chart, words, false)
+        const middle = chart ? chartHtml(chart, words, false, frame.shape)
             : view.table ? tableHtml(view.table, words)
             : view.lists?.[0] ? listHtml(view.lists[0], words) : '';
         if (middle) parts.push(`<div class="sep"></div>${middle}`);
@@ -362,9 +404,9 @@ export function bodyHtml(view: View, schema: Schema, frame: Frame, words: Words)
         if (lists.length) {
             const cols = [chart ? '1.3fr' : '', ...lists.map(() => '1fr')].filter(Boolean).join(' ');
             parts.push(`<div class="sep"></div><div class="cols" style="grid-template-columns:${cols}">`
-                + `${chart ? chartHtml(chart, words, true) : ''}${lists.map(l => listHtml(l, words)).join('')}</div>`);
+                + `${chart ? chartHtml(chart, words, true, frame.shape) : ''}${lists.map(l => listHtml(l, words)).join('')}</div>`);
         } else if (chart) {
-            parts.push(`<div class="sep"></div>${chartHtml(chart, words, true)}`);
+            parts.push(`<div class="sep"></div>${chartHtml(chart, words, true, frame.shape)}`);
         }
         if (view.table) parts.push(`<div class="sep"></div>${tableHtml(view.table, words)}`);
         if (view.runs) parts.push(runsHtml(view.runs, words));

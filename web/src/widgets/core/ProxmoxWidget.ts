@@ -12,6 +12,8 @@ import { infraBytes, infraNumber } from '../../services/infraFigures';
 import { userStore } from '../../store/userStore';
 import { eventBus, EVENTS } from '../../services/EventBus';
 import { InfraTile } from '../shell/infraTile';
+import type { Shape } from '../shell/figure';
+import { readLook } from '../../services/widgetLook';
 
 interface PxOverview {
     nodes: WNode[];
@@ -52,6 +54,7 @@ interface ProxmoxConfig {
     refreshSec: number;
     /** Which machines are on the tile, in what order, under what name, and what it says of them. */
     settings: ProxmoxSettings;
+    look?: unknown;
 }
 
 const DEFAULT_REFRESH_SEC = 30;
@@ -84,6 +87,7 @@ class ProxmoxWidget extends HTMLElement {
         // The name, when there is one, is the pill on the tile's border: the body is all there is.
         this._tile = new InfraTile(this, {
             spec: () => proxmoxSpec(this.input()),
+            shape: () => readLook(this._config),
             all: () => eventBus.emit(EVENTS.SHOW_PROXMOX_PAGE, { tab: 'machines' }),
             open: sel => eventBus.emit(EVENTS.SHOW_PROXMOX_PAGE, { tab: 'machines', sel, panel: true }),
             ask: (action, sel) => this.ask(action, sel),
@@ -96,6 +100,9 @@ class ProxmoxWidget extends HTMLElement {
     attributeChangedCallback(name: string, _old: string, val: string) {
         if (name === 'item-id') this._itemId = parseInt(val);
     }
+
+    /** The tile as it would be with another look, for the settings to show before it is saved. */
+    drawnWith(shape: Shape): string { return this._tile.drawnWith(shape); }
 
     connectedCallback() {
         this.readConfig();
@@ -137,6 +144,7 @@ class ProxmoxWidget extends HTMLElement {
         const map = (v: unknown) => (v && typeof v === 'object' ? v as any : undefined);
         return {
             refreshSec: Number(data.refreshSec) > 0 ? Number(data.refreshSec) : DEFAULT_REFRESH_SEC,
+            look: data.look,
             settings: {
                 guestConfig: map(data.guestConfig),
                 guestOrder: map(data.guestOrder),
