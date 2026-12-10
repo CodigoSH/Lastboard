@@ -1,13 +1,14 @@
-import type { Metric, MetricFlags } from '../widgets/shell/metrics';
-import type { ShellMetric, ShellRow, ShellSpec, Tone } from '../widgets/shell/shell';
+import {
+    infraShows, type InfraAction, type InfraButton, type InfraFigure, type InfraRow, type InfraSettings, type InfraSpec, type InfraValue,
+} from '../widgets/shell/infraView';
 import { attentionReason, type AttentionReason } from './dockerOverview';
 import { entryOf, inChosenOrder, isShown, type ContainerSettings } from './dockerContainers';
-import type { ContainerStats } from './dockerPage';
+import { stateKey, stateLevel, type ContainerStats } from './dockerPage';
 import { containerName, type DockerContainer, type DockerHost } from './dockerShared';
 
 /**
  * What the Docker widget says, worked out from what the hosts answered. Pure, as the Proxmox one is:
- * the widget fetches and writes, this decides which containers, in what order, with which readings.
+ * the widget fetches and acts, this decides which containers, in what order, with which readings.
  */
 
 export interface WHost {
@@ -24,85 +25,118 @@ export type WStats = ContainerStats;
 
 export interface WSize { cores: number; mem_total: number }
 
+export type DockerSettings = ContainerSettings & InfraSettings;
+
+/** What can be turned on and off, apart from the link to the page. */
+export const DOCKER_PARTS = [
+    'running', 'cpu', 'mem', 'images', 'containers', 'row_cpu', 'row_mem', 'stopped_first', 'start_stop', 'restart', 'logs', 'notice',
+] as const;
+export type DockerPart = typeof DOCKER_PARTS[number];
+/** The ones that are off until somebody asks for them. */
+export const DOCKER_OFF: readonly DockerPart[] = ['images', 'logs'];
+
+export const containersArranged = (s: ContainerSettings): boolean => Object.values(s.containerOrder || {}).some(o => o.length > 0);
+
+export const dockerShows = (s: DockerSettings, part: DockerPart): boolean => infraShows(s, part, DOCKER_OFF, containersArranged(s));
+
 export interface DockerWidgetInput {
     hosts: WHost[];
     stats: Record<string, WStats>;
-    /** What each host has, to read the CPU of its containers against; a host that did not say is missing. */
+    /** What each host has, to read its load against; a host that did not say is missing. */
     sizes: Record<string, WSize>;
-    /** The CPU and memory every container of a host uses together, as the host's share. Null where the host did not say how big it is. */
-    use: Record<string, { cpu: number | null; mem: number | null }>;
-    settings: ContainerSettings;
-    metrics: MetricFlags;
-    showAll: boolean;
-    /** Whether the line of totals under the name is drawn. */
-    showSummary: boolean;
+    /** How many images there are in all, once the hosts have counted them. */
+    images: number | null;
+    settings: DockerSettings;
+    /** Whether the account may start and stop containers. */
+    canAct: boolean;
     /** The icon address for a container, or ''. */
     faceOf: (hostId: string, name: string) => string;
     /** The bookmark a container serves, if any: a stopped one it depends on is an outage. */
     linkOf: (hostId: string, name: string) => string;
-    t: (key: string) => string;
+    /** How long ago a container stopped, in words, when that is known. */
+    stoppedFor: (id: string) => string | undefined;
+    t: (key: string, params?: Record<string, string>) => string;
     num: (n: number) => string;
+    bytes: (n: number) => string;
     /** Said in place of the list: loading, no hosts, an error. */
     state?: string;
 }
 
-const LABEL: Record<'cpu' | 'mem', string> = { cpu: 'widget.telemetry.cpu', mem: 'widget.telemetry.ram' };
 const BAD: AttentionReason[] = ['unhealthy', 'failed', 'outage', 'memory'];
-const clamp = (n: number): number => (Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0);
+/** Why a container that runs needs looking at, in words. */
+const WHY: Partial<Record<AttentionReason, string>> = {
+    unhealthy: 'dockerpage.why_unhealthy', restarting: 'dockerpage.why_restarting', paused: 'dockerpage.why_paused', memory: 'dockerpage.kpi_memory',
+};
+/** The agent that answers for its host is not stopped from here. */
+const AGENT = 'lastboard-agent';
 
-const hasChosenOrder = (s: ContainerSettings): boolean => Object.values(s.containerOrder || {}).some(o => o.length > 0);
+export interface DockerEntry { host: WHost; c: DockerContainer; reason: AttentionReason | null }
 
-interface Entry { host: WHost; c: DockerContainer; reason: AttentionReason | null }
+const isOff = (c: DockerContainer): boolean => stateLevel(c.Status) === 'off';
 
 /** The containers to draw, in the order to draw them. */
-export function dockerEntries(i: DockerWidgetInput): Entry[] {
-    const out: Entry[] = [];
+export function dockerEntries(i: DockerWidgetInput): DockerEntry[] {
+    const out: DockerEntry[] = [];
     for (const h of i.hosts) {
         for (const c of inChosenOrder(h.containers, i.settings.containerOrder?.[h.host.id])) {
             if (!isShown(i.settings, h.host.id, c)) continue;
-            const name = containerName(c);
-            out.push({ host: h, c, reason: attentionReason(c, !!i.linkOf(h.host.id, name), i.stats[c.ID]) });
+            out.push({ host: h, c, reason: attentionReason(c, !!i.linkOf(h.host.id, containerName(c)), i.stats[c.ID]) });
         }
     }
-    if (hasChosenOrder(i.settings)) return out;
-    // Until somebody arranges them, what needs saying comes first.
-    const rank = (e: Entry) => (e.reason === null ? 2 : BAD.includes(e.reason) ? 0 : 1);
+    if (!dockerShows(i.settings, 'stopped_first')) return out;
+    const rank = (e: DockerEntry) => (e.reason !== null ? (BAD.includes(e.reason) ? 0 : 1) : isOff(e.c) ? 2 : 3);
     return out.map((e, n) => ({ e, n })).sort((a, b) => rank(a.e) - rank(b.e) || a.n - b.n).map(x => x.e);
 }
 
-function readings(c: DockerContainer, i: DockerWidgetInput, on: Metric[], size: WSize | undefined): ShellMetric[] {
+/** The only stopped container, when there is one and no more: the foot names it and says since when. */
+export function loneStopped(entries: DockerEntry[]): DockerEntry | null {
+    const off = entries.filter(e => !e.host.failed && isOff(e.c));
+    return off.length === 1 ? off[0]! : null;
+}
+
+export const containerSel = (e: DockerEntry): string => `${e.host.host.id}/${containerName(e.c)}`;
+
+function valuesOf(c: DockerContainer, i: DockerWidgetInput): InfraValue[] {
     const s = i.stats[c.ID];
-    if (c.Status !== 'running' || !s) return [];
-    const out: ShellMetric[] = [];
-    for (const m of on) {
-        if (m === 'cpu') {
-            // The figure is what Docker says (a whole core is 100%); the bar reads it against the host's cores.
-            const scale = size && size.cores > 0 ? s.CPUPercent / size.cores : s.CPUPercent;
-            out.push({ label: i.t(LABEL.cpu), text: `${i.num(Math.round(s.CPUPercent * 10) / 10)}%`, pct: clamp(scale) });
-        } else if (m === 'mem') {
-            out.push({ label: i.t(LABEL.mem), text: `${i.num(Math.round(s.MemPercent * 10) / 10)}%`, pct: clamp(s.MemPercent) });
-        }
-    }
+    const cpu = i.t('widget.telemetry.cpu'), mem = i.t('widget.telemetry.ram');
+    const out: InfraValue[] = [];
+    if (dockerShows(i.settings, 'row_cpu')) out.push(s ? { text: `${i.num(s.CPUPercent)} %`, title: `${cpu}: ${i.num(s.CPUPercent)} %` } : { text: '—', title: cpu });
+    if (dockerShows(i.settings, 'row_mem')) out.push(s ? { text: i.bytes(s.MemUsed), title: `${mem}: ${i.bytes(s.MemUsed)} (${i.num(s.MemPercent)} %)`, bad: s.MemPercent >= 90 } : { text: '—', title: mem });
     return out;
 }
 
-function rowOf(e: Entry, i: DockerWidgetInput, on: Metric[], showHost: boolean): ShellRow {
+function actionsOf(e: DockerEntry, i: DockerWidgetInput): InfraAction[] {
+    if (e.host.failed) return [];
+    const out: InfraAction[] = [];
+    if (dockerShows(i.settings, 'logs')) out.push({ id: 'logs', label: i.t('widget.docker.view_logs'), icon: 'list' });
+    if (!i.canAct) return out;
+    const startStop = dockerShows(i.settings, 'start_stop');
+    if (isOff(e.c)) {
+        if (startStop) out.push({ id: 'start', label: i.t('docker.action_start'), icon: 'play' });
+        return out;
+    }
+    if (dockerShows(i.settings, 'restart')) out.push({ id: 'restart', label: i.t('docker.action_restart'), icon: 'rotate' });
+    const agent = containerName(e.c) === AGENT;
+    if (startStop) out.push({ id: 'stop', label: i.t(agent ? 'docker.action_stop_disabled' : 'docker.action_stop'), icon: 'stop', off: agent });
+    return out;
+}
+
+function rowOf(e: DockerEntry, i: DockerWidgetInput, showHost: boolean): InfraRow {
     const { host, c } = e;
     const name = containerName(c);
-    const tone: Tone = c.Status !== 'running'
-        ? (e.reason === 'outage' || e.reason === 'failed' ? 'bad' : e.reason === 'paused' ? 'warn' : 'off')
-        : e.reason === null ? 'ok' : BAD.includes(e.reason) ? 'bad' : 'warn';
-    const image = (c.Image || '').split('@')[0];
-    const stateWord = c.Status === 'running' ? '' : i.t(`docker.state_${c.Status}`);
+    const off = isOff(c);
+    const state = i.t(stateKey(c.Status));
+    const running = c.Status === 'running';
     return {
-        sel: `${host.host.id}/${name}`,
+        sel: containerSel(e),
         face: i.faceOf(host.host.id, name),
         name: entryOf(i.settings, host.host.id, c).label || name,
-        sub: [image, showHost ? host.host.name : ''].filter(Boolean).join(' · '),
-        tone,
-        flag: c.Status !== 'running' && e.reason === 'outage',
-        metrics: readings(c, i, on, i.sizes[host.host.id]),
-        note: c.Status === 'running' ? (host.failed ? i.t('docker.host_unreachable') : undefined) : (stateWord || i.t('docker.state_stopped')),
+        after: showHost ? host.host.name : undefined,
+        tone: host.failed ? 'o' : e.reason !== null ? (BAD.includes(e.reason) ? 'r' : 'w') : off ? 'o' : 'g',
+        said: host.failed ? i.t('docker.host_unreachable') : state,
+        values: running && !host.failed ? valuesOf(c, i) : [],
+        note: host.failed ? i.t('docker.host_unreachable') : running ? undefined : state,
+        actions: actionsOf(e, i),
     };
 }
 
@@ -111,40 +145,93 @@ export function answeredWith(errorKey: string | undefined): string | undefined {
     return errorKey === 'docker.unauthorized' || errorKey === 'docker.not_agent' || errorKey === 'monitorpage.cause_blocked' ? errorKey : undefined;
 }
 
-export function dockerShell(i: DockerWidgetInput): ShellSpec {
-    if (i.state !== undefined) return { summary: [], rows: [], foot: '', state: i.state };
-    const on = (['cpu', 'mem'] as const).filter(m => i.metrics[m]);
+function figuresOf(entries: DockerEntry[], i: DockerWidgetInput): InfraFigure[] {
+    const live = entries.filter(e => !e.host.failed);
+    const reporting = live.filter(e => e.c.Status === 'running' && i.stats[e.c.ID]);
+    const running: InfraFigure = { label: i.t('widget.running_label'), value: `${i.num(live.filter(e => e.c.Status === 'running').length)}/${i.num(entries.length)}` };
+    const out: InfraFigure[] = [];
+    if (dockerShows(i.settings, 'running')) out.push(running);
+    if (dockerShows(i.settings, 'cpu')) {
+        // Of everything the host has, and with several hosts of the busiest: an idle one would hide it.
+        let top: { pct: number; name: string } | null = null;
+        for (const h of i.hosts) {
+            const cores = i.sizes[h.host.id]?.cores ?? 0;
+            const own = reporting.filter(e => e.host === h);
+            if (!(cores > 0) || !own.length) continue;
+            const pct = Math.min(100, own.reduce((a, e) => a + i.stats[e.c.ID]!.CPUPercent, 0) / cores);
+            if (!top || pct > top.pct) top = { pct, name: h.host.name };
+        }
+        const label = i.t('widget.telemetry.cpu');
+        if (top) out.push({ label, value: i.num(Math.round(top.pct)), unit: '%', pct: top.pct, accent: true, title: i.hosts.length > 1 ? `${label} · ${top.name}` : undefined });
+    }
+    if (dockerShows(i.settings, 'mem') && reporting.length) {
+        const [value, unit] = splitUnit(i.bytes(reporting.reduce((a, e) => a + i.stats[e.c.ID]!.MemUsed, 0)));
+        out.push({ label: i.t('widget.telemetry.ram'), value, unit });
+    }
+    if (dockerShows(i.settings, 'images') && i.images !== null) out.push({ label: i.t('dockerpage.storage_images'), value: i.num(i.images) });
+    return out.length ? out : [running];
+}
+
+/** "4.7 GB" as a figure and its unit, which is drawn smaller. A language that writes it otherwise keeps it whole. */
+export function splitUnit(text: string): [string, string | undefined] {
+    const m = /^([\p{Nd}.,٫٬]+)[\s  ](\S+)$/u.exec(text);
+    return m ? [m[1]!, m[2]!] : [text, undefined];
+}
+
+function noticeOf(entries: DockerEntry[], i: DockerWidgetInput): InfraSpec['foot'] {
+    const dead = i.hosts.filter(h => h.failed);
+    if (dead.length) {
+        const why = dead.length === 1 ? answeredWith(dead[0]!.errorKey) : undefined;
+        return { text: `${dead.map(h => h.host.name).join(', ')} · ${i.t(why ?? 'docker.host_unreachable')}`, tone: 'warn' };
+    }
+    if (dockerShows(i.settings, 'notice')) {
+        const off = entries.filter(e => isOff(e.c));
+        const wrong = off.some(e => e.reason !== null);
+        const trouble = entries.find(e => e.reason !== null && !isOff(e.c));
+        const nameOf = (e: DockerEntry) => entryOf(i.settings, e.host.host.id, e.c).label || containerName(e.c);
+        if (trouble && !wrong) return { text: `${nameOf(trouble)} · ${i.t(WHY[trouble.reason!] ?? 'dockerpage.attention')}`, tone: 'warn' };
+        // A container turned off on purpose is said, and is not a warning.
+        const tone = wrong ? 'warn' : 'off';
+        if (off.length === 1) {
+            const time = i.stoppedFor(off[0]!.c.ID);
+            const name = nameOf(off[0]!);
+            return { text: [name, i.t('docker.state_stopped'), time ? i.t('widget.service.ago', { time }) : ''].filter(Boolean).join(' · '), tone };
+        }
+        if (off.length) return { text: `${i.t('widget.docker.stopped_count')}: ${i.num(off.length)}`, tone };
+    }
+    if (i.settings.showAll === false) return null;
+    return { text: `${i.t('widget.running_label')}: ${i.num(entries.filter(e => e.c.Status === 'running').length)}/${i.num(entries.length)}`, tone: '' };
+}
+
+const blank = (state: string): InfraSpec => ({ figures: [], nodes: [], rows: null, foot: null, buttons: [], link: false, state });
+
+export function dockerSpec(i: DockerWidgetInput): InfraSpec {
+    if (i.state !== undefined) return blank(i.state);
     const entries = dockerEntries(i);
     const silent = i.hosts.filter(h => h.failed && !h.everLoaded);
-    if (!entries.length && !silent.length) return { summary: [], rows: [], foot: '', state: i.t('docker.no_containers') };
+    if (!entries.length && !silent.length) return blank(i.t('docker.no_containers'));
 
-    const showHost = i.hosts.length > 1;
-    const rows = entries.map(e => rowOf(e, i, on, showHost));
+    const several = i.hosts.length > 1;
+    const rows = entries.map(e => rowOf(e, i, several));
     // A host that was down when this loaded has no containers to grey out: it says so itself.
     for (const h of silent) {
-        rows.push({
-            sel: '', face: '', name: h.host.name, tone: 'bad', metrics: [],
-            note: i.t(answeredWith(h.errorKey) ?? 'docker.host_unreachable'),
+        const note = i.t(answeredWith(h.errorKey) ?? 'docker.host_unreachable');
+        rows.push({ sel: '', face: '', name: h.host.name, tone: 'r', said: note, values: [], note, actions: [] });
+    }
+
+    const buttons: InfraButton[] = [];
+    if (i.canAct && dockerShows(i.settings, 'start_stop')) {
+        buttons.push({
+            id: 'start', label: i.t('docker.action_start'),
+            on: entries.filter(e => !e.host.failed && isOff(e.c)).map(e => ({ sel: containerSel(e), name: entryOf(i.settings, e.host.host.id, e.c).label || containerName(e.c) })),
         });
     }
-
-    // The totals are the hosts' own load: what its containers use, against what it has.
-    const live = i.hosts.filter(h => !h.failed);
-    const share = (m: 'cpu' | 'mem'): number | null => {
-        const v = live.map(h => i.use[h.host.id]?.[m]).filter((x): x is number => typeof x === 'number');
-        return v.length ? Math.max(...v) : null;
-    };
-    const summary: ShellMetric[] = [];
-    for (const m of i.showSummary ? on : []) {
-        const v = share(m);
-        if (v !== null) summary.push({ label: i.t(LABEL[m]), text: `${Math.round(v)}%`, pct: clamp(v) });
-    }
-
-    const running = entries.filter(e => e.c.Status === 'running').length;
     return {
-        summary,
-        rows,
-        foot: `${i.t('widget.running_label')}: ${running}/${entries.length}`,
-        seeAll: i.showAll ? i.t('widget.see_all') : undefined,
+        figures: figuresOf(entries, i),
+        nodes: [],
+        rows: dockerShows(i.settings, 'containers') ? rows : null,
+        foot: noticeOf(entries, i),
+        buttons,
+        link: i.settings.showAll !== false,
     };
 }

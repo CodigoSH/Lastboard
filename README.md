@@ -83,7 +83,7 @@ It is **one static Go binary** and **one SQLite file**. No database server, no R
 | **Markdown** | A Markdown block rendered on the board, with a source/preview toggle and a lock |
 | **Monitoring** | Every monitored service on a tile: status dot, heartbeat, latency and 24-hour uptime |
 | **Docker** | Containers from one or many hosts, with live CPU/RAM and start/stop/restart |
-| **Proxmox** | Your hypervisor's node health and the machines behind your bookmarks, with start and shutdown |
+| **Proxmox** | Your hypervisor's node health and the machines behind your bookmarks, with start, shutdown and restart |
 | **Service** | AdGuard Home and MySpeed read through their own APIs and controlled from the board: pause protection or switch its filters, run a speed test or pause the tests |
 | **API** | Any JSON endpoint on a tile — 15 guided presets for common self-hosted services, or a fully custom request |
 
@@ -117,7 +117,7 @@ Give a bookmark a URL and a status position and Lastboard watches it. No second 
 - **More than one cluster is fine.** Connect as many as you run, each with its own token and certificate policy. The page then opens on a short summary — a card each, and the bookmarked services that are down across *all* of them — and you go into whichever you want.
 - **Machines are tied to your bookmarks automatically**, by name and by the icon a bookmark wears, with filing prefixes (`15-myspeed`) stripped and a strict *only when exactly one bookmark fits* rule. Measured on a real host of 29 containers and 55 bookmarks with nothing configured: **16 matched, none wrongly.**
 - **That is the point of it.** A stopped container doesn't just say *stopped* — it says **which service it takes with it**: every stopped tile turns a soft red, the ones serving a bookmark carry its mark in the corner, and the summary names the service by name.
-- **Start and shut down** a machine with confirmation, only on the hypervisors you connected, and only when the token really carries `VM.PowerMgmt` — which Lastboard asks the host rather than assuming. **Nodes can never be powered off from Lastboard**, deliberately.
+- **Start, shut down and restart** a machine with confirmation, only on the hypervisors you connected, and only when the token really carries `VM.PowerMgmt` — which Lastboard asks the host rather than assuming. **Nodes can never be powered off from Lastboard**, deliberately.
 - **What the hypervisor has been doing**: each node and each machine opens its last fifty tasks — backups, starts, migrations, snapshots — with their state and log, which keeps following while a task runs. It needs only `Sys.Audit`, which the recommended role already has. A node's **system log** is optional and needs `Sys.Syslog` as well; without it the page says so and nothing else is affected.
 - **Add a hypervisor's machines to your board the same way.** Each running machine is proposed at the first private address its network reports — a container's own, or what a virtual machine's guest agent says; a `lastboard.url:` line in its notes comes first — and one without an address opens its console in Proxmox.
 - **Nothing is written to your database**: no machine names, no figures, no history. Only the connection (the token secret is never sent back to a browser), the icons you choose for machines and, if you ignore machines in the window that adds them to the board, which ones (by node and number). The bookmarks you make from them are yours.

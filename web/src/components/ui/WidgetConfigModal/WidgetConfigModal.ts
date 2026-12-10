@@ -27,9 +27,10 @@ import { containerKey, entryOf, inChosenOrder, isShown, settleOrder, settleRows,
 import { MARKDOWN_PARTS, NOTE_FONT_SIZES, NOTE_TOOLBARS, noteFontSize, noteToolbar, toolbarFolded } from '../../../widgets/shell/noteFrame';
 import { DEFAULT_TELEMETRY_INTERVAL, TELEMETRY_INTERVALS, telemetryInterval } from '../../../widgets/core/telemetryInterval';
 import { loadProxmox, type PxHost } from '../../../services/proxmoxApi';
-import { metricsFieldHtml, readCommonFields, seeAllFieldHtml } from '../../../widgets/shell/configFields';
-import { readMetrics, showsSeeAll, type Metric } from '../../../widgets/shell/metrics';
-import { arrangedIds, guestKey, inGuestOrder, isGuestShown, settleGuestOrder, settleGuests, type GuestRow } from '../../../services/proxmoxGuests';
+import { containersArranged, DOCKER_OFF, DOCKER_PARTS } from '../../../services/dockerWidget';
+import { PROXMOX_OFF, PROXMOX_PARTS } from '../../../services/proxmoxWidget';
+import { infraStored } from '../../../widgets/shell/infraView';
+import { arrangedIds, guestKey, hasChosenOrder, inGuestOrder, isGuestShown, settleGuestOrder, settleGuests, type GuestRow } from '../../../services/proxmoxGuests';
 import { listWidgetSecrets, saveWidgetSecrets } from '../../../services/widgetSecrets';
 import { secretsPatch, secretsSave, SECRET_AGAIN, type SecretsSave } from '../../../services/secretField';
 import { fetchDockerSettings, hostIdsToStore, type AccountDockerHost } from '../../../services/dockerHosts';
@@ -86,13 +87,6 @@ class WidgetConfigModal extends HTMLElement {
         this.attachShadow({ mode: 'open' });
         adoptSharedStyles(this.shadowRoot);
         setupPasswordToggles(this.shadowRoot!);
-        // The readings are offered only while the line of totals is on: one switch governs the group.
-        this.shadowRoot!.addEventListener('change', (e) => {
-            const box = e.target as HTMLInputElement;
-            if (!/^(proxmox|docker|monitor)-shownode$/.test(box?.id || '')) return;
-            const group = this.shadowRoot!.getElementById('w-metrics');
-            if (group) group.hidden = !box.checked;
-        });
     }
 
     connectedCallback() {
@@ -460,10 +454,19 @@ class WidgetConfigModal extends HTMLElement {
         return showNew;
     }
 
-    /** The line of totals under the name: on unless it was switched off. */
-    private storeShowTotals(content: Record<string, any>, id: string): void {
-        if ((this.shadowRoot?.getElementById(id) as HTMLInputElement | null)?.checked === false) content.showNode = false;
-        else delete content.showNode;
+    /**
+     * What is on and off in a Docker or Proxmox widget, as it is kept, and the link to the page. The switches there
+     * were before are read by the form and not kept. Called once the order is settled: a list somebody has arranged
+     * starts from another default.
+     */
+    private storeInfraShown(content: Record<string, any>, prefix: string, parts: readonly string[], off: readonly string[], arranged: boolean): void {
+        const boxes = parts.map(p => [p, this.shadowRoot?.getElementById(`${prefix}-${p}`) as HTMLInputElement | null] as const);
+        const said = Object.fromEntries(boxes.filter(([, box]) => box).map(([p, box]) => [p, box!.checked]));
+        const show = infraStored(said, off, arranged);
+        if (show) content.show = show; else delete content.show;
+        delete content.showNode;
+        delete content.metrics;
+        this.storeSeeAll(content);
     }
 
     private refreshSeconds(id: string, fallback: number): number {
@@ -596,10 +599,6 @@ class WidgetConfigModal extends HTMLElement {
     private readProxmox(newContent: Record<string, any>): void {
         newContent.refreshSec = this.refreshSeconds('proxmox-refresh', 30);
 
-        const nodeToggle = this.shadowRoot?.getElementById('proxmox-shownode') as HTMLInputElement | null;
-        newContent.showNode = nodeToggle ? nodeToggle.checked : true;
-        this.storeCommonFields(newContent, ['cpu', 'mem', 'disk']);
-
         // Machines nobody has chosen: shown unless this is switched off.
         const showNew = this.storeShowNew(newContent, 'proxmox-show-new');
 
@@ -624,6 +623,7 @@ class WidgetConfigModal extends HTMLElement {
         });
         const order = settleGuestOrder(newContent.guestOrder, shown);
         if (order) newContent.guestOrder = order; else delete newContent.guestOrder;
+        this.storeInfraShown(newContent, 'proxmox-show', PROXMOX_PARTS, PROXMOX_OFF, hasChosenOrder(newContent));
     }
 
     private readMonitor(newContent: Record<string, any>): void {
@@ -647,7 +647,8 @@ class WidgetConfigModal extends HTMLElement {
 
         // An earlier beta kept an icon and a name per service here; neither is set from this screen any more.
         delete newContent.itemConfig;
-        this.storeCommonFields(newContent, []);
+        this.storeSeeAll(newContent);
+        delete newContent.metrics;
         // Each average has its own switch now; the one they shared is read by the form and not kept.
         delete newContent.showNode;
         this.storeShown(newContent, 'monitor-show', MONITOR_PARTS);
@@ -657,8 +658,6 @@ class WidgetConfigModal extends HTMLElement {
 
     private readDocker(newContent: Record<string, any>): void {
         newContent.refreshSec = this.refreshSeconds('docker-refresh', 60);
-        this.storeCommonFields(newContent, ['cpu', 'mem']);
-        this.storeShowTotals(newContent, 'docker-shownode');
 
         // Containers nobody has chosen: shown unless this is switched off.
         const showNew = this.storeShowNew(newContent, 'docker-show-new');
@@ -682,6 +681,7 @@ class WidgetConfigModal extends HTMLElement {
         });
         const order = settleOrder(newContent.containerOrder, shown);
         if (order) newContent.containerOrder = order; else delete newContent.containerOrder;
+        this.storeInfraShown(newContent, 'docker-show', DOCKER_PARTS, DOCKER_OFF, containersArranged(newContent));
 
         newContent.containerConfig = cfg;
 
@@ -1085,11 +1085,10 @@ class WidgetConfigModal extends HTMLElement {
      * placeholder and setupMonitorEvents fills it in — the same shape the docker
      * form uses for its hosts.
      */
-    /** Writes the settings every infrastructure widget has in common into what is being saved. */
-    private storeCommonFields(content: any, allowed: readonly Metric[]) {
-        const common = readCommonFields(this.shadowRoot!, allowed);
-        if (common.metrics) content.metrics = common.metrics; else delete content.metrics;
-        if (common.showAll) delete content.showAll; else content.showAll = false;
+    /** The link to the page: on unless it was switched off. */
+    private storeSeeAll(content: Record<string, any>): void {
+        if ((this.shadowRoot?.getElementById('w-see-all') as HTMLInputElement | null)?.checked === false) content.showAll = false;
+        else delete content.showAll;
     }
 
     /**
@@ -1101,7 +1100,6 @@ class WidgetConfigModal extends HTMLElement {
     private renderProxmoxForm(content: any) {
         const renderAppearanceControls = () => appearanceControlsTemplate(this.premiumColors, this._selectedColor, this._selectedBorderWidth);
         const refresh = Number(content.refreshSec) > 0 ? Number(content.refreshSec) : 30;
-        const showNode = content.showNode !== false;
 
         // Which hypervisors there are is only known once they answer, so the list
         // of machines is a placeholder that setupProxmoxEvents fills in — the same
@@ -1123,25 +1121,13 @@ class WidgetConfigModal extends HTMLElement {
                 </div>
             </div>
             ${showNewField}
-            <!-- check-row, which is the class this modal actually styles: a
-                 tick box with no rule behind it falls back to the browser's
-                 blue one, beside five orange ones. -->
-            <div class="field-group check-row">
-                <input type="checkbox" class="tick" id="proxmox-shownode" ${showNode ? 'checked' : ''} />
-                <label for="proxmox-shownode">${i18n.t('widget.show_node')}</label>
-            </div>
-            <div class="field-group">
-                <small>${i18n.t('widget.show_node_desc')}</small>
-            </div>
-            ${metricsFieldHtml(readMetrics(content.metrics, ['cpu', 'mem', 'disk']), ['cpu', 'mem', 'disk'], k => i18n.t(k), !showNode)}
-            ${seeAllFieldHtml(showsSeeAll(content.showAll), k => i18n.t(k))}
             <div class="field-group row-aligned">
                 <label>${i18n.t('widget.api.refresh_label')}</label>
                 <app-select id="proxmox-refresh" value="${refresh}"></app-select>
             </div>
         `;
 
-        return { general: generalTab, customization: renderAppearanceControls() };
+        return { general: generalTab, show: SHOW_FORMS.get('proxmox')!(content), customization: renderAppearanceControls() };
     }
 
     /** Fills the refresh choices and the list of machines. The tile only reads, so nothing here is about driving them. */
@@ -1476,22 +1462,13 @@ class WidgetConfigModal extends HTMLElement {
         const generalTab = `
             ${body}
             ${showNewField}
-            <div class="field-group check-row">
-                <input type="checkbox" class="tick" id="docker-shownode" ${content.showNode !== false ? 'checked' : ''} />
-                <label for="docker-shownode">${i18n.t('widget.show_node')}</label>
-            </div>
-            <div class="field-group">
-                <small>${i18n.t('widget.show_node_desc')}</small>
-            </div>
-            ${metricsFieldHtml(readMetrics(content.metrics, ['cpu', 'mem']), ['cpu', 'mem'], k => i18n.t(k), content.showNode === false)}
-            ${seeAllFieldHtml(showsSeeAll(content.showAll), k => i18n.t(k))}
             <div class="field-group row-aligned">
                 <label>${i18n.t('widget.api.refresh_label')}</label>
                 <app-select id="docker-refresh" value="${refresh}"></app-select>
             </div>
         `;
 
-        return { general: generalTab, customization: renderAppearanceControls() };
+        return { general: generalTab, show: SHOW_FORMS.get('docker')!(content), customization: renderAppearanceControls() };
     }
 
     /**

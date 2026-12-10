@@ -65,8 +65,8 @@ also has a **Personalize** tab with a border color and border width, which go ro
 | **[Notepad](widgets/notepad.md)** | A rich-text scratchpad with a toolbar: headings, colors, lists, checklists, links, images | None — you write in it |
 | **[Markdown](widgets/markdown.md)** | A Markdown block rendered on the board, with a source/preview toggle | None — you write in it |
 | **[Monitoring](widgets/monitoring.md)** | Your monitored services on a tile: icon, heartbeat, latency, 24-hour uptime; a click opens that service's panel over the board | Which services and their order, what to show, link to the page, refresh |
-| **[Docker](widgets/docker.md)** | Containers from one or many hosts, with live CPU/RAM; a click opens that container's panel over the board | Hosts, which containers and their names, readings, link to the page, refresh |
-| **[Proxmox](widgets/proxmox.md)** | The busiest node's health and the machines that need attention; a click opens that machine's panel over the board | Title, which machines, node health, readings, link to the page, refresh |
+| **[Docker](widgets/docker.md)** | Containers from one or many hosts, with live CPU/RAM; a click opens that container's panel over the board | Hosts, which containers and their names, what to show, refresh |
+| **[Proxmox](widgets/proxmox.md)** | The busiest node's health and the machines that need attention; a click opens that machine's panel over the board | Title, which machines, what to show, refresh |
 | **[Service](widgets/service.md)** | A self-hosted service read through its own API, with its buttons: [AdGuard Home](services/adguard-home.md) (pause protection, switch filters) and [MySpeed](services/myspeed.md) (run a test, pause the tests) | Service, address, credential, what to show, refresh |
 | **[API](widgets/api.md)** | Any JSON endpoint as a tile — as big metric numbers or as a scrolling list | Preset or fully manual |
 
@@ -147,7 +147,7 @@ shows it beside the services it runs.
 - **That is the point of it**: a stopped container does not just say *stopped*, it says
   **which service it takes with it** — every stopped tile turns a soft red, the ones serving a
   bookmark carry its mark in the corner, and the summary names the service.
-- **Start and shut down** a machine, with confirmation — for an account allowed to control Proxmox,
+- **Start, shut down and restart** a machine, with confirmation — for an account allowed to control Proxmox,
   only on its own hypervisors, and only when the token actually carries `VM.PowerMgmt`, which
   Lastboard asks the host rather than assuming.
   **Nodes can never be powered off from Lastboard**, deliberately.

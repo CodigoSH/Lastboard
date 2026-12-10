@@ -5,6 +5,8 @@ import { MARKDOWN_PARTS, noteFontSize, noteShows } from '../../../widgets/shell/
 import type { ClockZone } from '../../../widgets/core/clockView';
 import { monitorShows, type MonitorPart } from '../../../widgets/core/monitorView';
 import { showsForecast, weatherShows, type WeatherPart } from '../../../widgets/core/weatherView';
+import { dockerShows, type DockerPart } from '../../../services/dockerWidget';
+import { proxmoxShows, type ProxmoxPart } from '../../../services/proxmoxWidget';
 import { telemetrySourceTemplate } from './TelemetrySourceForm';
 
 /**
@@ -126,6 +128,37 @@ export function monitorShowForm(content: any): string {
         ${group('widget.service.group_lists', checks(part('services', 'widget.monitor.show_services'), part('beats', 'widget.monitor.show_beats'),
             part('row_latency', 'monitor.latency'), part('row_uptime', 'monitorpage.sort_uptime'), part('down_first', 'widget.monitor.show_down_first')))}
         ${group('widget.service.group_foot', checks(part('incident', 'widget.monitor.show_outage'), check('w-see-all', 'widget.show_see_all', content.showAll !== false)))}
+        <small class="svc-hint">${i18n.t('widget.show_size_hint')}</small>
+    </div>`;
+}
+
+const eachRow = (reading: string): string => i18n.t('widget.infra.row_reading', { name: i18n.t(reading) });
+
+export function dockerShowForm(content: any): string {
+    const part = (p: DockerPart, label: string) => check(`docker-show-${p}`, label, dockerShows(content, p));
+    return `<div class="svc-form">
+        ${group('widget.service.group_figures', checks(part('running', 'widget.running_label'), part('cpu', 'widget.telemetry.cpu'),
+            part('mem', 'widget.telemetry.ram'), part('images', 'dockerpage.storage_images')))}
+        ${group('widget.service.group_lists', checks(part('containers', 'docker.containers'), part('row_cpu', eachRow('widget.telemetry.cpu')),
+            part('row_mem', eachRow('widget.telemetry.ram')), part('stopped_first', 'widget.infra.stopped_first')))}
+        ${group('widget.service.group_actions', `${checks(part('start_stop', 'widget.infra.start_stop'), part('restart', 'docker.action_restart'),
+            part('logs', 'widget.docker.view_logs'))}<small class="svc-hint">${i18n.t('widget.infra.actions_hint')}</small>`)}
+        ${group('widget.service.group_foot', checks(part('notice', 'widget.infra.notice'), check('w-see-all', 'widget.show_see_all', content.showAll !== false)))}
+        <small class="svc-hint">${i18n.t('widget.show_size_hint')}</small>
+    </div>`;
+}
+
+export function proxmoxShowForm(content: any): string {
+    const part = (p: ProxmoxPart, label: string) => check(`proxmox-show-${p}`, label, proxmoxShows(content, p));
+    return `<div class="svc-form">
+        ${group('widget.service.group_figures', checks(part('cpu', 'widget.telemetry.cpu'), part('mem', 'widget.telemetry.ram'),
+            part('disk', 'widget.proxmox.disk'), part('running', 'widget.running_label')))}
+        ${group('widget.service.group_lists', checks(part('nodes', 'proxmox.nodes'), part('machines', 'proxmox.machines'),
+            part('row_cpu', eachRow('widget.telemetry.cpu')), part('row_mem', eachRow('widget.telemetry.ram')),
+            part('row_disk', eachRow('widget.proxmox.disk')), part('stopped_first', 'widget.infra.stopped_first')))}
+        ${group('widget.service.group_actions', `${checks(part('start_stop', 'widget.infra.start_stop'), part('restart', 'docker.action_restart'))}
+            <small class="svc-hint">${i18n.t('widget.infra.actions_hint')}</small>`)}
+        ${group('widget.service.group_foot', checks(part('notice', 'widget.infra.notice'), check('w-see-all', 'widget.show_see_all', content.showAll !== false)))}
         <small class="svc-hint">${i18n.t('widget.show_size_hint')}</small>
     </div>`;
 }
@@ -293,9 +326,11 @@ export const PLAIN_FORMS: ReadonlyMap<string, (content: any) => string> = new Ma
     ['api', apiForm],
 ]);
 
-/** The "What to show" tab of the widgets above that have one. */
+/** The "What to show" tab of the widgets that have one. */
 export const SHOW_FORMS: ReadonlyMap<string, (content: any) => string> = new Map([
     ['clock', clockShowForm],
+    ['docker', dockerShowForm],
     ['monitor', monitorShowForm],
+    ['proxmox', proxmoxShowForm],
     ['weather', weatherShowForm],
 ]);

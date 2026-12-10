@@ -10,19 +10,20 @@ const EVERY_MS = 4000;
 /** As much of an element as the widget uses: a shadow root with the one part it writes. */
 class FakeElement {
     isConnected = false;
+    closest() { return null; }
     shadowRoot: any = null;
     attachShadow() {
-        const body = { innerHTML: '', querySelector: () => null };
+        const body = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] };
         this.shadowRoot = {
             adoptedStyleSheets: [], innerHTML: '',
-            getElementById: () => body,
+            querySelector: (s: string) => (s === '.root' ? body : null),
             addEventListener() {}, removeEventListener() {},
         };
         return this.shadowRoot;
     }
 }
 
-const NAMES = ['HTMLElement', 'customElements'] as const;
+const NAMES = ['HTMLElement', 'customElements', 'ResizeObserver'] as const;
 const before = NAMES.map(n => [n, Object.getOwnPropertyDescriptor(globalThis, n)] as const);
 const realSetTimeout = globalThis.setTimeout;
 const realClearTimeout = globalThis.clearTimeout;
@@ -41,6 +42,7 @@ beforeAll(async () => {
     const tags = new Map<string, new () => any>();
     const define = (name: string, value: unknown) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
     define('HTMLElement', FakeElement);
+    define('ResizeObserver', class { observe() {} disconnect() {} });
     define('customElements', { define: (tag: string, c: new () => any) => { tags.set(tag, c); }, get: (tag: string) => tags.get(tag) });
     // The name is new each time: a module is evaluated once in a run, and its element has to be defined here.
     await import(`./DockerWidget.ts?polling-${Math.random()}`);

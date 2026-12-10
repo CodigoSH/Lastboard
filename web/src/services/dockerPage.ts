@@ -1,4 +1,4 @@
-import { dockerPost, hostRef, isDemoMode, containerName, type DockerHost, type DockerContainer } from './dockerShared';
+import { DEMO_CONTAINERS, dockerPost, hostRef, isDemoMode, containerName, type DockerHost, type DockerContainer } from './dockerShared';
 
 /**
  * What the Docker page needs that is not drawing: the shape of what the server
@@ -107,9 +107,11 @@ async function post<T>(path: string, body: Record<string, unknown>): Promise<T> 
 
 /** What the page can read of a container the demo has no daemon for. */
 function demoDetail(id: string): DockerDetail {
+    const stopped = DEMO_CONTAINERS.some(c => c.ID === id && c.Status !== 'running');
     return {
         id, name: id.replace(/^demo-/, ''), image: 'example/image:latest', created: '2026-06-01T08:00:00.000000000Z',
-        status: 'running', state: 'running', started_at: '2026-06-01T08:00:01.000000000Z', exit_code: 0,
+        ...(stopped ? { status: 'exited', state: 'exited', finished_at: new Date(Date.now() - 2 * 86_400_000).toISOString() } : { status: 'running', state: 'running' }),
+        started_at: '2026-06-01T08:00:01.000000000Z', exit_code: 0,
         restart_policy: 'unless-stopped', restart_count: 0,
         ports: [{ container: '8080/tcp', host_ip: '0.0.0.0', host_port: '8080' }],
         mounts: [{ type: 'volume', name: 'data', source: '/var/lib/docker/volumes/data/_data', destination: '/data', read_only: false }],

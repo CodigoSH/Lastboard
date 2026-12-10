@@ -1,22 +1,23 @@
 import { i18n } from '../../services/i18n';
 import { dashboardStore } from '../../store/dashboardStore';
-import { adoptSharedStyles } from '../../services/sharedStyles';
 import { loadProxmoxLinks, linkFor } from '../../services/proxmoxLinks';
 import { loadProxmox, iconKey, type PxHost } from '../../services/proxmoxApi';
 import { resolveIconUrl } from '../../services/iconUrl';
 import { whenVisible } from '../../services/whenVisible';
-import { type GuestSettings } from '../../services/proxmoxGuests';
-import { proxmoxShell, type WGuest } from '../../services/proxmoxWidget';
+import { guestLabel } from '../../services/proxmoxGuests';
+import { guestSel, proxmoxSpec, type ProxmoxSettings, type WGuest, type WidgetInput, type WNode } from '../../services/proxmoxWidget';
+import { accessAllows } from '../../services/access';
+import { apiService } from '../../services/apiService';
+import { infraBytes, infraNumber } from '../../services/infraFigures';
+import { userStore } from '../../store/userStore';
 import { eventBus, EVENTS } from '../../services/EventBus';
-import { readMetrics, showsSeeAll, type MetricFlags } from '../shell/metrics';
-import { SHELL_CSS, shellHtml } from '../shell/shell';
-
-/** A machine, plus which hypervisor it is on: the tile mixes them all. */
-type PxGuestOn = WGuest;
+import { InfraTile } from '../shell/infraTile';
 
 interface PxOverview {
-    nodes: PxHost['nodes'];
-    guests: PxGuestOn[];
+    nodes: WNode[];
+    guests: WGuest[];
+    /** The hypervisors that did not answer, and why. */
+    failed: { name: string; error: string }[];
     /** Icons the operator chose on the page, keyed "host|node|vmid". */
     icons: Record<string, string>;
 }
@@ -37,11 +38,11 @@ function unreadKey(hosts: PxHost[]): string {
  * actually went down, which is the one thing it is on the board to say.
  */
 function mergeHosts(hosts: PxHost[]): PxOverview {
-    const out: PxOverview = { nodes: [], guests: [], icons: {} };
+    const out: PxOverview = { nodes: [], guests: [], failed: [], icons: {} };
     for (const h of hosts) {
-        if (h.error) continue;
-        out.nodes.push(...(h.nodes || []));
-        for (const g of h.guests || []) out.guests.push({ ...g, host: h.id });
+        if (h.error) { out.failed.push({ name: h.name, error: h.error }); continue; }
+        for (const n of h.nodes || []) out.nodes.push({ ...n, hostName: h.name });
+        for (const g of h.guests || []) out.guests.push({ ...g, host: h.id, power: h.caps?.power === true });
         Object.assign(out.icons, h.icons || {});
     }
     return out;
@@ -49,47 +50,45 @@ function mergeHosts(hosts: PxHost[]): PxOverview {
 
 interface ProxmoxConfig {
     refreshSec: number;
-    title: string;
-    /** Show the line of totals (of the node under most pressure) under the tile's name. */
-    showNode: boolean;
-    /** Which of CPU, memory and disk are shown, in the totals and in every row. */
-    metrics: MetricFlags;
-    /** Whether the foot leads to the page. */
-    showAll: boolean;
-    /** Which machines are on the tile, in what order, under what name. */
-    guests: GuestSettings;
+    /** Which machines are on the tile, in what order, under what name, and what it says of them. */
+    settings: ProxmoxSettings;
 }
 
-const DEFAULT_CONFIG: ProxmoxConfig = {
-    refreshSec: 30, title: '', showNode: true, metrics: { cpu: true, mem: true, disk: true }, showAll: true, guests: {},
-};
+const DEFAULT_REFRESH_SEC = 30;
 
 /**
  * The hypervisor underneath, on the board beside the things it runs.
  *
- * What it adds over the Docker widget — and the reason it exists — is the line
- * of node health under the name. Docker can say a container stopped; only this
+ * What it adds over the Docker widget — and the reason it exists — is the health
+ * of the node. Docker can say a container stopped; only this
  * can say the machine it lived on is at 90% memory.
  *
- * Reading only: starting and stopping a machine is done on the page, which a click on
- * a row opens with that machine in its panel.
+ * A click on a row opens the page with that machine in its panel; an account that may, starts,
+ * shuts down and restarts them from the foot.
  */
 class ProxmoxWidget extends HTMLElement {
     private _itemId = 0;
-    private _config: ProxmoxConfig = { ...DEFAULT_CONFIG };
+    private _config: ProxmoxConfig = { refreshSec: DEFAULT_REFRESH_SEC, settings: {} };
     private data: PxOverview | null = null;
     private loaded = false;
     private error = '';
     private timer: ReturnType<typeof setInterval> | null = null;
-    /** Last body markup written, so an unchanged refresh writes nothing. */
-    private _lastBody: string | null = null;
+    private readonly _tile: InfraTile;
     private _unsubscribe: (() => void) | null = null;
     private _unsubscribeI18n: (() => void) | undefined;
+    private _unsubscribeUser: (() => void) | undefined;
 
     constructor() {
         super();
         this.attachShadow({ mode: 'open' });
-        adoptSharedStyles(this.shadowRoot);
+        // The name, when there is one, is the pill on the tile's border: the body is all there is.
+        this._tile = new InfraTile(this, {
+            spec: () => proxmoxSpec(this.input()),
+            all: () => eventBus.emit(EVENTS.SHOW_PROXMOX_PAGE, { tab: 'machines' }),
+            open: sel => eventBus.emit(EVENTS.SHOW_PROXMOX_PAGE, { tab: 'machines', sel, panel: true }),
+            ask: (action, sel) => this.ask(action, sel),
+            act: (action, sel) => this.act(action, sel),
+        });
     }
 
     static get observedAttributes() { return ['item-id']; }
@@ -100,13 +99,10 @@ class ProxmoxWidget extends HTMLElement {
 
     connectedCallback() {
         this.readConfig();
-        this.render();
+        this._tile.connect();
+        this.refreshBody();
         this.load();
         this.restartTimer();
-
-        // Delegated on the shadow root, which outlives every repaint: rows are
-        // rewritten on each refresh and a listener bound to one would go inert.
-        this.shadowRoot!.addEventListener('click', this.onClick);
 
         this._unsubscribe = dashboardStore.subscribe((state) => {
             if (!this._itemId) return;
@@ -124,27 +120,32 @@ class ProxmoxWidget extends HTMLElement {
             } catch { /* keep the current config */ }
         });
 
-        this._unsubscribeI18n = i18n.subscribe(() => this.render());
+        this._unsubscribeI18n = i18n.subscribe(() => this.refreshBody());
+        // What the account may do decides which buttons there are.
+        this._unsubscribeUser = userStore.subscribe(() => this.refreshBody());
     }
 
     disconnectedCallback() {
-        this.shadowRoot?.removeEventListener('click', this.onClick);
+        this._tile.disconnect();
         if (this.timer) clearInterval(this.timer);
         if (this._unsubscribe) this._unsubscribe();
         if (this._unsubscribeI18n) this._unsubscribeI18n();
+        if (this._unsubscribeUser) this._unsubscribeUser();
     }
 
     private parseConfig(data: any): ProxmoxConfig {
+        const map = (v: unknown) => (v && typeof v === 'object' ? v as any : undefined);
         return {
-            refreshSec: Number(data.refreshSec) > 0 ? Number(data.refreshSec) : DEFAULT_CONFIG.refreshSec,
-            title: typeof data.title === 'string' ? data.title : '',
-            showNode: data.showNode !== false,
-            metrics: readMetrics(data.metrics, ['cpu', 'mem', 'disk']),
-            showAll: showsSeeAll(data.showAll),
-            guests: {
-                guestConfig: data.guestConfig && typeof data.guestConfig === 'object' ? data.guestConfig : undefined,
-                guestOrder: data.guestOrder && typeof data.guestOrder === 'object' ? data.guestOrder : undefined,
+            refreshSec: Number(data.refreshSec) > 0 ? Number(data.refreshSec) : DEFAULT_REFRESH_SEC,
+            settings: {
+                guestConfig: map(data.guestConfig),
+                guestOrder: map(data.guestOrder),
                 showNew: data.showNew === false ? false : undefined,
+                show: map(data.show),
+                showAll: data.showAll !== false,
+                // What there was before `show`, still read from a widget that has not been saved since.
+                showNode: data.showNode !== false,
+                metrics: map(data.metrics),
             },
         };
     }
@@ -184,30 +185,52 @@ class ProxmoxWidget extends HTMLElement {
         this.refreshBody();
     }
 
-    private onClick = (e: Event) => {
-        const target = e.target as HTMLElement;
-        // "See all" opens the page here, at the machines: a full load would throw away the board the person is standing on.
-        if (target.closest('[data-act="all"]')) {
-            eventBus.emit(EVENTS.SHOW_PROXMOX_PAGE, { tab: 'machines' });
-            return;
+    // ── Starting and stopping ──
+
+    private guestOf(sel: string): WGuest | undefined {
+        return this.data?.guests.find(g => guestSel(g) === sel);
+    }
+
+    /** Every one is asked, as on the page: a machine can be the thing the rest of the house runs on. */
+    private ask(action: string, sel: string) {
+        const g = this.guestOf(sel);
+        if (!g) return null;
+        const button = i18n.t(action === 'start' ? 'docker.action_start' : action === 'reboot' ? 'docker.action_restart' : 'widget.proxmox.shut_down');
+        const link = linkFor(g);
+        // The consequence, not just the question: a button cannot say "and your photo library goes with it".
+        const message = action === 'start' ? i18n.t('widget.proxmox.confirm_start')
+            : link && action !== 'reboot' ? `${i18n.t('proxmox.stopped_breaks')} ${link.label || g.name}`
+                : i18n.t(action === 'reboot' ? 'widget.proxmox.confirm_restart' : 'widget.proxmox.confirm_stop');
+        return { title: `${button}: ${guestLabel(this._config.settings, g.host, g.vmid, g.name)}`, message, button };
+    }
+
+    private async act(action: string, sel: string): Promise<void> {
+        const g = this.guestOf(sel);
+        if (!g) return;
+        try {
+            await apiService.post('/api/proxmox/power', { host: g.host, node: g.node, kind: g.kind, vmid: g.vmid, action });
+            eventBus.emit(EVENTS.NOTIFY, { message: i18n.t('docker.action_success'), type: 'success' });
+            // It is a task of the hypervisor's: done a moment later, or when the machine has finished shutting down.
+            await new Promise(done => setTimeout(done, 3000));
+        } catch (err) {
+            // The reason is given when it has words here.
+            const reason = (err as Error).message;
+            eventBus.emit(EVENTS.NOTIFY, { message: i18n.t(i18n.t(reason) !== reason ? reason : 'docker.action_error'), type: 'error' });
         }
-        const row = target.closest('[data-sel]') as HTMLElement | null;
-        if (row) eventBus.emit(EVENTS.SHOW_PROXMOX_PAGE, { tab: 'machines', sel: row.dataset.sel, panel: true });
-    };
+        await this.load();
+    }
 
-    // ── Markup ──
+    // ── What it says ──
 
-    private body(): string {
-        const t = (key: string) => i18n.t(key);
-        const state = !this.loaded ? t('general.loading') : this.error ? t(this.error) : undefined;
+    private input(): WidgetInput {
+        const t = (key: string, params?: Record<string, string>) => i18n.t(key, params);
         const icons = this.data?.icons ?? {};
-        return shellHtml(proxmoxShell({
+        return {
             nodes: this.data?.nodes ?? [],
             guests: this.data?.guests ?? [],
-            settings: this._config.guests,
-            metrics: this._config.metrics,
-            showSummary: this._config.showNode,
-            showAll: this._config.showAll,
+            failed: this.data?.failed ?? [],
+            settings: this._config.settings,
+            canAct: accessAllows(userStore.getUser(), 'proxmox_control'),
             // Same order as the page: what the operator chose, then the bookmark's, then the board's fallback.
             faceOf: g => {
                 const face = icons[iconKey(g.host, g.node, g.vmid)] || linkFor(g)?.icon || '';
@@ -215,34 +238,14 @@ class ProxmoxWidget extends HTMLElement {
             },
             linked: g => !!linkFor(g),
             t,
-            num: n => i18n.formatNumber(n, { maximumFractionDigits: 1 }),
-            state,
-        }));
+            num: infraNumber,
+            bytes: infraBytes,
+            state: !this.loaded ? t('general.loading') : this.error ? t(this.error) : undefined,
+        };
     }
 
-    render() {
-        if (!this.shadowRoot) return;
-        // The name, when there is one, is the pill on the tile's border: the body is all there is.
-        this.shadowRoot.innerHTML = `<style>${SHELL_CSS}</style><div class="sh-body" id="px-body"></div>`;
-        this._lastBody = null;
-        this.refreshBody();
-    }
-
-    /**
-     * Repaints the body without rebuilding the widget: a timer that reassigns the shadow root reparses the
-     * stylesheet, closes anything open under the pointer and sends a scrolled list back to the top. Only
-     * the body is touched, and only when it differs.
-     */
     private refreshBody(): void {
-        const body = this.shadowRoot?.getElementById('px-body');
-        if (!body) return;
-        const html = this.body();
-        if (html === this._lastBody) return;
-        this._lastBody = html;
-        const scrollTop = body.querySelector('.sh-rows')?.scrollTop ?? 0;
-        body.innerHTML = html;
-        const rows = body.querySelector('.sh-rows');
-        if (rows && scrollTop) rows.scrollTop = scrollTop;
+        this._tile.paint();
     }
 }
 

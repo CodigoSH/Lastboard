@@ -12,6 +12,8 @@ export const BLOCK_HOST_CSS = `
     /* The card leaves room for the pill above (its padding-top with a title), as for every widget. */
     display: block; position: relative; width: 100%; height: 100%; box-sizing: border-box;
     font-family: var(--font-sans); color: var(--text-main);
+    /* The board clips what is inside a tile with a name; here .w clips itself, and a menu or a tip has to get out. */
+    overflow: visible !important;
 }
 `;
 

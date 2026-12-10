@@ -8,6 +8,8 @@ export interface PageTarget {
     sel?: string;
     /** Open only the side panel of `sel`, over the board, and not the page behind it. */
     panel?: boolean;
+    /** Which tab of that side panel; its first one when it is not said. */
+    drawer?: string;
 }
 
 /** The tab a target names, if the page has such a tab; otherwise nothing, and the page opens where it always does. */

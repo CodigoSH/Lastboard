@@ -131,7 +131,7 @@ export async function demoRequest<T>(url: string, options: RequestInit): Promise
             // The demo really does start and stop its machines, so the
             // page can be tried end to end — it just forgets on reload.
             const { setRunning } = await import('./demoProxmox');
-            setRunning(Number(body.vmid), body.action === 'start');
+            setRunning(Number(body.vmid), body.action !== 'shutdown');
             return { status: 'ok' } as any;
         }
 

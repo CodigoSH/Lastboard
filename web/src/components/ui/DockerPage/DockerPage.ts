@@ -292,6 +292,7 @@ class DockerPage extends HTMLElement {
         // The panel opens at once, before the reading: it names the container and fills in when the answer comes.
         const at = target?.sel ? target.sel.indexOf('/') : -1;
         if (target?.sel && at > 0) this.choose(target.sel.slice(0, at), target.sel.slice(at + 1), true);
+        if (target?.drawer === 'logs' && this.sel) this.setDrawerTab('logs');
     }
 
     /**

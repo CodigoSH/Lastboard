@@ -55,7 +55,7 @@ pveum role add Lastboard --privs "Sys.Audit Datastore.Audit VM.Audit"
 | `VM.Audit` | Read virtual machines and containers: state, CPU, memory, uptime |
 | `Datastore.Audit` | Read how full each storage is |
 | `Sys.Audit` | Read node status: load average, cores, uptime |
-| `VM.PowerMgmt` | **Optional.** Start and shut down machines from Lastboard |
+| `VM.PowerMgmt` | **Optional.** Start, shut down and restart machines from Lastboard |
 | `Sys.Syslog` | **Optional.** Read a node's system log. Not in the role above; [tasks](#tasks) do not need it |
 | `VM.GuestAgent.Audit` (PVE 9) or `VM.Monitor` (PVE 8) | **Optional.** Read the address a virtual machine reports through its guest agent, so [adding machines to the board](#adding-machines-to-the-board) can propose it. Not in the role above; without it a virtual machine is proposed at its console instead |
 
@@ -90,7 +90,7 @@ Removing one asks first. Its machines lose the icons you chose for them, which i
 
 ## The page
 
-The Proxmox icon in the top bar opens it, and the **×** in its header closes it. The address says what is on screen: while the page is open it reads `/?view=proxmox&tab=machines` (and `&sel=…` for the machine in its panel), so reloading the browser keeps you on the page, and the address opens it straight away — in a new tab, or from a bookmark. **See all** on the [widget](../widgets/proxmox.md) opens it without reloading the board. You still sign in first. While it is open the rest of the top bar is locked, the same way the status page behaves, and **Esc**, the **×** or the browser's Back button close it. Back walks through the page before it leaves it: each tab and each machine, node or store you opened is a step, so Back returns to the tab or the panel you came from, and one more leaves the page for your board.
+The Proxmox icon in the top bar opens it, and the **×** in its header closes it. The address says what is on screen: while the page is open it reads `/?view=proxmox&tab=machines` (and `&sel=…` for the machine in its panel), so reloading the browser keeps you on the page, and the address opens it straight away — in a new tab, or from a bookmark. **Open** on the [widget](../widgets/proxmox.md) opens it without reloading the board. You still sign in first. While it is open the rest of the top bar is locked, the same way the status page behaves, and **Esc**, the **×** or the browser's Back button close it. Back walks through the page before it leaves it: each tab and each machine, node or store you opened is a step, so Back returns to the tab or the panel you came from, and one more leaves the page for your board.
 
 The header says how many machines are running, how many are stopped and how many have warnings. **With more than one hypervisor** connected there is a filter beside it: *All* and one button per hypervisor when there are two, a selector when there are more, so every figure on the page can be read for all of them at once or for one. A button asks for a fresh reading at once; otherwise everything refreshes every 15 seconds while the page is open and the browser tab is visible. If the browser asks to save data (Data Saver, or a connection marked as limited) the refresh that runs by itself pauses; the refresh button, and opening the page, still read. A refresh never starts while the one before is still on its way. Each hypervisor is read on its own and all of them together, and drawn as it answers: one that does not answer shows as unreachable when its time is up (six seconds) and does not keep the others from showing. The page has five tabs: **Overview**, **Machines**, **Storage**, **Tasks** and **System log**.
 
@@ -237,7 +237,7 @@ A hand-made link lives inside the bookmark itself — no extra table, nothing to
 
 ## The widget
 
-To keep this on the dashboard itself, add the [Proxmox widget](../widgets/proxmox.md). It shows the busiest node's health and the machines that need attention, and a click on a machine opens its panel over the board; starting and shutting machines down is done here. With several hypervisors connected it draws from all of them at once: a tile that showed only the first would go quiet about the machine that actually went down.
+To keep this on the dashboard itself, add the [Proxmox widget](../widgets/proxmox.md). It shows the busiest node's health and the machines that need attention, and a click on a machine opens its panel over the board. An account allowed to can start, shut down and restart machines from it. With several hypervisors connected it draws from all of them at once: a tile that showed only the first would go quiet about the machine that actually went down.
 
 ## What Lastboard reads, and how often
 
@@ -249,7 +249,7 @@ Per hypervisor. The page reads every connected one at once, and the widget reads
 | Page open | `GET /nodes/{node}/status` — one per node, all at once, for load and cores; a node that Proxmox lists as offline is not asked |
 | Overview open | `GET .../rrddata` — one per node, for the CPU curve, a few at a time. Lastboard names them all in one request of its own and the curve is kept for five minutes; the box of the latest tasks is asked for at most once a minute |
 | Opening a machine or a node | `GET .../rrddata` for that one, for the charts in its panel |
-| Pressing a button | `POST .../status/start` or `.../status/shutdown` |
+| Pressing a button | `POST .../status/start`, `.../status/shutdown` or, from the widget, `.../status/reboot` |
 | Tasks open | `GET /nodes/{node}/tasks` every 15 seconds, and for an open log `GET .../tasks/{id}/log` and `.../status` every 3 seconds while the task runs |
 | System log open | `GET /nodes/{node}/journal`, once, and again when you press Refresh |
 

@@ -202,6 +202,9 @@ func TestPowerPathRefusesAnythingItDoesNotOffer(t *testing.T) {
 	if got, err := proxmoxPowerPath("kprox", "qemu", 2000, "shutdown"); err != nil || got != "/nodes/kprox/qemu/2000/status/shutdown" {
 		t.Fatalf("a valid qemu call gave %q, %v", got, err)
 	}
+	if got, err := proxmoxPowerPath("kprox", "lxc", 106, "reboot"); err != nil || got != "/nodes/kprox/lxc/106/status/reboot" {
+		t.Fatalf("a reboot gave %q, %v", got, err)
+	}
 
 	for _, tc := range []struct {
 		name, node, kind string
@@ -212,6 +215,7 @@ func TestPowerPathRefusesAnythingItDoesNotOffer(t *testing.T) {
 		// The hard power-off. The interface offers start and the graceful shutdown
 		// only, and says so everywhere: what the server relays has to be the same.
 		{"the hard stop, which is not offered", "kprox", "lxc", 106, "stop"},
+		{"the hard reset, which is not offered", "kprox", "qemu", 106, "reset"},
 		{"a kind that is not a guest", "kprox", "storage", 106, "start"},
 		{"a node that climbs out of the path", "kprox/../../access", "lxc", 106, "start"},
 		{"no vmid", "kprox", "lxc", 0, "start"},

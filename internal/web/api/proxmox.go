@@ -863,7 +863,7 @@ func (h *ProxmoxHandler) GetCurve(w http.ResponseWriter, r *http.Request) {
  * Power
  * ------------------------------------------------------------------------ */
 
-// Power starts or stops one machine.
+// Power starts, shuts down or reboots one machine.
 //
 // Only against the caller's own hypervisors: the host is resolved from their
 // connections, so a machine of somebody else's cannot be named. A virtual

@@ -1,8 +1,8 @@
 import { i18n } from '../../services/i18n';
-import { adoptSharedStyles } from '../../services/sharedStyles';
 import { dashboardStore } from '../../store/dashboardStore';
 import {
     type ContainerCfgEntry,
+    containerName,
     type DockerContainer,
     type DockerHost,
     fetchContainers,
@@ -12,16 +12,22 @@ import {
     isDemoMode,
 } from '../../services/dockerShared';
 import { fetchDockerSettings, hostsForWidget } from '../../services/dockerHosts';
-import { fetchHostSize, type ContainerStats } from '../../services/dockerPage';
+import { fetchDetail, fetchDiskUsage, fetchHostSize, pageErrorKey, runAction, type ContainerAction, type ContainerStats } from '../../services/dockerPage';
 import { chosenDockerIcon } from '../../services/dockerIcons';
 import { dockerLinkFor, loadDockerLinks } from '../../services/dockerLinks';
-import { answeredWith, dockerEntries, dockerShell, type WHost, type WSize } from '../../services/dockerWidget';
+import {
+    answeredWith, containerSel, dockerEntries, dockerShows, dockerSpec, loneStopped,
+    type DockerEntry, type DockerWidgetInput, type WHost, type WSize,
+} from '../../services/dockerWidget';
 import { resolveIconUrl } from '../../services/iconUrl';
+import { accessAllows } from '../../services/access';
+import { infraBytes, infraNumber } from '../../services/infraFigures';
+import { shortSpan } from '../../services/serviceWidgets';
+import { userStore } from '../../store/userStore';
 import { eventBus, EVENTS } from '../../services/EventBus';
 import { whenVisible } from '../../services/whenVisible';
 import { holdReading } from '../../services/infraReadings';
-import { readMetrics, showsSeeAll, type MetricFlags } from '../shell/metrics';
-import { SHELL_CSS, shellHtml } from '../shell/shell';
+import { InfraTile } from '../shell/infraTile';
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -38,16 +44,19 @@ interface DockerWidgetConfig {
     title?: string;
     /** How often the container list is re-listed, in seconds. */
     refreshSec?: number;
-    /** Which of CPU and memory are shown. Stored by absence: only a reading turned off is written. */
-    metrics?: Record<string, boolean>;
+    /** What was turned on or off of what it shows. See DOCKER_PARTS. */
+    show?: Record<string, boolean>;
     /** Whether the foot leads to the page. On unless it is `false`. */
     showAll?: boolean;
-    /** Whether the line of totals under the name is drawn. On unless it is `false`. */
+    /** What there was before `show`, still read from a widget that has not been saved since. */
+    metrics?: Record<string, boolean>;
     showNode?: boolean;
 }
 
 /** Matches the monitor widget's default, and its options in the config modal. */
 const DEFAULT_REFRESH_SEC = 60;
+/** Counting the images makes a host measure its disk, so it is asked for seldom. */
+const IMAGES_EVERY_MS = 30 * 60_000;
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -74,9 +83,8 @@ function demoStats(): ContainerStats {
 type HostState = WHost;
 
 /**
- * The containers of the hosts you chose, beside the things they serve. Reading only: a click on a
- * row opens the Docker page with that container in its panel, where it can be started, stopped or
- * restarted.
+ * The containers of the hosts you chose, beside the things they serve. A click on a row opens the Docker
+ * page with that container in its panel; an account that may, starts, stops and restarts them from here.
  */
 class DockerWidget extends HTMLElement {
     private _itemId: number = 0;
@@ -93,21 +101,31 @@ class DockerWidget extends HTMLElement {
     private _pollingTimer: ReturnType<typeof setTimeout> | null = null;
     /** Goes up each time the poll is stopped, which tells a poll still waiting that it is not the current one. */
     private _pollRun = 0;
-    /** Last list markup written, so an unchanged refresh writes nothing. */
-    private _lastBodyHTML: string | null = null;
+    /** When the container the foot names stopped, by its id; null while it is being asked, or not known. */
+    private _stopped: Map<string, number | null> = new Map();
+    private _images: { count: number | null; at: number } = { count: null, at: 0 };
+    private readonly _tile: InfraTile;
 
     /** Re-lists containers, so one started elsewhere shows up on its own. */
     private _listTimer: ReturnType<typeof setInterval> | null = null;
 
     private _unsubscribeDashboard: (() => void) | null = null;
     private _unsubscribeI18n: (() => void) | null = null;
+    private _unsubscribeUser: (() => void) | null = null;
 
     static get observedAttributes() { return ['item-id', 'content']; }
 
     constructor() {
         super();
         this.attachShadow({ mode: 'open' });
-        adoptSharedStyles(this.shadowRoot);
+        // No heading of its own: the tile's name, when it has one, is the pill on its border.
+        this._tile = new InfraTile(this, {
+            spec: () => dockerSpec(this.input()),
+            all: () => eventBus.emit(EVENTS.SHOW_DOCKER_PAGE, { tab: 'containers' }),
+            open: sel => eventBus.emit(EVENTS.SHOW_DOCKER_PAGE, { tab: 'containers', sel, panel: true }),
+            ask: (action, sel) => this.ask(action, sel),
+            act: (action, sel) => this.act(action, sel),
+        });
     }
 
     attributeChangedCallback(name: string, _old: string, val: string) {
@@ -133,12 +151,10 @@ class DockerWidget extends HTMLElement {
     }
 
     connectedCallback() {
-        this.render();
+        this._tile.connect();
+        this.refreshBody();
         this.loadContainers();
         this.restartListTimer();
-
-        // Delegated on the shadow root, which outlives every repaint.
-        this.shadowRoot!.addEventListener('click', this.onClick);
 
         this._unsubscribeDashboard = dashboardStore.subscribe((state) => {
             if (this._itemId) {
@@ -165,6 +181,7 @@ class DockerWidget extends HTMLElement {
                                     this.refreshBody();
                                     // A reading just turned on needs its numbers.
                                     this.startStatsPolling();
+                                    void this.loadExtras();
                                 }
                                 if (intervalChanged) this.restartListTimer();
                             }
@@ -174,9 +191,9 @@ class DockerWidget extends HTMLElement {
             }
         });
 
-        this._unsubscribeI18n = i18n.subscribe(() => {
-            this.render();
-        });
+        this._unsubscribeI18n = i18n.subscribe(() => this.refreshBody());
+        // What the account may do decides which buttons there are.
+        this._unsubscribeUser = userStore.subscribe(() => this.refreshBody());
 
         // Hosts are added, renamed and switched off in Preferences; the widget
         // follows without a reload.
@@ -184,36 +201,55 @@ class DockerWidget extends HTMLElement {
     }
 
     disconnectedCallback() {
-        this.shadowRoot?.removeEventListener('click', this.onClick);
+        this._tile.disconnect();
         this.stopPolling();
         this.stopListTimer();
         this._unsubscribeDashboard?.();
         this._unsubscribeI18n?.();
+        this._unsubscribeUser?.();
         eventBus.off(EVENTS.DOCKER_CHANGED, this._onHostsChanged);
     }
 
-    /** What decides how the list is drawn: the settings a repaint has to follow. */
+    /** What decides how the tile is drawn: the settings a repaint has to follow. */
     private drawnConfig() {
         const c = this._config;
-        return { cfg: c.containerConfig, order: c.containerOrder, showNew: c.showNew !== false, metrics: this.metrics(), showAll: showsSeeAll(c.showAll), showNode: c.showNode !== false };
+        return [c.containerConfig, c.containerOrder, c.showNew !== false, c.show, c.showAll !== false, c.metrics, c.showNode !== false];
     }
 
-    private metrics(): MetricFlags {
-        return readMetrics(this._config.metrics, ['cpu', 'mem']);
+    // ── Starting and stopping ────────────────────────────────────────────────
+
+    private entryOf(sel: string): DockerEntry | undefined {
+        return dockerEntries(this.input()).find(e => containerSel(e) === sel);
     }
 
-    // ── Clicks ───────────────────────────────────────────────────────────────
+    /** Starting one asks nothing, as on the page; what leaves somebody without a service is asked first. */
+    private ask(action: string, sel: string) {
+        const entry = action === 'stop' || action === 'restart' ? this.entryOf(sel) : undefined;
+        if (!entry) return null;
+        const button = i18n.t(action === 'stop' ? 'docker.action_stop' : 'docker.action_restart');
+        const message = i18n.t(action === 'stop' ? 'dockerpage.confirm_stop' : 'dockerpage.confirm_restart', { name: containerName(entry.c) });
+        return { title: button, message, button };
+    }
 
-    private onClick = (e: Event) => {
-        const target = e.target as HTMLElement;
-        // Both open the page here, at the containers: a full load would throw away the board the person is on.
-        if (target.closest('[data-act="all"]')) {
-            eventBus.emit(EVENTS.SHOW_DOCKER_PAGE, { tab: 'containers' });
+    private async act(action: string, sel: string): Promise<void> {
+        if (action === 'logs') {
+            eventBus.emit(EVENTS.SHOW_DOCKER_PAGE, { tab: 'containers', sel, panel: true, drawer: 'logs' });
             return;
         }
-        const row = target.closest('[data-sel]') as HTMLElement | null;
-        if (row) eventBus.emit(EVENTS.SHOW_DOCKER_PAGE, { tab: 'containers', sel: row.dataset.sel || undefined, panel: !!row.dataset.sel });
-    };
+        // Looked up again: the list may have been read afresh while the question was open.
+        const entry = this.entryOf(sel);
+        if (!entry) return;
+        try {
+            await runAction(entry.host.host, entry.c.ID, action as ContainerAction);
+            eventBus.emit(EVENTS.NOTIFY, { message: i18n.t('docker.action_success'), type: 'success' });
+            // The daemon takes a moment to report the new state.
+            await new Promise(done => setTimeout(done, 600));
+        } catch (err) {
+            const key = pageErrorKey(err);
+            eventBus.emit(EVENTS.NOTIFY, { message: i18n.t(key === 'docker.connection_error' ? 'docker.action_error' : key), type: 'error' });
+        }
+        await this.loadContainers(true);
+    }
 
     // ── List refresh ─────────────────────────────────────────────────────────
     // Separate from the stats poll: that one updates numbers on rows that are
@@ -313,6 +349,7 @@ class DockerWidget extends HTMLElement {
         this.refreshBody();
         this.startStatsPolling();
         void this.loadSizes();
+        void this.loadExtras();
     }
 
     /** How big each host is, asked once: what the CPU of its containers is read against. A host that cannot say has no scale. */
@@ -324,6 +361,33 @@ class DockerWidget extends HTMLElement {
             } catch { /* no scale */ }
         }));
         this.refreshBody();
+    }
+
+    /** What is asked for only when the tile says it: since when the one stopped is stopped, and how many images there are. */
+    private async loadExtras() {
+        const entry = dockerShows(this._config, 'notice') ? loneStopped(dockerEntries(this.input())) : null;
+        const asks: Promise<void>[] = [];
+        if (!entry) this._stopped.clear();
+        else if (!this._stopped.has(entry.c.ID)) {
+            this._stopped.clear();
+            this._stopped.set(entry.c.ID, null);
+            asks.push(fetchDetail(entry.host.host, entry.c.ID).then(d => {
+                const at = Date.parse(d.finished_at || '');
+                // One that never ran says the year 1.
+                if (at > 0 && this._stopped.has(entry.c.ID)) this._stopped.set(entry.c.ID, at);
+            }, () => { /* the foot says it is stopped, and not since when */ }));
+        }
+        const hosts = this._byHost.filter(s => !s.failed).map(s => s.host);
+        if (hosts.length && dockerShows(this._config, 'images') && Date.now() - this._images.at > IMAGES_EVERY_MS) {
+            this._images.at = Date.now();
+            asks.push(Promise.all(hosts.map(h => fetchDiskUsage(h).then(u => (u.available ? u.images.count : null), () => null))).then(counts => {
+                const known = counts.filter((n): n is number => n !== null);
+                this._images.count = known.length ? known.reduce((a, b) => a + b, 0) : null;
+            }));
+        }
+        if (!asks.length) return;
+        await Promise.all(asks);
+        if (this.isConnected) this.refreshBody();
     }
 
     private stopPolling() {
@@ -356,11 +420,10 @@ class DockerWidget extends HTMLElement {
      *
      * One request per host, not per container: the server reads them together and answers with a map.
      * What it asks for matters as much as how: it follows what is drawn, so a container hidden from the
-     * widget is not paid for in the background. Nothing is asked when both readings are off.
+     * widget is not paid for in the background. Nothing is asked when every reading is off.
      */
     private async fetchAllStats() {
-        const m = this.metrics();
-        if (!m.cpu && !m.mem) return;
+        if (!(['cpu', 'mem', 'row_cpu', 'row_mem'] as const).some(p => dockerShows(this._config, p))) return;
         // A host that isn't answering has nothing to report, and asking is how
         // you turn one unreachable machine into a slow widget.
         const rows = this.drawnContainers()
@@ -397,8 +460,8 @@ class DockerWidget extends HTMLElement {
 
     // ── Markup ───────────────────────────────────────────────────────────────
 
-    private input() {
-        const t = (key: string) => i18n.t(key);
+    private input(): DockerWidgetInput {
+        const t = (key: string, params?: Record<string, string>) => i18n.t(key, params);
         const hasHosts = this._hosts.length > 0 || isDemoMode();
         const everythingDown = this._byHost.length > 0 && this._byHost.every(s => s.failed);
         const nothingYet = everythingDown && this._byHost.every(s => !s.everLoaded);
@@ -411,23 +474,13 @@ class DockerWidget extends HTMLElement {
             state = t(reason && this._byHost.every(s => s.errorKey === reason) ? reason : 'docker.connection_error');
         }
 
-        // What each host's running containers use, as a share of the host; unknown where the host did not say how big it is.
-        const use: Record<string, { cpu: number | null; mem: number | null }> = {};
-        for (const s of this._byHost) {
-            const size = this._sizes.get(s.host.id);
-            const cores = s.containers.reduce((a, c) => a + (this._stats.get(c.ID)?.CPUPercent ?? 0) / 100, 0);
-            const mem = s.containers.reduce((a, c) => a + (this._stats.get(c.ID)?.MemUsed ?? 0), 0);
-            use[s.host.id] = size ? { cpu: Math.min(100, (cores / size.cores) * 100), mem: Math.min(100, (mem / size.mem_total) * 100) } : { cpu: null, mem: null };
-        }
         return {
             hosts: this._byHost,
             stats: Object.fromEntries(this._stats),
             sizes: Object.fromEntries(this._sizes),
-            use,
+            images: this._images.count,
             settings: this._config,
-            metrics: this.metrics(),
-            showAll: showsSeeAll(this._config.showAll),
-            showSummary: this._config.showNode !== false,
+            canAct: accessAllows(userStore.getUser(), 'docker_control'),
             // What its owner chose on the page, then what its bookmark wears.
             faceOf: (hostId: string, name: string) => {
                 const face = chosenDockerIcon(this._icons, hostId, name) || dockerLinkFor(hostId, name)?.icon || '';
@@ -435,38 +488,18 @@ class DockerWidget extends HTMLElement {
             },
             linkOf: (hostId: string, name: string) => { const l = dockerLinkFor(hostId, name); return l ? (l.label || l.url || name) : ''; },
             t,
-            num: (n: number) => i18n.formatNumber(n, { maximumFractionDigits: 1 }),
+            stoppedFor: id => {
+                const at = this._stopped.get(id);
+                return at ? shortSpan(Math.max(60, (Date.now() - at) / 1000)) : undefined;
+            },
+            num: infraNumber,
+            bytes: infraBytes,
             state,
         };
     }
 
-    render() {
-        if (!this.shadowRoot) return;
-
-        // No heading of its own: the tile's name, when it has one, is the pill on
-        // its border, so the whole body is the list.
-        this.shadowRoot.innerHTML = `<style>${SHELL_CSS}</style><div class="sh-body" id="body"></div>`;
-        this._lastBodyHTML = null;
-        this.refreshBody();
-    }
-
-    /**
-     * Repaints the list without rebuilding the widget: a timer that reassigns the shadow root reparses
-     * the stylesheet and sends a scrolled list back to the top. Only the body is touched, and only when
-     * it differs — in the ordinary case, nothing is written at all.
-     */
     private refreshBody(): void {
-        const body = this.shadowRoot?.getElementById('body');
-        if (!body) return;
-
-        const html = shellHtml(dockerShell(this.input()));
-        if (html === this._lastBodyHTML) return;
-        this._lastBodyHTML = html;
-
-        const scrollTop = body.querySelector('.sh-rows')?.scrollTop ?? 0;
-        body.innerHTML = html;
-        const rows = body.querySelector('.sh-rows');
-        if (rows && scrollTop) rows.scrollTop = scrollTop;
+        this._tile.paint();
     }
 }
 

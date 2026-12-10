@@ -271,11 +271,12 @@ names and the token ids belong to the account that connected them, and a request
 another account's hypervisor finds nothing — as if that account had none. An account with
 nothing connected sees no Proxmox page at all.
 
-Starting and stopping machines needs the permission to control Proxmox, only reaches the
+Starting, stopping and restarting machines needs the permission to control Proxmox, only reaches the
 account's own hypervisors, and is refused unless the token of the hypervisor **that machine is
 on** carries `VM.PowerMgmt` — asked of the host rather than assumed, and asked per host, so a
 read-only token is never covered by a permissive one elsewhere. The only actions Lastboard will
-relay are **start** and **shutdown of a machine**; nothing addressed at a node, ever. See
+relay are **start**, and the graceful **shutdown** and **reboot of a machine**; nothing addressed at
+a node, ever. See
 [Proxmox](../proxmox/overview.md).
 
 An icon chosen for a machine is stored against the hypervisor's own generated id, and the id is

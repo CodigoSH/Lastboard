@@ -1,6 +1,6 @@
 import { escapeHtml as e } from '../../services/escape';
 import { chooseServices } from '../../services/monitorServices';
-import { SHELL_FALLBACK } from '../shell/shell';
+import { FALLBACK_ICON } from '../shell/rows';
 import { stateHtml } from '../service/serviceView.template';
 
 /**
@@ -147,7 +147,7 @@ export function beatsHtml(row: WRow, count: number, f: Pick<MonitorFrame, 't' | 
 
 function rowHtml(r: WRow, s: MonitorSettings, f: MonitorFrame): string {
     const count = monitorShows(s, 'beats') ? beatCount(f.w) : 0;
-    const face = r.icon ? `<img src="${e(f.icon(r.icon))}" alt="" loading="lazy">` : SHELL_FALLBACK;
+    const face = r.icon ? `<img src="${e(f.icon(r.icon))}" alt="" loading="lazy">` : FALLBACK_ICON;
     const tone = r.status === 'down' ? 'r' : r.status === 'up' ? 'g' : 'o';
     // The uptime of each one from four columns; under that its name needs the room.
     const uptime = monitorShows(s, 'row_uptime') && f.w >= 4
@@ -197,32 +197,14 @@ export function monitorHtml(rows: WRow[], s: MonitorSettings, f: MonitorFrame): 
 }
 
 export const MONITOR_CSS = `
-button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: start; }
-.kpis.under { border-bottom: 1px solid var(--border); }
-.kpis.mid { flex: 1; align-items: center; }
 .pills { display: flex; flex: none; gap: 6px; padding: 5px 14px 4px; overflow: hidden; }
 .pl { flex: none; font: 600 10px/1 var(--font-mono); border-radius: 99px; padding: 4px 8px; border: 1px solid var(--border); color: var(--text-dim); white-space: nowrap; }
 .pl b { font-weight: 700; }
 .pl.ok { color: var(--ok); border-color: rgba(var(--ok-rgb), .4); }
 .pl.er { color: var(--danger); border-color: rgba(var(--danger-rgb), .4); }
-.rows { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; padding-block: 2px; }
-.row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 14px; font-size: 12px; min-width: 0; transition: background .15s; }
-.row:hover { background: rgba(var(--accent-rgb), .07); }
-.row:focus-visible, .open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.row .n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row.o .n { color: var(--text-dim); }
-.row .v { flex: none; min-width: 48px; text-align: end; font: 600 11px/1 var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
-.row .v.warn { color: var(--warn); } .row .v.bad { color: var(--danger); }
-.ic { flex: none; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 5px; overflow: hidden; border: 1px solid var(--border); background: var(--track); }
-.ic img { width: 100%; height: 100%; object-fit: contain; }
-.ic svg { width: 12px; height: 12px; fill: var(--text-dim); opacity: .7; }
-.g .ic { border-color: rgba(var(--ok-rgb), .4); background: rgba(var(--ok-rgb), .16); }
-.r .ic { border-color: rgba(var(--danger-rgb), .6); background: rgba(var(--danger-rgb), .16); }
 /* Time runs left to right in every language: the last reading is at the right. */
 .hb { display: flex; direction: ltr; gap: 2px; flex: none; width: calc(var(--n) * 7px); }
 .hb i { flex: 1; height: 12px; border-radius: 1px; background: var(--ok); opacity: .85; }
 .hb i.f { background: var(--danger); }
 .hb i.no { background: var(--track); }
-.foot .open { flex: none; color: var(--accent); }
-.foot .open:hover { text-decoration: underline; }
 `;

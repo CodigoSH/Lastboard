@@ -432,10 +432,6 @@ const STYLE = `
 ${BLOCK_HOST_CSS}
 ${BLOCKS_CSS}
 ${CONTROLS_CSS}
-.spin { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--text-dim); border-top-color: transparent; flex: none; animation: spin .9s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
-
 .sw { margin-inline-start: auto; width: 26px; height: 15px; border-radius: 99px; background: var(--input-bg, #121212); border: 1px solid var(--border); position: relative; flex: none; }
 .sw::after { content: ""; position: absolute; top: 2px; inset-inline-start: 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--text-dim); }
 .sw.on { background: rgba(var(--accent-rgb), .18); border-color: var(--accent); }

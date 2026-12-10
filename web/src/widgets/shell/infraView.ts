@@ -1,0 +1,225 @@
+import { icon, type IconName } from '../../components/ui/infra/infra.template';
+import { escapeHtml as e } from '../../services/escape';
+import { FALLBACK_ICON } from './rows';
+
+/**
+ * How Docker and Proxmox are drawn on a tile: figures, the nodes, one row per container or machine, and a foot
+ * with what is wrong and its buttons. Pure: each widget says what it knows as an InfraSpec, and the size of the
+ * tile decides how much of it is drawn.
+ */
+
+type T = (key: string, params?: Record<string, string>) => string;
+
+/** What its owner turned on or off. */
+export interface InfraSettings {
+    show?: Record<string, boolean>;
+    /** Whether the foot leads to the page. */
+    showAll?: boolean;
+    /** One switch for the readings of the whole, and one per reading for the rows and the whole together: what there was before `show`. */
+    showNode?: boolean;
+    metrics?: Record<string, boolean>;
+}
+
+const READINGS = ['cpu', 'mem', 'disk'];
+
+/** Whether a part is drawn when nobody has said: `off` names the ones that have to be asked for. */
+export function infraDefault(s: InfraSettings, part: string, off: readonly string[], arranged: boolean): boolean {
+    if (READINGS.includes(part)) return s.showNode !== false && s.metrics?.[part] !== false;
+    if (part.startsWith('row_')) return s.metrics?.[part.slice(4)] !== false;
+    // Things put in an order by hand stay in it, unless their owner asks for the stopped ones first as well.
+    if (part === 'stopped_first') return !arranged;
+    return !off.includes(part);
+}
+
+export function infraShows(s: InfraSettings, part: string, off: readonly string[], arranged: boolean): boolean {
+    const said = s.show?.[part];
+    return typeof said === 'boolean' ? said : infraDefault(s, part, off, arranged);
+}
+
+/** What to keep of a form's boxes: only what differs from how it is when nobody has said. */
+export function infraStored(said: Record<string, boolean>, off: readonly string[], arranged: boolean): Record<string, boolean> | undefined {
+    const out = Object.entries(said).filter(([part, on]) => on !== infraDefault({}, part, off, arranged));
+    return out.length ? Object.fromEntries(out) : undefined;
+}
+
+/* ------------------------------------------------------------------ the spec */
+
+export interface InfraFigure {
+    label: string;
+    value: string;
+    unit?: string;
+    /** 0–100, when it has a scale. */
+    pct?: number;
+    accent?: boolean;
+    /** In a tile one row high it gives its place to the others. */
+    miniLast?: boolean;
+    /** Said on the figure when the pointer rests on it. */
+    title?: string;
+}
+
+export interface InfraValue {
+    text: string;
+    /** What it is, said when the pointer rests on it. */
+    title: string;
+    bad?: boolean;
+    /** A word before it, for a figure that could be taken for its neighbour. */
+    tag?: string;
+}
+
+export interface InfraAction { id: string; label: string; icon: IconName; off?: boolean }
+
+export interface InfraRow {
+    /** What a click asks the page for; '' for a row that is only said. */
+    sel: string;
+    face: string;
+    name: string;
+    /** Said small before the name ("vm 100") or after it (its host). */
+    before?: string;
+    after?: string;
+    /** Green, amber, red, or grey for a thing that is off. */
+    tone: 'g' | 'w' | 'r' | 'o';
+    /** Its state in words. */
+    said: string;
+    values: InfraValue[];
+    /** Said in place of the readings. */
+    note?: string;
+    actions: InfraAction[];
+}
+
+export interface InfraNode { name: string; text: string; pct: number; bad?: boolean }
+
+/** A button of the foot: it acts at once on the only thing it can act on, or opens a list of them. */
+export interface InfraButton { id: string; label: string; on: { sel: string; name: string }[] }
+
+export interface InfraSpec {
+    figures: InfraFigure[];
+    nodes: InfraNode[];
+    /** Null when the list is turned off. */
+    rows: InfraRow[] | null;
+    /** What the foot says, in which colour; nothing said and no link means no foot. */
+    foot: { text: string; tone: '' | 'warn' | 'off' } | null;
+    buttons: InfraButton[];
+    link: boolean;
+    /** Said instead of everything: loading, an error, an empty list. */
+    state?: string;
+}
+
+export interface InfraFrame {
+    w: number;
+    h: number;
+    /** The button whose list is open. */
+    open: string | null;
+    /** What is being started or stopped. */
+    busy: { action: string; sel: string } | null;
+    t: T;
+}
+
+export type InfraTier = 'mini' | 'mid' | 'full';
+export const infraTier = (w: number, h: number): InfraTier => (h <= 1 ? 'mini' : w >= 4 && h >= 3 ? 'full' : 'mid');
+
+/** Amber from 60 and red from 90, as every meter of the product; below that the accent. */
+const barColour = (pct: number) => (pct >= 90 ? 'var(--danger)' : pct >= 60 ? 'var(--warn)' : 'var(--accent)');
+export const clampPct = (n: number): number => (Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0);
+
+/* ---------------------------------------------------------------- the pieces */
+
+function figureHtml(k: InfraFigure): string {
+    const bar = k.pct === undefined ? '' : `<div class="bar"><span style="width:${Math.round(clampPct(k.pct))}%;background:${barColour(k.pct)}"></span></div>`;
+    return `<div class="kpi" title="${e(k.title ?? k.label)}"><i>${e(k.label)}</i><b${k.accent ? ' class="acc"' : ''}><span dir="ltr">${e(k.value)}${k.unit ? `<small>${e(k.unit)}</small>` : ''}</span></b>${bar}</div>`;
+}
+
+function valueHtml(v: InfraValue): string {
+    return `<span class="v${v.bad ? ' bad' : ''}" title="${e(v.title)}">${v.tag ? `<small>${e(v.tag)}</small> ` : ''}<bdi dir="ltr">${e(v.text)}</bdi></span>`;
+}
+
+/** How many readings a row has room for beside its name. */
+const valueCount = (w: number): number => (w <= 1 ? 0 : w === 2 ? 1 : w <= 4 ? 2 : 3);
+
+function rowHtml(r: InfraRow, f: InfraFrame, acts: boolean): string {
+    const room = valueCount(f.w);
+    const shown = r.note !== undefined
+        ? (room ? `<span class="v note" title="${e(r.note)}">${e(r.note)}</span>` : '')
+        : r.values.slice(0, room).map(valueHtml).join('');
+    const face = r.face ? `<img src="${e(r.face)}" alt="" loading="lazy">` : FALLBACK_ICON;
+    const before = r.before && f.w >= 3 ? `<small>${e(r.before)} · </small>` : '';
+    const after = r.after && f.w >= 3 ? `<small> · ${e(r.after)}</small>` : '';
+    const full = [r.before, r.name, r.after].filter(Boolean).join(' · ');
+    const tone = r.tone === 'w' ? 'w-row' : r.tone;
+    const inner = `<span class="ic" title="${e(r.said)}">${face}</span><span class="n" title="${e(full)}">${before}${e(r.name) || '—'}${after}</span>${shown}`;
+    const line = r.sel ? `<button type="button" class="row ${tone}" data-sel="${e(r.sel)}">${inner}</button>` : `<div class="row ${tone}">${inner}</div>`;
+    if (!acts) return line;
+    const buttons = r.actions.map(a => `<button type="button" class="act ico" data-do="${e(a.id)}" data-on="${e(r.sel)}" title="${e(a.label)}" aria-label="${e(`${a.label}: ${r.name}`)}"${a.off || f.busy ? ' disabled' : ''}>`
+        + `${f.busy?.sel === r.sel && f.busy.action === a.id ? '<span class="spin"></span>' : icon(a.icon, 10)}</button>`).join('');
+    return `<div class="line">${line}<span class="acts">${buttons}</span></div>`;
+}
+
+function nodesHtml(nodes: InfraNode[], t: T): string {
+    return `<div class="lst nodes"><h4>${e(t('proxmox.nodes'))}</h4><ol>${nodes.map(n =>
+        `<li><span title="${e(n.name)}">${e(n.name)}</span><b${n.bad ? ' class="bad"' : ''}><bdi dir="ltr">${e(n.text)}</bdi></b><span class="bar"><i style="width:${Math.round(clampPct(n.pct))}%;--c:${barColour(n.pct)}"></i></span></li>`).join('')}</ol></div>`;
+}
+
+function footHtml(s: InfraSpec, f: InfraFrame, buttons: InfraButton[]): string {
+    if (!s.foot && !s.link && !buttons.length) return '';
+    const text = s.foot?.text ?? '';
+    const drawn = buttons.map(b => {
+        const one = b.on.length === 1;
+        const act = one ? `data-do="${e(b.id)}" data-on="${e(b.on[0]!.sel)}" title="${e(`${b.label}: ${b.on[0]!.name}`)}"` : `data-menu="${e(b.id)}" aria-haspopup="true" aria-expanded="${f.open === b.id}"`;
+        const busy = f.busy?.action === b.id && b.on.some(o => o.sel === f.busy!.sel);
+        return `<button type="button" class="act${f.open === b.id ? ' open' : ''}" ${act}${f.busy ? ' disabled' : ''}>${busy ? '<span class="spin"></span>' : ''}${e(b.label)}${one ? '' : ' ▾'}</button>`;
+    }).join('');
+    return `<div class="foot">${text ? `<span class="dot${s.foot!.tone ? ` ${s.foot!.tone}` : ''}"></span><span class="st" title="${e(text)}">${e(text)}</span>` : ''}<span class="sp"></span>${drawn}`
+        + `${s.link ? `<button type="button" class="open" data-act="all">${e(f.t('widget.service.open'))}</button>` : ''}</div>`;
+}
+
+function menuHtml(buttons: InfraButton[], f: InfraFrame): string {
+    const b = f.busy ? undefined : buttons.find(x => x.id === f.open && x.on.length > 1);
+    if (!b) return '';
+    return `<div class="menu"><h5>${e(b.label)}</h5><div class="pick">${b.on.map(o =>
+        `<button type="button" data-do="${e(b.id)}" data-on="${e(o.sel)}" title="${e(o.name)}"><span>${e(o.name)}</span></button>`).join('')}</div></div>`;
+}
+
+/* ------------------------------------------------------------------ the tile */
+
+export function infraHtml(s: InfraSpec, f: InfraFrame): string {
+    if (s.state !== undefined) return `<div class="w"><div class="state">${e(s.state)}</div></div>`;
+    const tier = infraTier(f.w, f.h);
+    const ordered = tier === 'mini' ? [...s.figures.filter(k => !k.miniLast), ...s.figures.filter(k => k.miniLast)] : s.figures;
+    const figures = ordered.slice(0, Math.max(1, f.w)).map(figureHtml).join('');
+    if (tier === 'mini') return `<div class="w"><div class="mini">${figures}</div></div>`;
+
+    const rows = s.rows;
+    const nodes = tier === 'full' && f.w >= 5 && s.nodes.length > 0;
+    // In a tile with room for them the buttons of a thing are on its own row, when it has any there.
+    const acts = tier === 'full' && !!rows?.some(r => r.actions.length);
+    const inRows = new Set(acts ? rows!.flatMap(r => r.actions.map(a => a.id)) : []);
+    const buttons = f.w < 3 ? [] : s.buttons.filter(b => b.on.length && !inRows.has(b.id) && (tier === 'full' || b.id === 'start'));
+    const list = rows ? `<div class="rows">${rows.map(r => rowHtml(r, f, acts)).join('')}</div>` : '';
+    // The nodes say what the figures would, one by one.
+    const head = nodes || !figures ? '' : `<div class="kpis${list ? ' under' : ' mid'}">${figures}</div>`;
+    const body = nodes ? `<div class="cols${list ? ' split' : ''}"><div class="side">${nodesHtml(s.nodes, f.t)}</div>${list ? `<div class="side">${list}</div>` : ''}</div>` : list;
+    return `<div class="w">${head}${body}${footHtml(s, f, buttons)}</div>${menuHtml(buttons, f)}`;
+}
+
+export const INFRA_CSS = `
+.row .n small { font-size: 11px; color: var(--text-dim); }
+.row .v small { font: 400 9.5px/1 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; opacity: .8; }
+.row .v.note { flex: 0 1 auto; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+.row.r .v.note { color: var(--danger); } .row.w-row .v.note { color: var(--warn); }
+div.row:hover { background: none; }
+.line { display: flex; align-items: center; padding-inline-end: 12px; transition: background .15s; }
+.line:hover { background: rgba(var(--accent-rgb), .07); }
+.line .row { flex: 1; width: auto; } .line .row:hover { background: none; }
+/* Where the cells of the board are small (a tablet), the name keeps its room and the first reading is the one that stays. */
+.rows { container-type: inline-size; }
+@container (max-width: 320px) { .row .n small, .row .v + .v { display: none; } }
+/* The icons of the pages wear the class a row's box has here. */
+.act.ico .ic { display: block; width: 12px; height: 12px; border: 0; border-radius: 0; background: none; opacity: 1; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.acts { display: flex; gap: 6px; flex: none; min-width: 54px; justify-content: flex-end; }
+.cols.split { grid-template-columns: 1fr 1.6fr; }
+.side { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.nodes { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.nodes li b.bad { color: var(--danger); }
+.dot.off { background: var(--text-dim); box-shadow: 0 0 0 3px var(--track); }
+.menu .pick { max-height: 190px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.menu .pick button { display: block; width: 100%; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+`;

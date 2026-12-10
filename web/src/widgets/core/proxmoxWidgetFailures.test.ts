@@ -7,13 +7,13 @@ import { install, StandIns } from '../../testing/standIns';
 /** As much of an element as the widget uses. */
 class FakeElement {
     isConnected = true;
+    closest() { return null; }
     shadowRoot: any = null;
     attachShadow() {
-        const body = { innerHTML: '', querySelector: () => null };
+        const body = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] };
         this.shadowRoot = {
             adoptedStyleSheets: [], innerHTML: '',
-            getElementById: (id: string) => (id === 'px-body' ? body : null),
-            querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {},
+            querySelector: (s: string) => (s === '.root' ? body : null), querySelectorAll: () => [], addEventListener() {}, removeEventListener() {},
         };
         return this.shadowRoot;
     }
@@ -54,7 +54,7 @@ const read = (id: string) => ({ id, name: id, nodes: [], guests: [{ vmid: 101, n
 async function shows(widget: any, hosts: object[]): Promise<string> {
     browser.setFetch(async url => new Response(JSON.stringify(String(url).includes('/api/proxmox/overview') ? { hosts } : []), { status: 200 }));
     await widget.load();
-    return widget.shadowRoot.getElementById('px-body').innerHTML;
+    return widget.shadowRoot.querySelector('.root').innerHTML;
 }
 
 describe('the Proxmox widget when no hypervisor could be read', () => {
@@ -77,10 +77,10 @@ describe('the Proxmox widget when no hypervisor could be read', () => {
 });
 
 describe('the Proxmox widget when a hypervisor can be read', () => {
-    test('lists what it has, whatever happened to another', async () => {
+    test('lists what it has, and the foot names the one that failed and why', async () => {
         const html = await shows(new Widget(), [silent('a', 'proxmox.bad_token'), read('b')]);
         expect(html).toContain('media-box');
-        expect(html).not.toContain('proxmox.bad_token');
+        expect(html).toContain('a · proxmox.bad_token');
     });
 
     test('stops saying why once it answers again', async () => {

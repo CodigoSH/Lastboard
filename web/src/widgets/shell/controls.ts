@@ -21,6 +21,9 @@ export const CONTROLS_CSS = `
 .act.acc { color: var(--accent); border: 1px solid var(--accent); }
 .act.dis, .act:disabled { opacity: .45; cursor: default; }
 .act.ico { padding: 0 6px; }
+.spin { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--text-dim); border-top-color: transparent; flex: none; animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 .act.open { background: rgba(var(--accent-rgb), .10); border-color: rgba(var(--accent-rgb), .5); }
 
 .menu { position: absolute; z-index: 5; inset-inline-end: 10px; background: var(--surface-solid); border: 1px solid var(--border); border-radius: var(--radius);

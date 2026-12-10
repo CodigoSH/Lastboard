@@ -8,6 +8,7 @@ import { whenVisible } from '../../services/whenVisible';
 import { stateHtml } from '../service/serviceView.template';
 import { BLOCK_HOST_CSS, BLOCKS_CSS } from '../shell/blocks';
 import { CONTROLS_CSS } from '../shell/controls';
+import { ROWS_CSS } from '../shell/rows';
 import { tileSize } from '../shell/tileSize';
 import { MONITOR_CSS, monitorHtml, type MonitorFrame, type MonitorSettings, type WRow } from './monitorView';
 
@@ -59,7 +60,7 @@ class MonitorWidget extends HTMLElement {
         super();
         this.attachShadow({ mode: 'open' });
         // The name, when there is one, is the pill on the tile's border: the body is all there is.
-        this.shadowRoot!.innerHTML = `<style>${BLOCK_HOST_CSS}${BLOCKS_CSS}${CONTROLS_CSS}${MONITOR_CSS}</style><div class="root"></div>`;
+        this.shadowRoot!.innerHTML = `<style>${BLOCK_HOST_CSS}${BLOCKS_CSS}${CONTROLS_CSS}${ROWS_CSS}${MONITOR_CSS}</style><div class="root"></div>`;
     }
 
     static get observedAttributes() { return ['item-id']; }
