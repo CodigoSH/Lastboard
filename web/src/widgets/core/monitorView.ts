@@ -94,9 +94,11 @@ export function servicesOf(rows: WRow[], s: MonitorSettings): WRow[] {
 }
 
 /** One decimal, and never 100 % for a service that failed at all. */
-const percent = (pct: number, f: MonitorFrame) => f.num(pct >= 100 ? 100 : Math.min(99.9, Math.round(pct * 10) / 10), pct >= 100 ? 0 : 1);
+const rounded = (pct: number) => (pct >= 100 ? 100 : Math.min(99.9, Math.round(pct * 10) / 10));
+const percent = (pct: number, f: MonitorFrame) => f.num(rounded(pct), pct >= 100 ? 0 : 1);
 
-const level = (pct: number) => (pct >= 99 ? '' : pct >= 95 ? ' warn' : ' bad');
+/** Of the figure as it is written, so a 99.0 is never amber. */
+const level = (pct: number) => (rounded(pct) >= 99 ? '' : rounded(pct) >= 95 ? ' warn' : ' bad');
 
 /* ---------------------------------------------------------------- the pieces */
 

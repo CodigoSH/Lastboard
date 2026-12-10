@@ -80,6 +80,11 @@ describe('what fits', () => {
     });
 });
 
+test('the colour of an uptime is the one of the figure that is read', () => {
+    expect(draw(4, 2, {}, [row({ uptime_pct: 98.96 })])).toContain('<span class="v" dir="ltr">99.0 %</span>');
+    expect(draw(4, 2, {}, [row({ uptime_pct: 98.94 })])).toContain('<span class="v warn" dir="ltr">98.9 %</span>');
+});
+
 describe('the foot', () => {
     test('says the outage in course, or how many are online', () => {
         expect(draw(3, 2)).toContain('widget.monitor.down_since(Pi-hole,20:42)');
