@@ -979,8 +979,6 @@
   "monitor.services": "サービス",
   "widget.monitor.name": "監視",
   "widget.monitor.description": "監視中サービスの状態・稼働率・履歴",
-  "widget.monitor.show_summary": "稼働率と応答を表示",
-  "widget.monitor.show_summary_desc": "名前の下に、表示中のサービスの過去24時間の平均稼働率と平均応答時間を表示します。",
   "monitor.select_services": "表示するサービス",
   "monitor.select_services_desc": "すべてチェックしたままにすると、あとから追加したものも含め監視中のすべてのサービスを表示します。",
   "monitor.no_services_selected": "選択したサービスは監視されなくなりました。",
@@ -1464,5 +1462,12 @@
   "widget.weather.show_sun": "日の出と日の入り",
   "widget.clock.other_zones": "ほかのタイムゾーン",
   "widget.clock.zones_hint": "幅4列以上、または高さ3行以上で表示されます。",
-  "widget.show_size_hint": "ウィジェットが大きいほど多く表示できます。"
+  "widget.show_size_hint": "ウィジェットが大きいほど多く表示できます。",
+  "widget.monitor.down_since": "{name} は{time}から停止中",
+  "widget.monitor.avg_latency": "平均レイテンシ",
+  "widget.monitor.show_counts": "オンラインと停止",
+  "widget.monitor.show_services": "サービス",
+  "widget.monitor.show_beats": "最近のチェック",
+  "widget.monitor.show_down_first": "停止中を先頭に",
+  "widget.monitor.show_outage": "継続中の障害"
 }

@@ -979,8 +979,6 @@
   "monitor.services": "Сервисы",
   "widget.monitor.name": "Мониторинг",
   "widget.monitor.description": "Состояние, доступность и история отслеживаемых сервисов",
-  "widget.monitor.show_summary": "Показывать доступность и время ответа",
-  "widget.monitor.show_summary_desc": "Под названием: средняя доступность показанных сервисов за последние 24 часа и их среднее время ответа.",
   "monitor.select_services": "Какие сервисы показывать",
   "monitor.select_services_desc": "Оставьте все отмеченными, чтобы показывать каждый отслеживаемый сервис, включая добавленные позже.",
   "monitor.no_services_selected": "Выбранные сервисы больше не отслеживаются.",
@@ -1464,5 +1462,12 @@
   "widget.weather.show_sun": "Восход и закат",
   "widget.clock.other_zones": "Другие часовые пояса",
   "widget.clock.zones_hint": "Видны от 4 столбцов в ширину или 3 строк в высоту.",
-  "widget.show_size_hint": "Чем больше виджет, тем больше в нём помещается."
+  "widget.show_size_hint": "Чем больше виджет, тем больше в нём помещается.",
+  "widget.monitor.down_since": "{name}: сбой с {time}",
+  "widget.monitor.avg_latency": "Средняя задержка",
+  "widget.monitor.show_counts": "В сети и недоступны",
+  "widget.monitor.show_services": "Сервисы",
+  "widget.monitor.show_beats": "Последние проверки",
+  "widget.monitor.show_down_first": "Сначала недоступные",
+  "widget.monitor.show_outage": "Текущий сбой"
 }

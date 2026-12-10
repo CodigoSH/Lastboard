@@ -979,8 +979,6 @@
   "monitor.services": "Diensten",
   "widget.monitor.name": "Monitoring",
   "widget.monitor.description": "Status, beschikbaarheid en verloop van de diensten die je bewaakt",
-  "widget.monitor.show_summary": "Beschikbaarheid en reactietijd tonen",
-  "widget.monitor.show_summary_desc": "Onder de naam: de gemiddelde beschikbaarheid over de laatste 24 uur van de getoonde diensten en hun gemiddelde reactietijd.",
   "monitor.select_services": "Te tonen diensten",
   "monitor.select_services_desc": "Laat ze allemaal aangevinkt om elke bewaakte dienst te tonen, ook die je later toevoegt.",
   "monitor.no_services_selected": "De gekozen diensten worden niet meer bewaakt.",
@@ -1464,5 +1462,12 @@
   "widget.weather.show_sun": "Zonsopgang en zonsondergang",
   "widget.clock.other_zones": "Andere tijdzones",
   "widget.clock.zones_hint": "Zichtbaar vanaf 4 kolommen breed of 3 rijen hoog.",
-  "widget.show_size_hint": "Hoe groter de widget, hoe meer hiervan past."
+  "widget.show_size_hint": "Hoe groter de widget, hoe meer hiervan past.",
+  "widget.monitor.down_since": "{name} onbereikbaar sinds {time}",
+  "widget.monitor.avg_latency": "Gemiddelde latentie",
+  "widget.monitor.show_counts": "Online en onbereikbaar",
+  "widget.monitor.show_services": "Diensten",
+  "widget.monitor.show_beats": "Laatste controles",
+  "widget.monitor.show_down_first": "Onbereikbare eerst",
+  "widget.monitor.show_outage": "Lopende storing"
 }

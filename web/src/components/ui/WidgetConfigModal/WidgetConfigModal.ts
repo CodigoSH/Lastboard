@@ -8,6 +8,7 @@ import { escapeHtml as esc } from '../../../services/escape';
 import { cityPlace, clockTimezone, searchCities, type City } from '../../../services/cityGeocoder';
 import { isSupportedTimeZone } from '../../../services/timeZone';
 import { clockZones, MAX_ZONES, type ClockZone } from '../../../widgets/core/clockView';
+import { MONITOR_PARTS } from '../../../widgets/core/monitorView';
 import { WEATHER_PARTS } from '../../../widgets/core/weatherView';
 import { apiService } from '../../../services/apiService';
 import { eventBus, EVENTS } from '../../../services/EventBus';
@@ -478,8 +479,7 @@ class WidgetConfigModal extends HTMLElement {
         // A browser that folded the bar before this was a setting would read "nothing" as folded.
         const usual = toolbar === 'auto' && !toolbarFolded(this.currentItem!.id);
         if (widgetId !== 'notepad' || usual) delete newContent.toolbar; else newContent.toolbar = toolbar;
-        const hidden = MARKDOWN_PARTS.filter(p => (this.shadowRoot?.getElementById(`note-show-${p}`) as HTMLInputElement | null)?.checked === false);
-        if (hidden.length) newContent.show = Object.fromEntries(hidden.map(p => [p, false])); else delete newContent.show;
+        this.storeShown(newContent, 'note-show', MARKDOWN_PARTS);
     }
 
     private async readClock(newContent: Record<string, any>, oldContent: Record<string, any>): Promise<void> {
@@ -533,6 +533,12 @@ class WidgetConfigModal extends HTMLElement {
         }
     }
 
+    /** Keeps only what was turned off, so what a widget learns to show later is on for everyone. */
+    private storeShown(newContent: Record<string, any>, prefix: string, parts: readonly string[]): void {
+        const hidden = parts.filter(p => (this.shadowRoot?.getElementById(`${prefix}-${p}`) as HTMLInputElement | null)?.checked === false);
+        if (hidden.length) newContent.show = Object.fromEntries(hidden.map(p => [p, false])); else delete newContent.show;
+    }
+
     private readWeather(newContent: Record<string, any>): void {
         const cityInput = this.shadowRoot?.getElementById('weather-city') as HTMLInputElement;
         const latInput = this.shadowRoot?.getElementById('weather-lat') as HTMLInputElement;
@@ -544,8 +550,7 @@ class WidgetConfigModal extends HTMLElement {
         newContent.latitude = parseFloat(latInput?.value) || 0;
         newContent.longitude = parseFloat(lonInput?.value) || 0;
         newContent.showForecast = forecastInput?.checked || false;
-        const hidden = WEATHER_PARTS.filter(p => (this.shadowRoot?.getElementById(`weather-show-${p}`) as HTMLInputElement | null)?.checked === false);
-        if (hidden.length) newContent.show = Object.fromEntries(hidden.map(p => [p, false])); else delete newContent.show;
+        this.storeShown(newContent, 'weather-show', WEATHER_PARTS);
         newContent.forecastDays = parseInt(daysInput?.value) || 5;
         delete newContent.unit;
     }
@@ -643,7 +648,9 @@ class WidgetConfigModal extends HTMLElement {
         // An earlier beta kept an icon and a name per service here; neither is set from this screen any more.
         delete newContent.itemConfig;
         this.storeCommonFields(newContent, []);
-        this.storeShowTotals(newContent, 'monitor-shownode');
+        // Each average has its own switch now; the one they shared is read by the form and not kept.
+        delete newContent.showNode;
+        this.storeShown(newContent, 'monitor-show', MONITOR_PARTS);
 
         newContent.refreshSec = this.refreshSeconds('monitor-refresh', 60);
     }
@@ -1294,21 +1301,13 @@ class WidgetConfigModal extends HTMLElement {
                 </div>
                 <small>${i18n.t('monitor.select_services_desc')}</small>
             </div>
-            <div class="field-group check-row">
-                <input type="checkbox" class="tick" id="monitor-shownode" ${content.showNode !== false ? 'checked' : ''} />
-                <label for="monitor-shownode">${i18n.t('widget.monitor.show_summary')}</label>
-            </div>
-            <div class="field-group">
-                <small>${i18n.t('widget.monitor.show_summary_desc')}</small>
-            </div>
-            ${seeAllFieldHtml(showsSeeAll(content.showAll), k => i18n.t(k))}
             <div class="field-group row-aligned">
                 <label>${i18n.t('widget.api.refresh_label')}</label>
                 <app-select id="monitor-refresh" value="${refresh}"></app-select>
             </div>
         `;
 
-        return { general: generalTab, customization: renderAppearanceControls() };
+        return { general: generalTab, show: SHOW_FORMS.get('monitor')!(content), customization: renderAppearanceControls() };
     }
 
     /**

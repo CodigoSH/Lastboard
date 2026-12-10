@@ -1,29 +1,21 @@
 import { i18n } from '../../services/i18n';
 import { fetchMonitorOverview } from '../../services/monitorOverview';
+import { shortSpan } from '../../services/serviceWidgets';
 import { dashboardStore } from '../../store/dashboardStore';
 import { eventBus, EVENTS } from '../../services/EventBus';
-import { adoptSharedStyles } from '../../services/sharedStyles';
 import { resolveIconUrl } from '../../services/iconUrl';
 import { whenVisible } from '../../services/whenVisible';
-import { monitorShell, type WRow } from '../../services/monitorWidget';
-import { showsSeeAll } from '../shell/metrics';
-import { SHELL_CSS, shellHtml } from '../shell/shell';
+import { stateHtml } from '../service/serviceView.template';
+import { BLOCK_HOST_CSS, BLOCKS_CSS } from '../shell/blocks';
+import { CONTROLS_CSS } from '../shell/controls';
+import { tileSize } from '../shell/tileSize';
+import { MONITOR_CSS, monitorHtml, type MonitorFrame, type MonitorSettings, type WRow } from './monitorView';
 
-interface MonitorConfig {
-    /** Item ids to show. Empty means every monitored service. */
-    items: number[];
-    /** The services in the order they were arranged in. One it does not name comes after. */
-    itemOrder: number[];
-    /** Whether the foot leads to the page. */
-    showAll: boolean;
-    /** Whether the line of totals under the name is drawn. */
-    showNode: boolean;
+interface MonitorConfig extends MonitorSettings {
     refreshSec: number;
-    /** Header text. Empty falls back to the widget's own name. */
-    title: string;
 }
 
-const DEFAULT_CONFIG: MonitorConfig = { items: [], itemOrder: [], showAll: true, showNode: true, refreshSec: 60, title: '' };
+const DEFAULT_CONFIG: MonitorConfig = { items: [], itemOrder: [], refreshSec: 60 };
 
 const ids = (v: unknown): number[] => (Array.isArray(v) ? v.filter((n): n is number => typeof n === 'number') : []);
 
@@ -31,16 +23,17 @@ function parseConfig(data: any): MonitorConfig {
     return {
         items: ids(data.items),
         itemOrder: ids(data.itemOrder),
-        showAll: showsSeeAll(data.showAll),
-        showNode: data.showNode !== false,
+        showAll: data.showAll,
+        showNode: data.showNode,
+        show: data.show && typeof data.show === 'object' ? data.show : undefined,
         refreshSec: Number(data.refreshSec) > 0 ? Number(data.refreshSec) : DEFAULT_CONFIG.refreshSec,
-        title: typeof data.title === 'string' ? data.title : '',
     };
 }
 
 /**
  * A compact status page: the services being monitored, their uptime over the
- * last 24h and a heartbeat, with the same reading as the full monitor page.
+ * last 24h and a heartbeat, with the same reading as the full monitor page, as
+ * much of it as the size of the tile has room for.
  * A click on one opens the status page at that service, in its side panel.
  *
  * It refreshes on a timer, which is why the overview endpoint was rewritten to
@@ -50,9 +43,12 @@ function parseConfig(data: any): MonitorConfig {
 class MonitorWidget extends HTMLElement {
     private _itemId = 0;
     private _config: MonitorConfig = { ...DEFAULT_CONFIG };
-    private rows: WRow[] = [];
-    private loaded = false;
+    /** Null until the first answer. */
+    private rows: WRow[] | null = null;
+    private readAt = 0;
     private failed = false;
+    private _size = { w: 3, h: 2 };
+    private _resize: ResizeObserver | undefined;
     private timer: ReturnType<typeof setInterval> | null = null;
     /** Last list markup written, so an unchanged refresh writes nothing. */
     private _lastBody: string | null = null;
@@ -62,7 +58,8 @@ class MonitorWidget extends HTMLElement {
     constructor() {
         super();
         this.attachShadow({ mode: 'open' });
-        adoptSharedStyles(this.shadowRoot);
+        // The name, when there is one, is the pill on the tile's border: the body is all there is.
+        this.shadowRoot!.innerHTML = `<style>${BLOCK_HOST_CSS}${BLOCKS_CSS}${CONTROLS_CSS}${MONITOR_CSS}</style><div class="root"></div>`;
     }
 
     static get observedAttributes() { return ['item-id']; }
@@ -73,8 +70,15 @@ class MonitorWidget extends HTMLElement {
 
     connectedCallback() {
         this.readConfig();
-        this.render();
-        this.load();
+        this.refreshBody();
+        this._resize = new ResizeObserver(() => {
+            const size = tileSize(this);
+            if (size.w === this._size.w && size.h === this._size.h) return;
+            this._size = size;
+            this.refreshBody();
+        });
+        this._resize.observe(this);
+        void this.load();
         this.restartTimer();
 
         this.shadowRoot!.addEventListener('click', this.onClick);
@@ -99,11 +103,12 @@ class MonitorWidget extends HTMLElement {
             } catch { /* keep the current config */ }
         });
 
-        this._unsubscribeI18n = i18n.subscribe(() => this.render());
+        this._unsubscribeI18n = i18n.subscribe(() => this.refreshBody());
     }
 
     disconnectedCallback() {
         this.shadowRoot?.removeEventListener('click', this.onClick);
+        this._resize?.disconnect();
         if (this.timer) clearInterval(this.timer);
         if (this._unsubscribe) this._unsubscribe();
         if (this._unsubscribeI18n) this._unsubscribeI18n();
@@ -128,11 +133,11 @@ class MonitorWidget extends HTMLElement {
     private async load() {
         try {
             this.rows = await fetchMonitorOverview<WRow>();
+            this.readAt = Date.now();
             this.failed = false;
         } catch {
             this.failed = true;
         }
-        this.loaded = true;
         this.refreshBody();
     }
 
@@ -151,29 +156,24 @@ class MonitorWidget extends HTMLElement {
 
     // ── Render ──
 
-    private body(): string {
-        const t = (key: string) => i18n.t(key);
-        const state = !this.loaded ? t('general.loading') : this.failed ? t('general.error') : undefined;
-        return shellHtml(monitorShell({
-            rows: this.rows,
-            items: this._config.items,
-            itemOrder: this._config.itemOrder,
-            showAll: this._config.showAll,
-            showSummary: this._config.showNode,
-            resolveIcon: resolveIconUrl,
-            t,
-            num: n => i18n.formatNumber(n),
+    private frame(): MonitorFrame {
+        const clock: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
+        return {
+            ...this._size,
+            // A failed refresh keeps what was read and says how old it is.
+            stale: this.failed ? i18n.t('widget.service.ago', { time: shortSpan(Math.max(60, (Date.now() - this.readAt) / 1000)) }) : undefined,
+            t: (key, params) => i18n.t(key, params),
+            num: (n, decimals = 0) => i18n.formatNumber(n, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }),
             time: iso => i18n.formatDateTime(iso),
-            state,
-        }));
+            since: iso => i18n.formatDateTime(iso, new Date(iso).toDateString() === new Date().toDateString()
+                ? clock : { day: 'numeric', month: 'short', ...clock }),
+            icon: resolveIconUrl,
+        };
     }
 
-    render() {
-        if (!this.shadowRoot) return;
-        // The name, when there is one, is the pill on the tile's border: the body is all there is.
-        this.shadowRoot.innerHTML = `<style>${SHELL_CSS}</style><div class="sh-body" id="mw-body"></div>`;
-        this._lastBody = null;
-        this.refreshBody();
+    private body(): string {
+        if (this.rows) return monitorHtml(this.rows, this._config, this.frame());
+        return stateHtml({ title: '', text: i18n.t(this.failed ? 'general.error' : 'general.loading'), error: false });
     }
 
     /**
@@ -182,16 +182,16 @@ class MonitorWidget extends HTMLElement {
      * and only when it differs.
      */
     private refreshBody(): void {
-        const body = this.shadowRoot?.getElementById('mw-body');
+        const body = this.shadowRoot?.querySelector('.root');
         if (!body) return;
 
         const html = this.body();
         if (html === this._lastBody) return;
         this._lastBody = html;
 
-        const scrollTop = body.querySelector('.sh-rows')?.scrollTop ?? 0;
+        const scrollTop = body.querySelector('.rows')?.scrollTop ?? 0;
         body.innerHTML = html;
-        const rows = body.querySelector('.sh-rows');
+        const rows = body.querySelector('.rows');
         if (rows && scrollTop) rows.scrollTop = scrollTop;
     }
 }

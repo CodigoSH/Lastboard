@@ -979,8 +979,6 @@
   "monitor.services": "Services",
   "widget.monitor.name": "Monitoring",
   "widget.monitor.description": "Status, uptime and heartbeat of the services you monitor",
-  "widget.monitor.show_summary": "Show availability and response",
-  "widget.monitor.show_summary_desc": "Under the name: the average availability over the last 24 hours of the services shown, and their average response time.",
   "monitor.select_services": "Services to show",
   "monitor.select_services_desc": "Leave them all ticked to show every monitored service, including ones you add later.",
   "monitor.no_services_selected": "The chosen services are no longer being monitored.",
@@ -1464,5 +1462,12 @@
   "widget.weather.show_sun": "Sunrise and sunset",
   "widget.clock.other_zones": "Other time zones",
   "widget.clock.zones_hint": "They show from 4 columns wide or 3 rows tall.",
-  "widget.show_size_hint": "A larger widget has room for more of this."
+  "widget.show_size_hint": "A larger widget has room for more of this.",
+  "widget.monitor.down_since": "{name} down since {time}",
+  "widget.monitor.avg_latency": "Average latency",
+  "widget.monitor.show_counts": "Online and down",
+  "widget.monitor.show_services": "Services",
+  "widget.monitor.show_beats": "Latest checks",
+  "widget.monitor.show_down_first": "The ones down first",
+  "widget.monitor.show_outage": "Outage in progress"
 }

@@ -979,8 +979,6 @@
   "monitor.services": "Υπηρεσίες",
   "widget.monitor.name": "Παρακολούθηση",
   "widget.monitor.description": "Κατάσταση, διαθεσιμότητα και ιστορικό των υπηρεσιών που παρακολουθείς",
-  "widget.monitor.show_summary": "Εμφάνιση διαθεσιμότητας και απόκρισης",
-  "widget.monitor.show_summary_desc": "Κάτω από το όνομα: η μέση διαθεσιμότητα των τελευταίων 24 ωρών των εμφανιζόμενων υπηρεσιών και ο μέσος χρόνος απόκρισής τους.",
   "monitor.select_services": "Υπηρεσίες προς εμφάνιση",
   "monitor.select_services_desc": "Άφησέ τες όλες επιλεγμένες για να εμφανίζεται κάθε παρακολουθούμενη υπηρεσία, ακόμη και όσες προσθέσεις αργότερα.",
   "monitor.no_services_selected": "Οι επιλεγμένες υπηρεσίες δεν παρακολουθούνται πλέον.",
@@ -1464,5 +1462,12 @@
   "widget.weather.show_sun": "Ανατολή και δύση",
   "widget.clock.other_zones": "Άλλες ζώνες ώρας",
   "widget.clock.zones_hint": "Φαίνονται από 4 στήλες πλάτος ή 3 γραμμές ύψος.",
-  "widget.show_size_hint": "Όσο μεγαλύτερο το widget, τόσο περισσότερα χωρούν."
+  "widget.show_size_hint": "Όσο μεγαλύτερο το widget, τόσο περισσότερα χωρούν.",
+  "widget.monitor.down_since": "{name} εκτός λειτουργίας από {time}",
+  "widget.monitor.avg_latency": "Μέση καθυστέρηση",
+  "widget.monitor.show_counts": "Σε σύνδεση και εκτός λειτουργίας",
+  "widget.monitor.show_services": "Υπηρεσίες",
+  "widget.monitor.show_beats": "Τελευταίοι έλεγχοι",
+  "widget.monitor.show_down_first": "Πρώτα όσες είναι εκτός",
+  "widget.monitor.show_outage": "Διακοπή σε εξέλιξη"
 }

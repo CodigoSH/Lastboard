@@ -979,8 +979,6 @@
   "monitor.services": "Hizmetler",
   "widget.monitor.name": "İzleme",
   "widget.monitor.description": "İzlediğin servislerin durumu, çalışma süresi ve geçmişi",
-  "widget.monitor.show_summary": "Erişilebilirliği ve yanıtı göster",
-  "widget.monitor.show_summary_desc": "Adın altında: gösterilen hizmetlerin son 24 saatteki ortalama erişilebilirliği ve ortalama yanıt süresi.",
   "monitor.select_services": "Gösterilecek servisler",
   "monitor.select_services_desc": "İzlenen her servisi göstermek için hepsini işaretli bırakın; sonradan ekleyecekleriniz de görünür.",
   "monitor.no_services_selected": "Seçilen servisler artık izlenmiyor.",
@@ -1464,5 +1462,12 @@
   "widget.weather.show_sun": "Gün doğumu ve gün batımı",
   "widget.clock.other_zones": "Diğer saat dilimleri",
   "widget.clock.zones_hint": "4 sütun genişlikten veya 3 satır yükseklikten itibaren görünür.",
-  "widget.show_size_hint": "Widget büyüdükçe bunların daha fazlası sığar."
+  "widget.show_size_hint": "Widget büyüdükçe bunların daha fazlası sığar.",
+  "widget.monitor.down_since": "{name} kapalı · başlangıç: {time}",
+  "widget.monitor.avg_latency": "Ortalama gecikme",
+  "widget.monitor.show_counts": "Çevrimiçi ve kapalı",
+  "widget.monitor.show_services": "Hizmetler",
+  "widget.monitor.show_beats": "Son kontroller",
+  "widget.monitor.show_down_first": "Önce kapalı olanlar",
+  "widget.monitor.show_outage": "Süren kesinti"
 }

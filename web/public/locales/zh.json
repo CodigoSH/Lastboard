@@ -979,8 +979,6 @@
   "monitor.services": "服务",
   "widget.monitor.name": "监控",
   "widget.monitor.description": "所监控服务的状态、在线率与心跳记录",
-  "widget.monitor.show_summary": "显示可用性和响应",
-  "widget.monitor.show_summary_desc": "在名称下方显示所列服务过去 24 小时的平均可用性和平均响应时间。",
   "monitor.select_services": "要显示的服务",
   "monitor.select_services_desc": "全部勾选可显示所有受监控的服务，包括之后新增的。",
   "monitor.no_services_selected": "所选服务已不再受监控。",
@@ -1464,5 +1462,12 @@
   "widget.weather.show_sun": "日出和日落",
   "widget.clock.other_zones": "其他时区",
   "widget.clock.zones_hint": "宽度达到 4 列或高度达到 3 行时显示。",
-  "widget.show_size_hint": "小组件越大，能显示的内容越多。"
+  "widget.show_size_hint": "小组件越大，能显示的内容越多。",
+  "widget.monitor.down_since": "{name} 自 {time} 起中断",
+  "widget.monitor.avg_latency": "平均延迟",
+  "widget.monitor.show_counts": "在线和中断",
+  "widget.monitor.show_services": "服务",
+  "widget.monitor.show_beats": "最近的检查",
+  "widget.monitor.show_down_first": "中断的排在前面",
+  "widget.monitor.show_outage": "进行中的故障"
 }

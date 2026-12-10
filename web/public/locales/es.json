@@ -979,8 +979,6 @@
   "monitor.services": "Servicios",
   "widget.monitor.name": "Monitorización",
   "widget.monitor.description": "Estado, tiempo activo y latidos de los servicios que vigilas",
-  "widget.monitor.show_summary": "Mostrar disponibilidad y respuesta",
-  "widget.monitor.show_summary_desc": "Bajo el nombre: la disponibilidad media de las últimas 24 horas de los servicios mostrados y su tiempo de respuesta medio.",
   "monitor.select_services": "Servicios que mostrar",
   "monitor.select_services_desc": "Déjalos todos marcados para mostrar cualquier servicio vigilado, incluidos los que añadas más adelante.",
   "monitor.no_services_selected": "Los servicios elegidos ya no están siendo vigilados.",
@@ -1464,5 +1462,12 @@
   "widget.weather.show_sun": "Amanecer y atardecer",
   "widget.clock.other_zones": "Otras zonas horarias",
   "widget.clock.zones_hint": "Se ven desde 4 columnas de ancho o 3 filas de alto.",
-  "widget.show_size_hint": "Cuanto más grande es el widget, más de esto cabe."
+  "widget.show_size_hint": "Cuanto más grande es el widget, más de esto cabe.",
+  "widget.monitor.down_since": "{name} caído desde {time}",
+  "widget.monitor.avg_latency": "Latencia media",
+  "widget.monitor.show_counts": "En línea y caídos",
+  "widget.monitor.show_services": "Servicios",
+  "widget.monitor.show_beats": "Últimas comprobaciones",
+  "widget.monitor.show_down_first": "Los caídos primero",
+  "widget.monitor.show_outage": "Incidencia en curso"
 }

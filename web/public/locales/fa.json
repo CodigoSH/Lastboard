@@ -979,8 +979,6 @@
   "monitor.services": "سرویس‌ها",
   "widget.monitor.name": "پایش",
   "widget.monitor.description": "وضعیت، در دسترس‌بودن و تاریخچهٔ سرویس‌هایی که پایش می‌کنید",
-  "widget.monitor.show_summary": "نمایش دسترس‌پذیری و پاسخ",
-  "widget.monitor.show_summary_desc": "زیر نام: میانگین دسترس‌پذیری ۲۴ ساعت گذشته‌ی سرویس‌های نمایش‌داده‌شده و میانگین زمان پاسخ آن‌ها.",
   "monitor.select_services": "سرویس‌های نمایش‌داده‌شده",
   "monitor.select_services_desc": "همه را تیک‌خورده بگذارید تا هر سرویس پایش‌شده نمایش داده شود، حتی مواردی که بعداً اضافه می‌کنید.",
   "monitor.no_services_selected": "سرویس‌های انتخاب‌شده دیگر پایش نمی‌شوند.",
@@ -1464,5 +1462,12 @@
   "widget.weather.show_sun": "طلوع و غروب خورشید",
   "widget.clock.other_zones": "مناطق زمانی دیگر",
   "widget.clock.zones_hint": "از پهنای ۴ ستون یا ارتفاع ۳ ردیف دیده می‌شوند.",
-  "widget.show_size_hint": "هرچه ویجت بزرگ‌تر باشد، موارد بیشتری جا می‌شود."
+  "widget.show_size_hint": "هرچه ویجت بزرگ‌تر باشد، موارد بیشتری جا می‌شود.",
+  "widget.monitor.down_since": "{name} از {time} از دسترس خارج است",
+  "widget.monitor.avg_latency": "میانگین تأخیر",
+  "widget.monitor.show_counts": "آنلاین و از دسترس خارج",
+  "widget.monitor.show_services": "سرویس‌ها",
+  "widget.monitor.show_beats": "آخرین بررسی‌ها",
+  "widget.monitor.show_down_first": "ابتدا از دسترس خارج‌ها",
+  "widget.monitor.show_outage": "قطعی در جریان"
 }

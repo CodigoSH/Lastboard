@@ -979,8 +979,6 @@
   "monitor.services": "Dienste",
   "widget.monitor.name": "Überwachung",
   "widget.monitor.description": "Status, Verfügbarkeit und Verlauf der überwachten Dienste",
-  "widget.monitor.show_summary": "Verfügbarkeit und Antwortzeit anzeigen",
-  "widget.monitor.show_summary_desc": "Unter dem Namen: die durchschnittliche Verfügbarkeit der angezeigten Dienste in den letzten 24 Stunden und ihre mittlere Antwortzeit.",
   "monitor.select_services": "Anzuzeigende Dienste",
   "monitor.select_services_desc": "Lass alle angehakt, um jeden überwachten Dienst zu zeigen — auch die, die du später hinzufügst.",
   "monitor.no_services_selected": "Die ausgewählten Dienste werden nicht mehr überwacht.",
@@ -1464,5 +1462,12 @@
   "widget.weather.show_sun": "Sonnenauf- und -untergang",
   "widget.clock.other_zones": "Weitere Zeitzonen",
   "widget.clock.zones_hint": "Sichtbar ab 4 Spalten Breite oder 3 Zeilen Höhe.",
-  "widget.show_size_hint": "Je größer das Widget, desto mehr davon passt hinein."
+  "widget.show_size_hint": "Je größer das Widget, desto mehr davon passt hinein.",
+  "widget.monitor.down_since": "{name} ausgefallen seit {time}",
+  "widget.monitor.avg_latency": "Mittlere Latenz",
+  "widget.monitor.show_counts": "Online und ausgefallen",
+  "widget.monitor.show_services": "Dienste",
+  "widget.monitor.show_beats": "Letzte Prüfungen",
+  "widget.monitor.show_down_first": "Ausgefallene zuerst",
+  "widget.monitor.show_outage": "Laufender Ausfall"
 }

@@ -979,8 +979,6 @@
   "monitor.services": "सेवाएँ",
   "widget.monitor.name": "निगरानी",
   "widget.monitor.description": "आपकी निगरानी वाली सेवाओं की स्थिति, अपटाइम और इतिहास",
-  "widget.monitor.show_summary": "उपलब्धता और प्रतिक्रिया दिखाएँ",
-  "widget.monitor.show_summary_desc": "नाम के नीचे: दिखाई गई सेवाओं की पिछले 24 घंटों की औसत उपलब्धता और उनका औसत प्रतिक्रिया समय।",
   "monitor.select_services": "दिखाने के लिए सेवाएँ",
   "monitor.select_services_desc": "सभी चुनी रहने दें ताकि हर निगरानी वाली सेवा दिखे, बाद में जोड़ी गई भी।",
   "monitor.no_services_selected": "चुनी गई सेवाओं की निगरानी अब नहीं हो रही है।",
@@ -1464,5 +1462,12 @@
   "widget.weather.show_sun": "सूर्योदय और सूर्यास्त",
   "widget.clock.other_zones": "अन्य समय क्षेत्र",
   "widget.clock.zones_hint": "4 कॉलम चौड़ाई या 3 पंक्ति ऊँचाई से दिखते हैं।",
-  "widget.show_size_hint": "विजेट जितना बड़ा होगा, उतना अधिक इसमें समाएगा।"
+  "widget.show_size_hint": "विजेट जितना बड़ा होगा, उतना अधिक इसमें समाएगा।",
+  "widget.monitor.down_since": "{name} {time} से बंद",
+  "widget.monitor.avg_latency": "औसत विलंबता",
+  "widget.monitor.show_counts": "ऑनलाइन और बंद",
+  "widget.monitor.show_services": "सेवाएँ",
+  "widget.monitor.show_beats": "हाल की जाँचें",
+  "widget.monitor.show_down_first": "बंद सेवाएँ पहले",
+  "widget.monitor.show_outage": "जारी आउटेज"
 }

@@ -8,15 +8,21 @@ The Monitoring widget puts the status page on your dashboard: which of your serv
 
 It reads the same data as the full [Monitoring & Uptime](../monitoring/overview.md) page, so it shows a service as soon as that service is being monitored — you don't configure anything twice.
 
-Under the title, a line with the **uptime** of the services shown (the average over the last 24 hours, with a bar) and their average **response**. Then a row for each service, reading from left to right:
+How much of it you see depends on the size you give the widget:
 
-- the **icon** and the **name** of the bookmark being monitored: change them on the bookmark and they change here
-- the **latency** of the last check and the **uptime** over the last 24 hours, colored green from 99%, amber from 95% and red below
-- under them, the **heartbeat** of the most recent checks, oldest on the left
+| Size | What it shows |
+| :--- | :--- |
+| **One row** | Figures: how many are online, how many are down, and the averages that fit |
+| **Two rows** | The counts, a row for each service and the foot |
+| **Four columns by three rows, or more** | The same list under larger figures |
 
-A service that is down has its row in red; one that has not been checked yet is gray and has no figures. The foot counts how many are online — *Online: 5/6* — and links to the status page. Turn the link off and the foot goes with it.
+Each service has the **icon** and the **name** of its bookmark (change them on the bookmark and they change here), its **latest checks**, oldest on the left, and the **latency** of the last one. From four columns there is also its **uptime** over the last 24 hours: amber under 99% and red under 95%. A widget two columns wide leaves the checks out, so the names stay readable.
 
-Clicking a row opens that service's side panel over your board — the same panel as when you choose it on the status page, with its outages, checks and latency chart — and the board stays where it is. Close it with the **×**, by clicking outside it, with **Esc** or with the browser's Back button. **See all** opens the status page on the **Services** tab.
+A service that is down has its icon framed in red and comes first; one that has not been checked yet is gray and has no figures. While something is down the foot says which service and since when (the latest one, if there are several); otherwise it counts how many are online — *Online: 5/6*. **Open** in the foot leads to the status page. With that link turned off, the foot appears only while there is something to warn about.
+
+If the widget cannot be refreshed it keeps the last reading, and the foot says how old it is.
+
+Clicking a row opens that service's side panel over your board — the same panel as when you choose it on the status page, with its outages, checks and latency chart — and the board stays where it is. Close it with the **×**, by clicking outside it, with **Esc** or with the browser's Back button. **Open** opens the status page on the **Services** tab.
 
 > **Requires monitoring to be on.** The widget lists services that are already being monitored. Enable 24/7 monitoring and give the bookmarks you care about a **Status Position** other than Off — see [Monitoring & Uptime](../monitoring/overview.md).
 
@@ -36,10 +42,19 @@ Leaving them all ticked is not the same as ticking them one by one: the widget s
 | --- | --- | --- |
 | Title | None | A name shown on the tile's top border. Leave it empty for none. A widget that had no title keeps the name it showed: "Monitoring", or its name in your language |
 | Services to show | All | Which monitored services appear in the widget, and in what order |
-| Show availability and response | On | The line under the title with the average uptime over 24 hours and the average response of the services shown |
-| Show the link to the page | On | The link in the foot, and the foot with it. Clicking a row still opens the status page |
 | Refresh | 1 min | How often the widget asks the server for fresh data |
 
-## Sizing
+The **What to show** tab has the rest. Everything is on until you turn it off:
 
-The rows adapt to the width you give the widget, not the window: on a narrow one the figures drop their labels' bars and then all but the first, so the name stays readable; the heartbeat always has its own line under the row.
+| Option | Description |
+| --- | --- |
+| Online and down | How many services answer and how many do not |
+| Availability · 24 h | The average over the last 24 hours of the services shown |
+| Average latency | The average of their last checks |
+| Services | The list. Without it the widget is only figures |
+| Latest checks | The strip of checks of each service |
+| Latency | The latency of each service |
+| Availability | The uptime of each service, from four columns |
+| The ones down first | Puts what is down at the top; the rest keep the order you gave them |
+| Outage in progress | Which service is down and since when, in the foot |
+| Show the link to the page | The link in the foot |

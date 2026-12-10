@@ -54,6 +54,7 @@ export interface DemoOverviewRow {
     uptime_pct: number;
     latency_ms: number | null;
     heartbeat: DemoBeat[];
+    down_since: string | null;
 }
 
 /** An outage: it began `startMinAgo` minutes ago and lasted `durationMin`. */
@@ -284,7 +285,7 @@ export function buildHistory(itemId: number, label: string, range: string, now: 
 /** One status-page row per monitored bookmark — the shape GET /api/monitor/overview returns. */
 export function buildOverviewRow(itemId: number, label: string, now: number): DemoOverviewRow {
     const checks = generateChecks(itemId, label, '24h', now);
-    const { uptimePct } = summarize(checks, now);
+    const { uptimePct, incidents } = summarize(checks, now);
     const last = checks.length ? checks[checks.length - 1] : null;
 
     return {
@@ -294,6 +295,7 @@ export function buildOverviewRow(itemId: number, label: string, now: number): De
         uptime_pct: uptimePct,
         latency_ms: last ? last.latency_ms : null,
         heartbeat: beats(checks, 30),
+        down_since: incidents.find(i => i.end === null)?.start ?? null,
     };
 }
 

@@ -3,6 +3,7 @@ import { escapeHtml as esc } from '../../../services/escape';
 import { telemetryInterval } from '../../../widgets/core/telemetryInterval';
 import { MARKDOWN_PARTS, noteFontSize, noteShows } from '../../../widgets/shell/noteFrame';
 import type { ClockZone } from '../../../widgets/core/clockView';
+import { monitorShows, type MonitorPart } from '../../../widgets/core/monitorView';
 import { showsForecast, weatherShows, type WeatherPart } from '../../../widgets/core/weatherView';
 import { telemetrySourceTemplate } from './TelemetrySourceForm';
 
@@ -113,6 +114,18 @@ export function clockShowForm(content: any): string {
             </div></div>
             <div id="clock-zone-results-container" style="display:none;"><div id="clock-zone-results" class="weather-results"></div></div>
             <small class="svc-hint">${i18n.t('widget.clock.zones_hint')}</small>`)}
+        <small class="svc-hint">${i18n.t('widget.show_size_hint')}</small>
+    </div>`;
+}
+
+export function monitorShowForm(content: any): string {
+    const part = (p: MonitorPart, label: string) => check(`monitor-show-${p}`, label, monitorShows(content, p));
+    return `<div class="svc-form">
+        ${group('widget.service.group_figures', checks(part('summary', 'widget.monitor.show_counts'),
+            part('uptime', 'monitorpage.kpi_availability'), part('latency', 'widget.monitor.avg_latency')))}
+        ${group('widget.service.group_lists', checks(part('services', 'widget.monitor.show_services'), part('beats', 'widget.monitor.show_beats'),
+            part('row_latency', 'monitor.latency'), part('row_uptime', 'monitorpage.sort_uptime'), part('down_first', 'widget.monitor.show_down_first')))}
+        ${group('widget.service.group_foot', checks(part('incident', 'widget.monitor.show_outage'), check('w-see-all', 'widget.show_see_all', content.showAll !== false)))}
         <small class="svc-hint">${i18n.t('widget.show_size_hint')}</small>
     </div>`;
 }
@@ -283,5 +296,6 @@ export const PLAIN_FORMS: ReadonlyMap<string, (content: any) => string> = new Ma
 /** The "What to show" tab of the widgets above that have one. */
 export const SHOW_FORMS: ReadonlyMap<string, (content: any) => string> = new Map([
     ['clock', clockShowForm],
+    ['monitor', monitorShowForm],
     ['weather', weatherShowForm],
 ]);

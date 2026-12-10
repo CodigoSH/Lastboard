@@ -979,8 +979,6 @@
   "monitor.services": "Serviços",
   "widget.monitor.name": "Monitoramento",
   "widget.monitor.description": "Estado, disponibilidade e histórico dos serviços que você monitora",
-  "widget.monitor.show_summary": "Mostrar disponibilidade e resposta",
-  "widget.monitor.show_summary_desc": "Sob o nome: a disponibilidade média das últimas 24 horas dos serviços mostrados e o seu tempo de resposta médio.",
   "monitor.select_services": "Serviços a mostrar",
   "monitor.select_services_desc": "Deixe todos marcados para mostrar qualquer serviço monitorado, inclusive os que adicionar depois.",
   "monitor.no_services_selected": "Os serviços escolhidos já não estão sendo monitorados.",
@@ -1464,5 +1462,12 @@
   "widget.weather.show_sun": "Nascer e pôr do sol",
   "widget.clock.other_zones": "Outros fusos horários",
   "widget.clock.zones_hint": "Visíveis a partir de 4 colunas de largura ou 3 linhas de altura.",
-  "widget.show_size_hint": "Quanto maior o widget, mais disto cabe."
+  "widget.show_size_hint": "Quanto maior o widget, mais disto cabe.",
+  "widget.monitor.down_since": "{name} em baixo desde {time}",
+  "widget.monitor.avg_latency": "Latência média",
+  "widget.monitor.show_counts": "Online e em baixo",
+  "widget.monitor.show_services": "Serviços",
+  "widget.monitor.show_beats": "Últimas verificações",
+  "widget.monitor.show_down_first": "Primeiro os que estão em baixo",
+  "widget.monitor.show_outage": "Interrupção em curso"
 }

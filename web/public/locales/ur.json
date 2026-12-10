@@ -979,8 +979,6 @@
   "monitor.services": "خدمات",
   "widget.monitor.name": "نگرانی",
   "widget.monitor.description": "جن سروسز کی آپ نگرانی کرتے ہیں اُن کی حالت، اپ ٹائم اور تاریخ",
-  "widget.monitor.show_summary": "دستیابی اور جواب دکھائیں",
-  "widget.monitor.show_summary_desc": "نام کے نیچے: دکھائی گئی سروسز کی پچھلے 24 گھنٹوں کی اوسط دستیابی اور ان کا اوسط جوابی وقت۔",
   "monitor.select_services": "دکھانے کے لیے سروسز",
   "monitor.select_services_desc": "سب پر نشان لگا رہنے دیں تاکہ ہر زیرِ نگرانی سروس نظر آئے، بعد میں شامل کی گئی بھی۔",
   "monitor.no_services_selected": "منتخب سروسز کی نگرانی اب نہیں ہو رہی۔",
@@ -1464,5 +1462,12 @@
   "widget.weather.show_sun": "طلوع اور غروب آفتاب",
   "widget.clock.other_zones": "دیگر ٹائم زونز",
   "widget.clock.zones_hint": "4 کالم چوڑائی یا 3 قطار اونچائی سے نظر آتے ہیں۔",
-  "widget.show_size_hint": "ویجیٹ جتنا بڑا ہو، اتنا زیادہ سما جاتا ہے۔"
+  "widget.show_size_hint": "ویجیٹ جتنا بڑا ہو، اتنا زیادہ سما جاتا ہے۔",
+  "widget.monitor.down_since": "{name} بند ہے، ابتدا: {time}",
+  "widget.monitor.avg_latency": "اوسط لیٹنسی",
+  "widget.monitor.show_counts": "آن لائن اور بند",
+  "widget.monitor.show_services": "سروسز",
+  "widget.monitor.show_beats": "تازہ ترین جانچ",
+  "widget.monitor.show_down_first": "بند سروسز پہلے",
+  "widget.monitor.show_outage": "جاری آؤٹیج"
 }

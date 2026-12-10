@@ -979,8 +979,6 @@
   "monitor.services": "Layanan",
   "widget.monitor.name": "Pemantauan",
   "widget.monitor.description": "Status, waktu aktif, dan riwayat layanan yang Anda pantau",
-  "widget.monitor.show_summary": "Tampilkan ketersediaan dan respons",
-  "widget.monitor.show_summary_desc": "Di bawah nama: rata-rata ketersediaan 24 jam terakhir dari layanan yang ditampilkan dan rata-rata waktu responsnya.",
   "monitor.select_services": "Layanan yang ditampilkan",
   "monitor.select_services_desc": "Biarkan semuanya tercentang untuk menampilkan setiap layanan yang dipantau, termasuk yang Anda tambahkan nanti.",
   "monitor.no_services_selected": "Layanan yang dipilih sudah tidak dipantau.",
@@ -1464,5 +1462,12 @@
   "widget.weather.show_sun": "Matahari terbit dan terbenam",
   "widget.clock.other_zones": "Zona waktu lain",
   "widget.clock.zones_hint": "Terlihat mulai lebar 4 kolom atau tinggi 3 baris.",
-  "widget.show_size_hint": "Makin besar widget, makin banyak yang muat."
+  "widget.show_size_hint": "Makin besar widget, makin banyak yang muat.",
+  "widget.monitor.down_since": "{name} mati sejak {time}",
+  "widget.monitor.avg_latency": "Latensi rata-rata",
+  "widget.monitor.show_counts": "Online dan mati",
+  "widget.monitor.show_services": "Layanan",
+  "widget.monitor.show_beats": "Pemeriksaan terakhir",
+  "widget.monitor.show_down_first": "Yang mati lebih dulu",
+  "widget.monitor.show_outage": "Gangguan berlangsung"
 }

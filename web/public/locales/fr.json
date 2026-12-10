@@ -979,8 +979,6 @@
   "monitor.services": "Services",
   "widget.monitor.name": "Supervision",
   "widget.monitor.description": "État, disponibilité et historique des services que vous surveillez",
-  "widget.monitor.show_summary": "Afficher disponibilité et temps de réponse",
-  "widget.monitor.show_summary_desc": "Sous le nom : la disponibilité moyenne des services affichés sur les dernières 24 heures et leur temps de réponse moyen.",
   "monitor.select_services": "Services à afficher",
   "monitor.select_services_desc": "Laissez tout coché pour afficher chaque service surveillé, y compris ceux que vous ajouterez plus tard.",
   "monitor.no_services_selected": "Les services choisis ne sont plus surveillés.",
@@ -1464,5 +1462,12 @@
   "widget.weather.show_sun": "Lever et coucher du soleil",
   "widget.clock.other_zones": "Autres fuseaux horaires",
   "widget.clock.zones_hint": "Visibles à partir de 4 colonnes de large ou 3 lignes de haut.",
-  "widget.show_size_hint": "Plus le widget est grand, plus il peut en afficher."
+  "widget.show_size_hint": "Plus le widget est grand, plus il peut en afficher.",
+  "widget.monitor.down_since": "{name} en panne depuis {time}",
+  "widget.monitor.avg_latency": "Latence moyenne",
+  "widget.monitor.show_counts": "En ligne et en panne",
+  "widget.monitor.show_services": "Services",
+  "widget.monitor.show_beats": "Dernières vérifications",
+  "widget.monitor.show_down_first": "Ceux en panne d'abord",
+  "widget.monitor.show_outage": "Panne en cours"
 }

@@ -40,6 +40,7 @@ interface DemoMonitoredItem {
     id: number;
     label: string;
     url: string;
+    icon?: string;
 }
 
 class DemoService {
@@ -257,7 +258,7 @@ class DemoService {
             try {
                 const c = JSON.parse(item.content);
                 if (c.statusCheck && c.url) {
-                    out.push({ id: item.id!, label: c.label || c.url, url: c.url });
+                    out.push({ id: item.id!, label: c.label || c.url, url: c.url, icon: c.icon });
                 }
             } catch { /* malformed content: not a monitor */ }
         }
@@ -291,7 +292,7 @@ class DemoService {
         await this.simulateDelay(200);
         if (this.getMonitorSettings().mode === 'off') return [];
         const now = Date.now();
-        return this.monitoredItems().map(m => buildOverviewRow(m.id, m.label, now));
+        return this.monitoredItems().map(m => ({ ...buildOverviewRow(m.id, m.label, now), icon: m.icon }));
     }
 
     async fetchMonitorHistory(itemId: number, range: string): Promise<DemoHistory> {

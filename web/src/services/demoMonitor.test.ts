@@ -119,6 +119,7 @@ describe('buildOverviewRow', () => {
         expect(row.status).toBe('down');
         expect(row.latency_ms).toBeNull();
         expect(row.heartbeat.length).toBe(30);
+        expect(NOW - Date.parse(row.down_since!)).toBeLessThanOrEqual(26 * 60_000);
     });
 
     test('reports a healthy service as up with latency', () => {
@@ -126,6 +127,7 @@ describe('buildOverviewRow', () => {
         expect(row.status).toBe('up');
         expect(row.latency_ms).toBeGreaterThan(0);
         expect(row.uptime_pct).toBe(100);
+        expect(row.down_since).toBeNull();
     });
 });
 

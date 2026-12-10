@@ -124,6 +124,17 @@ describe('the weather', () => {
     });
 });
 
+describe('the monitoring', () => {
+    test('trades the one switch of its averages for what was turned off', () => {
+        const out: any = { showNode: false, items: [4], itemOrder: [4, 2] };
+        form({ 'monitor-show-uptime': false, 'monitor-show-latency': true, 'monitor-show-beats': false }).readMonitor(out);
+        expect(out.showNode).toBeUndefined();
+        expect(out.show).toEqual({ uptime: false, beats: false });
+        // The list of services had not arrived: what was chosen stays.
+        expect([out.items, out.itemOrder]).toEqual([[4], [4, 2]]);
+    });
+});
+
 describe('the title', () => {
     test('follows the city picked, until it has a name of its own', () => {
         for (const [title, then] of [['', 'Lisbon'], ['Madrid', 'Lisbon'], ['Office', 'Office']]) {
