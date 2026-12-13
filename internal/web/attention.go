@@ -143,19 +143,17 @@ func (s *Server) handleServerDetails(w http.ResponseWriter, r *http.Request) {
 	runtime.ReadMemStats(&mem)
 	out["memory_bytes"] = mem.Sys - mem.HeapReleased
 
-	if runtime.GOOS == "linux" {
-		h := api.HostStats()
-		host := map[string]any{
-			"cpu_percent":     h.CPUUsage,
-			"cores":           runtime.NumCPU(),
-			"mem_total_bytes": h.RAMTotal,
-			"mem_used_bytes":  h.RAMUsed,
-		}
-		if h.Temperature >= 0 {
-			host["temperature"] = h.Temperature
-		}
-		out["host"] = host
+	h := api.HostStats()
+	host := map[string]any{
+		"cpu_percent":     h.CPUUsage,
+		"cores":           runtime.NumCPU(),
+		"mem_total_bytes": h.RAMTotal,
+		"mem_used_bytes":  h.RAMUsed,
 	}
+	if h.Temperature >= 0 {
+		host["temperature"] = h.Temperature
+	}
+	out["host"] = host
 
 	hops, _ := strconv.Atoi(os.Getenv("TRUST_PROXY_HOPS"))
 	if hops < 1 {

@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -106,9 +105,6 @@ func TestProcessesAddUpByProgram(t *testing.T) {
 }
 
 func TestThisMachineIsRead(t *testing.T) {
-	if runtime.GOOS != "linux" {
-		t.Skip("reads /proc")
-	}
 	s := HostStats()
 	if num(s.Disk) <= 0 || num(s.Disk) > 100 || num(s.Load) < 0 || s.Uptime <= 0 {
 		t.Errorf("disk %v, load %v, uptime %d", num(s.Disk), num(s.Load), s.Uptime)
@@ -270,10 +266,8 @@ func TestHealthHistoryKeepsAnHour(t *testing.T) {
 	if len(line) != 3 || num(line[0].cpu) != 12 || num(line[0].ram) != 34 || line[0].temp != nil || line[1].cpu != nil || num(line[2].cpu) != 50 || num(line[2].rx) != 1500 || num(line[2].tx) != 20 || line[0].rx != nil {
 		t.Fatalf("%+v", line)
 	}
-	if runtime.GOOS == "linux" {
-		if host := h.line(thisHost); len(host) != 3 || num(host[0].ram) <= 0 {
-			t.Errorf("this machine: %+v", host)
-		}
+	if host := h.line(thisHost); len(host) != 3 || num(host[0].ram) <= 0 {
+		t.Errorf("this machine: %+v", host)
 	}
 	b, _ := json.Marshal(line[0])
 	var p []any

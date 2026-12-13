@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -168,15 +167,6 @@ func (h *Hub) StartBroadcasting(ctx context.Context, interval time.Duration) {
 
 func gatherStats() (SystemStats, error) {
 	stats := SystemStats{}
-
-	if runtime.GOOS != "linux" {
-		// Non-Linux systems cannot read /proc — return sentinel values
-		// so the frontend can display a "not available" state gracefully.
-		stats.Temperature = -1
-		stats.CPUUsage = -1
-		stats.RAMUsage = -1
-		return stats, nil
-	}
 
 	// RAM
 	if mem, err := readMemInfo(); err == nil {

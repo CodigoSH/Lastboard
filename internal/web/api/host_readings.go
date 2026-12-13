@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -280,9 +279,6 @@ var errContained = errors.New("container")
 func hostProcesses() ([]ProcessUse, error) {
 	if contained() {
 		return nil, errContained
-	}
-	if runtime.GOOS != "linux" {
-		return nil, errRemoteUnsupported
 	}
 	return processes.read()
 }

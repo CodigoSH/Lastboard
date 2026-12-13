@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
-	"runtime"
 	"sync"
 	"time"
 
@@ -103,9 +102,6 @@ func (h *HealthHistory) take(ctx context.Context, now time.Time) {
 }
 
 func (h *HealthHistory) readHost(now time.Time) (healthPoint, bool) {
-	if runtime.GOOS != "linux" {
-		return healthPoint{}, false
-	}
 	p := healthPoint{at: now.Unix()}
 	if idle, total, err := cpuTimes(); err == nil {
 		// The whole minute, not the instant it is read in.

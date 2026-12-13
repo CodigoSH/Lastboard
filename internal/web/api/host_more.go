@@ -3,7 +3,6 @@ package api
 import (
 	"net/http"
 	"os"
-	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -250,10 +249,6 @@ type hostMore struct {
 
 // GET /api/server/more?want=cores,disks
 func GetHostMore(w http.ResponseWriter, r *http.Request) {
-	if runtime.GOOS != "linux" {
-		writeFresh(w, hostMore{Error: "unsupported"})
-		return
-	}
 	want := parseWant(r.URL.Query().Get("want"))
 	out := hostMore{OK: true}
 	if want.cores {

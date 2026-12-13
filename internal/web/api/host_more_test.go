@@ -102,9 +102,6 @@ func TestRemoteCoresAndDisks(t *testing.T) {
 }
 
 func TestHostMoreAnswersWhatIsAsked(t *testing.T) {
-	if runtime.GOOS != "linux" {
-		t.Skip("reads /proc")
-	}
 	ask := func(want string) hostMore {
 		rec := httptest.NewRecorder()
 		GetHostMore(rec, httptest.NewRequest(http.MethodGet, "/api/server/more?want="+want, nil))

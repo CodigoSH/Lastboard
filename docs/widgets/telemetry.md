@@ -104,7 +104,7 @@ When Lastboard runs in a container, **This server** gives neither its network, i
 
 - The numbers of **This server** are measured once a second and pushed to every open Lastboard tab. When nobody has Lastboard open, only the chart's reading of each minute is taken. The **Refresh Rate** setting decides how often the widget redraws with what arrives.
 - Nothing is written to disk: the last hour is all the widget remembers. For a history of your services over time, see [Monitoring & Uptime](../monitoring/overview.md).
-- Readings are read from the Linux kernel. On a server that is not running Linux there is nothing to read: the figures show a dash.
+- Readings are read from the Linux kernel.
 - Temperature needs a thermal sensor the server can read. Where there is none — which includes most virtual machines and LXC containers — there is a dash, and hovering it says **No temperature sensor**. CPU and RAM are read all the same.
 - The numbers of **This server** arrive over a WebSocket. When the browser cannot open it, every figure shows a dash, and hovering says there is **no connection to the server for live data**. Behind a proxy that is nearly always the proxy: see [The telemetry widget shows only dashes](../help/troubleshooting.md#the-telemetry-widget-shows-only-dashes).
 - The temperature unit follows **Measurement Units** in your preferences: °C or °F.
