@@ -42,7 +42,7 @@ export interface Look {
  */
 export const VIEWS: Readonly<Record<string, readonly string[]>> = {
     clock: ['digital', 'analog', 'stacked', 'date'],
-    weather: ['days', 'ranges', 'rain'],
+    weather: ['now', 'figures', 'rain', 'wind', 'ranges', 'classic'],
     telemetry: ['panel', 'rings', 'cores', 'disks', 'net', 'classic'],
     monitor: ['list', 'grid', 'latency'],
     docker: ['list', 'bars', 'grid'],
@@ -159,11 +159,11 @@ export function sameLook(a: Look, b: Look): boolean {
 
 /**
  * Which colours mean something to a widget: one with no figures has no use for them, and a note has a size of
- * letters of its own. The clock has colour in its other faces, and the weather a second one for its rain.
+ * letters of its own. The clock has colour in its other faces, and the weather a second one where it draws rain.
  */
 export function lookParts(widgetId: unknown, view = ''): { accent: boolean; second: boolean; text: boolean } {
     const note = widgetId === 'notepad' || widgetId === 'markdown';
-    return { accent: !note && (widgetId !== 'clock' || !!view), second: widgetId === 'service' || (widgetId === 'weather' && view === 'rain')
+    return { accent: !note && (widgetId !== 'clock' || !!view), second: widgetId === 'service' || (widgetId === 'weather' && (view === '' || view === 'rain'))
         // Server Health draws its memory and what goes out in it, in every view but the classic one.
         || (widgetId === 'telemetry' && view !== 'classic'), text: !note };
 }

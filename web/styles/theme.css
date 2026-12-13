@@ -104,6 +104,15 @@
     --series-3: #db2777;
     --series-4: #0d9488;
 
+    /* The weather: its clouds lit from above, and the warm and cold of a day's high and low. */
+    --cloud-hi: #e2e8f0;
+    --cloud-lo: #94a3b8;
+    --warm-text: #c2410c;
+    --cold-text: #2563eb;
+    --sky-opacity: .65;
+    /* The shade a night or rainy sky lays over the tile: none on light, where it only greys it. */
+    --sky-shade: transparent;
+
     /* Overlays & Shadows */
     --overlay-bg: rgba(0, 0, 0, 0.25);
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
@@ -213,6 +222,15 @@
     --series-2: #818cf8;
     --series-3: #f472b6;
     --series-4: #2dd4bf;
+
+    /* The weather: its clouds lit from above, and the warm and cold of a day's high and low. */
+    --cloud-hi: #ffffff;
+    --cloud-lo: #cbd5e1;
+    --warm-text: #fb923c;
+    --cold-text: #60a5fa;
+    --sky-opacity: 1;
+    /* The shade a night or rainy sky lays over the tile: none on light, where it only greys it. */
+    --sky-shade: rgba(30, 27, 75, .35);
 
     /* Overlays & Shadows - Darker in dark mode */
     --overlay-bg: rgba(0, 0, 0, 0.6);

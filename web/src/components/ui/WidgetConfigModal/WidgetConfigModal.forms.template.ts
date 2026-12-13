@@ -97,13 +97,22 @@ const footGroup = (id: string, on: boolean, boxes: string[], hint = 'widget.show
     group('widget.service.group_foot', checks(check(id, 'widget.show_foot', on).replace('svc-ck', 'svc-ck whole'), ...boxes)
         + (hint && `<small class="svc-hint">${esc(i18n.t(hint))}</small>`));
 
+/** The weather's figures, each with its own box, in the order they are drawn. */
+const FIGURE_PARTS = ['feels', 'wind', 'humidity', 'rain', 'rain_mm', 'uv', 'pressure', 'visibility', 'dew', 'air'] as const satisfies readonly WeatherPart[];
+
 export function weatherShowForm(content: any): string {
     const part = (p: WeatherPart, label: string) => check(`weather-show-${p}`, label, weatherShows(content, p));
     return `<div class="svc-form">
         ${group('widget.service.group_figures', checks(part('high_low', 'widget.weather.max_min'),
-            part('feels_wind', 'widget.weather.show_feels_wind'), part('humidity_rain', 'widget.weather.show_humidity_rain')))}
+            ...FIGURE_PARTS.map(p => part(p, `widget.weather.${p}`)))
+            + `<div class="svc-row">${esc(i18n.t('widget.weather.air_index'))} <app-select id="weather-air-index" value="${attr(content.air_index === 'us' ? 'us' : 'eu')}"></app-select></div>`)}
         ${group('widget.service.group_chart', checks(part('hourly', 'widget.weather.show_hourly')))}
         ${group('widget.service.group_lists', checks(check('weather-forecast', 'widget.weather.show_forecast', showsForecast(content))))}
+        ${group('widget.weather.group_sky', checks(part('backdrop', 'widget.weather.show_backdrop'), part('colour', 'widget.weather.show_colour'))
+            + `<small class="svc-hint">${esc(i18n.t('widget.weather.sky_hint'))}</small>`)}
+        ${group('widget.weather.group_units', `<div class="svc-units">${(['temp', 'wind', 'rain'] as const).map(k =>
+            `<label>${esc(i18n.t(`widget.weather.unit_${k}`))}</label><app-select id="weather-unit-${k}" value="${attr(content.units?.[k] ?? '')}"></app-select>`).join('')}</div>`
+            + `<small class="svc-hint">${esc(i18n.t('widget.weather.units_hint'))}</small>`)}
         ${footGroup('weather-show-foot', weatherShows(content, 'foot'), [part('sky', 'widget.weather.show_sky'), part('sun', 'widget.weather.show_sun')], '')}
         <small class="svc-hint">${i18n.t('widget.show_size_hint')}</small>
     </div>`;

@@ -9,7 +9,7 @@ import { cityPlace, clockTimezone, searchCities, type City } from '../../../serv
 import { isSupportedTimeZone } from '../../../services/timeZone';
 import { clockZones, MAX_ZONES, type ClockZone } from '../../../widgets/core/clockView';
 import { MONITOR_PARTS } from '../../../widgets/core/monitorView';
-import { WEATHER_PARTS } from '../../../widgets/core/weatherView';
+import { RAIN_UNITS, shownFrom, TEMP_UNITS, unitsFrom, WEATHER_PARTS, WIND_UNITS } from '../../../widgets/core/weatherView';
 import { apiService } from '../../../services/apiService';
 import { eventBus, EVENTS } from '../../../services/EventBus';
 import '../Select/Select';
@@ -608,7 +608,14 @@ class WidgetConfigModal extends HTMLElement {
         newContent.latitude = parseFloat(latInput?.value) || 0;
         newContent.longitude = parseFloat(lonInput?.value) || 0;
         newContent.showForecast = forecastInput?.checked || false;
-        this.storeShown(newContent, 'weather-show', WEATHER_PARTS);
+        const root = this.shadowRoot!;
+        const checked = Object.fromEntries(WEATHER_PARTS.map(p => [p, (root.getElementById(`weather-show-${p}`) as HTMLInputElement | null)?.checked]));
+        const show = shownFrom(checked);
+        if (show) newContent.show = show; else delete newContent.show;
+        const chosen = (k: string) => (root.getElementById(`weather-unit-${k}`) as AppSelect | null)?.value;
+        const units = unitsFrom({ temp: chosen('temp'), wind: chosen('wind'), rain: chosen('rain') });
+        if (units) newContent.units = units; else delete newContent.units;
+        if ((root.getElementById('weather-air-index') as AppSelect | null)?.value === 'us') newContent.air_index = 'us'; else delete newContent.air_index;
         newContent.forecastDays = parseInt(daysInput?.value) || 5;
         delete newContent.unit;
     }
@@ -868,6 +875,12 @@ class WidgetConfigModal extends HTMLElement {
         if (barSel) {
             barSel.options = NOTE_TOOLBARS.map(v => ({ value: v, label: i18n.t(`widget.note.toolbar_${v}`) }));
             barSel.value = noteToolbar(content.toolbar, toolbarFolded(this.currentItem!.id));
+        }
+        const airSel = this.shadowRoot.getElementById('weather-air-index') as AppSelect | null;
+        if (airSel) airSel.options = (['eu', 'us'] as const).map(v => ({ value: v, label: i18n.t(`widget.weather.air_${v}`) }));
+        for (const [k, list] of [['temp', TEMP_UNITS], ['wind', WIND_UNITS], ['rain', RAIN_UNITS]] as const) {
+            const sel = this.shadowRoot.getElementById(`weather-unit-${k}`) as AppSelect | null;
+            if (sel) sel.options = [{ value: '', label: i18n.t('widget.weather.unit_account') }, ...list.map(v => ({ value: v, label: i18n.t(`widget.weather.unit_${v}`) }))];
         }
         const telSelect = this.shadowRoot.getElementById('telemetry-interval') as AppSelect | null;
         if (telSelect) {

@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import type { Words } from '../service/serviceView.template';
-import { cityInside, daysShown, hoursChart, rangeCount, readForecast, weatherFigures, weatherHtml, type WeatherFrame, type WeatherSettings } from './weatherView';
+import {
+    cityInside, daysShown, degrees, hoursChart, rainAmount, rainUnit, readForecast, shownFrom, speed, tempUnit, unitsFrom, weatherFigures, weatherHtml,
+    weatherShows, windUnit, type WeatherFrame, type WeatherSettings,
+} from './weatherView';
 
 const H = 3600_000;
 const START = Date.UTC(2026, 11, 9);
@@ -122,37 +125,45 @@ test('the hours start at the one running in the place, not here', () => {
     expect(hoursChart(F, frame(5, 3, { now: NOW + 90 * 24 * H }))).toBeNull();
 });
 
-describe('the views', () => {
-    const RAINY = readForecast({ ...ANSWER, hourly: { ...ANSWER.hourly, precipitation_probability: Array.from({ length: 72 }, (_, i) => i % 10 * 10) } })!;
-    const rows = (html: string) => html.split('class="day rng"').length - 1;
-
-    test('in ranges has a row for today and each day asked for, on one scale for all', () => {
-        const html = weatherHtml(F, { ...S, forecastDays: 6 }, frame(3, 4, { shape: { figures: '', chart: '', levels: false, view: 'ranges' } }), words);
-        expect(rows(html)).toBe(7);
-        expect(html).toContain('widget.service.today');
-        // Today runs 0° to 10°, the week -6° to 16°.
-        expect(html).toContain('--a:27.3%;--b:27.3%');
+describe('as before', () => {
+    test('says the views it can be drawn in, when it is one', () => {
+        expect(weatherHtml(F, S, frame(3, 2), words, 'figures rain')).toContain('data-views="figures rain"');
+        expect(draw(3, 2)).not.toContain('data-views');
     });
 
-    test('in ranges keeps to four rows where there is room for no more', () => {
-        expect(rangeCount(2, false)).toBe(4);
-        expect(rangeCount(3, true)).toBe(4);
-        expect(rangeCount(3, false)).toBe(7);
-        const html = weatherHtml(F, { ...S, forecastDays: 6 }, frame(3, 2, { shape: { figures: '', chart: '', levels: false, view: 'ranges' } }), words);
-        expect(rows(html)).toBe(4);
+    test('has no rain under its hours: that is the view of the hours now', () => {
+        const RAINY = readForecast({ ...ANSWER, hourly: { ...ANSWER.hourly, precipitation_probability: Array.from({ length: 72 }, () => 50) } })!;
+        expect(hoursChart(RAINY, frame(3, 3))!.under).toBeUndefined();
+    });
+});
+
+describe('the boxes', () => {
+    test('keep only what differs from a part untouched', () => {
+        expect(shownFrom({ feels: true, uv: false, high_low: true })).toBeUndefined();
+        expect(shownFrom({ feels: false, uv: true, air: false })).toEqual({ feels: false, uv: true });
     });
 
-    test('with rain has the chance of it behind the hours, and the hours before the days', () => {
-        const rain = { figures: '', chart: '', levels: false, view: 'rain' } as const;
-        const chart = hoursChart(RAINY, frame(3, 2, { shape: rain }))!;
-        expect(chart.under?.points.slice(0, 3)).toEqual([0, 10, 20].map(v => (v + 20) % 100));
-        expect(hoursChart(RAINY, frame(3, 2))!.under).toBeUndefined();
-        const two = weatherHtml(RAINY, S, frame(3, 2, { shape: rain }), words);
-        expect(two).toContain('class="under"');
-        expect(two).not.toContain('class="day');
+    test('of the old pairs still turn both off, until each has its own', () => {
+        const old: WeatherSettings = { show: { feels_wind: false } };
+        expect([weatherShows(old, 'feels'), weatherShows(old, 'wind'), weatherShows(old, 'humidity')]).toEqual([false, false, true]);
+        expect(weatherShows({ show: { feels_wind: false, wind: true } }, 'wind')).toBe(true);
+        expect(['rain_mm', 'uv', 'pressure', 'visibility', 'dew', 'air'].some(p => weatherShows({}, p as any))).toBe(false);
+    });
+});
+
+describe('the units', () => {
+    test('chosen are kept only when they are units there are', () => {
+        expect(unitsFrom({ temp: '', wind: '', rain: '' })).toBeUndefined();
+        expect(unitsFrom({ temp: 'f', wind: 'knots', rain: 'in' })).toEqual({ temp: 'f', rain: 'in' });
     });
 
-    test('with rain the service did not say is the line alone', () => {
-        expect(hoursChart(F, frame(3, 2, { shape: { figures: '', chart: '', levels: false, view: 'rain' } }))!.under).toBeUndefined();
+    test('of the widget go before those of the account', () => {
+        const metric = { imperial: false, units: { temp: 'f', wind: 'ms' } };
+        expect([tempUnit(metric), windUnit(metric), rainUnit(metric)]).toEqual(['f', 'ms', 'mm']);
+        expect([tempUnit({ imperial: true }), windUnit({ imperial: true }), rainUnit({ imperial: true })]).toEqual(['f', 'mph', 'in']);
+        expect(degrees(100, { imperial: false, units: { temp: 'f' } })).toBe(212);
+        expect(speed(36, { imperial: false, units: { wind: 'ms' } })).toBeCloseTo(10);
+        expect(speed(1.852, { imperial: false, units: { wind: 'kn' } })).toBeCloseTo(1);
+        expect(rainAmount(25.4, { imperial: false, units: { rain: 'in' } })).toBeCloseTo(1);
     });
 });

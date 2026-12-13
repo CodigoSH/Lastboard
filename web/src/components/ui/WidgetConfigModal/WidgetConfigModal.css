@@ -1286,6 +1286,16 @@ dialog[open] {
     color: var(--text-main);
 }
 
+/* The weather's units: a label and its choice on each row. */
+.svc-units {
+    display: grid;
+    grid-template-columns: auto minmax(0, 220px);
+    gap: 8px 12px;
+    align-items: center;
+    font-size: 12.5px;
+    color: var(--text-main);
+}
+
 .svc-seg {
     display: inline-flex;
     border: 1px solid var(--border);

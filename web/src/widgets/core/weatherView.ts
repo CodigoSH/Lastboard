@@ -22,21 +22,50 @@ export interface Day {
     sunset: number | null;
     wind: number | null;
     rain: number | null;
+    /** How much falls in the day, in mm. */
+    rainMm: number | null;
 }
 
-/** Degrees in Celsius, wind in km/h; what the service did not say is null. */
+export interface Hour {
+    at: number;
+    temp: number | null;
+    /** The chance of rain. */
+    rain: number | null;
+    code: number;
+    day: boolean | null;
+    wind: number | null;
+    gusts: number | null;
+    pressure: number | null;
+}
+
+/** The index of the air, as each scale says it. */
+export interface Air { eu: number | null; us: number | null }
+
+/**
+ * Degrees in Celsius, wind in km/h, pressure in hPa, visibility in metres; what the service did not say is null.
+ */
 export interface Forecast {
     temp: number;
     feels: number | null;
     humidity: number | null;
     wind: number | null;
+    /** Where the wind comes from, in degrees from the north. */
+    direction: number | null;
+    gusts: number | null;
+    pressure: number | null;
+    uv: number | null;
+    visibility: number | null;
+    dew: number | null;
+    /** Whether the sun is up in the place: null when the service did not say. */
+    day: boolean | null;
     code: number;
-    /** The chance of rain is null where the service did not say it. */
-    hours: { at: number; temp: number | null; rain: number | null }[];
+    hours: Hour[];
     /** Today first. */
     days: Day[];
     /** What to add to a moment to get the place's own time, in ms. */
     offset: number;
+    /** Read apart, and only when it is to be shown. */
+    air?: Air;
 }
 
 const number = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -68,40 +97,102 @@ export function readForecast(data: any): Forecast | null {
             sunset: placeTime(list(d.sunset)[i]),
             wind: number(list(d.wind_speed_10m_max)[i]),
             rain: number(list(d.precipitation_probability_max)[i]),
+            rainMm: number(list(d.precipitation_sum)[i]),
         });
     });
-    const hours: Forecast['hours'] = [];
-    list(data.hourly?.time).forEach((time, i) => {
+    const hours: Hour[] = [];
+    const h = data.hourly ?? {};
+    list(h.time).forEach((time, i) => {
         const at = placeTime(time);
-        if (at !== null) hours.push({ at, temp: number(list(data.hourly.temperature_2m)[i]), rain: number(list(data.hourly.precipitation_probability)[i]) });
+        if (at === null) return;
+        hours.push({
+            at, temp: number(list(h.temperature_2m)[i]), rain: number(list(h.precipitation_probability)[i]),
+            code: number(list(h.weather_code)[i]) ?? -1, day: dayOf(list(h.is_day)[i]),
+            wind: number(list(h.wind_speed_10m)[i]), gusts: number(list(h.wind_gusts_10m)[i]), pressure: number(list(h.pressure_msl)[i]),
+        });
     });
     return {
         temp, days, hours,
         feels: number(now.apparent_temperature),
         humidity: number(now.relative_humidity_2m),
         wind: number(now.wind_speed_10m),
+        direction: number(now.wind_direction_10m),
+        gusts: number(now.wind_gusts_10m),
+        pressure: number(now.pressure_msl),
+        uv: number(now.uv_index),
+        visibility: number(now.visibility),
+        dew: number(now.dew_point_2m),
+        day: dayOf(now.is_day),
         code: number(now.weather_code) ?? -1,
         offset: (number(data.utc_offset_seconds) ?? 0) * 1000,
     };
 }
 
+const dayOf = (v: unknown): boolean | null => (v === 1 ? true : v === 0 ? false : null);
+
+/** The air's index of each scale, or null when the answer says neither. */
+export function readAir(data: any): Air | null {
+    const air = { eu: number(data?.current?.european_aqi), us: number(data?.current?.us_aqi) };
+    return air.eu === null && air.us === null ? null : air;
+}
+
+/** What the forecast asks the service for: what every view of the widget draws. */
+export const FORECAST_FIELDS = {
+    current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,'
+        + 'pressure_msl,uv_index,visibility,dew_point_2m,is_day',
+    hourly: 'temperature_2m,precipitation_probability,weather_code,is_day,wind_speed_10m,wind_gusts_10m,pressure_msl',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,wind_speed_10m_max,precipitation_probability_max,precipitation_sum',
+};
+
 /* --------------------------------------------------------------- the settings */
 
-/** What can be turned off, apart from the forecast, which has had a setting of its own from the start. */
-export const WEATHER_PARTS = ['high_low', 'feels_wind', 'humidity_rain', 'hourly', 'foot', 'sky', 'sun'] as const;
+/** What can be turned on and off, apart from the forecast, which has had a setting of its own from the start. */
+export const WEATHER_PARTS = ['high_low', 'feels', 'wind', 'humidity', 'rain', 'rain_mm', 'uv', 'pressure', 'visibility', 'dew', 'air',
+    'hourly', 'backdrop', 'colour', 'foot', 'sky', 'sun'] as const;
 export type WeatherPart = typeof WEATHER_PARTS[number];
+
+/** What is off until its owner turns it on: the figures that came later than the first four. */
+const OFF_FIRST: ReadonlySet<WeatherPart> = new Set(['rain_mm', 'uv', 'pressure', 'visibility', 'dew', 'air']);
+
+/** The figures were turned on and off in pairs before each had its own box: a pair turned off still is. */
+const PAIRED: Partial<Record<WeatherPart, string>> = { feels: 'feels_wind', wind: 'feels_wind', humidity: 'humidity_rain', rain: 'humidity_rain' };
 
 export interface WeatherSettings {
     city?: string;
     title?: string;
     showForecast?: boolean;
     forecastDays?: number;
-    show?: Partial<Record<WeatherPart, boolean>>;
+    show?: Partial<Record<WeatherPart | 'feels_wind' | 'humidity_rain', boolean>>;
+    /** The scale of the air's index. */
+    air_index?: 'eu' | 'us';
+    /** Its own units; one not said follows the account. */
+    units?: { temp?: string; wind?: string; rain?: string };
 }
 
-/** Everything is shown until its owner says otherwise. */
-export const weatherShows = (s: WeatherSettings, part: WeatherPart): boolean => s.show?.[part] !== false;
+export function weatherShows(s: WeatherSettings, part: WeatherPart): boolean {
+    const own = s.show?.[part];
+    if (typeof own === 'boolean') return own;
+    const pair = PAIRED[part];
+    if (pair && s.show?.[pair as 'feels_wind'] === false) return false;
+    return !OFF_FIRST.has(part);
+}
 export const showsForecast = (s: WeatherSettings): boolean => s.showForecast !== false;
+
+/** What the boxes say, kept only where it differs from what a part does untouched: the old pairs go with it. */
+export function shownFrom(checked: Partial<Record<WeatherPart, boolean>>): WeatherSettings['show'] | undefined {
+    const kept = WEATHER_PARTS.filter(p => typeof checked[p] === 'boolean' && checked[p] !== !OFF_FIRST.has(p));
+    return kept.length ? Object.fromEntries(kept.map(p => [p, checked[p]])) : undefined;
+}
+
+/** The units chosen, each only if it is one there is: none chosen is none kept. */
+export function unitsFrom(chosen: { temp?: string; wind?: string; rain?: string }): WeatherSettings['units'] | undefined {
+    const units = {
+        ...(oneOf(chosen.temp, TEMP_UNITS) ? { temp: chosen.temp } : {}),
+        ...(oneOf(chosen.wind, WIND_UNITS) ? { wind: chosen.wind } : {}),
+        ...(oneOf(chosen.rain, RAIN_UNITS) ? { rain: chosen.rain } : {}),
+    };
+    return Object.keys(units).length ? units : undefined;
+}
 
 /** Whether the tile has to say the city: not when the pill on its border already does. */
 export function cityInside(s: { city?: string; title?: string }): string {
@@ -132,13 +223,27 @@ export interface WeatherFrame {
     now: number;
     /** When it was read, if the last try failed: the tile says how old what it shows is. */
     staleSince?: number;
+    /** The account's system, which the units the widget does not set follow. */
     imperial: boolean;
+    units?: WeatherSettings['units'];
     shape?: Shape;
 }
 
-const degrees = (c: number, f: WeatherFrame) => (f.imperial ? c * 9 / 5 + 32 : c);
-const speed = (kmh: number, f: WeatherFrame) => (f.imperial ? kmh * 0.621371 : kmh);
-const speedUnit = (f: WeatherFrame) => (f.imperial ? 'mph' : 'km/h');
+export const TEMP_UNITS = ['c', 'f'] as const;
+export const WIND_UNITS = ['kmh', 'ms', 'mph', 'kn'] as const;
+export const RAIN_UNITS = ['mm', 'in'] as const;
+
+const oneOf = <T extends string>(v: unknown, list: readonly T[]): T | null => (list as readonly unknown[]).includes(v) ? v as T : null;
+export const tempUnit = (f: Pick<WeatherFrame, 'imperial' | 'units'>) => oneOf(f.units?.temp, TEMP_UNITS) ?? (f.imperial ? 'f' : 'c');
+export const windUnit = (f: Pick<WeatherFrame, 'imperial' | 'units'>) => oneOf(f.units?.wind, WIND_UNITS) ?? (f.imperial ? 'mph' : 'kmh');
+export const rainUnit = (f: Pick<WeatherFrame, 'imperial' | 'units'>) => oneOf(f.units?.rain, RAIN_UNITS) ?? (f.imperial ? 'in' : 'mm');
+
+export const degrees = (c: number, f: Pick<WeatherFrame, 'imperial' | 'units'>) => (tempUnit(f) === 'f' ? c * 9 / 5 + 32 : c);
+const WIND_FACTOR = { kmh: 1, ms: 1 / 3.6, mph: 0.621371, kn: 0.539957 };
+export const UNIT_SAID = { c: '°C', f: '°F', kmh: 'km/h', ms: 'm/s', mph: 'mph', kn: 'kn', mm: 'mm', in: 'in' } as const;
+export const speed = (kmh: number, f: Pick<WeatherFrame, 'imperial' | 'units'>) => kmh * WIND_FACTOR[windUnit(f)];
+export const speedUnit = (f: Pick<WeatherFrame, 'imperial' | 'units'>) => UNIT_SAID[windUnit(f)];
+export const rainAmount = (mm: number, f: Pick<WeatherFrame, 'imperial' | 'units'>) => (rainUnit(f) === 'in' ? mm / 25.4 : mm);
 
 const whole = (v: number, words: Words) => words.num(Math.round(v) || 0);
 /** A figure reads left to right in every language: its sign stays before it and its unit after. */
@@ -158,14 +263,10 @@ export function weatherFigures(f: Forecast, s: WeatherSettings, frame: Pick<Weat
     const today = f.days[0];
     const highLow: FigureKey[] = weatherShows(s, 'high_low') && today ? ['high_low'] : [];
     const details: FigureKey[] = [];
-    if (weatherShows(s, 'feels_wind')) {
-        if (f.feels !== null) details.push('feels');
-        if (f.wind !== null) details.push('wind');
-    }
-    if (weatherShows(s, 'humidity_rain')) {
-        if (f.humidity !== null) details.push('humidity');
-        if (today && today.rain !== null) details.push('rain');
-    }
+    if (weatherShows(s, 'feels') && f.feels !== null) details.push('feels');
+    if (weatherShows(s, 'wind') && f.wind !== null) details.push('wind');
+    if (weatherShows(s, 'humidity') && f.humidity !== null) details.push('humidity');
+    if (weatherShows(s, 'rain') && today && today.rain !== null) details.push('rain');
     const small = frame.h <= 1 || frame.w <= 2;
     const all: FigureKey[] = small ? ['now', ...highLow, ...details] : ['now', ...details, ...highLow];
     return all.slice(0, figureCount(frame.w));
@@ -187,15 +288,8 @@ function figuresHtml(keys: FigureKey[], f: Forecast, s: WeatherSettings, frame: 
     }).join('');
 }
 
-/** The ways a forecast can be drawn besides its row of days. */
-export const WEATHER_VIEWS = ['ranges', 'rain'] as const;
-const viewOf = (frame: Pick<WeatherFrame, 'shape'>): string => (WEATHER_VIEWS as readonly string[]).includes(frame.shape?.view ?? '') ? frame.shape!.view! : '';
-
-/**
- * The next 24 hours, from the one that is running. Null when there are not two to draw a line between. With rain
- * in its view, the chance of it stands behind the temperature.
- */
-export function hoursChart(f: Forecast, frame: Pick<WeatherFrame, 'now' | 'imperial' | 'shape'>): Chart | null {
+/** The next 24 hours, from the one that is running. Null when there are not two to draw a line between. */
+export function hoursChart(f: Forecast, frame: Pick<WeatherFrame, 'now' | 'imperial' | 'units' | 'shape'>): Chart | null {
     const here = frame.now + f.offset;
     const from = f.hours.findIndex(h => h.at + 3600_000 > here);
     if (from < 0) return null;
@@ -205,11 +299,9 @@ export function hoursChart(f: Forecast, frame: Pick<WeatherFrame, 'now' | 'imper
         key: 'hours', kind: 'lines', title: 'widget.weather.next_24h', fit: true, ahead: true,
         times: hours.map(h => h.at),
         series: [{
-            label: 'widget.weather.temperature', tone: 'accent', unit: frame.imperial ? '°F' : '°C',
-            points: hours.map(h => (h.temp === null ? null : degrees(h.temp, frame as WeatherFrame))),
+            label: 'widget.weather.temperature', tone: 'accent', unit: UNIT_SAID[tempUnit(frame)],
+            points: hours.map(h => (h.temp === null ? null : degrees(h.temp, frame))),
         }],
-        ...(viewOf(frame) === 'rain' && hours.some(h => h.rain !== null)
-            ? { under: { label: 'widget.weather.rain', tone: 'rain', unit: '%', points: hours.map(h => h.rain) } } : {}),
     };
 }
 
@@ -239,30 +331,6 @@ function daysHtml(days: Day[], frame: WeatherFrame, words: Words): string {
     return `<div class="days sep">${cells}</div>`;
 }
 
-/** The days from today, each a row with its lowest and highest on the week's scale. */
-function rangesHtml(days: Day[], frame: WeatherFrame, words: Words): string {
-    const t = words.t;
-    const low = Math.min(...days.map(d => d.lo));
-    const span = Math.max(1, Math.max(...days.map(d => d.hi)) - low);
-    const at = (v: number) => (((v - low) / span) * 100).toFixed(1);
-    const row = (label: string, value: string) => `<div class="tt-row"><span class="tt-label">${e(t(label))}</span><span dir="ltr">${e(value)}</span></div>`;
-    return `<div class="rngs sep">${days.map((d, i) => {
-        const hi = `${whole(degrees(d.hi, frame), words)}°`;
-        const lo = `${whole(degrees(d.lo, frame), words)}°`;
-        return `<div class="day rng"><span>${e(i ? words.day(d.at) : t('widget.service.today'))}</span><span class="sky">${skyIcon(d.code)}</span>`
-            + `<s dir="ltr">${lo}</s><u><i style="--a:${at(d.lo)}%;--b:${(100 - Number(at(d.hi))).toFixed(1)}%"></i></u><b dir="ltr">${hi}</b>`
-            + `<div class="fc-tooltip" role="tooltip"><div class="tt-date">${e(words.date(d.at))}</div><div class="tt-desc">${e(t(skyKey(d.code)))}</div>`
-            + row('widget.weather.max_min', `${hi} / ${lo}`)
-            + (d.rain !== null ? row('widget.weather.rain', `${whole(d.rain, words)} %`) : '')
-            + (d.sunrise !== null ? row('widget.weather.sunrise', words.clock(d.sunrise)) : '')
-            + (d.sunset !== null ? row('widget.weather.sunset', words.clock(d.sunset)) : '')
-            + '</div></div>';
-    }).join('')}</div>`;
-}
-
-/** How many days the rows have room for: four in two rows of the board, a week from four. */
-export const rangeCount = (h: number, withChart: boolean): number => (h <= 2 || withChart && h <= 3 ? 4 : 7);
-
 function footHtml(f: Forecast, s: WeatherSettings, frame: WeatherFrame, words: Words, figures: FigureKey[]): string {
     // Without a foot, one comes back only while the forecast cannot be read again.
     if (frame.staleSince === undefined && !weatherShows(s, 'foot')) return '';
@@ -285,26 +353,19 @@ function footHtml(f: Forecast, s: WeatherSettings, frame: WeatherFrame, words: W
         + `<span class="st">${e(said.join(' · '))}</span><span class="sp"></span>${highLow}</div>`;
 }
 
-export function weatherHtml(f: Forecast, s: WeatherSettings, frame: WeatherFrame, words: Words): string {
+/** The drawing it has always had, kept as the view "as before". */
+export function weatherHtml(f: Forecast, s: WeatherSettings, frame: WeatherFrame, words: Words, views = ''): string {
     const keys = weatherFigures(f, s, frame);
     const figures = `<span class="sky now" title="${e(words.t(skyKey(f.code)))}">${skyIcon(f.code)}</span>${figuresHtml(keys, f, s, frame, words)}`;
-    if (frame.h <= 1) return `<div class="w"><div class="mini">${figures}</div></div>`;
+    const offered = views ? ` data-views="${views}"` : '';
+    if (frame.h <= 1) return `<div class="w"${offered}><div class="mini">${figures}</div></div>`;
 
-    const view = viewOf(frame);
-    const forecast = showsForecast(s);
-    // The views it could be drawn in at this size: the rows of days want the days, the rain the hours.
-    const views = WEATHER_VIEWS.filter(v => (v === 'ranges' ? forecast : f.hours.length > 1)).join(' ');
-    // Rain is in the hours, so they come first and the days only where there is room for both.
-    const rain = view === 'rain';
-    const days = forecast && (!rain || frame.h >= 3) ? daysShown(f, s, frame.w) : [];
+    const days = showsForecast(s) ? daysShown(f, s, frame.w) : [];
     // Two rows have room for one of them: the days, when they are wanted.
-    const chart = rain || (weatherShows(s, 'hourly') && (frame.h >= 3 || !days.length)) ? hoursChart(f, frame) : null;
-    const list = !days.length ? ''
-        : view === 'ranges' ? rangesHtml(f.days.slice(0, 1 + Math.min(s.forecastDays || 5, rangeCount(frame.h, !!chart) - 1)), frame, words)
-            : daysHtml(days, frame, words);
-    return `<div class="w" data-views="${views}"><div class="kpis">${figures}</div>`
+    const chart = weatherShows(s, 'hourly') && (frame.h >= 3 || !days.length) ? hoursChart(f, frame) : null;
+    return `<div class="w"${offered}><div class="kpis">${figures}</div>`
         + (chart ? `<div class="sep"></div>${chartHtml(chart, words, true, frame.shape)}` : '')
-        + list
+        + (days.length ? daysHtml(days, frame, words) : '')
         + `${footHtml(f, s, frame, words, keys)}</div>`;
 }
 

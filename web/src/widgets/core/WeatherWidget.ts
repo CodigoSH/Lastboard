@@ -2,13 +2,14 @@ import { i18n } from '../../services/i18n';
 import { shortSpan } from '../../services/serviceWidgets';
 import { dashboardStore } from '../../store/dashboardStore';
 import { userStore } from '../../store/userStore';
-import type { Words } from '../service/serviceView.template';
 import { stateHtml } from '../service/serviceView.template';
 import { BLOCK_HOST_CSS, BLOCKS_CSS } from '../shell/blocks';
 import { bindChartKeys, chartUnder, focusedChart, leaveChart, pointAtChart, refocusChart } from '../shell/chartPointer';
 import { clipRect, CONTROLS_CSS, raiseTile, sideShift } from '../shell/controls';
 import { tileSize } from '../shell/tileSize';
-import { hoursChart, readForecast, weatherHtml, type Forecast, type WeatherFrame, type WeatherSettings } from './weatherView';
+import { FORECAST_FIELDS, readAir, readForecast, weatherShows, type Air, type Forecast, type WeatherFrame, type WeatherSettings } from './weatherView';
+import { viewChart, weatherViewHtml, type WeatherWords } from './weatherViews';
+import { WEATHER_CSS } from './weatherViews.css';
 import type { Shape } from '../shell/figure';
 import { readLook } from '../../services/widgetLook';
 import { shaped } from '../service/serviceView.template';
@@ -26,6 +27,7 @@ interface WeatherConfig extends WeatherSettings { widgetId: string; latitude: nu
 
 interface Reading { forecast: Forecast; at: number }
 const cache = new Map<string, Reading>();
+const airCache = new Map<string, { air: Air | null; at: number }>();
 
 async function fetchForecast(lat: number, lon: number): Promise<Reading> {
     const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
@@ -33,9 +35,7 @@ async function fetchForecast(lat: number, lon: number): Promise<Reading> {
     if (cached && Date.now() - cached.at < FRESH_MS) return cached;
 
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
-        + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m'
-        + '&hourly=temperature_2m,precipitation_probability'
-        + '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,wind_speed_10m_max,precipitation_probability_max'
+        + `&current=${FORECAST_FIELDS.current}&hourly=${FORECAST_FIELDS.hourly}&daily=${FORECAST_FIELDS.daily}`
         + '&timezone=auto&forecast_days=7';
     const res = await fetch(url);
     if (!res.ok) throw new Error('Weather API error');
@@ -46,13 +46,29 @@ async function fetchForecast(lat: number, lon: number): Promise<Reading> {
     return reading;
 }
 
+/** The air, asked of the same service at another address, only by a widget that shows it. A failure leaves it out. */
+async function fetchAir(lat: number, lon: number): Promise<Air | null> {
+    const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
+    const cached = airCache.get(key);
+    if (cached && Date.now() - cached.at < FRESH_MS) return cached.air;
+    try {
+        const res = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=european_aqi,us_aqi&timezone=auto`);
+        const air = res.ok ? readAir(await res.json()) : null;
+        airCache.set(key, { air, at: Date.now() });
+        return air;
+    } catch {
+        return null;
+    }
+}
+
 /** The words of the board's language. The place's own times are written as UTC (see weatherView), so they are read as UTC. */
-const WORDS: Words = {
+const WORDS: WeatherWords = {
     t: (key, params) => i18n.t(key, params),
     num: (v, decimals = 0) => i18n.formatNumber(v, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }),
     clock: ms => i18n.formatDateTime(ms, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }),
     day: ms => i18n.formatDateTime(ms, { weekday: 'short', timeZone: 'UTC' }),
     date: ms => i18n.formatDateTime(ms, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }),
+    hour: ms => i18n.formatDateTime(ms, { hour: 'numeric', timeZone: 'UTC' }),
     span: shortSpan,
 };
 
@@ -79,7 +95,7 @@ class WeatherWidget extends HTMLElement {
     constructor() {
         super();
         this.attachShadow({ mode: 'open' });
-        this.shadowRoot!.innerHTML = `<style>${CSS}</style><div class="root"></div>`;
+        this.shadowRoot!.innerHTML = `<style>${CSS}${WEATHER_CSS}</style><div class="root"></div>`;
     }
 
     attributeChangedCallback(name: string, _old: string, val: string) {
@@ -93,7 +109,7 @@ class WeatherWidget extends HTMLElement {
         root.addEventListener('pointerdown', this.onChartMove as EventListener);
         root.addEventListener('pointerout', this.onPointerOut);
         this._unkeys = bindChartKeys(root, {
-            chart: () => { const c = this._reading && hoursChart(this._reading.forecast, this.frame()); return c && shaped(c, this.shape()); },
+            chart: () => this.chart(),
             at: () => this._hover,
             point: (_key, fraction) => this.pointAt(fraction),
             leave: () => { this._hover = null; },
@@ -113,9 +129,15 @@ class WeatherWidget extends HTMLElement {
             userStore.subscribe(() => this.draw()),
         ];
         this._timer = window.setInterval(() => void this.load(), REFRESH_MS);
+        // The curve draws itself as the tile arrives, and not at every reading after.
+        this.toggleAttribute('data-enter', true);
+        this._entered = setTimeout(() => this.toggleAttribute('data-enter', false), 1800);
     }
 
+    private _entered: ReturnType<typeof setTimeout> | undefined;
+
     disconnectedCallback() {
+        clearTimeout(this._entered);
         this._unkeys?.();
         this._unkeys = undefined;
         const root = this.shadowRoot!;
@@ -140,8 +162,11 @@ class WeatherWidget extends HTMLElement {
         try {
             config = typeof item?.content === 'string' ? JSON.parse(item.content) : item?.content as any;
         } catch { return; }
+        const airWas = weatherShows(this._config, 'air');
         if (config?.widgetId === 'weather') this._config = config;
         const key = `${this._config.latitude},${this._config.longitude}`;
+        // The air turned on is read now, not at the next refresh.
+        if (key === this._key && !airWas && weatherShows(this._config, 'air')) void this.load();
         if (key !== this._key) {
             // Another place: what was read is not its weather.
             if (this._key) this._reading = null;
@@ -162,9 +187,10 @@ class WeatherWidget extends HTMLElement {
         const key = this._key;
         try {
             const reading = await fetchForecast(this._config.latitude, this._config.longitude);
+            const air = weatherShows(this._config, 'air') ? await fetchAir(this._config.latitude, this._config.longitude) : null;
             // The place changed while it was out: this answer is the other one's.
             if (key !== this._key) return;
-            this._reading = reading;
+            this._reading = air ? { ...reading, forecast: { ...reading.forecast, air } } : reading;
             this._failed = false;
         } catch {
             if (key !== this._key || !this.isConnected) return;
@@ -184,6 +210,7 @@ class WeatherWidget extends HTMLElement {
             ...this._size,
             now: Date.now(),
             imperial: userStore.getUser()?.preferences?.unit_system === 'imperial',
+            units: this._config.units,
             staleSince: this._failed ? this._reading?.at : undefined,
             shape: this.shape(),
         };
@@ -199,7 +226,7 @@ class WeatherWidget extends HTMLElement {
 
     private body(): string {
         if (!this.hasPlace()) return stateHtml({ title: i18n.t('widget.weather.no_location'), text: '', error: false });
-        if (this._reading) return weatherHtml(this._reading.forecast, this._config, this.frame(), WORDS);
+        if (this._reading) return weatherViewHtml(this._reading.forecast, this._config, this.frame(), WORDS, `w${this._itemId}`);
         if (this._failed) return stateHtml({ title: i18n.t('widget.service.down_title'), text: i18n.t('widget.service.down_retry'), error: true });
         return stateHtml({ title: '', text: i18n.t('general.loading'), error: false });
     }
@@ -218,9 +245,15 @@ class WeatherWidget extends HTMLElement {
 
     /* ----------------------------------------------------------- pointing */
 
+    /** The chart the pointer and the keys read in the view on screen. */
+    private chart() {
+        const c = this._reading && viewChart(this._reading.forecast, this._config, this.frame());
+        return c && shaped(c, this.shape());
+    }
+
     private pointAt(fraction: number) {
-        const chart = this._reading && hoursChart(this._reading.forecast, this.frame());
-        this._hover = chart && pointAtChart(this.shadowRoot!, shaped(chart, this.shape()), fraction, WORDS) ? fraction : null;
+        const chart = this.chart();
+        this._hover = chart && pointAtChart(this.shadowRoot!, chart, fraction, WORDS) ? fraction : null;
     }
 
     private readonly onChartMove = (ev: PointerEvent) => {
