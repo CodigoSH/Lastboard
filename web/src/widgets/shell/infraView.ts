@@ -51,6 +51,8 @@ export interface InfraFigure {
     unit?: string;
     /** 0–100, when it has a scale. */
     pct?: number;
+    /** Its name in the look, for its owner to move where it turns amber and red. */
+    key?: string;
     accent?: boolean;
     /** In a tile one row high it gives its place to the others. */
     miniLast?: boolean;
@@ -134,6 +136,8 @@ function figure(k: InfraFigure, shape?: Shape): string {
         tone: k.accent ? 'acc' : '',
         share: k.pct === undefined ? undefined : Math.round(clampPct(k.pct)),
         level: k.pct === undefined ? '' : k.pct >= 90 ? 'bad' : k.pct >= 60 ? 'warn' : '',
+        // Its bar is always coloured, from 60 and 90 as every meter of the product, or where its owner says.
+        limit: k.key && k.pct !== undefined ? { k: k.key, n: k.label, d: [60, 90], u: '%', a: 1 } : undefined,
         bar: true, strains: true,
     }, shape);
 }

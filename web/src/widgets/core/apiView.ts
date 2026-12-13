@@ -225,6 +225,7 @@ function figure(m: Mapping, v: any, accent: boolean, words: Words, shape?: Shape
         label, labelAttrs: ` title="${label}"`,
         value: `<bdi${unit ? ' dir="ltr"' : ''}>${e(text)}${unit ? `<small>${e(unit)}</small>` : ''}</bdi>`, valueAttrs: ` title="${e(written(v, m.format, words))}"`,
         tone: accent ? 'acc' : '', share: unit === '%' ? Number(v) : undefined, strains: true, past,
+        limit: unit === '%' ? { k: m.path, n: m.label || m.path, d: [70, 90], u: '%' } : undefined,
     }, shape);
 }
 

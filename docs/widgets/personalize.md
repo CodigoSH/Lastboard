@@ -25,13 +25,28 @@ How the widget and its readings are drawn. Only what the tile can show at its si
 | **View** | See [Views](#views) | The Clock, Weather, Monitoring, Docker, Proxmox, the Notepad and Markdown. |
 | **Figures** | **Number only**, **With a bar**, **Ring**, **Mini chart** | The bar and the ring, on percentages. The mini chart, on Server Health, on the figures a [service](service.md) keeps a history of, and on the first figure of an [API widget](api.md) with its chart turned on. |
 | **Chart** | **Line**, **Area**, **Bars**, **Steps**, **Dots**, **Heat** | Any widget with a chart on the tile. |
-| **Color by value** | Off | Percentages in green, amber from 70 % and red from 90 %, on Docker, Proxmox and the API widget. On Server Health As before, its own [Warnings](telemetry.md#configuration-options). |
+| **Color by value** | Off | Percentages in green, amber and red, from where each figure says in [Warnings](#warnings): on Docker, Proxmox and the API widget. Server Health is colored always. |
 
 - A ring gets smaller, or is left out, where it does not fit beside its value.
 - **Bars** always start at zero, so a temperature that changes little looks flat. A line shows it better.
 - In **Heat** each square is a reading, stronger the higher it is. Each series has its own scale.
 - Pointing at the chart, touching it, or moving along it with the arrow keys says the time and the value in all six.
 - In every choice of this tab (views, figures, charts, colours, borders), the arrow keys move to the next option and choose it.
+
+### Warnings
+
+Under **Color by value**, each figure with a percentage has its own pair of boxes: from where it turns **amber** and from where it turns **red**. They show while the box is on, and always on Server Health, which colors its figures in every view.
+
+| Widget | Figures | Usual values |
+| :--- | :--- | :--- |
+| **Docker**, **Proxmox** | CPU on Docker; CPU, RAM and disk on Proxmox | Amber from 60 %, red from 90 %. Their bars use these even with the box off. |
+| **API widget** | Each percentage it reads | Amber from 70 %, red from 90 %. |
+| **Server Health** | CPU, RAM, temperature, disk | 60 % and 80 % for CPU and RAM, 50 °C and 70 °C for the temperature, 75 % and 90 % for the disk. |
+
+- A box left empty keeps the usual value.
+- The arrow beside them says which way the figure gets worse. **↑** is the usual: amber comes before red as it climbs. **↓** is for a figure that is worse as it falls, such as a battery or the space that is left: amber is above red, and both have to be written.
+- A percentage goes from 0 to 100. The temperature is typed in the unit of your preferences.
+- **Copy to the other widgets** takes them only to widgets of the same kind: the figures of another kind are others.
 
 ### Views
 

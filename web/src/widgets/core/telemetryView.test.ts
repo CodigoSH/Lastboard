@@ -74,13 +74,16 @@ describe('the figures', () => {
         expect(draw(3, 1, {}, { ...THREE, temp: 70 })).toContain('<b class="bad">');
     });
     test("the owner's limits colour the view as before too", () => {
-        const c: TelemetryConfig = { limits: { cpu: [10, 20], temp: [30, 40] } };
+        const c: TelemetryConfig = { look: { limits: { cpu: [10, 20], temp: [30, 40] } } };
         expect(draw(5, 2, c, { ...THREE, cpu: 15, ram: 50 })).toContain('class="bar warn"');
         expect(draw(3, 1, c, { ...THREE, temp: 41 })).toContain('<b class="bad">');
     });
     test('colour by value follows them too, not 70 and 90', () => {
         const told = { shape: { figures: '', chart: '', levels: true } } as Partial<TelemetryFrame>;
-        expect(draw(5, 2, { limits: { cpu: [10, 20] } }, { ...THREE, cpu: 15, ram: 50 }, told)).toContain('class="bar warn"');
+        expect(draw(5, 2, { look: { limits: { cpu: [10, 20] } } }, { ...THREE, cpu: 15, ram: 50 }, told)).toContain('class="bar warn"');
+        // Those being tried in the settings, before they are saved.
+        const trying = { shape: { figures: '', chart: '', levels: false, limits: { cpu: [10, 20] as const } } } as Partial<TelemetryFrame>;
+        expect(draw(5, 2, {}, { ...THREE, cpu: 15, ram: 50 }, trying)).toContain('class="bar warn"');
         expect(draw(5, 2, {}, { ...THREE, cpu: 65, ram: 50 }, told)).toContain('class="bar warn"');
         expect(draw(5, 2, {}, { ...THREE, cpu: 55, ram: 50 }, told)).not.toContain('class="bar warn"');
     });

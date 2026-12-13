@@ -109,9 +109,14 @@ describe('the charts', () => {
 
 describe('what each view draws', () => {
     test("a figure past its owner's limits is coloured, in every view", () => {
-        expect(draw(view('panel', { limits: { cpu: [10, 40] } }), 4, 3)).toContain('style="color:var(--danger)"');
+        expect(draw({ widgetId: 'telemetry', look: { view: 'panel', limits: { cpu: [10, 40] } } }, 4, 3)).toContain('style="color:var(--danger)"');
         expect(draw(view('panel'), 4, 3)).not.toContain('style="color:var(--danger)"');
-        expect(draw(view('rings', { limits: { ram: [10, 20] } }), 4, 3)).toContain('var(--danger)');
+        expect(draw({ widgetId: 'telemetry', look: { view: 'rings', limits: { ram: [10, 20] } } }, 4, 3)).toContain('var(--danger)');
+    });
+    test('the dashed red line has its band on the side that is too much, falling too', () => {
+        const band = (limits: object) => draw({ widgetId: 'telemetry', look: { view: 'panel', limits } }, 4, 3).match(/<rect class="hot" x="0" y="([\d.]+)"/)?.[1];
+        expect(band({ cpu: [60, 80] })).toBe('0.0');
+        expect(Number(band({ cpu: [80, 40] }))).toBeGreaterThan(0);
     });
     test('cores: a bar each, said by its number, in rows as even as they can be', () => {
         const html = draw(view('cores'), 4, 3, { ...ALL, cores: [5, 95, 50], loads: [1, 2, 3] });

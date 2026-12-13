@@ -1602,20 +1602,28 @@ dialog.dialog--look .actions app-button {
     }
 }
 
-/* Server Health's limits: a reading a row, its amber and its red side by side. */
+/* The limits of each figure: its name, its amber, its red and which way it gets worse. */
 .svc-limits {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 84px 84px;
-    gap: 6px 10px;
+    grid-template-columns: minmax(0, 1fr) 76px 76px 30px;
+    gap: 6px 8px;
     align-items: center;
+    margin-top: 4px;
 }
 
-.svc-limits > span {
+.lim-row {
+    display: contents;
+}
+
+.lim-row > span {
     font-size: 12.5px;
     color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.svc-limits > span small {
+.lim-row > span small {
     color: var(--text-dim);
 }
 
@@ -1634,13 +1642,62 @@ dialog.dialog--look .actions app-button {
     color: var(--danger-color);
 }
 
-.field-group.svc-limits input[type="number"] {
-    padding: 7px 10px;
-    font-size: 13px;
+.svc-limits input[type="number"] {
+    -webkit-appearance: none;
+    appearance: none;
+    -moz-appearance: textfield;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 6px 8px;
+    font: 13px var(--font-sans);
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: var(--radius);
+    color: var(--input-text);
+    outline: none;
+}
+
+.svc-limits input[type="number"]::-webkit-inner-spin-button,
+.svc-limits input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.svc-limits input::placeholder {
+    color: var(--input-placeholder);
+}
+
+.svc-limits input:focus {
+    border-color: var(--input-focus-border);
+    box-shadow: var(--input-focus-shadow);
 }
 
 .svc-limits input[aria-invalid="true"] {
     border-color: var(--danger-color);
+}
+
+.lim-dir {
+    all: unset;
+    box-sizing: border-box;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.lim-dir[aria-pressed="true"] {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.lim-dir:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
 }
 
 .svc-hint.svc-bad {

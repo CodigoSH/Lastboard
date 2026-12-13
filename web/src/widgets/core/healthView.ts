@@ -6,6 +6,7 @@ import { valueParts } from './apiView';
 import { serverLink, telemetrySource } from './remoteTelemetry';
 import { telemetryInterval } from './telemetryInterval';
 import { levelOf, limitsOf, type Level, type Limited } from './healthLimits';
+import { falling, type Pair } from '../shell/limits';
 import { metricsOf, nameOf, telemetryShows, type HealthPoint, type Readings, type TelemetryConfig, type TelemetryFrame } from './telemetryView';
 
 /**
@@ -187,7 +188,7 @@ interface Cell {
 const whole = (v: number) => Math.round(Math.min(100, Math.max(0, v)));
 
 function cellsOf(c: TelemetryConfig, r: Readings, points: HealthPoint[] | undefined, f: TelemetryFrame, words: Words): Cell[] {
-    const limits = limitsOf(c);
+    const limits = limitsOf(c, f.shape);
     const none = words.t('widget.telemetry.remote.no_metric');
     const dash = (key: Limited, label: string, why: string, past?: (number | null)[]): Cell =>
         ({ key, label, text: '—', unit: '', colour: COLOURS[key], level: '', title: f.reason || why, past });
@@ -274,8 +275,8 @@ export const toneColour = (tone?: string): string => COLOURS[tone as keyof typeo
 interface PlotOptions {
     /** Between which values a series is drawn. */
     range(s: Series): [number, number];
-    /** A share above which it is too much, drawn as a dashed line over a faint band. */
-    limit?: number;
+    /** The pair of the first share: its red drawn as a dashed line, with a faint band on the side that is too much. */
+    limit?: Pair;
     axis: boolean;
     /** What the head says on its end, instead of the legend. */
     head?: string;
@@ -288,9 +289,12 @@ function plotHtml(chart: Chart, words: Words, uid: string, opts: PlotOptions): s
         return `<line class="grid" x1="0" x2="${W}" y1="${y}" y2="${y}"/>`;
     }).join('');
     let band = '';
-    if (opts.limit !== undefined && opts.limit > 0 && opts.limit < 100) {
-        const y = ((heightOf(opts.limit, 0, 100) / 100) * H).toFixed(1);
-        band = `<rect class="hot" x="0" y="0" width="${W}" height="${y}"/><line class="thr" x1="0" x2="${W}" y1="${y}" y2="${y}"/>`;
+    const red = opts.limit?.[1];
+    if (opts.limit && red !== undefined && red > 0 && red < 100) {
+        const y = (heightOf(red, 0, 100) / 100) * H;
+        const [from, to] = falling(opts.limit) ? [y, H] : [0, y];
+        band = `<rect class="hot" x="0" y="${from.toFixed(1)}" width="${W}" height="${(to - from).toFixed(1)}"/>`
+            + `<line class="thr" x1="0" x2="${W}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
     }
     // The first is drawn last, over the rest: the reading that matters most.
     const lines = chart.series.map((s, i) => {
@@ -371,7 +375,7 @@ function panel(c: TelemetryConfig, r: Readings, points: HealthPoint[] | undefine
         const ch = panelChart(c, points, f.imperial);
         // The dashed line is the first share's red: a temperature is not on the scale it is drawn in.
         const first = metricsOf(c).find(m => m !== 'temp');
-        chart = ch ? plotHtml(ch, words, uid, { range: panelRange, limit: first && limitsOf(c)[first][1], axis: f.h >= 3 })
+        chart = ch ? plotHtml(ch, words, uid, { range: panelRange, limit: first && limitsOf(c, f.shape)[first], axis: f.h >= 3 })
             : note(f.reason || words.t('widget.telemetry.history_wait'));
     }
     return `${row}${chart}${footHtml(c, r, f, words)}`;
@@ -399,7 +403,7 @@ function rings(c: TelemetryConfig, r: Readings, f: TelemetryFrame, words: Words)
 export const across = (n: number): number => Math.ceil(n / Math.ceil(n / 16));
 
 function cores(c: TelemetryConfig, r: Readings, f: TelemetryFrame, words: Words): string {
-    const limits = limitsOf(c).cpu;
+    const limits = limitsOf(c, f.shape).cpu;
     const list = r.cores;
     const loads = r.loads;
     const level = levelOf(typeof r.cpu === 'number' ? whole(r.cpu) : null, limits);
@@ -429,7 +433,7 @@ function size(v: number, words: Words): string {
 const diskRoom = (h: number) => (h >= 4 ? 8 : h >= 3 ? 4 : 2);
 
 function disks(c: TelemetryConfig, r: Readings, f: TelemetryFrame, words: Words): string {
-    const limits = limitsOf(c).disk;
+    const limits = limitsOf(c, f.shape).disk;
     const list = r.disks;
     if (!list?.length) {
         return `${note(f.reason || words.t(list === undefined ? 'widget.telemetry.reading' : 'widget.telemetry.disks_none'))}${footHtml(c, r, f, words)}`;

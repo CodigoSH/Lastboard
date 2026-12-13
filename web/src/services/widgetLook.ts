@@ -1,4 +1,5 @@
 import { safeBorderWidth } from './escape';
+import { validPair, type Pair } from '../widgets/shell/limits';
 
 /**
  * How a widget's tile looks: what its owner chose, kept in the widget's content, and the variables it is drawn
@@ -31,6 +32,8 @@ export interface Look {
     levels: boolean;
     /** Another way of drawing the whole widget, of the ones it has (VIEWS); '' is its own. */
     view: string;
+    /** The owner's [amber, red] of each figure that has them, by its key; the others keep their usual. */
+    limits: Readonly<Record<string, Pair>>;
 }
 
 /**
@@ -55,7 +58,7 @@ export const TINT_MAX = 40;
 export const PLAIN_LOOK: Readonly<Look> = {
     accent: '', second: '', bg: 'theme', bgColor: '#60a5fa', tint: 14,
     edge: '', width: 1, line: 'solid', corners: 'theme', text: 'normal',
-    figures: '', chart: '', levels: false, view: '',
+    figures: '', chart: '', levels: false, view: '', limits: {},
 };
 
 /** One click each. They leave the size of the letters and what is drawn as they are: that is about reading, not about style. */
@@ -105,7 +108,20 @@ export function readLook(content: object | null | undefined): Look {
         chart: oneOf(l.chart, ['line', 'area', 'bars', 'steps', 'dots', 'heat'], ''),
         levels: l.levels === true,
         view: oneOf(l.view, OTHER_VIEWS, ''),
+        limits: readLimits(l.limits),
     };
+}
+
+/** At most this many figures keep limits of their own: no widget has more. */
+const LIMITS_MAX = 32;
+
+function readLimits(value: unknown): Record<string, Pair> {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+    const out: Record<string, Pair> = {};
+    for (const [key, pair] of Object.entries(value).slice(0, LIMITS_MAX)) {
+        if (key.length <= 200 && validPair(pair)) out[key] = [pair[0], pair[1]];
+    }
+    return out;
 }
 
 /** Puts a look into a widget's content: the border under its two names, the rest under `look` or not at all. */
@@ -116,6 +132,7 @@ export function writeLook(content: Record<string, unknown>, look: Look): void {
     for (const key of ['accent', 'second', 'bg', 'line', 'corners', 'text', 'figures', 'chart', 'levels', 'view'] as const) {
         if (look[key] !== PLAIN_LOOK[key]) kept[key] = look[key];
     }
+    if (Object.keys(look.limits).length) kept.limits = look.limits;
     if (look.bg === 'tint' || look.bg === 'solid') kept.bgColor = look.bgColor;
     if (look.bg === 'tint') kept.tint = look.tint;
     if (Object.keys(kept).length) content.look = kept; else delete content.look;
@@ -124,12 +141,15 @@ export function writeLook(content: Record<string, unknown>, look: Look): void {
 /** A preset over the size of letters and the drawings there are. */
 export const presetLook = (name: string, now: Look): Look => ({
     ...PLAIN_LOOK, ...(LOOK_PRESETS[name] ?? NOTE_PRESETS[name]), text: now.text, figures: now.figures, chart: now.chart, levels: now.levels, view: now.view,
+    limits: now.limits,
 });
 
 /**
- * A look given to another widget: the way of drawing a whole widget is of its kind, so another kind keeps its own.
+ * A look given to another widget: the way of drawing a whole widget, and the limits of its figures, are of its
+ * kind, so another kind keeps its own.
  */
-export const lookFor = (look: Look, from: unknown, to: unknown, theirs: Look): Look => ({ ...look, view: from === to ? look.view : theirs.view });
+export const lookFor = (look: Look, from: unknown, to: unknown, theirs: Look): Look =>
+    ({ ...look, view: from === to ? look.view : theirs.view, limits: from === to ? look.limits : theirs.limits });
 
 /** Whether two looks draw the same: the colour of a background that is not shown does not count. */
 export function sameLook(a: Look, b: Look): boolean {

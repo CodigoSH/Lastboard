@@ -59,6 +59,25 @@ describe('told by colours', () => {
         }
     });
 
+    test("by the owner's limits where the figure has them, rising or falling", () => {
+        const limit = { k: 'cpu', n: 'CPU', d: [60, 90] as const, u: '%' };
+        expect([59, 60, 90].map(v => tone(v, { limit }))).toEqual(['good', 'warn', 'bad']);
+        const own = (share: number, limits: Shape['limits']) => draw({ share, strains: true, bar: true, limit }, { levels: true, limits }).match(/<b class="(\w+)"/)![1];
+        expect(own(15, { cpu: [10, 20] })).toBe('warn');
+        expect(own(25, { cpu: [30, 10] })).toBe('warn');
+        expect(own(5, { cpu: [30, 10] })).toBe('bad');
+        expect(own(50, { cpu: [30, 10] })).toBe('good');
+        expect(own(15, { other: [10, 20] })).toBe('good');
+    });
+
+    test('a figure its widget always colours does so by its limits, without being told, and is marked for the settings', () => {
+        const limit = { k: 'mem', n: 'RAM', d: [60, 90] as const, u: '%', a: 1 as const };
+        const html = draw({ share: 15, strains: true, bar: true, limit }, { limits: { mem: [10, 20] } });
+        expect(html).toContain('<div class="bar warn">');
+        expect(html).toContain('data-limit="{&quot;k&quot;:&quot;mem&quot;');
+        expect(draw({ strains: true, limit })).not.toContain('data-limit');
+    });
+
     test('not where more is better, nor where there is no share', () => {
         expect(tone(99, { strains: false })).toBe('acc');
         expect(draw({ tone: 'acc', strains: true }, { levels: true })).toContain('<b class="acc">');

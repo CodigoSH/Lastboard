@@ -49,7 +49,7 @@ The figures come in this order, and the ones there is no column for are left out
 | **Load** | The load average of the last minute, as the system gives it. |
 | **Network** ↓ ↑ | What comes in and what goes out, each second, through the server's connection to the network. |
 
-A figure turns amber and then red as the value climbs: from **60%** and **80%** for CPU and RAM, from **75%** and **90%** for the disk. The temperature changes color from **50 °C** and **70 °C**. You can move each of them in **Warnings** — see [Configuration Options](#configuration-options).
+A figure turns amber and then red as the value climbs: from **60%** and **80%** for CPU and RAM, from **75%** and **90%** for the disk. The temperature changes color from **50 °C** and **70 °C**. You can move each of them in the **Personalize** tab, under [Warnings](personalize.md#warnings).
 
 - **The chart** is the last hour of the first figure you show among CPU, RAM and TEMP, one reading a minute. Point at it, or move along it with the arrow keys, to read a value. It is kept in memory, so it starts again when Lastboard restarts. A minute in which the server did not answer is a gap in the line.
 - **Most CPU use** adds up the processes of each program and gives their share of the whole machine. It is off until you turn it on, and only the view As before shows it. This server's list is only for the administrator.
@@ -62,7 +62,7 @@ A figure turns amber and then red as the value climbs: from **60%** and **80%** 
 | **Source** | This server | Where the numbers come from: **This server**, **Glances**, **Netdata** or **Custom JSON**. |
 | **Refresh Rate** | 5s | How often the widget redraws, or asks the other server when it reads one: **5s, 10s, 30s or 1m**. A widget saved earlier with 1s or 2s now runs at 5s. |
 
-In **What to show** you choose the figures, the chart, the list of programs and the foot, and in **Warnings** from where each figure turns amber and red. Leave a box empty for the usual value; amber has to be below red. The temperature is typed in the unit of your preferences. Of CPU, RAM and TEMP at least one has to stay on — the last one you try to switch off comes back. Network and the list of programs start off.
+In **What to show** you choose the figures, the chart, the list of programs and the foot. From where each figure turns amber and red is in **Personalize**, under [Warnings](personalize.md#warnings). Of CPU, RAM and TEMP at least one has to stay on — the last one you try to switch off comes back. Network and the list of programs start off.
 
 The **Personalize** tab is [how the widget looks](personalize.md). The **General** tab begins with the **Title** — a name shown on the tile's top border, like the one a section wears (leave it empty for none).
 

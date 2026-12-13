@@ -146,6 +146,24 @@ describe('a view', () => {
     });
 });
 
+describe("the limits of a widget's figures", () => {
+    test('are kept by their key, both ways, and what cannot be a pair is left out', () => {
+        const kept = stored({ limits: { cpu: [10, 20], free: [30, 10] } });
+        expect(readLook(kept).limits).toEqual({ cpu: [10, 20], free: [30, 10] });
+        expect(readLook({ look: { limits: { a: [5, 5], b: ['1', '2'], c: [1, 2, 3], d: [1, 2] } } }).limits).toEqual({ d: [1, 2] });
+        expect(readLook({ look: { limits: [[1, 2]] } }).limits).toEqual({});
+        expect(stored({ limits: {} })).toEqual({ borderColor: '', borderWidth: 1 });
+        expect(sameLook(look({ limits: { cpu: [10, 20] } }), look({}))).toBe(false);
+    });
+
+    test('go with a look only to widgets of the same kind', () => {
+        const mine = look({ limits: { cpu: [10, 20] } });
+        const theirs = look({ limits: { mem: [50, 60] } });
+        expect(lookFor(mine, 'docker', 'docker', theirs).limits).toEqual({ cpu: [10, 20] });
+        expect(lookFor(mine, 'docker', 'proxmox', theirs).limits).toEqual({ mem: [50, 60] });
+    });
+});
+
 describe('paper', () => {
     test('is offered to notes only', () => {
         expect(presetsOf('notepad')).toEqual([...Object.keys(LOOK_PRESETS), 'yellow', 'blue']);

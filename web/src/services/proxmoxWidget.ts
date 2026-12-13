@@ -121,7 +121,7 @@ function figuresOf(i: WidgetInput, guests: WGuest[]): InfraFigure[] {
     const of = (m: typeof READINGS[number]): InfraFigure[] => {
         if (!node || !proxmoxShows(i.settings, m)) return [];
         const label = i.t(LABEL[m]);
-        return [{ label, value: i.num(Math.round(clampPct(node[m]))), unit: '%', pct: node[m], accent: m === 'cpu', miniLast: m === 'disk', title: i.nodes.length > 1 ? `${label} · ${node.name}` : undefined }];
+        return [{ label, value: i.num(Math.round(clampPct(node[m]))), unit: '%', pct: node[m], key: m, accent: m === 'cpu', miniLast: m === 'disk', title: i.nodes.length > 1 ? `${label} · ${node.name}` : undefined }];
     };
     const count = proxmoxShows(i.settings, 'running') ? [running] : [];
     const out = [...of('cpu'), ...of('mem'), ...of('disk'), ...count];

@@ -19,6 +19,7 @@ import {
     type HealthPoint, type Readings, type TelemetryConfig, type TelemetryFrame,
 } from './telemetryView';
 import type { Shape } from '../shell/figure';
+import { limitMarks } from './healthLimits';
 import { HEALTH_CSS, drawnView, healthHtml, hostWants, viewChart, viewNeedsHistory, viewWants } from './healthView';
 import { readLook } from '../../services/widgetLook';
 import { shaped } from '../service/serviceView.template';
@@ -321,8 +322,8 @@ class TelemetryWidget extends HTMLElement {
             readings = { ...(failing ? { ...blank(this._host), host: this._host.host } : this._host), processes: this._processes, ...this._more };
             if (failing) frame.reason = i18n.t('widget.telemetry.no_connection');
         }
-        return healthHtml(this._config, readings, this._history, frame, WORDS, `h${this._itemId}`)
-            ?? telemetryHtml(this._config, readings, this._history, frame, WORDS);
+        return (healthHtml(this._config, readings, this._history, frame, WORDS, `h${this._itemId}`)
+            ?? telemetryHtml(this._config, readings, this._history, frame, WORDS)) + limitMarks(k => i18n.t(k));
     }
 
     private draw() {

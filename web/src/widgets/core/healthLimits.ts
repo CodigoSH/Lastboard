@@ -1,58 +1,43 @@
 /**
- * From where a reading of Server Health is amber and red: the usual limits, or its owner's. Every view colours by
- * them, the classic one too. Pure, and with no other part of the widget, so both views can take it.
+ * From where a reading of Server Health is amber and red: the usual limits, or its owner's, kept in its look as
+ * every widget keeps them. Every view colours by them, the classic one too, whether "colour by value" is on or not.
  */
+import { readLook } from '../../services/widgetLook';
+import { levelBy, limitAttr, rangeOf, validPair, type Level, type LimitMark, type Pair } from '../shell/limits';
 
+export type { Level };
 export type Limited = 'cpu' | 'ram' | 'temp' | 'disk';
 export const LIMITED: readonly Limited[] = ['cpu', 'ram', 'temp', 'disk'];
 
 /** From where a reading is amber, and red. A temperature in degrees Celsius. */
-export const DEFAULT_LIMITS: Readonly<Record<Limited, readonly [number, number]>> = {
+export const DEFAULT_LIMITS: Readonly<Record<Limited, Pair>> = {
     cpu: [60, 80], ram: [60, 80], temp: [50, 70], disk: [75, 90],
 };
 
-/** Whether a pair of limits can be kept: two numbers, the first below the second, a share at most a hundred. */
+const LABELS: Record<Limited, string> = { cpu: 'widget.telemetry.cpu', ram: 'widget.telemetry.ram', temp: 'widget.telemetry.temp', disk: 'server_info.disk' };
+
+const markOf = (k: Limited, name: string): LimitMark =>
+    ({ k, n: name, d: DEFAULT_LIMITS[k], u: k === 'temp' ? '°C' : '%', ...(k === 'temp' ? { t: 1 as const } : {}), a: 1 });
+
+/** Whether a pair can be kept for a reading: within what the reading can be. */
 export function validLimits(k: Limited, pair: unknown): pair is [number, number] {
-    return Array.isArray(pair) && pair.length === 2
-        && pair.every(v => typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= (k === 'temp' ? 150 : 100))
-        && pair[0] < pair[1];
+    const range = rangeOf(markOf(k, ''))!;
+    return validPair(pair) && pair.every(v => v >= range[0] && v <= range[1]);
 }
 
-/** The owner's limits where they make sense, the usual ones where not. */
-export function limitsOf(c: { limits?: Record<string, unknown> }): Record<Limited, [number, number]> {
-    const out = {} as Record<Limited, [number, number]>;
+/** The owner's limits where they make sense, the usual ones where not: those being tried in the settings first. */
+export function limitsOf(c: object, shape?: { limits?: Readonly<Record<string, Pair>> }): Record<Limited, Pair> {
+    const own = shape?.limits ?? readLook(c).limits;
+    const out = {} as Record<Limited, Pair>;
     for (const k of LIMITED) {
-        const pair = c.limits?.[k];
-        out[k] = validLimits(k, pair) ? [pair[0], pair[1]] : [...DEFAULT_LIMITS[k]];
+        const pair = Object.prototype.hasOwnProperty.call(own, k) ? own[k] : undefined;
+        out[k] = validLimits(k, pair) ? pair : DEFAULT_LIMITS[k];
     }
     return out;
 }
 
-export type Level = '' | 'warn' | 'bad';
+export const levelOf = levelBy;
 
-export const levelOf = (v: number | null | undefined, [warn, bad]: readonly [number, number]): Level =>
-    typeof v !== 'number' ? '' : v >= bad ? 'bad' : v >= warn ? 'warn' : '';
-
-/** A limit as the settings show it: a temperature in the account's unit. */
-export const shownLimit = (k: Limited, v: number, imperial: boolean): number =>
-    k === 'temp' && imperial ? Math.round(v * 9 / 5 + 32) : v;
-
-/**
- * The limits typed in the settings, in the account's unit: the ones to keep, or the reading whose pair cannot be.
- * One left empty is the usual one; a pair that is the usual one is not kept, so a later change of the usual reaches it.
- */
-export function typedLimits(typed: Record<Limited, [string, string]>, imperial: boolean): { limits: Partial<Record<Limited, [number, number]>>; wrong: Limited | null } {
-    const limits: Partial<Record<Limited, [number, number]>> = {};
-    for (const k of LIMITED) {
-        const [a, b] = typed[k].map(s => s.trim());
-        if (!a && !b) continue;
-        const celsius = (s: string) => {
-            const n = Number(s.replace(',', '.'));
-            return k === 'temp' && imperial ? (n - 32) * 5 / 9 : n;
-        };
-        const pair = [a ? celsius(a) : DEFAULT_LIMITS[k][0], b ? celsius(b) : DEFAULT_LIMITS[k][1]].map(v => Math.round(v * 10) / 10);
-        if (!validLimits(k, pair)) return { limits, wrong: k };
-        if (pair[0] !== DEFAULT_LIMITS[k][0] || pair[1] !== DEFAULT_LIMITS[k][1]) limits[k] = pair;
-    }
-    return { limits, wrong: null };
-}
+/** The four readings, marked for the settings to offer their limits: they are there in every view, drawn or not. */
+export const limitMarks = (t: (key: string) => string): string =>
+    LIMITED.map(k => `<template${limitAttr(markOf(k, t(LABELS[k])))}></template>`).join('');

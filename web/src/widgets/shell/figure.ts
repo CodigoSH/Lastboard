@@ -1,7 +1,8 @@
 import type { Look } from '../../services/widgetLook';
+import { levelBy, limitAttr, ownPair, type LimitMark } from './limits';
 
 /** The part of a look that says how readings are drawn, and not in which colours. */
-export type Shape = Pick<Look, 'figures' | 'chart' | 'levels'> & Partial<Pick<Look, 'view'>>;
+export type Shape = Pick<Look, 'figures' | 'chart' | 'levels'> & Partial<Pick<Look, 'view' | 'limits'>>;
 
 /** One figure as its widget has it. The texts are markup, already escaped by who writes them. */
 export interface FigureParts {
@@ -20,8 +21,10 @@ export interface FigureParts {
     level?: '' | 'warn' | 'bad';
     /** The higher its share the worse, so it can be told by colours. */
     strains?: boolean;
-    /** Its level is its widget's own verdict, by limits its owner may have moved: colours tell that one, not 70 and 90. */
+    /** Its level is its widget's own verdict, by limits its owner may have moved: colours tell that one. */
     judged?: boolean;
+    /** Its limits, which its owner can move: judged by them, and marked for the settings to offer them. */
+    limit?: LimitMark;
     /** A share of this widget has its bar while its owner chooses nothing. */
     bar?: boolean;
     /** Without a bar it keeps the place of one, so the figures of a row stand level. */
@@ -30,7 +33,7 @@ export interface FigureParts {
     past?: (number | null)[];
 }
 
-/** From which share a figure told by colours is amber, and red. */
+/** From which share a figure told by colours is amber, and red, while its widget gives no limits of its own. */
 export const LEVELS = { warn: 70, bad: 90 } as const;
 
 /** The size every drawing is made in; it is stretched to the room there is. */
@@ -82,7 +85,10 @@ export function figureHtml(p: FigureParts, shape?: Shape): string {
     const share = p.share === undefined ? undefined : Number(Math.min(100, Math.max(0, p.share)).toFixed(1));
     const kind = shape?.figures || (p.bar || p.spacer ? 'bar' : 'number');
     const told = !!shape?.levels && !!p.strains && share !== undefined;
-    const level = told ? (p.judged ? p.level || 'good' : share >= LEVELS.bad ? 'bad' : share >= LEVELS.warn ? 'warn' : 'good') : p.level || '';
+    // By the owner's limits or the usual ones; a widget that always colours a figure does so without being told.
+    const pair = p.limit ? ownPair(shape?.limits, p.limit.k) ?? p.limit.d : [LEVELS.warn, LEVELS.bad] as const;
+    const judged = p.judged ? p.level || '' : share === undefined ? '' : levelBy(share, pair);
+    const level = told ? judged || 'good' : p.judged || p.limit?.a ? judged : p.level || '';
     const mark = level && ` ${level}`;
     // A share its widget warns about by itself says so on its bar; told by colours, on its value too.
     const tone = told || share === undefined ? level || p.tone || '' : p.tone || '';
@@ -96,6 +102,7 @@ export function figureHtml(p: FigureParts, shape?: Shape): string {
     // What can be chosen for it, which the settings offer only where it would be seen.
     const can = [share !== undefined ? 'share' : '', p.past ? 'spark' : '', p.strains && share !== undefined ? 'level' : ''].filter(Boolean).join(' ');
     const text = `<i${p.labelAttrs ?? ''}>${p.label}</i><b${tone ? ` class="${tone}"` : ''}${p.valueAttrs ?? ''}>${p.value}</b>${under}`;
-    return `<div class="kpi${p.cls ? ` ${p.cls}` : ''}${ring ? ' ringed' : ''}"${p.attrs ?? ''}${can ? ` data-can="${can}" data-own="${p.bar ? 'bar' : 'number'}"` : ''}>`
+    const marked = p.limit && (share !== undefined || p.judged) ? limitAttr(p.limit) : '';
+    return `<div class="kpi${p.cls ? ` ${p.cls}` : ''}${ring ? ' ringed' : ''}"${p.attrs ?? ''}${can ? ` data-can="${can}" data-own="${p.bar ? 'bar' : 'number'}"` : ''}${marked}>`
         + `${ring ? `${ringHtml(share, mark)}<div class="tx">${text}</div>` : text}</div>`;
 }

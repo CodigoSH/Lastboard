@@ -17,7 +17,7 @@ How much of it you see depends on the size you give the widget:
 | **Four columns by three rows, or more** | The same, with every button in the foot |
 | **Five columns by three rows, or more** | The nodes, one by one, beside the machines, in place of the figures |
 
-The figures are those of the node under most pressure, each with a bar that turns amber from 60% and red from 90%. With several nodes, rest the pointer on a figure to read which one it is.
+The figures are those of the node under most pressure, each with a bar that turns amber from 60% and red from 90%, or from where you say in [Warnings](personalize.md#warnings). With several nodes, rest the pointer on a figure to read which one it is.
 
 Each row is a machine, reading from left to right:
 

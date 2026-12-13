@@ -1,7 +1,8 @@
 import boardCss from '../../dashboard/BookmarkGrid/BookmarkGrid.css' with { type: 'text' };
 import { escapeHtml as esc } from '../../../services/escape';
 import { i18n } from '../../../services/i18n';
-import { LEVELS } from '../../../widgets/shell/figure';
+import { userStore } from '../../../store/userStore';
+import { falling, marksIn, shownLimit, typedPair, type LimitMark } from '../../../widgets/shell/limits';
 import {
     insideStyle, LOOK_COLOURS, lookParts, PLAIN_LOOK, presetLook, presetsOf, sameLook, tileClass, tileStyle, TINT_MAX, TINT_MIN, VIEWS,
     type Look,
@@ -75,7 +76,9 @@ export function lookFormTemplate(widgetId: unknown): string {
         <div class="look-opts">
             ${group('widget.look.presets', `<div class="look-pres">${presetsOf(widgetId).map(sample).join('')}</div>`)}
             <div id="look-shape" hidden>${group('widget.look.shape', `${VIEWS[String(widgetId)] ? choice('view', 'widget.look.view', widgetId) : ''}${choice('figures', 'widget.look.figures')}
-                <label class="svc-ck" id="look-levels-row"><input type="checkbox" class="tick" id="look-levels">${esc(t('widget.look.levels', { warn: String(LEVELS.warn), bad: String(LEVELS.bad) }))}</label>
+                <label class="svc-ck" id="look-levels-row"><input type="checkbox" class="tick" id="look-levels">${esc(t('widget.look.levels'))}</label>
+                <div id="look-limits-box" hidden><div class="svc-limits" id="look-limits" role="group" aria-label="${esc(t('widget.look.limits'))}"></div>
+                    <small class="svc-hint" id="look-limits-hint" role="alert">${esc(t('widget.look.limits_hint'))}</small></div>
                 ${choice('chart', 'widget.look.chart')}`)}</div>
             ${parts.accent ? group('widget.look.colours', colours('accent', 'widget.look.accent') + (parts.second ? colours('second', 'widget.look.second') : '')) : ''}
             ${group('widget.look.background', `${choice('bg', 'widget.look.background')}${colours('bgColor', 'widget.look.bg_colour')}
@@ -95,6 +98,8 @@ export function lookFormTemplate(widgetId: unknown): string {
 
 interface LookForm {
     look(): Look;
+    /** Whether every figure's limits can be kept; the ones that cannot are marked and said. */
+    check(): boolean;
     /** Called when the tab comes on screen: the preview takes the room there is. */
     shown(): void;
 }
@@ -103,7 +108,7 @@ interface LookForm {
 export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown, start: Look, copy: (look: Look) => void): LookForm {
     let look: Look = { ...start };
     const box = root.querySelector<HTMLElement>('.look');
-    const form = { look: () => look, shown: () => {} };
+    const form = { look: () => look, check: () => true, shown: () => {} };
     if (!box) return form;
     const range = root.getElementById('look-tint') as HTMLInputElement;
     const levels = root.getElementById('look-levels') as HTMLInputElement;
@@ -111,7 +116,8 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
 
     /** Only what would be seen on this tile is offered: a ring needs a share, and a small line, a past. */
     const offer = () => {
-        const { share, spark, level, figures, chart, views } = preview.can(widgetId);
+        const { share, spark, level, figures, chart, views, marks } = preview.can(widgetId);
+        offerLimits(marks);
         const row = (key: Choice, on: boolean) => {
             const el = box.querySelector<HTMLElement>(`[data-choice="${key}"]`);
             if (el) el.hidden = !on;
@@ -126,7 +132,7 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
             box.querySelector<HTMLElement>(`[data-look="figures"][data-value="${value}"]`)!.hidden = !on;
         }
         root.getElementById('look-levels-row')!.hidden = !level;
-        root.getElementById('look-shape')!.hidden = !share && !spark && !chart && !viewing;
+        root.getElementById('look-shape')!.hidden = !share && !spark && !chart && !viewing && !marks.length;
         // The colours of a widget whose view on screen has none to take.
         const parts = lookParts(widgetId, look.view);
         for (const [key, on] of [['accent', parts.accent], ['second', parts.second]] as const) {
@@ -139,6 +145,70 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
     };
     /** How the widget draws them while nothing is chosen. */
     let own = { figures: '', chart: '' };
+
+    /* The limits of each figure that has them: offered where colours tell them, the box on or always. */
+    const limitsBox = root.getElementById('look-limits-box')!;
+    const limitsGrid = root.getElementById('look-limits')!;
+    const imperial = () => userStore.getUser()?.preferences?.unit_system === 'imperial';
+    let shownMarks: LimitMark[] = [];
+    const unitOf = (m: LimitMark) => (m.t && imperial() ? '°F' : m.u);
+    const rowOf = (m: LimitMark) => {
+        const pair = look.limits[m.k];
+        const down = !!pair && falling(pair);
+        const input = (i: 0 | 1, label: string) => `<input type="number" inputmode="decimal" step="any" data-limit-i="${i}"`
+            + ` value="${pair ? shownLimit(m, pair[i], imperial()) : ''}" placeholder="${down ? '' : shownLimit(m, m.d[i], imperial())}"`
+            + ` aria-label="${esc(`${m.n} · ${t(label)} (${unitOf(m)})`)}">`;
+        return `<div class="lim-row" data-limit-k="${esc(m.k)}" data-down="${down}"><span title="${esc(m.n)}"><bdi>${esc(m.n)}</bdi> <small>${esc(unitOf(m))}</small></span>`
+            + `${input(0, 'widget.look.limit_warn')}${input(1, 'widget.look.limit_bad')}`
+            + `<button type="button" class="lim-dir" aria-pressed="${down}" title="${esc(t(down ? 'widget.look.limit_down' : 'widget.look.limit_up'))}"`
+            + ` aria-label="${esc(`${m.n} · ${t(down ? 'widget.look.limit_down' : 'widget.look.limit_up')}`)}">${down ? '↓' : '↑'}</button></div>`;
+    };
+    const offerLimits = (marks: LimitMark[]) => {
+        const on = marks.some(m => m.a) || look.levels;
+        limitsBox.hidden = !marks.length || !on;
+        // Drawn again only when the figures change, so a box being typed in keeps its place.
+        if (marks.map(m => m.k + m.n).join() === shownMarks.map(m => m.k + m.n).join()) return;
+        shownMarks = marks;
+        limitsGrid.innerHTML = marks.length ? `<b></b><b class="warn">${esc(t('widget.look.limit_warn'))}</b><b class="bad">${esc(t('widget.look.limit_bad'))}</b><b></b>`
+            + marks.map(rowOf).join('') : '';
+    };
+    /** What a row says: null to keep the usual pair, a pair, or 'wrong'. */
+    const readRow = (row: HTMLElement) => {
+        const mark = shownMarks.find(m => m.k === row.dataset.limitK);
+        if (!mark) return null;
+        const value = (i: number) => row.querySelector<HTMLInputElement>(`[data-limit-i="${i}"]`)!.value;
+        return { mark, pair: typedPair(mark, [value(0), value(1)], row.dataset.down === 'true', imperial()) };
+    };
+    const takeRow = (row: HTMLElement) => {
+        const read = readRow(row);
+        if (!read) return;
+        row.querySelectorAll('input').forEach(i => i.removeAttribute('aria-invalid'));
+        // One that cannot be kept leaves the preview as it was, until it can.
+        if (read.pair === 'wrong') return;
+        const limits = { ...look.limits };
+        if (read.pair) limits[read.mark.k] = read.pair;
+        else delete limits[read.mark.k];
+        look = { ...look, limits };
+        draw();
+    };
+    const check = () => {
+        if (limitsBox.hidden) return true;
+        let first: HTMLInputElement | null = null;
+        limitsGrid.querySelectorAll<HTMLElement>('.lim-row').forEach(row => {
+            const wrong = readRow(row)?.pair === 'wrong';
+            row.querySelectorAll('input').forEach(i => (wrong ? i.setAttribute('aria-invalid', 'true') : i.removeAttribute('aria-invalid')));
+            if (wrong && !first) first = row.querySelector('input');
+        });
+        const hint = root.getElementById('look-limits-hint')!;
+        hint.textContent = t(first ? 'widget.look.limits_wrong' : 'widget.look.limits_hint');
+        hint.classList.toggle('svc-bad', !!first);
+        (first as HTMLInputElement | null)?.focus();
+        return !first;
+    };
+    limitsGrid.addEventListener('input', e => {
+        const row = (e.target as HTMLElement).closest<HTMLElement>('.lim-row');
+        if (row) takeRow(row);
+    });
 
     const draw = () => {
         preview.paint(look, widgetId);
@@ -172,19 +242,37 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
     box.addEventListener('click', e => {
         const b = (e.target as HTMLElement).closest<HTMLElement>('button');
         if (!b) return;
+        if (b.classList.contains('lim-dir')) {
+            // Worse as it falls has no usual pair: the boxes are emptied for both to be written.
+            const row = b.closest<HTMLElement>('.lim-row')!;
+            const down = row.dataset.down !== 'true';
+            const mark = shownMarks.find(m => m.k === row.dataset.limitK)!;
+            row.dataset.down = String(down);
+            b.textContent = down ? '↓' : '↑';
+            b.setAttribute('aria-pressed', String(down));
+            b.title = t(down ? 'widget.look.limit_down' : 'widget.look.limit_up');
+            b.setAttribute('aria-label', `${mark.n} · ${b.title}`);
+            row.querySelectorAll<HTMLInputElement>('input').forEach(i => {
+                i.value = '';
+                i.placeholder = down ? '' : String(shownLimit(mark, mark.d[Number(i.dataset.limitI)], imperial()));
+            });
+            takeRow(row);
+            return;
+        }
         if (b.dataset.look) choose(b.dataset.look, b.dataset.value!);
         else if (b.dataset.preset) { look = presetLook(b.dataset.preset, look); draw(); }
-        else if (b.id === 'look-reset') { look = { ...PLAIN_LOOK }; draw(); }
+        else if (b.id === 'look-reset') { look = { ...PLAIN_LOOK }; shownMarks = []; draw(); }
         else if (b.id === 'look-copy') copy(look);
     });
     box.addEventListener('input', e => {
         const el = e.target as HTMLInputElement;
+        if (el.closest('#look-limits')) return;
         if (el === range) choose('tint', el.value);
         else if (el === levels) { look = { ...look, levels: levels.checked }; draw(); }
         else if (el.dataset.pick) choose(el.dataset.pick, el.value.toLowerCase());
     });
     draw();
-    return { look: () => look, shown: () => { preview.take(); draw(); } };
+    return { look: () => look, check, shown: () => { preview.take(); draw(); } };
 }
 
 /**
@@ -261,6 +349,7 @@ function tilePreview(host: HTMLElement, itemId: number) {
             share: any('share'), spark: any('spark'), level: any('level'),
             figures: figures.some(f => f.dataset.own === 'bar') ? 'bar' : 'number',
             chart: tile?.querySelector<HTMLElement>('.plot')?.dataset.own ?? '',
+            marks: marksIn(tile),
         };
     };
     return { take, paint, can };

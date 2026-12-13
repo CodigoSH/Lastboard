@@ -170,7 +170,7 @@ function figuresOf(entries: DockerEntry[], i: DockerWidgetInput): InfraFigure[] 
             if (!top || pct > top.pct) top = { pct, name: h.host.name };
         }
         const label = i.t('widget.telemetry.cpu');
-        if (top) out.push({ label, value: i.num(Math.round(top.pct)), unit: '%', pct: top.pct, accent: true, title: i.hosts.length > 1 ? `${label} · ${top.name}` : undefined });
+        if (top) out.push({ label, value: i.num(Math.round(top.pct)), unit: '%', pct: top.pct, key: 'cpu', accent: true, title: i.hosts.length > 1 ? `${label} · ${top.name}` : undefined });
     }
     if (dockerShows(i.settings, 'mem') && reporting.length) {
         const [value, unit] = splitUnit(i.bytes(reporting.reduce((a, e) => a + i.stats[e.c.ID]!.MemUsed, 0)));

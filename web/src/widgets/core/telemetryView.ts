@@ -69,8 +69,7 @@ export interface TelemetryConfig {
     metrics?: string[];
     show?: Record<string, boolean>;
     interval?: number | string;
-    /** From where each reading is amber and red, where its owner said. */
-    limits?: Record<string, unknown>;
+    /** How it is drawn, and from where each reading is amber and red where its owner said. */
     look?: unknown;
 }
 
@@ -151,7 +150,7 @@ function figures(c: TelemetryConfig, r: Readings, points: HealthPoint[] | undefi
         return { label, text: words.num(whole), unit: '%', share: whole, level: level(whole, warn, bad) };
     };
     const none = words.t('widget.telemetry.remote.no_metric');
-    const limits = limitsOf(c);
+    const limits = limitsOf(c, f.shape);
     const out: Figure[] = metricsOf(c).map(m => {
         const label = words.t(`widget.telemetry.${m}`);
         const past = minutesOf(points, m);
