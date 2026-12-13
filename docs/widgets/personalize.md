@@ -23,11 +23,19 @@ How the widget and its readings are drawn. Only what the tile can show at its si
 | Option | Choices | Where |
 | :--- | :--- | :--- |
 | **View** | See [Views](#views) | The Clock, Weather, Monitoring, Docker, Proxmox, the Notepad and Markdown. |
-| **Figures** | **Number only**, **With a bar**, **Ring**, **Mini chart** | The bar and the ring, on percentages. The mini chart, on Server Health, on the figures a [service](service.md) keeps a history of, and on the first figure of an [API widget](api.md) with its chart turned on. |
+| **Figures** | **Number only**, **With a bar**, **Ring**, **Gauge**, **Mini chart** | The bar, the ring and the gauge, on percentages. The mini chart, on Server Health, on the figures a [service](service.md) keeps a history of, and on the first figure of an [API widget](api.md) with its chart turned on. |
 | **Chart** | **Line**, **Area**, **Bars**, **Steps**, **Dots**, **Heat** | Any widget with a chart on the tile. |
+| **Smooth line** | Off | The lines of a chart, and the mini chart, bend through their readings instead of going straight from one to the next. |
+| **Mark the highest and the lowest** | Off | A point with its value on the highest and the lowest reading of the chart's first line: on the [Service](service.md) and [API](api.md) widgets, and on Server Health and Weather in **As before**. |
+| **Line where it turns red** | Off | A dashed red line across the chart, at the value where its figure turns red, with a faint band on the side that is too much: on Server Health in **As before**, from its [Warnings](#warnings), and on an [API widget](api.md) whose charted figure is a percentage. |
+| **Figures written** | **Round**, **Fixed width**, **Thin** | The letters of the figures, large and small. Every widget but the Notepad and Markdown. |
 | **Color by value** | Off | Percentages in green, amber and red, from where each figure says in [Warnings](#warnings): on Docker, Proxmox and the API widget. Server Health is colored always. |
 
-- A ring gets smaller, or is left out, where it does not fit beside its value.
+- A ring gets smaller, or is left out, where it does not fit beside its value. So does a gauge.
+- The **Gauge** is three quarters of a circle, green, amber or red by where its figure stands, from its [Warnings](#warnings) or, where it has none, from 70 and 90.
+- **Mark the highest and the lowest** and **Line where it turns red** draw on a chart of lines, areas, steps or dots; not on **Bars** or **Heat**.
+- With **Line where it turns red** on, the chart is always tall enough for the line, even while the readings are far below it.
+- Until you choose under **Figures written**, none is marked and each widget writes its figures its own way.
 - **Bars** always start at zero, so a temperature that changes little looks flat. A line shows it better.
 - In **Heat** each square is a reading, stronger the higher it is. Each series has its own scale.
 - Pointing at the chart, touching it, or moving along it with the arrow keys says the time and the value in all six.
@@ -85,6 +93,7 @@ Each color row has ten colors and, at the end, one that opens your device's own 
 - **Text stays readable.** Over a plain color the widget writes in white or in near-black, whichever reads better, in the light theme and in the dark one.
 - **Pale colors are deepened in the light theme**, for the main and the second color, so a yellow figure is not lost on white.
 - **While you edit the board** every tile wears the edit look. Yours comes back when you leave edit mode.
+- **When a widget appears**, its chart lines draw themselves and its rings, gauges and bars fill, once. Not when you have asked your system for less motion.
 
 ## The same look on the whole dashboard
 
