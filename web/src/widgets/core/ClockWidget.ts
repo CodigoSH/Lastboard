@@ -126,8 +126,9 @@ ${CONTROLS_CSS}
 .zones li b em { font-style: normal; font-weight: 500; opacity: .75; }
 .foot .sun { display: inline-flex; align-items: center; gap: 5px; flex: none; }
 
-/* A face with hands: as large as the room leaves it, round whatever the tile. */
-.big.analog { flex: 1 1 auto; min-height: 30px; max-height: min(260px, 92cqw); aspect-ratio: 1; margin-block: max(4px, 2cqh); font-size: 0; }
+/* A face with hands: the room the city and the date leave, round whatever the tile. It grows from nothing,
+   so the lines around it keep theirs. */
+.big.analog { flex: 1 1 0; min-height: 0; max-height: min(260px, 92cqw); max-width: 100%; aspect-ratio: 1; margin-block: max(4px, 2cqh); font-size: 0; }
 .face { display: block; width: 100%; height: 100%; overflow: visible; }
 .face .rim { fill: none; stroke: var(--border); stroke-width: 1.5; }
 .face .tk { stroke: currentColor; stroke-width: 1.2; opacity: .45; }
