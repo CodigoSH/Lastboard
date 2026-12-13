@@ -55,7 +55,7 @@ The first of each widget is the one it has always had, but for Server Health, wh
 | Widget | Views |
 | :--- | :--- |
 | **Clock** | **Digital**; **With hands**, a face whose second hand shows when the seconds are on; **Stacked**, the hours over the minutes; **Date**, the day of the month large, with its month above and the weekday and time below. |
-| **Weather** | **Days**; **Day ranges**, a row a day with its lowest and highest on one scale for the whole week; **Hours with rain**, the chance of rain as bars behind the next 24 hours. At two rows high the hours take the place of the days. |
+| **Weather** | **Now**, the temperature large with the next 12 hours as a curve; **Figures**, the readings you chose in a grid; **Hours**, a column an hour with its rain; **Wind**, a compass with the gusts and the pressure; **Week**, a row a day with its lowest and highest on one scale; **As before**. See [the Weather widget](weather.md#views). |
 | **Monitoring** | **List**; **Grid**, a cell a service, red when it is down; **Latency**, how long each of the last checks took, drawn as a line, with a red mark where one got no answer. |
 | **Docker** and **Proxmox** | **List**; **With bars**, the memory each one uses as a bar in its row; **Grid**, a cell each. In the grid, starting and stopping are in the foot. |
 | **Notepad** and **Markdown** | **Plain**; **Lined**, ruled like a notebook, each line of text on its line. |
@@ -68,7 +68,7 @@ The first of each widget is the one it has always had, but for Server Health, wh
 | Option | Default | Description |
 | :--- | :--- | :--- |
 | **Main color** | The theme's | The highlighted figure, the bars and the main line of a chart. On the Clock, the hands, the minutes or the month of its other views. Not on the Notepad or Markdown, which have none of them. |
-| **Second chart color** | Gray | The other line or bar of a chart. On the [Service widget](service.md), whose charts have two, on Weather's rain, blue until you choose, and on Server Health's RAM and upload, indigo until you choose. |
+| **Second chart color** | Gray | The other line or bar of a chart. On the [Service widget](service.md), whose charts have two, on Weather's rain in **Now** and **Hours**, blue until you choose, and on Server Health's RAM and upload, indigo until you choose. |
 | **Background** | The theme's | The theme's, **Tinted** with a color, a **Plain color**, or **None**. |
 | **Background color** | Blue | For a tinted or a plain background. |
 | **Strength** | 14 % | How much of the color a tinted background takes, from 6 to 40 %. |
