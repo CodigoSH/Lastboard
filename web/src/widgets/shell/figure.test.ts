@@ -83,3 +83,37 @@ describe('told by colours', () => {
         expect(draw({ tone: 'acc', strains: true }, { levels: true })).toContain('<b class="acc">');
     });
 });
+
+describe('a gauge', () => {
+    test('is three quarters of a circle, as full of them as the share', () => {
+        const html = draw({ share: 50 }, { figures: 'gauge' });
+        expect(html).toContain('<svg class="meter good"');
+        // The track is 270 of 360 degrees; half of it is 135.
+        expect(html).toContain('stroke-dasharray="75 100"');
+        expect(html).toContain('stroke-dasharray="37.5 100"');
+        expect(html).not.toContain('class="ring');
+    });
+
+    test('takes the colour of the limits it has passed', () => {
+        expect(draw({ share: 75 }, { figures: 'gauge' })).toContain('class="meter warn"');
+        expect(draw({ share: 95 }, { figures: 'gauge' })).toContain('class="meter bad"');
+        expect(draw({ share: 75, limit: { k: 'x', n: 'x', d: [80, 95], u: '%' } }, { figures: 'gauge' })).toContain('class="meter good"');
+    });
+
+    test('is a plain figure where there is no share', () => {
+        expect(draw({}, { figures: 'gauge' })).not.toContain('<svg');
+    });
+});
+
+describe('a small line under a figure', () => {
+    const past = [1, 4, 2, 5, 3];
+    test('goes straight from reading to reading, or bends through them when asked', () => {
+        expect(draw({ past }, { figures: 'spark' })).toContain('<polyline points=');
+        const smooth = draw({ past }, { figures: 'spark', smooth: true });
+        expect(smooth).toMatch(/<path d="M[^"]+C/);
+        expect(smooth).not.toContain('<polyline');
+    });
+    test('two readings are a straight line whichever way', () => {
+        expect(draw({ past: [1, 2] }, { figures: 'spark', smooth: true })).toContain('<polyline points=');
+    });
+});

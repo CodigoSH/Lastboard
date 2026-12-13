@@ -98,6 +98,11 @@ describe('the chart', () => {
         const gb = 1024 ** 3;
         const bytes = of('bytes', [[0, 1200 * gb], [3600, 1300 * gb]]);
         expect(bytes.series[0].unit).toBe('GB');
+        // A share has limits for its red line, its owner's or the usual ones; a size has none.
+        expect(bytes.limit).toBeUndefined();
+        const share = (limits?: object) => historyChart({ ...on, mappings: [{ label: 'x', path: 'x', format: 'percent' }] }, [[0, 1], [3600, 2]], limits && { figures: '', chart: '', levels: false, limits } as any)!.limit;
+        expect(share()).toEqual([70, 90]);
+        expect(share({ x: [20, 10] })).toEqual([20, 10]);
         expect(bytes.series[0].points).toEqual([1200, 1300]);
         expect(of('percent', HISTORY).fit).toBe(false);
         expect(of('number', HISTORY).fit).toBe(true);

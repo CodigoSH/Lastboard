@@ -25,9 +25,17 @@ export interface Look {
     corners: 'square' | 'theme' | 'round';
     text: 'small' | 'normal' | 'large';
     /** What goes with each figure; '' is what its widget draws by itself. */
-    figures: '' | 'number' | 'bar' | 'ring' | 'spark';
+    figures: '' | 'number' | 'bar' | 'ring' | 'gauge' | 'spark';
+    /** The letters a figure is written in; '' is its widget's own. */
+    digits: '' | 'round' | 'mono' | 'thin';
     /** How a chart is drawn; '' is as its readings ask for. */
     chart: '' | 'line' | 'area' | 'bars' | 'steps' | 'dots' | 'heat';
+    /** A chart's lines bend through their readings instead of going straight from one to the next. */
+    smooth: boolean;
+    /** The highest and the lowest reading of a chart, marked with their values. */
+    extremes: boolean;
+    /** Where a figure turns red, a line across its chart. */
+    threshold: boolean;
     /** The figures that are a share, told by colours. */
     levels: boolean;
     /** Another way of drawing the whole widget, of the ones it has (VIEWS); '' is its own. */
@@ -58,7 +66,7 @@ export const TINT_MAX = 40;
 export const PLAIN_LOOK: Readonly<Look> = {
     accent: '', second: '', bg: 'theme', bgColor: '#60a5fa', tint: 14,
     edge: '', width: 1, line: 'solid', corners: 'theme', text: 'normal',
-    figures: '', chart: '', levels: false, view: '', limits: {},
+    figures: '', digits: '', chart: '', smooth: false, extremes: false, threshold: false, levels: false, view: '', limits: {},
 };
 
 /** One click each. They leave the size of the letters and what is drawn as they are: that is about reading, not about style. */
@@ -104,8 +112,12 @@ export function readLook(content: object | null | undefined): Look {
         line: oneOf(l.line, ['solid', 'dashed', 'side'], 'solid'),
         corners: oneOf(l.corners, ['square', 'theme', 'round'], 'theme'),
         text: oneOf(l.text, ['small', 'normal', 'large'], 'normal'),
-        figures: oneOf(l.figures, ['number', 'bar', 'ring', 'spark'], ''),
+        figures: oneOf(l.figures, ['number', 'bar', 'ring', 'gauge', 'spark'], ''),
+        digits: oneOf(l.digits, ['round', 'mono', 'thin'], ''),
         chart: oneOf(l.chart, ['line', 'area', 'bars', 'steps', 'dots', 'heat'], ''),
+        smooth: l.smooth === true,
+        extremes: l.extremes === true,
+        threshold: l.threshold === true,
         levels: l.levels === true,
         view: oneOf(l.view, OTHER_VIEWS, ''),
         limits: readLimits(l.limits),
@@ -129,7 +141,7 @@ export function writeLook(content: Record<string, unknown>, look: Look): void {
     content.borderColor = look.edge;
     content.borderWidth = look.width;
     const kept: Record<string, unknown> = {};
-    for (const key of ['accent', 'second', 'bg', 'line', 'corners', 'text', 'figures', 'chart', 'levels', 'view'] as const) {
+    for (const key of ['accent', 'second', 'bg', 'line', 'corners', 'text', 'figures', 'digits', 'chart', 'smooth', 'extremes', 'threshold', 'levels', 'view'] as const) {
         if (look[key] !== PLAIN_LOOK[key]) kept[key] = look[key];
     }
     if (Object.keys(look.limits).length) kept.limits = look.limits;
@@ -140,8 +152,8 @@ export function writeLook(content: Record<string, unknown>, look: Look): void {
 
 /** A preset over the size of letters and the drawings there are. */
 export const presetLook = (name: string, now: Look): Look => ({
-    ...PLAIN_LOOK, ...(LOOK_PRESETS[name] ?? NOTE_PRESETS[name]), text: now.text, figures: now.figures, chart: now.chart, levels: now.levels, view: now.view,
-    limits: now.limits,
+    ...PLAIN_LOOK, ...(LOOK_PRESETS[name] ?? NOTE_PRESETS[name]), text: now.text, figures: now.figures, digits: now.digits, chart: now.chart,
+    smooth: now.smooth, extremes: now.extremes, threshold: now.threshold, levels: now.levels, view: now.view, limits: now.limits,
 });
 
 /**
@@ -222,6 +234,13 @@ export function tileStyle(look: Look, isEditing: boolean): string {
     ].filter(Boolean).join(' ');
 }
 
+/** The letters of a figure: the round one most widgets have, the one of fixed width, or a thin one. */
+const DIGITS: Record<Exclude<Look['digits'], ''>, string> = {
+    round: '--fig-font: var(--font-sans); --fig-weight: 600; --fig-spacing: -.02em;',
+    mono: '--fig-font: var(--font-mono); --fig-weight: 500; --fig-spacing: -.04em;',
+    thin: '--fig-font: var(--font-sans); --fig-weight: 200; --fig-spacing: -.03em;',
+};
+
 /** A border on the side a line starts from and on no other. */
 export const tileClass = (look: Look, isEditing: boolean): string => !isEditing && look.line === 'side' ? ' edge-side' : '';
 
@@ -240,5 +259,6 @@ export function insideStyle(look: Look, isEditing: boolean, widgetId: unknown): 
         parts.accent && look.accent ? `--accent: ${legible(look.accent)}; --accent-rgb: ${channels(look.accent).join(', ')};` : '',
         parts.second && look.second ? `--second: ${legible(look.second)};` : '',
         parts.text && look.text !== 'normal' ? `--fs: ${look.text === 'small' ? 0.9 : 1.15};` : '',
+        parts.text && look.digits ? DIGITS[look.digits] : '',
     ].filter(Boolean).join(' ');
 }

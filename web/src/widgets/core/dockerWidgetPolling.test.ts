@@ -11,6 +11,7 @@ const EVERY_MS = 4000;
 class FakeElement {
     isConnected = false;
     closest() { return null; }
+    toggleAttribute() {}
     shadowRoot: any = null;
     attachShadow() {
         const body = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] };

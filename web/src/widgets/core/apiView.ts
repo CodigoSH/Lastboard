@@ -2,6 +2,7 @@ import { escapeHtml as e, safeUrl } from '../../services/escape';
 import { chartHtml, stateFor, stateHtml, tierOf, type Words } from '../service/serviceView.template';
 import type { Chart } from '../service/serviceTypes';
 import { figureHtml, type Shape } from '../shell/figure';
+import { ownPair } from '../shell/limits';
 
 /**
  * How the API widget is drawn: the figures of a response, its list, the chart of its first figure over time, and a
@@ -169,7 +170,7 @@ export type Point = [number, number];
 const HOUR = 3600;
 
 /** The chart of the first figure, on an even scale of hours: an hour nobody read is a gap in its line. */
-export function historyChart(c: ApiConfig, points: Point[] | undefined): Chart | null {
+export function historyChart(c: ApiConfig, points: Point[] | undefined, shape?: Shape): Chart | null {
     const field = chartedOf(c);
     if (!field || !points || points.length < 2) return null;
     const first = points[0][0];
@@ -191,6 +192,8 @@ export function historyChart(c: ApiConfig, points: Point[] | undefined): Chart |
         }],
         // A share is read against the whole of it; a count, by how it changes.
         fit: field.format !== 'percent',
+        // A share has limits, its owner's or the usual ones, as its figure does.
+        ...(field.format === 'percent' ? { limit: ownPair(shape?.limits, field.path) ?? SHARE_LIMITS } : {}),
     };
 }
 
@@ -218,6 +221,9 @@ function columns(w: number, available: number): number {
     return available === fit + 1 && w >= 3 ? available : fit;
 }
 
+/** From which share a figure turns amber, and red, while its owner keeps the usual. */
+const SHARE_LIMITS = [70, 90] as const;
+
 function figure(m: Mapping, v: any, accent: boolean, words: Words, shape?: Shape, past?: (number | null)[]): string {
     const { text, unit } = valueParts(v, m.format, words);
     const label = e(m.label || m.path);
@@ -225,7 +231,7 @@ function figure(m: Mapping, v: any, accent: boolean, words: Words, shape?: Shape
         label, labelAttrs: ` title="${label}"`,
         value: `<bdi${unit ? ' dir="ltr"' : ''}>${e(text)}${unit ? `<small>${e(unit)}</small>` : ''}</bdi>`, valueAttrs: ` title="${e(written(v, m.format, words))}"`,
         tone: accent ? 'acc' : '', share: unit === '%' ? Number(v) : undefined, strains: true, past,
-        limit: unit === '%' ? { k: m.path, n: m.label || m.path, d: [70, 90], u: '%' } : undefined,
+        limit: unit === '%' ? { k: m.path, n: m.label || m.path, d: SHARE_LIMITS, u: '%' } : undefined,
     }, shape);
 }
 
@@ -269,7 +275,7 @@ export function apiHtml(c: ApiConfig, r: ApiReading, frame: ApiFrame, words: Wor
     const heads = allRows ? [] : figures.slice(0, cols);
     const rest = allRows ? figures : charted && tier === 'mid' ? [] : figures.slice(cols);
     // Only the first figure is kept hour by hour, and only where its chart was asked for.
-    const past = historyChart(c, r.history);
+    const past = historyChart(c, r.history, frame.shape);
     const top = heads.map((m, i) => figure(m, r.values[m.path], i === 1, words, frame.shape, m === chartedOf(c) ? past?.series[0]?.points : undefined)).join('');
 
     const rows = rest.map(m => rowHtml(m.label || m.path, [written(r.values[m.path], m.format, words)]));

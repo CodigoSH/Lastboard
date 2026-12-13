@@ -1,4 +1,5 @@
 import type { Look } from '../../services/widgetLook';
+import type { Pair } from '../shell/limits';
 
 /**
  * A service widget as the server describes it: what a service asks for, shows
@@ -79,6 +80,8 @@ export interface Chart { key: string; kind: 'bars' | 'lines' | string; title: st
     as?: Look['chart'];
     /** A share (0–100) drawn as faint bars behind the rest, on a scale of its own: the chance of rain under a temperature. */
     under?: Series;
+    /** Where its first series turns amber and red, on the chart's own scale: a line across it, where its owner wants one. */
+    limit?: Pair;
 }
 export interface ListItem { label: string; value: number }
 export interface List { key: string; title: string; tone?: string; items: ListItem[] }

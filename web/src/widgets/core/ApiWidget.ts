@@ -16,6 +16,7 @@ import {
 import type { Shape } from '../shell/figure';
 import { readLook } from '../../services/widgetLook';
 import { shaped } from '../service/serviceView.template';
+import { arrive } from '../shell/arrive';
 
 const MIN_REFRESH_SEC = 15;
 /** One unanswered reading is a hiccup; this many in a row is a service that is down. */
@@ -77,12 +78,13 @@ class ApiWidget extends HTMLElement {
     }
 
     connectedCallback() {
+        arrive(this);
         const root = this.shadowRoot!;
         root.addEventListener('pointermove', this.onChartMove as EventListener);
         root.addEventListener('pointerdown', this.onChartMove as EventListener);
         root.addEventListener('pointerout', this.onChartLeave);
         this._unkeys = bindChartKeys(root, {
-            chart: () => { const c = historyChart(this._config, this._reading?.history); return c && shaped(c, this.shape()); },
+            chart: () => { const c = historyChart(this._config, this._reading?.history, this.shape()); return c && shaped(c, this.shape()); },
             at: () => this._hover,
             point: (_key, fraction) => this.pointAt(fraction),
             leave: () => { this._hover = null; },

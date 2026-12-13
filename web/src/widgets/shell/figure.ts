@@ -1,8 +1,9 @@
 import type { Look } from '../../services/widgetLook';
+import { curve } from './lines';
 import { levelBy, limitAttr, ownPair, type LimitMark } from './limits';
 
 /** The part of a look that says how readings are drawn, and not in which colours. */
-export type Shape = Pick<Look, 'figures' | 'chart' | 'levels'> & Partial<Pick<Look, 'view' | 'limits'>>;
+export type Shape = Pick<Look, 'figures' | 'chart' | 'levels'> & Partial<Pick<Look, 'view' | 'limits' | 'smooth' | 'extremes' | 'threshold'>>;
 
 /** One figure as its widget has it. The texts are markup, already escaped by who writes them. */
 export interface FigureParts {
@@ -66,16 +67,32 @@ export function fitted(values: number[]): [number, number] {
     return [Math.min(...values) - pad, Math.max(...values) + pad];
 }
 
-const sparkHtml = (points: (number | null)[], level: string): string => {
+/** A run of points as a line: straight from one to the next, or bending through them. */
+export function linePath(run: string[], smooth: boolean): string {
+    if (!smooth || run.length < 3) return `<polyline points="${run.join(' ')}"/>`;
+    return `<path d="${curve(run.map(p => p.split(',').map(Number) as [number, number]))}"/>`;
+}
+
+const sparkHtml = (points: (number | null)[], level: string, smooth: boolean): string => {
     const values = said(points);
-    const lines = values.length < 2 ? '' : segments(points, ...fitted(values), points.length).map(s => `<polyline points="${s.join(' ')}"/>`).join('');
+    const lines = values.length < 2 ? '' : segments(points, ...fitted(values), points.length).map(s => linePath(s, smooth)).join('');
     return `<svg class="spk${level}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>`;
 };
 
 const ringHtml = (share: number, level: string): string =>
     `<svg class="ring${level}" viewBox="0 0 40 40" aria-hidden="true"><circle class="t" cx="20" cy="20" r="17"/>`
     // Nothing is nothing: a round end would leave a dot.
-    + `${share > 0 ? `<circle class="v" cx="20" cy="20" r="17" pathLength="100" stroke-dasharray="${share} 100" transform="rotate(-90 20 20)"/>` : ''}</svg>`;
+    + `${share > 0 ? `<circle class="v" cx="20" cy="20" r="17" pathLength="100" stroke-dasharray="${share} 100" style="--s:${share}" transform="rotate(-90 20 20)"/>` : ''}</svg>`;
+
+/** Three quarters of a circle, open at the bottom: its track, and as much of it as the share is. */
+export const GAUGE_SWEEP = 270;
+const gaugeHtml = (share: number, level: string): string => {
+    const on = (share * GAUGE_SWEEP) / 360;
+    const turn = `transform="rotate(${90 + (360 - GAUGE_SWEEP) / 2} 20 20)"`;
+    return `<svg class="meter${level}" viewBox="0 0 40 40" aria-hidden="true">`
+        + `<circle class="t" cx="20" cy="20" r="16" pathLength="100" stroke-dasharray="${GAUGE_SWEEP / 3.6} 100" ${turn}/>`
+        + `${share > 0 ? `<circle class="v" cx="20" cy="20" r="16" pathLength="100" stroke-dasharray="${on.toFixed(1)} 100" style="--s:${on.toFixed(1)}" ${turn}/>` : ''}</svg>`;
+};
 
 /**
  * A figure: its name, its value and, beside or under them, how much of the whole it is or how it has gone. Every
@@ -96,13 +113,15 @@ export function figureHtml(p: FigureParts, shape?: Shape): string {
     let under = '';
     if (kind === 'bar' && share !== undefined) under = `<div class="bar${mark}"><span style="width:${share}%"></span></div>`;
     else if (kind === 'bar' && (p.spacer || shape?.figures)) under = `<div class="bar none${p.spacer ? '' : ' gap'}"></div>`;
-    else if (kind === 'spark') under = p.past ? sparkHtml(p.past, mark) : '<div class="spk gap"></div>';
+    else if (kind === 'spark') under = p.past ? sparkHtml(p.past, mark, !!shape?.smooth) : '<div class="spk gap"></div>';
 
-    const ring = kind === 'ring' && share !== undefined;
+    const ring = (kind === 'ring' || kind === 'gauge') && share !== undefined;
+    // A gauge always says by its colour how far it has gone: by its widget's limits, or the usual ones.
+    const gauged = kind === 'gauge' && share !== undefined ? ` ${judged || 'good'}` : '';
     // What can be chosen for it, which the settings offer only where it would be seen.
     const can = [share !== undefined ? 'share' : '', p.past ? 'spark' : '', p.strains && share !== undefined ? 'level' : ''].filter(Boolean).join(' ');
     const text = `<i${p.labelAttrs ?? ''}>${p.label}</i><b${tone ? ` class="${tone}"` : ''}${p.valueAttrs ?? ''}>${p.value}</b>${under}`;
     const marked = p.limit && (share !== undefined || p.judged) ? limitAttr(p.limit) : '';
     return `<div class="kpi${p.cls ? ` ${p.cls}` : ''}${ring ? ' ringed' : ''}"${p.attrs ?? ''}${can ? ` data-can="${can}" data-own="${p.bar ? 'bar' : 'number'}"` : ''}${marked}>`
-        + `${ring ? `${ringHtml(share, mark)}<div class="tx">${text}</div>` : text}</div>`;
+        + `${ring ? `${gauged ? gaugeHtml(share, gauged) : ringHtml(share, mark)}<div class="tx">${text}</div>` : text}</div>`;
 }

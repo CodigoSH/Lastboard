@@ -1,6 +1,8 @@
 import { escapeHtml as e, safeUrl } from '../../services/escape';
 import type { Action, Chart, KPI, List, Runs, Schema, Series, Status, Table, View } from './serviceTypes';
 import { figureHtml, fitted, H, said, segments, W, type Shape } from '../shell/figure';
+import { falling } from '../shell/limits';
+import { curve } from '../shell/lines';
 
 /**
  * How a service widget draws a reading. Pure: the widget hands in the reading,
@@ -136,11 +138,14 @@ function barsSvg(c: Chart): string {
 
 /** Between which values a line is drawn: from zero, or between its lowest and its highest. */
 function scale(c: Chart, values: number[]): [number, number] {
-    if (c.fit && values.length) return fitted(values);
-    return [Math.min(0, ...values), top(values) * 1.05];
+    // A red line its owner asked for is on the chart, however far below it the readings are.
+    const red = c.limit?.[1];
+    const all = red !== undefined && values.length && POINTED.includes(drawnAs(c)) ? [...values, red] : values;
+    if (c.fit && all.length) return fitted(all);
+    return [Math.min(0, ...all), top(all) * 1.05];
 }
 
-function linesSvg(c: Chart): string {
+function linesSvg(c: Chart, smooth: boolean): string {
     const [min, max] = scale(c, c.series.flatMap(s => said(s.points)));
     const as = drawnAs(c);
     const count = width(c);
@@ -154,16 +159,57 @@ function linesSvg(c: Chart): string {
                 lines += seg.map(p => `<polyline class="dotted" points="${p} ${p}" ${paint}/>`).join('');
                 continue;
             }
+            // Bending through three readings or more; two make a straight line whichever way.
+            const bend = smooth && seg.length > 2 ? curve(seg.map(p => p.split(',').map(Number) as [number, number])) : '';
+            const x0 = seg[0].split(',')[0];
+            const x1 = seg[seg.length - 1].split(',')[0];
             // The first series is filled under, faintly: the reading that matters most.
             if ((si === 0 || as === 'area') && seg.length > 1) {
-                const x0 = seg[0].split(',')[0];
-                const x1 = seg[seg.length - 1].split(',')[0];
-                fill += `<polyline class="area${as === 'area' ? ' full' : ''}" points="${x0},${H} ${seg.join(' ')} ${x1},${H}" style="fill:${colour(s.tone)}"/>`;
+                const area = `class="area${as === 'area' ? ' full' : ''}" style="fill:${colour(s.tone)}"`;
+                fill += bend ? `<path ${area} d="${bend} L${x1},${H} L${x0},${H} Z"/>` : `<polyline ${area} points="${x0},${H} ${seg.join(' ')} ${x1},${H}"/>`;
             }
-            lines += `<polyline class="line" points="${seg.join(' ')}" ${paint}/>`;
+            lines += bend ? `<path class="line" d="${bend}" ${paint}/>` : `<polyline class="line" points="${seg.join(' ')}" ${paint}/>`;
         }
     });
     return fill + lines;
+}
+
+/** The ways of drawing a chart whose readings are points up a scale, where a value has a height. */
+const POINTED = ['line', 'area', 'steps', 'dots'];
+
+/** Where a value stands up a chart drawn as points, as a share of its height from the top. */
+const heightIn = (v: number, min: number, max: number) => ((H - 2 - ((v - min) / (max - min)) * (H - 6)) / H) * 100;
+
+/** Where its first series turns red: a dashed line across, with a faint band on the side that is too much. */
+function thresholdSvg(c: Chart): string {
+    const red = c.limit?.[1];
+    if (!c.limit || red === undefined || !POINTED.includes(drawnAs(c)) || !c.series.some(s => said(s.points).length)) return '';
+    const [min, max] = scale(c, c.series.flatMap(s => said(s.points)));
+    const y = (heightIn(red, min, max) / 100) * H;
+    const [from, to] = falling(c.limit) ? [y, H] : [0, y];
+    return `<rect class="hot" x="0" y="${from.toFixed(1)}" width="${W}" height="${(to - from).toFixed(1)}"/>`
+        + `<line class="thr" x1="0" x2="${W}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+}
+
+/** The highest and the lowest reading of the first series, each with a point and its value. */
+function extremesHtml(c: Chart, words: Words): string {
+    const s = c.series[0];
+    if (!s || !POINTED.includes(drawnAs(c))) return '';
+    const values = said(s.points);
+    if (values.length < 2) return '';
+    const hi = Math.max(...values);
+    const lo = Math.min(...values);
+    if (hi === lo) return '';
+    const [min, max] = scale(c, c.series.flatMap(x => said(x.points)));
+    const n = width(c);
+    const at = (v: number, cls: string) => {
+        const i = s.points.indexOf(v);
+        const x = inColumns(c) ? ((i + 0.5) / n) * 100 : (i / Math.max(n - 1, 1)) * 100;
+        const side = x < 12 ? ' start' : x > 88 ? ' end' : '';
+        return `<span class="ext ${cls}${side}" style="left:${x.toFixed(2)}%;top:${heightIn(v, min, max).toFixed(2)}%;--c:${colour(s.tone)}">`
+            + `<b dir="ltr">${pointValue(v, s.unit, words)}</b></span>`;
+    };
+    return at(hi, 'hi') + at(lo, 'lo');
 }
 
 /** A line that stays at each reading until the next one. */
@@ -274,16 +320,18 @@ export function chartTipHtml(c: Chart, index: number, words: Words): string {
 }
 
 export function chartHtml(chart: Chart, words: Words, withAxis: boolean, shape?: Shape): string {
-    const c = shaped(chart, shape);
+    // Its limits are drawn, and reach into its scale, only where its owner asked for the line.
+    const c = shape?.threshold ? shaped(chart, shape) : { ...shaped(chart, shape), limit: undefined };
     const as = drawnAs(c);
     const legend = [...c.series, ...(c.under ? [c.under] : [])].map(s => `<span class="lg" style="--c:${colour(s.tone)}">${e(words.t(s.label))}</span>`).join('');
-    const svg = underSvg(c) + (as === 'bars' ? barsSvg(c) : as === 'steps' ? stepsSvg(c) : as === 'heat' ? heatSvg(c) : linesSvg(c));
+    const marks = thresholdSvg(c);
+    const svg = underSvg(c) + marks + (as === 'bars' ? barsSvg(c) : as === 'steps' ? stepsSvg(c) : as === 'heat' ? heatSvg(c) : linesSvg(c, !!shape?.smooth));
     const axis = withAxis ? axisLabels(c.times, words, c.ahead) : [];
     // The plot carries the line that follows the pointer and the tip it opens; the widget moves them.
     return `<div class="chart"><div class="head"><span>${e(words.t(c.title))}</span><span>${legend}</span></div>`
         // It takes the keyboard too: the arrows walk the readings and the tip is read aloud (see bindChartKeys).
-        + `<div class="plot" data-chart="${e(c.key)}" data-own="${drawnAs(chart)}" tabindex="0" role="group" aria-label="${e(words.t(c.title))}">`
-        + `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${svg}</svg>`
+        + `<div class="plot" data-chart="${e(c.key)}" data-own="${drawnAs(chart)}"${chart.limit ? ' data-limit' : ''} tabindex="0" role="group" aria-label="${e(words.t(c.title))}">`
+        + `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${svg}</svg>${shape?.extremes ? extremesHtml(c, words) : ''}`
         + `<i class="cur"></i><div class="tip" role="tooltip"></div></div>`
         + (axis.length ? `<div class="axis">${axis.map(a => `<span>${e(a)}</span>`).join('')}</div>` : '')
         + '</div>';

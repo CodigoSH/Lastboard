@@ -15,6 +15,7 @@ import { CONTROLS_CSS, placeOverButton, raiseTile } from '../shell/controls';
 import { tileSize } from '../shell/tileSize';
 import type { Shape } from '../shell/figure';
 import { readLook } from '../../services/widgetLook';
+import { arrive } from '../shell/arrive';
 
 /** One unanswered reading is a hiccup; this many in a row is a service that is down. */
 const DOWN_AFTER = 2;
@@ -95,6 +96,7 @@ class ServiceWidget extends HTMLElement {
     }
 
     connectedCallback() {
+        arrive(this);
         this.shadowRoot!.addEventListener('click', this.onClick);
         this.shadowRoot!.addEventListener('pointermove', this.onChartMove as EventListener);
         this.shadowRoot!.addEventListener('pointerdown', this.onChartMove as EventListener);

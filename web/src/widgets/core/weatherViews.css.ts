@@ -24,7 +24,7 @@ ${SKY_CSS}
 .whero { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 18px 0; flex: none; min-width: 0; }
 .wbig { display: flex; align-items: center; gap: 10px; flex: none; }
 .wbig .ico { width: 64px; height: 64px; }
-.wbig b { font: 200 calc(68px * var(--fs, 1))/1 var(--font-sans); letter-spacing: -.05em; color: var(--text-main); font-variant-numeric: tabular-nums; }
+.wbig b { font: 200 calc(68px * var(--fs, 1))/1 var(--font-sans); font-family: var(--fig-font, var(--font-sans)); font-weight: var(--fig-weight, 200); letter-spacing: -.05em; color: var(--text-main); font-variant-numeric: tabular-nums; }
 .wbig sup { font-size: .42em; font-weight: 300; vertical-align: top; position: relative; top: .15em; color: var(--text-dim); }
 .whero.sm { padding-top: 14px; }
 .whero.sm .wbig .ico { width: 50px; height: 50px; }

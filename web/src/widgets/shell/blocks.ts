@@ -25,7 +25,7 @@ export const BLOCKS_CSS = `
 .kpis { display: flex; gap: 12px; padding: 8px 14px 10px; }
 .kpi { flex: 1; min-width: 0; }
 .kpi i { display: block; font: 400 calc(9.5px * var(--fs, 1))/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; font-style: normal; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kpi b { display: block; font-size: calc(19px * var(--fs, 1)); font-weight: 650; letter-spacing: -.02em; margin-top: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi b { display: block; font-family: var(--fig-font, inherit); font-size: calc(19px * var(--fs, 1)); font-weight: var(--fig-weight, 650); letter-spacing: var(--fig-spacing, -.02em); margin-top: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kpi b small { font-size: calc(11px * var(--fs, 1)); font-weight: 500; color: var(--text-dim); margin-inline-start: 2px; }
 .kpi b.acc { color: var(--accent); }
 .kpi .bar { height: 4px; border-radius: 99px; background: var(--track); margin-top: 6px; overflow: hidden; }
@@ -41,8 +41,15 @@ export const BLOCKS_CSS = `
 @container (max-width: 82px) { .ring { display: none; } }
 .ring .t { stroke: var(--track); }
 .ring .v { stroke-linecap: round; }
+/* The gauge: three quarters of a circle, its colour how far it has gone. */
+.meter { width: 38px; height: 38px; flex: none; fill: none; stroke-width: 3.6; stroke-linecap: round; }
+@container (max-width: 94px) { .meter { width: 28px; height: 28px; margin-inline-end: -2px; } }
+@container (max-width: 82px) { .meter { display: none; } }
+.meter .t { stroke: var(--track); }
+.meter .v { filter: drop-shadow(0 0 3px currentColor); stroke: currentColor; }
+.meter.good { color: var(--ok); } .meter.warn { color: var(--warn); } .meter.bad { color: var(--danger); }
 .spk { display: block; width: 100%; height: 16px; margin-top: 5px; fill: none; stroke: var(--accent); stroke-width: 1.5; }
-.spk polyline { vector-effect: non-scaling-stroke; }
+.spk :is(polyline, path) { vector-effect: non-scaling-stroke; }
 :is(.ring, .spk).good { stroke: var(--ok); } :is(.ring, .spk).warn { stroke: var(--warn); } :is(.ring, .spk).bad { stroke: var(--danger); }
 /* The place kept for a bar or a line is only needed beside one. */
 :is(.kpis, .mini):not(:has(svg.spk, .bar > span)) .gap { display: none; }
@@ -83,6 +90,27 @@ export const BLOCKS_CSS = `
 .chart svg:has(.dotted) { overflow: visible; }
 .chart svg .dotted { fill: none; stroke-width: 5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .chart svg .line { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+/* Where a reading turns red: a dashed line, and a faint band on the side that is too much. */
+.chart svg .thr { stroke: var(--danger); stroke-opacity: .55; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.chart svg .hot { fill: var(--danger); opacity: .06; }
+/* The highest and the lowest: a point on the line, its value above or below it. */
+.plot .ext { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 1; }
+.plot .ext::before { content: ""; position: absolute; left: -3.5px; top: -3.5px; width: 7px; height: 7px; border-radius: 50%; background: var(--c);
+    box-shadow: 0 0 0 2px var(--surface-solid, var(--surface)); }
+.plot .ext b { position: absolute; left: 0; transform: translateX(-50%); font: 600 calc(9.5px * var(--fs, 1))/1 var(--font-mono); color: var(--text-main); white-space: nowrap;
+    padding: 2px 4px; border-radius: 4px; background: color-mix(in srgb, var(--surface-solid, var(--surface)) 80%, transparent); }
+.plot .ext.hi b { bottom: 6px; } .plot .ext.lo b { top: 6px; }
+.plot .ext.start b { transform: none; } .plot .ext.end b { transform: translateX(-100%); }
+/* As the tile arrives, the lines draw themselves and the rings, gauges and bars fill, and not at every reading after. */
+:host([data-enter]) .chart svg .line { stroke-dasharray: 3000; stroke-dashoffset: 3000; animation: bdraw 1.4s cubic-bezier(.16, 1, .3, 1) .1s forwards; }
+:host([data-enter]) :is(.ring, .meter) .v { animation: bfill 1.1s cubic-bezier(.16, 1, .3, 1) both; }
+:host([data-enter]) .kpi .bar > span { animation: bgrow 1s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes bdraw { to { stroke-dashoffset: 0; } }
+@keyframes bfill { from { stroke-dashoffset: var(--s); } }
+@keyframes bgrow { from { width: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    :host([data-enter]) :is(.chart svg .line, .ring .v, .meter .v, .kpi .bar > span) { animation: none; stroke-dashoffset: 0; }
+}
 .chart .axis { display: flex; justify-content: space-between; font: 400 calc(9px * var(--fs, 1))/1 var(--font-mono); color: var(--text-dim); opacity: .7; padding-top: 4px; }
 /* Time runs left to right in every language, as the chart above it is drawn: oldest first, now last. */
 .chart .axis, .runs { direction: ltr; }

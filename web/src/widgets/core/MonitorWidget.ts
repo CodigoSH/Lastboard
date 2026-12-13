@@ -13,6 +13,7 @@ import { tileSize } from '../shell/tileSize';
 import { MONITOR_CSS, monitorHtml, type MonitorFrame, type MonitorSettings, type WRow } from './monitorView';
 import type { Shape } from '../shell/figure';
 import { readLook } from '../../services/widgetLook';
+import { arrive } from '../shell/arrive';
 
 interface MonitorConfig extends MonitorSettings {
     refreshSec: number;
@@ -76,6 +77,7 @@ class MonitorWidget extends HTMLElement {
     }
 
     connectedCallback() {
+        arrive(this);
         this.readConfig();
         this.refreshBody();
         this._resize = new ResizeObserver(() => {

@@ -15,7 +15,7 @@ import {
 
 const t = (key: string, params?: Record<string, string>) => i18n.t(key, params);
 
-type Choice = 'bg' | 'width' | 'line' | 'corners' | 'text' | 'figures' | 'chart' | 'view';
+type Choice = 'bg' | 'width' | 'line' | 'corners' | 'text' | 'figures' | 'digits' | 'chart' | 'view';
 type Colour = 'accent' | 'second' | 'bgColor' | 'edge';
 
 const CHOICES: Record<Exclude<Choice, 'view'>, [value: string, label: string][]> = {
@@ -24,7 +24,8 @@ const CHOICES: Record<Exclude<Choice, 'view'>, [value: string, label: string][]>
     line: [['solid', 'widget.look.line_solid'], ['dashed', 'widget.look.line_dashed'], ['side', 'widget.look.line_side']],
     corners: [['square', 'widget.look.corners_square'], ['theme', 'widget.look.corners_theme'], ['round', 'widget.look.corners_round']],
     text: [['small', 'widget.note.font_small'], ['normal', 'widget.note.font_medium'], ['large', 'widget.note.font_large']],
-    figures: [['number', 'widget.look.fig_number'], ['bar', 'widget.look.fig_bar'], ['ring', 'widget.look.fig_ring'], ['spark', 'widget.look.fig_spark']],
+    figures: [['number', 'widget.look.fig_number'], ['bar', 'widget.look.fig_bar'], ['ring', 'widget.look.fig_ring'], ['gauge', 'widget.look.fig_gauge'], ['spark', 'widget.look.fig_spark']],
+    digits: [['round', 'widget.look.digits_round'], ['mono', 'widget.look.digits_mono'], ['thin', 'widget.look.digits_thin']],
     chart: [['line', 'widget.look.chart_line'], ['area', 'widget.look.chart_area'], ['bars', 'widget.look.chart_bars'],
         ['steps', 'widget.look.chart_steps'], ['dots', 'widget.look.chart_dots'], ['heat', 'widget.look.chart_heat']],
 };
@@ -60,6 +61,9 @@ const colours = (key: Colour, label: string) => `
         </div>
     </div>`;
 
+/** What can be marked on a chart, each a box of its own. */
+const MARKS = ['smooth', 'extremes', 'threshold'] as const;
+
 const group = (title: string, body: string) => `<fieldset class="svc-grp"><legend>${esc(t(title))}</legend>${body}</fieldset>`;
 
 /** A small tile in a style, for its button. */
@@ -79,7 +83,13 @@ export function lookFormTemplate(widgetId: unknown): string {
                 <label class="svc-ck" id="look-levels-row"><input type="checkbox" class="tick" id="look-levels">${esc(t('widget.look.levels'))}</label>
                 <div id="look-limits-box" hidden><div class="svc-limits" id="look-limits" role="group" aria-label="${esc(t('widget.look.limits'))}"></div>
                     <small class="svc-hint" id="look-limits-hint" role="alert">${esc(t('widget.look.limits_hint'))}</small></div>
-                ${choice('chart', 'widget.look.chart')}`)}</div>
+                ${choice('chart', 'widget.look.chart')}
+                <div class="look-cks" id="look-marks">
+                    <label class="svc-ck" id="look-smooth-row"><input type="checkbox" class="tick" id="look-smooth">${esc(t('widget.look.smooth'))}</label>
+                    <label class="svc-ck" id="look-extremes-row"><input type="checkbox" class="tick" id="look-extremes">${esc(t('widget.look.extremes'))}</label>
+                    <label class="svc-ck" id="look-threshold-row"><input type="checkbox" class="tick" id="look-threshold">${esc(t('widget.look.threshold'))}</label>
+                </div>
+                ${parts.text ? choice('digits', 'widget.look.digits') : ''}`)}</div>
             ${parts.accent ? group('widget.look.colours', colours('accent', 'widget.look.accent') + (parts.second ? colours('second', 'widget.look.second') : '')) : ''}
             ${group('widget.look.background', `${choice('bg', 'widget.look.background')}${colours('bgColor', 'widget.look.bg_colour')}
                 <label class="look-opt" id="look-tint-row"><span class="look-lab">${esc(t('widget.look.strength'))} <output id="look-tint-value" dir="ltr"></output></span>
@@ -116,7 +126,7 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
 
     /** Only what would be seen on this tile is offered: a ring needs a share, and a small line, a past. */
     const offer = () => {
-        const { share, spark, level, figures, chart, views, marks } = preview.can(widgetId);
+        const { share, spark, level, figures, chart, limit, views, marks } = preview.can(widgetId);
         offerLimits(marks);
         const row = (key: Choice, on: boolean) => {
             const el = box.querySelector<HTMLElement>(`[data-choice="${key}"]`);
@@ -128,13 +138,18 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
         row('view', viewing);
         row('figures', share || spark);
         row('chart', !!chart);
-        for (const [value, on] of [['bar', share], ['ring', share], ['spark', spark]] as const) {
+        for (const [value, on] of [['bar', share], ['ring', share], ['gauge', share], ['spark', spark]] as const) {
             box.querySelector<HTMLElement>(`[data-look="figures"][data-value="${value}"]`)!.hidden = !on;
         }
         root.getElementById('look-levels-row')!.hidden = !level;
-        root.getElementById('look-shape')!.hidden = !share && !spark && !chart && !viewing && !marks.length;
-        // The colours of a widget whose view on screen has none to take.
+        // A line bends in a chart or a small one under a figure; its highest and lowest, and its red, are marked in a chart.
+        root.getElementById('look-smooth-row')!.hidden = !chart && !spark;
+        root.getElementById('look-extremes-row')!.hidden = !chart;
+        root.getElementById('look-threshold-row')!.hidden = !limit;
         const parts = lookParts(widgetId, look.view);
+        row('digits', parts.text);
+        root.getElementById('look-shape')!.hidden = !share && !spark && !chart && !viewing && !marks.length && !parts.text;
+        // The colours of a widget whose view on screen has none to take.
         for (const [key, on] of [['accent', parts.accent], ['second', parts.second]] as const) {
             const el = box.querySelector<HTMLElement>(`[data-colour="${key}"]`);
             if (el) el.hidden = !on;
@@ -219,6 +234,7 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
             b.setAttribute('aria-checked', String(now === b.dataset.value));
         });
         levels.checked = look.levels;
+        for (const key of MARKS) (root.getElementById(`look-${key}`) as HTMLInputElement).checked = look[key];
         box.querySelectorAll<HTMLElement>('[data-preset]').forEach(b => b.setAttribute('aria-pressed', String(sameLook(look, presetLook(b.dataset.preset!, look)))));
         box.querySelectorAll<HTMLElement & { value: string }>('[data-pick]').forEach(p => {
             const now = look[p.dataset.pick as Colour];
@@ -269,6 +285,7 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
         if (el.closest('#look-limits')) return;
         if (el === range) choose('tint', el.value);
         else if (el === levels) { look = { ...look, levels: levels.checked }; draw(); }
+        else if (MARKS.includes(el.id.slice(5) as typeof MARKS[number])) { look = { ...look, [el.id.slice(5)]: el.checked }; draw(); }
         else if (el.dataset.pick) choose(el.dataset.pick, el.value.toLowerCase());
     });
     draw();
@@ -349,6 +366,7 @@ function tilePreview(host: HTMLElement, itemId: number) {
             share: any('share'), spark: any('spark'), level: any('level'),
             figures: figures.some(f => f.dataset.own === 'bar') ? 'bar' : 'number',
             chart: tile?.querySelector<HTMLElement>('.plot')?.dataset.own ?? '',
+            limit: !!tile?.querySelector('.plot[data-limit]'),
             marks: marksIn(tile),
         };
     };

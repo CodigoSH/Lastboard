@@ -14,6 +14,7 @@ import { eventBus, EVENTS } from '../../services/EventBus';
 import { InfraTile } from '../shell/infraTile';
 import type { Shape } from '../shell/figure';
 import { readLook } from '../../services/widgetLook';
+import { arrive } from '../shell/arrive';
 
 interface PxOverview {
     nodes: WNode[];
@@ -105,6 +106,7 @@ class ProxmoxWidget extends HTMLElement {
     drawnWith(shape: Shape): string { return this._tile.drawnWith(shape); }
 
     connectedCallback() {
+        arrive(this);
         this.readConfig();
         this._tile.connect();
         this.refreshBody();

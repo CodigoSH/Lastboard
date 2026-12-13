@@ -185,6 +185,9 @@ ${CLOCK_VIEWS_CSS}
 .big.date b { font-weight: 650; letter-spacing: -.04em; }
 .big.date span { font-size: max(11px, .19em); font-weight: 400; color: var(--text-dim); }
 .one .big:is(.analog, .date) + .sub, .one .sub.city:has(+ .big:is(.analog, .stacked, .date)) { display: none; }
+/* The letters its owner chose for the figures, over each view's own. */
+.big:not(.analog, .day, .cdn, .stacked, .date), .big.stacked b, .big.date b { font-family: var(--fig-font, inherit); font-weight: var(--fig-weight, 650); }
+.big.day, .cdn b { font-family: var(--fig-font, var(--font-sans)); font-weight: var(--fig-weight, 200); }
 `;
 
 customElements.define('widget-clock', ClockWidget);

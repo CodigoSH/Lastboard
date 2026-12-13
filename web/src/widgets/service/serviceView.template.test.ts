@@ -413,3 +413,64 @@ describe('the past of a figure', () => {
         expect(html.match(/data-can="spark"/g)?.length).toBe(1);
     });
 });
+
+describe('what can be marked on a chart', () => {
+    const H4 = [0, 1, 2, 3].map(i => i * 3_600_000);
+    const one = (points: (number | null)[], more: object = {}) => ({ key: 'k', kind: 'lines', title: 't', times: H4, series: [{ label: 'a', tone: 'ok', unit: '%', points }], ...more });
+    const draw = (c: any, look: object = {}) => chartHtml(c, words, false, { figures: '', chart: '', levels: false, ...look });
+
+    test('a line bends through its readings when asked, and its fill with it', () => {
+        const c = one([10, 60, 20, 80]);
+        expect(draw(c)).toContain('<polyline class="line"');
+        const smooth = draw(c, { smooth: true });
+        expect(smooth).toMatch(/<path class="line" d="M[^"]+C/);
+        expect(smooth).toMatch(/<path class="area" [^>]*d="M[^"]+ L[\d.]+,\d+ L[\d.]+,\d+ Z"/);
+        expect(smooth).not.toContain('<polyline');
+    });
+
+    test('the highest and the lowest are marked with their values, only when asked', () => {
+        const c = one([10, 60, 20, 80]);
+        expect(draw(c)).not.toContain('class="ext');
+        const html = draw(c, { extremes: true });
+        expect(html).toMatch(/<span class="ext hi end" style="left:100\.00%;top:[\d.]+%;--c:var\(--ok\)"><b dir="ltr">80[^<]*%<\/b><\/span>/);
+        expect(html).toMatch(/<span class="ext lo start" style="left:0\.00%;/);
+        // Further up the chart, nearer its top.
+        const top = (cls: string) => Number(html.match(new RegExp(`ext ${cls}[^"]*" style="left:[\\d.]+%;top:([\\d.]+)%`))![1]);
+        expect(top('hi')).toBeLessThan(top('lo'));
+    });
+
+    test('nothing is marked on a flat line, nor where readings are columns of colour', () => {
+        expect(draw(one([5, 5, 5, 5]), { extremes: true })).not.toContain('class="ext');
+        expect(draw(one([10, 60, 20, 80]), { extremes: true, chart: 'bars' })).not.toContain('class="ext');
+        expect(draw(one([10, 60, 20, 80]), { extremes: true, chart: 'heat' })).not.toContain('class="ext');
+    });
+
+    test('where a reading turns red, a line, with the band above it', () => {
+        const c = one([10, 60, 20, 80], { limit: [70, 90] });
+        expect(draw(c)).not.toContain('class="thr"');
+        const html = draw(c, { threshold: true });
+        expect(html).toContain('data-limit');
+        const y = Number(html.match(/<line class="thr" x1="0" x2="\d+" y1="([\d.]+)"/)![1]);
+        expect(html).toMatch(new RegExp(`<rect class="hot" x="0" y="0\\.0" width="\\d+" height="${y.toFixed(1).replace('.', '\\.')}"`));
+    });
+
+    test('where less is worse, the band is under the line', () => {
+        const html = draw(one([10, 60, 20, 80], { limit: [40, 15] }), { threshold: true });
+        const y = html.match(/<line class="thr" x1="0" x2="\d+" y1="([\d.]+)"/)![1];
+        expect(html).toContain(`<rect class="hot" x="0" y="${y}"`);
+    });
+
+    test('the line is on the chart however far below it the readings are, and only then is the chart that tall', () => {
+        const low = one([10, 20, 30, 25], { limit: [70, 90] });
+        const y = Number(draw(low, { threshold: true }).match(/<line class="thr" x1="0" x2="\d+" y1="([\d.]+)"/)![1]);
+        expect(y).toBeGreaterThan(0);
+        // The highest reading stands lower than without the line.
+        const peak = (html: string) => Number(html.match(/ext hi[^"]*" style="left:[\d.]+%;top:([\d.]+)%/)![1]);
+        expect(peak(draw(low, { threshold: true, extremes: true }))).toBeGreaterThan(peak(draw(low, { extremes: true })));
+    });
+
+    test('no line where the chart has no limits, or drawn as columns', () => {
+        expect(draw(one([10, 60, 20, 80]), { threshold: true })).not.toContain('class="thr"');
+        expect(draw(one([10, 60, 20, 80], { limit: [70, 90] }), { threshold: true, chart: 'bars' })).not.toContain('class="thr"');
+    });
+});

@@ -449,7 +449,7 @@ export const HEALTH_CSS = `
 .mc i, .nethead i { display: flex; align-items: center; gap: 6px; font: 500 calc(9.5px * var(--fs, 1))/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-dim); font-style: normal; white-space: nowrap; overflow: hidden; }
 .mc i > span:last-child, .nethead i > span:last-child { overflow: hidden; text-overflow: ellipsis; }
 .pip { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--mc); box-shadow: 0 0 8px var(--mc); }
-.mc b { display: block; margin-top: 7px; font: 300 calc(30px * var(--fs, 1))/1 var(--font-sans); letter-spacing: -.04em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc b { display: block; margin-top: 7px; font: 300 calc(30px * var(--fs, 1))/1 var(--font-sans); font-family: var(--fig-font, var(--font-sans)); font-weight: var(--fig-weight, 300); letter-spacing: -.04em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mcs.one .mc b { font-size: calc(22px * var(--fs, 1)); margin-top: 5px; }
 .hv b small { font-size: calc(12px * var(--fs, 1)); font-weight: 400; color: var(--text-dim); margin-inline-start: 2px; letter-spacing: 0; }
 .mc .spk { display: block; width: 100%; height: 22px; margin-top: 6px; }
@@ -478,7 +478,7 @@ export const HEALTH_CSS = `
 .gauge .tr { stroke: var(--track); }
 .gauge .arc { stroke: currentColor; filter: drop-shadow(0 0 5px currentColor); }
 .gauge .rv { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-main); }
-.gauge .rv b { font: 300 27cqw/1 var(--font-sans); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.gauge .rv b { font: 300 27cqw/1 var(--font-sans); font-family: var(--fig-font, var(--font-sans)); font-weight: var(--fig-weight, 300); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .gauge .rv b small { font-size: .42em; }
 .gauge .rv i { margin-top: 5cqw; max-width: 80%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 max(8px, 8cqw)/1 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--text-dim); font-style: normal; }
 .sub { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin: 8px 14px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: color-mix(in srgb, var(--text-main) 2%, transparent); }
@@ -490,7 +490,7 @@ export const HEALTH_CSS = `
 .corehead, .nethead { display: flex; gap: 28px; padding: 12px 16px 4px; flex: none; min-width: 0; }
 .corehead > div, .nethead > div { min-width: 0; }
 .corehead i { display: block; font: 500 calc(9.5px * var(--fs, 1))/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-dim); font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.corehead b, .nethead b { display: block; margin-top: 6px; font: 300 calc(28px * var(--fs, 1))/1 var(--font-sans); letter-spacing: -.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.corehead b, .nethead b { display: block; margin-top: 6px; font: 300 calc(28px * var(--fs, 1))/1 var(--font-sans); font-family: var(--fig-font, var(--font-sans)); font-weight: var(--fig-weight, 300); letter-spacing: -.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .corehead b.thin { font-size: calc(22px * var(--fs, 1)); }
 .corehead b.thin span { color: var(--text-dim); font-size: .75em; margin-inline-start: 8px; }
 .cores { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 6px; padding: 10px 16px 12px; }

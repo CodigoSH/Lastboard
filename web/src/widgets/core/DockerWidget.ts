@@ -30,6 +30,7 @@ import { holdReading } from '../../services/infraReadings';
 import { InfraTile } from '../shell/infraTile';
 import type { Shape } from '../shell/figure';
 import { readLook } from '../../services/widgetLook';
+import { arrive } from '../shell/arrive';
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -157,6 +158,7 @@ class DockerWidget extends HTMLElement {
     drawnWith(shape: Shape): string { return this._tile.drawnWith(shape); }
 
     connectedCallback() {
+        arrive(this);
         this._tile.connect();
         this.refreshBody();
         this.loadContainers();

@@ -17,6 +17,7 @@ class FakeElement {
     }
     closest() { return null; }
     getBoundingClientRect() { return { width: 216, height: 216 }; }
+    toggleAttribute() {}
 }
 
 const NAMES = ['HTMLElement', 'customElements', 'ResizeObserver'] as const;

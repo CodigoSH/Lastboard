@@ -205,7 +205,7 @@ function minutesOf(points: HealthPoint[] | undefined, metric: Metric): (number |
 }
 
 /** The last hour of the first figure shown, on an even scale of minutes: one nobody read is a gap in its line. */
-export function hourChart(c: TelemetryConfig, points: HealthPoint[] | undefined, imperial: boolean): Chart | null {
+export function hourChart(c: TelemetryConfig, points: HealthPoint[] | undefined, imperial: boolean, shape?: Shape): Chart | null {
     const metric = metricsOf(c)[0];
     const column = METRICS.indexOf(metric) + 1;
     if (!points || points.filter(p => typeof p[column] === 'number').length < 2) return null;
@@ -222,6 +222,8 @@ export function hourChart(c: TelemetryConfig, points: HealthPoint[] | undefined,
         }],
         // A share is drawn from zero; a temperature, by how it changes.
         fit: metric === 'temp',
+        // Its limits, in the degrees it is drawn in.
+        limit: limitsOf(c, shape)[metric].map(v => (metric === 'temp' ? degrees(v, imperial) : v)) as [number, number],
     };
 }
 
@@ -275,7 +277,7 @@ export function telemetryHtml(c: TelemetryConfig, r: Readings, points: HealthPoi
 
     const parts: string[] = [];
     if (drawsChart(c, f)) {
-        const chart = hourChart(c, points, f.imperial);
+        const chart = hourChart(c, points, f.imperial, f.shape);
         parts.push(chart ? chartHtml(chart, words, tier === 'full', f.shape) : note(f.reason || words.t('widget.telemetry.history_wait')));
     }
     if (drawsProcesses(c, f)) parts.push(processesHtml(r.processes, f.h, words));

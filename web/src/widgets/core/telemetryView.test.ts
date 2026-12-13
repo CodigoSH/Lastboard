@@ -139,6 +139,10 @@ describe('the last hour', () => {
         expect(chart.series[0]).toMatchObject({ label: 'widget.telemetry.temp', unit: '°F' });
         expect(chart.series[0].points.slice(-2)).toEqual([50, 68]);
         expect(chart.fit).toBe(true);
+        // Its red line in the degrees it is drawn in, by the limits its owner chose.
+        expect(chart.limit).toEqual([122, 158]);
+        expect(hourChart({ metrics: ['temp'], look: { limits: { temp: [50, 60] } } } as any, [[0, 1, 2, 10], [60, 1, 2, 20]], false)!.limit).toEqual([50, 60]);
+        expect(hourChart({}, [[0, 10, 1, 1], [60, 20, 1, 1]], false)!.limit).toEqual([60, 80]);
     });
     test('says when it starts, and gives its place to the rest when it is off', () => {
         expect(draw(3, 2, {}, ALL, {}, points(10, null))).toContain('widget.telemetry.history_wait');

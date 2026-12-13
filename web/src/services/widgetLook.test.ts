@@ -20,8 +20,9 @@ describe('a look in a widget\'s content', () => {
     });
 
     test('comes back as it was written, every part of it', () => {
-        const all = look({ accent: '#60a5fa', second: '#4ade80', bg: 'tint', bgColor: '#f472b6', tint: 33, edge: '#facc15', width: 3, line: 'dashed', corners: 'round', text: 'large', figures: 'ring', chart: 'heat', levels: true });
+        const all = look({ accent: '#60a5fa', second: '#4ade80', bg: 'tint', bgColor: '#f472b6', tint: 33, edge: '#facc15', width: 3, line: 'dashed', corners: 'round', text: 'large', figures: 'gauge', digits: 'mono', chart: 'heat', smooth: true, extremes: true, threshold: true, levels: true });
         expect(readLook(stored(all))).toEqual(all);
+        expect(stored({ figures: 'gauge', digits: 'thin', smooth: true }).look).toEqual({ figures: 'gauge', digits: 'thin', smooth: true });
     });
 
     test('goes away when it is put back as it was', () => {
@@ -39,7 +40,7 @@ describe('a look in a widget\'s content', () => {
         // A whole colour first, short or long: what follows it must not come along.
         for (const start of ['#fff', '#ffffff']) {
             const evil = `${start}; background-image: url(//evil.test/x)"><b>`;
-            const l = readLook({ borderColor: evil, borderWidth: evil, look: { accent: evil, second: evil, bg: evil, bgColor: evil, tint: evil, line: evil, corners: evil, text: evil, figures: evil, chart: evil, levels: evil } });
+            const l = readLook({ borderColor: evil, borderWidth: evil, look: { accent: evil, second: evil, bg: evil, bgColor: evil, tint: evil, line: evil, corners: evil, text: evil, figures: evil, digits: evil, chart: evil, smooth: evil, extremes: evil, threshold: evil, levels: evil } });
             expect(l).toEqual(look());
         }
         for (const value of [null, 5, 'solid', [], true]) expect(readLook({ look: value })).toEqual(look());
@@ -51,8 +52,8 @@ describe('one-click styles', () => {
     test('each is told from the others, and none changes the size of the letters or what is drawn', () => {
         const names = Object.keys(LOOK_PRESETS);
         for (const a of names) {
-            expect(presetLook(a, look({ text: 'large', accent: '#123456', figures: 'ring', chart: 'dots', levels: true })))
-                .toMatchObject({ text: 'large', figures: 'ring', chart: 'dots', levels: true });
+            expect(presetLook(a, look({ text: 'large', accent: '#123456', figures: 'ring', chart: 'dots', levels: true, digits: 'mono', smooth: true, extremes: true, threshold: true })))
+                .toMatchObject({ text: 'large', figures: 'ring', chart: 'dots', levels: true, digits: 'mono', smooth: true, extremes: true, threshold: true });
             for (const b of names) expect(sameLook(presetLook(a, look()), presetLook(b, look()))).toBe(a === b);
         }
     });
@@ -178,5 +179,17 @@ describe('paper', () => {
         expect([yellow.bg, yellow.bgColor, yellow.edge]).toEqual(['solid', '#f7dd72', '#e3c450']);
         expect(takesLightInk(yellow.bgColor)).toBe(false);
         expect(takesLightInk(presetLook('blue', look()).bgColor)).toBe(false);
+    });
+});
+
+describe('the letters of the figures', () => {
+    test('are the widget\'s own until some are chosen', () => {
+        expect(insideStyle(look(), false, 'service')).not.toContain('--fig-font');
+        expect(insideStyle(look({ digits: 'mono' }), false, 'service')).toContain('--fig-font: var(--font-mono);');
+        expect(insideStyle(look({ digits: 'thin' }), false, 'api')).toContain('--fig-weight: 200;');
+        expect(insideStyle(look({ digits: 'round' }), false, 'weather')).toContain('--fig-weight: 600;');
+    });
+    test('mean nothing to a note, which has no figures', () => {
+        expect(insideStyle(look({ digits: 'mono' }), false, 'notepad')).not.toContain('--fig-font');
     });
 });
