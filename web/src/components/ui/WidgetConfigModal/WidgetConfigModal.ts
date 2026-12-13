@@ -25,6 +25,7 @@ import { METRICS, TELEMETRY_PARTS } from '../../../widgets/core/telemetryView';
 import { PLAIN_FORMS, SHOW_FORMS, zoneRows, sectionForm } from './WidgetConfigModal.forms.template';
 import { setupPasswordToggles } from '../../../services/passwordToggle';
 import { cleanWidgetTitle, widgetTakesPill } from '../../../services/widgetTitle';
+import { bindRadioKeys } from '../../../services/radioKeys';
 import { bindRowReorder } from '../../../services/rowReorder';
 import { arrangeBy, mergeOrder } from '../../../services/rowOrder';
 import { containerKey, entryOf, inChosenOrder, isShown, settleOrder, settleRows, type ContainerRow } from '../../../services/dockerContainers';
@@ -94,6 +95,7 @@ class WidgetConfigModal extends HTMLElement {
         this.attachShadow({ mode: 'open' });
         adoptSharedStyles(this.shadowRoot);
         setupPasswordToggles(this.shadowRoot!);
+        bindRadioKeys(this.shadowRoot!);
     }
 
     connectedCallback() {

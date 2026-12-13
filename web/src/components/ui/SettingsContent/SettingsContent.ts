@@ -39,6 +39,7 @@ import { userProfilesTemplate, userPermsTemplate, userSummaryTemplate } from './
 import { connectionKinds, DEFAULT_SOCKET, fetchDockerSettings, isLockedHost, saveDockerSettings, startingKind, type AccountDockerHost, type DockerEngine, type DockerHostEdit, type DockerHostType } from '../../../services/dockerHosts';
 import { agentIsOld, fetchAgentVersion, fetchContainers, fetchEngine, hostErrorKey } from '../../../services/dockerShared';
 import { isEnter } from '../../../services/imeKeys';
+import { bindRadioKeys } from '../../../services/radioKeys';
 import css from './SettingsContent.css' with { type: 'text' };
 
 /** The engine the host form's two-button choice is on. Anything but Podman is Docker. */
@@ -141,6 +142,7 @@ class SettingsContent extends HTMLElement {
         super();
         this.attachShadow({ mode: 'open' });
         adoptSharedStyles(this.shadowRoot);
+        bindRadioKeys(this.shadowRoot!);
         // Safe initial state while loading
         this.prefs = {
             accent_color: '#e8520e',
