@@ -10,6 +10,8 @@ import { showsForecast, weatherShows, type WeatherPart } from '../../../widgets/
 import { dockerShows, type DockerPart } from '../../../services/dockerWidget';
 import { proxmoxShows, type ProxmoxPart } from '../../../services/proxmoxWidget';
 import { telemetrySourceTemplate } from './TelemetrySourceForm';
+import { DEFAULT_LIMITS, LIMITED, limitsOf, shownLimit, type Limited } from '../../../widgets/core/healthLimits';
+import { userStore } from '../../../store/userStore';
 
 /**
  * The General tab of each widget whose form is plain markup: one function per
@@ -201,6 +203,27 @@ export function telemetryForm(content: any): string {
     `;
 }
 
+const LIMIT_LABELS: Record<Limited, string> = { cpu: 'widget.telemetry.cpu', ram: 'widget.telemetry.ram', temp: 'widget.telemetry.temp', disk: 'server_info.disk' };
+
+/** From where each reading turns amber and red: empty is the usual, shown as the field's placeholder. */
+function limitsHtml(content: any): string {
+    const imperial = userStore.getUser()?.preferences?.unit_system === 'imperial';
+    const own = limitsOf(content);
+    const kept = (k: Limited) => content?.limits?.[k] !== undefined && own[k].join() !== DEFAULT_LIMITS[k].join();
+    const unit = (k: Limited) => (k === 'temp' ? (imperial ? '°F' : '°C') : '%');
+    const input = (k: Limited, i: 0 | 1, label: string) => {
+        const usual = shownLimit(k, DEFAULT_LIMITS[k][i], imperial);
+        const value = kept(k) ? String(shownLimit(k, own[k][i], imperial)) : '';
+        return `<input type="number" id="limit-${k}-${i}" inputmode="decimal" min="1" step="1" value="${esc(value)}" placeholder="${esc(String(usual))}"`
+            + ` aria-label="${esc(`${i18n.t(LIMIT_LABELS[k])} · ${i18n.t(label)} (${unit(k)})`)}">`;
+    };
+    const rows = LIMITED.map(k => `<span>${esc(i18n.t(LIMIT_LABELS[k]))} <small>${esc(unit(k))}</small></span>`
+        + `${input(k, 0, 'widget.telemetry.limit_warn')}${input(k, 1, 'widget.telemetry.limit_bad')}`).join('');
+    return `<div class="svc-limits field-group" id="telemetry-limits"><b></b><b class="warn">${esc(i18n.t('widget.telemetry.limit_warn'))}</b>`
+        + `<b class="bad">${esc(i18n.t('widget.telemetry.limit_bad'))}</b>${rows}</div>`
+        + `<small class="svc-hint" id="telemetry-limits-hint" role="alert">${esc(i18n.t('widget.telemetry.limits_hint'))}</small>`;
+}
+
 export function telemetryShowForm(content: any): string {
     const metric = (m: 'cpu' | 'ram' | 'temp') => check(`metric-${m}`, `widget.telemetry.${m}`, metricsOf(content).includes(m));
     const part = (p: TelemetryPart, label: string, from = '') => check(`telemetry-show-${p}`, label, telemetryShows(content, p), from);
@@ -210,6 +233,7 @@ export function telemetryShowForm(content: any): string {
             part('load', 'widget.telemetry.load', more), part('net', 'widget.telemetry.network', more))}
             <small class="svc-hint">${i18n.t('widget.telemetry.metrics_hint')}</small>`)}
         ${group('widget.service.group_chart', checks(part('history', 'widget.telemetry.last_hour')))}
+        ${group('widget.telemetry.limits', limitsHtml(content))}
         <div class="remote-fields" data-for="local glances">${group('widget.service.group_lists', `${checks(part('processes', 'widget.telemetry.processes_title'))}
             <small class="svc-hint">${i18n.t('widget.telemetry.processes_hint')}</small>`)}</div>
         ${footGroup('telemetry-show-name', telemetryShows(content, 'name'), [])}

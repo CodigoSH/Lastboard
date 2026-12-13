@@ -40,6 +40,7 @@ export interface Look {
 export const VIEWS: Readonly<Record<string, readonly string[]>> = {
     clock: ['digital', 'analog', 'stacked', 'date'],
     weather: ['days', 'ranges', 'rain'],
+    telemetry: ['panel', 'rings', 'cores', 'disks', 'net', 'classic'],
     monitor: ['list', 'grid', 'latency'],
     docker: ['list', 'bars', 'grid'],
     proxmox: ['list', 'bars', 'grid'],
@@ -142,7 +143,9 @@ export function sameLook(a: Look, b: Look): boolean {
  */
 export function lookParts(widgetId: unknown, view = ''): { accent: boolean; second: boolean; text: boolean } {
     const note = widgetId === 'notepad' || widgetId === 'markdown';
-    return { accent: !note && (widgetId !== 'clock' || !!view), second: widgetId === 'service' || (widgetId === 'weather' && view === 'rain'), text: !note };
+    return { accent: !note && (widgetId !== 'clock' || !!view), second: widgetId === 'service' || (widgetId === 'weather' && view === 'rain')
+        // Server Health draws its memory and what goes out in it, in every view but the classic one.
+        || (widgetId === 'telemetry' && view !== 'classic'), text: !note };
 }
 
 const channels = (colour: string): number[] => [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16));

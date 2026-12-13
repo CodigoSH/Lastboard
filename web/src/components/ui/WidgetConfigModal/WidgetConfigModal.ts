@@ -22,6 +22,7 @@ import { initLookForm, lookFormTemplate } from './LookForm';
 import { appearanceControlsTemplate, widgetTitleField } from './WidgetConfigModal.template';
 import { lookFor, PLAIN_LOOK, readLook, sameLook, writeLook, type Look } from '../../../services/widgetLook';
 import { METRICS, TELEMETRY_PARTS } from '../../../widgets/core/telemetryView';
+import { LIMITED, typedLimits, type Limited } from '../../../widgets/core/healthLimits';
 import { PLAIN_FORMS, SHOW_FORMS, zoneRows, sectionForm } from './WidgetConfigModal.forms.template';
 import { setupPasswordToggles } from '../../../services/passwordToggle';
 import { cleanWidgetTitle, widgetTakesPill } from '../../../services/widgetTitle';
@@ -746,6 +747,8 @@ class WidgetConfigModal extends HTMLElement {
 
     /** False when a secret would not save and nothing is to be written. */
     private async readTelemetry(newContent: Record<string, any>): Promise<boolean> {
+        // Nothing is saved, a password neither, while a pair of limits cannot be.
+        if (!this.readLimits(newContent)) return false;
         for (const k of ['source', 'url', 'username', 'header_name', 'cpu_path', 'ram_path', 'ram_used_path', 'ram_total_path', 'temp_path', 'link']) delete newContent[k];
         const root = this.shadowRoot!;
         const settings = readSourceSettings(root);
@@ -759,6 +762,29 @@ class WidgetConfigModal extends HTMLElement {
         const on = (id: string) => !!(root.getElementById(id) as HTMLInputElement | null)?.checked;
         newContent.metrics = METRICS.filter(m => on(`metric-${m}`));
         newContent.show = Object.fromEntries(TELEMETRY_PARTS.map(p => [p, on(`telemetry-show-${p}`)]));
+        return true;
+    }
+
+    /** False, with the pair marked and said, when a reading's amber is not below its red. */
+    private readLimits(newContent: Record<string, any>): boolean {
+        const root = this.shadowRoot!;
+        const box = root.getElementById('telemetry-limits');
+        if (!box) return true;
+        const value = (id: string) => (root.getElementById(id) as HTMLInputElement | null)?.value ?? '';
+        const typed = Object.fromEntries(LIMITED.map(k => [k, [value(`limit-${k}-0`), value(`limit-${k}-1`)]])) as Record<Limited, [string, string]>;
+        const { limits, wrong } = typedLimits(typed, userStore.getUser()?.preferences?.unit_system === 'imperial');
+        box.querySelectorAll('input').forEach(i => i.removeAttribute('aria-invalid'));
+        const hint = root.getElementById('telemetry-limits-hint');
+        if (wrong) {
+            for (const i of [0, 1]) root.getElementById(`limit-${wrong}-${i}`)?.setAttribute('aria-invalid', 'true');
+            if (hint) { hint.textContent = i18n.t('widget.telemetry.limits_wrong'); hint.classList.add('svc-bad'); }
+            // It is on the tab of what is shown, which may not be the one open.
+            this.switchTab('show');
+            (root.getElementById(`limit-${wrong}-0`) as HTMLInputElement | null)?.focus();
+            return false;
+        }
+        if (Object.keys(limits).length) newContent.limits = limits;
+        else delete newContent.limits;
         return true;
     }
 

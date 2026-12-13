@@ -206,6 +206,15 @@ function tilePreview(host: HTMLElement, itemId: number) {
             :host { display: block; position: relative; padding: 0; }
             .bookmark-grid__card { width: ${w}px; height: ${h}px !important; max-width: none; max-height: none; aspect-ratio: auto !important; transition: none; }</style>
             <div data-type="widget"><div item-id="${itemId}"></div></div>`;
+        // A widget that went to read what a tried view needs says when it has it.
+        if (source !== widget) {
+            const again = () => {
+                // A settings window closed since: it lets go.
+                if (!host.isConnected || source !== widget) { widget.removeEventListener('redrawn', again); return; }
+                if (last) paint(...last);
+            };
+            widget.addEventListener('redrawn', again);
+        }
         source = widget;
         card = root.querySelector<HTMLElement>('[data-type]')!;
         inside = card.firstElementChild as HTMLElement;
@@ -226,7 +235,9 @@ function tilePreview(host: HTMLElement, itemId: number) {
         card.dataset.scale = String(scale);
     };
 
+    let last: [Look, unknown] | null = null;
     const paint = (look: Look, widgetId: unknown) => {
+        last = [look, widgetId];
         if (!card || !inside) return;
         card.className = `bookmark-grid__card${card.dataset.kind}${tileClass(look, false)}`;
         card.style.cssText = `padding: ${card.dataset.top} 0 0 !important; position: absolute; left: 0; top: 0; transform-origin: 0 0; transform: scale(${card.dataset.scale}); ${tileStyle(look, false)}`;

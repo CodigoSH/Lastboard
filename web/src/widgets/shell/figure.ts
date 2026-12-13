@@ -20,6 +20,8 @@ export interface FigureParts {
     level?: '' | 'warn' | 'bad';
     /** The higher its share the worse, so it can be told by colours. */
     strains?: boolean;
+    /** Its level is its widget's own verdict, by limits its owner may have moved: colours tell that one, not 70 and 90. */
+    judged?: boolean;
     /** A share of this widget has its bar while its owner chooses nothing. */
     bar?: boolean;
     /** Without a bar it keeps the place of one, so the figures of a row stand level. */
@@ -80,7 +82,7 @@ export function figureHtml(p: FigureParts, shape?: Shape): string {
     const share = p.share === undefined ? undefined : Number(Math.min(100, Math.max(0, p.share)).toFixed(1));
     const kind = shape?.figures || (p.bar || p.spacer ? 'bar' : 'number');
     const told = !!shape?.levels && !!p.strains && share !== undefined;
-    const level = told ? (share >= LEVELS.bad ? 'bad' : share >= LEVELS.warn ? 'warn' : 'good') : p.level || '';
+    const level = told ? (p.judged ? p.level || 'good' : share >= LEVELS.bad ? 'bad' : share >= LEVELS.warn ? 'warn' : 'good') : p.level || '';
     const mark = level && ` ${level}`;
     // A share its widget warns about by itself says so on its bar; told by colours, on its value too.
     const tone = told || share === undefined ? level || p.tone || '' : p.tone || '';

@@ -223,11 +223,12 @@ describe('Server Health of another server after its settings change', () => {
     test('asks for the last hour when its size shows it, and not when its owner does not', async () => {
         const s = server(remote('http://old.test'));
         await mount('widget-telemetry');
-        expect(s.urls[0]).toEndWith('/remote-stats?history=1');
+        // The panel's foot says how long it has been up and how loaded it is.
+        expect(s.urls[0]).toEndWith('/remote-stats?want=uptime,load,disk&history=1');
         const done = save({ id: ID, content: JSON.stringify({ ...remote('http://old.test'), metrics: ['cpu'], show: { history: false } }) });
         await s.saves[0]();
         await done;
-        expect(s.urls[1]).toEndWith('/remote-stats?want=disk,load');
+        expect(s.urls[1]).toEndWith('/remote-stats?want=uptime,load,disk');
     });
 
     test('goes on as it was when the new settings are not saved', async () => {

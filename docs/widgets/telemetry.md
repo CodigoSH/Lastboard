@@ -8,9 +8,29 @@ The figures of a server — CPU, RAM, temperature and more — with the last hou
 
 ![Telemetry Widget](../assets/w-telemetry.png)
 
+## Views
+
+Choose the view in the **Personalize** tab. A widget nobody chose one for shows the **Panel**.
+
+| View | What it shows |
+| :--- | :--- |
+| **Panel** | The figures in a row, each with its last hour as a small line, over a chart of the last hour with a line for each of CPU, RAM and TEMP you show. |
+| **Rings** | CPU, RAM and the disk as rings, with the temperature, the network and the load under them when there is room. |
+| **Cores** | Each processor core as a bar, with the total use and the load of the last 1, 5 and 15 minutes. |
+| **Disks** | Each disk with how full it is: the space used, the size and the share. Two, four or eight of them, as the height allows. |
+| **Network** | What comes in and what goes out now, over the last hour of both, with the highest of the hour. |
+| **As before** | The widget as it was before the views came: the figures as bars, the chart of the first figure and the list of programs. |
+
+- **One row high**, every view is a row of the figures.
+- **Cores**, **Disks** and **Network** need a source that gives them: **This server**, **Glances** or **Netdata**. With **Custom JSON** you can choose the Panel, the Rings and As before.
+- **Disks** on this server lists each local file system once, the root first: network shares and the system's own mounts are left out.
+- Each reading keeps its color in every view: CPU takes the **Main color**, RAM and what goes out take the **Second chart color**.
+- Pointing at a chart, or moving along it with the arrow keys, says the time and each value.
+- Turn **Last hour** off and the Panel draws neither its chart nor the small lines.
+
 ## What the widget shows
 
-How much of it you see depends on the size you give the widget:
+What follows is the view **As before**. How much of it you see depends on the size you give the widget:
 
 | Size | What it shows |
 | :--- | :--- |
@@ -29,10 +49,10 @@ The figures come in this order, and the ones there is no column for are left out
 | **Load** | The load average of the last minute, as the system gives it. |
 | **Network** ↓ ↑ | What comes in and what goes out, each second, through the server's connection to the network. |
 
-A bar turns amber and then red as the value climbs: above **60%** and **80%** for CPU and RAM, above **75%** and **90%** for the disk. The temperature changes color above **50 °C** and **70 °C**, whichever unit you display.
+A figure turns amber and then red as the value climbs: from **60%** and **80%** for CPU and RAM, from **75%** and **90%** for the disk. The temperature changes color from **50 °C** and **70 °C**. You can move each of them in **Warnings** — see [Configuration Options](#configuration-options).
 
 - **The chart** is the last hour of the first figure you show among CPU, RAM and TEMP, one reading a minute. Point at it, or move along it with the arrow keys, to read a value. It is kept in memory, so it starts again when Lastboard restarts. A minute in which the server did not answer is a gap in the line.
-- **Most CPU use** adds up the processes of each program and gives their share of the whole machine. It is off until you turn it on. This server's list is only for the administrator.
+- **Most CPU use** adds up the processes of each program and gives their share of the whole machine. It is off until you turn it on, and only the view As before shows it. This server's list is only for the administrator.
 - **The foot** names the server and says how often it is read or, for a server with a page of its own, has an **Open** link. Turn off **Show the footer** to give its room to the rest; a server that does not answer is still said.
 
 ## Configuration Options
@@ -42,7 +62,7 @@ A bar turns amber and then red as the value climbs: above **60%** and **80%** fo
 | **Source** | This server | Where the numbers come from: **This server**, **Glances**, **Netdata** or **Custom JSON**. |
 | **Refresh Rate** | 5s | How often the widget redraws, or asks the other server when it reads one: **5s, 10s, 30s or 1m**. A widget saved earlier with 1s or 2s now runs at 5s. |
 
-In **What to show** you choose the figures, the chart, the list of programs and the foot. Of CPU, RAM and TEMP at least one has to stay on — the last one you try to switch off comes back. Network and the list of programs start off.
+In **What to show** you choose the figures, the chart, the list of programs and the foot, and in **Warnings** from where each figure turns amber and red. Leave a box empty for the usual value; amber has to be below red. The temperature is typed in the unit of your preferences. Of CPU, RAM and TEMP at least one has to stay on — the last one you try to switch off comes back. Network and the list of programs start off.
 
 The **Personalize** tab is [how the widget looks](personalize.md). The **General** tab begins with the **Title** — a name shown on the tile's top border, like the one a section wears (leave it empty for none).
 

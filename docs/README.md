@@ -61,7 +61,7 @@ the size of its letters. See [Personalize a widget](widgets/personalize.md).
 | Widget | What it does | Configuration |
 | :--- | :--- | :--- |
 | **[Clock](widgets/clock.md)** *(Time)* | The time and date for a city you search for, on that city's time zone. Several clocks, or several cities in one | 12/24 h, date, city, seconds, sunrise and sunset, other time zones |
-| **[Telemetry](widgets/telemetry.md)** *(Server Health)* | CPU, RAM, temperature, disk, load and network, with the last hour as a chart — of the machine Lastboard runs on with no agent and no exporter, or of another server through Glances, Netdata or a JSON endpoint | Source, what to show, refresh rate |
+| **[Telemetry](widgets/telemetry.md)** *(Server Health)* | CPU, RAM, temperature, disk, load and network, with the last hour as a chart, each core and each disk — of the machine Lastboard runs on with no agent and no exporter, or of another server through Glances, Netdata or a JSON endpoint | Source, what to show, warnings, view, refresh rate |
 | **[Weather](widgets/weather.md)** | Current conditions, the next 24 hours and the days ahead, from Open-Meteo. No API key | Coordinates, forecast days, what to show |
 | **[Notepad](widgets/notepad.md)** | A rich-text scratchpad with a toolbar: headings, colors, lists, checklists, links, images | None — you write in it |
 | **[Markdown](widgets/markdown.md)** | A Markdown block rendered on the board, with a source/preview toggle | None — you write in it |

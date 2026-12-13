@@ -61,17 +61,28 @@ describe('what each size shows', () => {
 });
 
 describe('the figures', () => {
-    test('the bars and the temperature change colour past today\'s thresholds', () => {
+    test('the bars and the temperature change colour from the usual limits, as the settings say them', () => {
         const bar = (r: Partial<Readings>) => (draw(5, 2, {}, { ...THREE, ram: 50, ...r }).match(/class="bar (warn|bad)"/g) ?? []).join();
-        expect(bar({ cpu: 60, ram: 60 })).toBe('');
-        expect(bar({ cpu: 61 })).toContain('warn');
-        expect(bar({ ram: 81 })).toContain('bad');
-        expect(bar({ disk: 75 })).toBe('');
-        expect(bar({ disk: 76 })).toContain('warn');
-        expect(bar({ disk: 91 })).toContain('bad');
-        expect(draw(3, 1, {}, { ...THREE, temp: 50 })).not.toContain('<b class="warn">');
-        expect(draw(3, 1, {}, { ...THREE, temp: 51 })).toContain('<b class="warn">');
-        expect(draw(3, 1, {}, { ...THREE, temp: 71 })).toContain('<b class="bad">');
+        expect(bar({ cpu: 59, ram: 59 })).toBe('');
+        expect(bar({ cpu: 60 })).toContain('warn');
+        expect(bar({ ram: 80 })).toContain('bad');
+        expect(bar({ disk: 74 })).toBe('');
+        expect(bar({ disk: 75 })).toContain('warn');
+        expect(bar({ disk: 90 })).toContain('bad');
+        expect(draw(3, 1, {}, { ...THREE, temp: 49 })).not.toContain('<b class="warn">');
+        expect(draw(3, 1, {}, { ...THREE, temp: 50 })).toContain('<b class="warn">');
+        expect(draw(3, 1, {}, { ...THREE, temp: 70 })).toContain('<b class="bad">');
+    });
+    test("the owner's limits colour the view as before too", () => {
+        const c: TelemetryConfig = { limits: { cpu: [10, 20], temp: [30, 40] } };
+        expect(draw(5, 2, c, { ...THREE, cpu: 15, ram: 50 })).toContain('class="bar warn"');
+        expect(draw(3, 1, c, { ...THREE, temp: 41 })).toContain('<b class="bad">');
+    });
+    test('colour by value follows them too, not 70 and 90', () => {
+        const told = { shape: { figures: '', chart: '', levels: true } } as Partial<TelemetryFrame>;
+        expect(draw(5, 2, { limits: { cpu: [10, 20] } }, { ...THREE, cpu: 15, ram: 50 }, told)).toContain('class="bar warn"');
+        expect(draw(5, 2, {}, { ...THREE, cpu: 65, ram: 50 }, told)).toContain('class="bar warn"');
+        expect(draw(5, 2, {}, { ...THREE, cpu: 55, ram: 50 }, told)).not.toContain('class="bar warn"');
     });
     test('degrees as the account reads them, judged in Celsius all the same', () => {
         const html = draw(3, 1, {}, { ...THREE, temp: 45 }, { imperial: true });

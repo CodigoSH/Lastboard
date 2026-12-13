@@ -25,7 +25,7 @@ How the widget and its readings are drawn. Only what the tile can show at its si
 | **View** | See [Views](#views) | The Clock, Weather, Monitoring, Docker, Proxmox, the Notepad and Markdown. |
 | **Figures** | **Number only**, **With a bar**, **Ring**, **Mini chart** | The bar and the ring, on percentages. The mini chart, on Server Health, on the figures a [service](service.md) keeps a history of, and on the first figure of an [API widget](api.md) with its chart turned on. |
 | **Chart** | **Line**, **Area**, **Bars**, **Steps**, **Dots**, **Heat** | Any widget with a chart on the tile. |
-| **Color by value** | Off | Percentages in green, amber from 70 % and red from 90 %, on Server Health, Docker, Proxmox and the API widget. |
+| **Color by value** | Off | Percentages in green, amber from 70 % and red from 90 %, on Docker, Proxmox and the API widget. On Server Health As before, its own [Warnings](telemetry.md#configuration-options). |
 
 - A ring gets smaller, or is left out, where it does not fit beside its value.
 - **Bars** always start at zero, so a temperature that changes little looks flat. A line shows it better.
@@ -35,7 +35,7 @@ How the widget and its readings are drawn. Only what the tile can show at its si
 
 ### Views
 
-The first of each widget is the one it has always had.
+The first of each widget is the one it has always had, but for Server Health, whose first is the new **Panel**.
 
 | Widget | Views |
 | :--- | :--- |
@@ -44,6 +44,7 @@ The first of each widget is the one it has always had.
 | **Monitoring** | **List**; **Grid**, a cell a service, red when it is down; **Latency**, how long each of the last checks took, drawn as a line, with a red mark where one got no answer. |
 | **Docker** and **Proxmox** | **List**; **With bars**, the memory each one uses as a bar in its row; **Grid**, a cell each. In the grid, starting and stopping are in the foot. |
 | **Notepad** and **Markdown** | **Plain**; **Lined**, ruled like a notebook, each line of text on its line. |
+| **Server Health** | **Panel**, **Rings**, **Cores**, **Disks**, **Network** and **As before**: see [its views](telemetry.md#views). |
 
 **Copy to the other widgets…** gives the view only to widgets of the same kind. The others keep their own.
 
@@ -52,7 +53,7 @@ The first of each widget is the one it has always had.
 | Option | Default | Description |
 | :--- | :--- | :--- |
 | **Main color** | The theme's | The highlighted figure, the bars and the main line of a chart. On the Clock, the hands, the minutes or the month of its other views. Not on the Notepad or Markdown, which have none of them. |
-| **Second chart color** | Gray | The other line or bar of a chart. On the [Service widget](service.md), whose charts have two, and on Weather's rain, blue until you choose. |
+| **Second chart color** | Gray | The other line or bar of a chart. On the [Service widget](service.md), whose charts have two, on Weather's rain, blue until you choose, and on Server Health's RAM and upload, indigo until you choose. |
 | **Background** | The theme's | The theme's, **Tinted** with a color, a **Plain color**, or **None**. |
 | **Background color** | Blue | For a tinted or a plain background. |
 | **Strength** | 14 % | How much of the color a tinted background takes, from 6 to 40 %. |

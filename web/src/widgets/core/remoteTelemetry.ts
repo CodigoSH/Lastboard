@@ -6,7 +6,7 @@
  */
 
 import { SECRET_AGAIN, SecretChange } from '../../services/secretField';
-import type { HealthPoint, ProcessUse, Readings } from './telemetryView';
+import type { DiskUse, HealthPoint, ProcessUse, Readings } from './telemetryView';
 
 export type TelemetrySource = 'local' | 'glances' | 'netdata' | 'custom';
 
@@ -23,6 +23,7 @@ export interface RemoteReply {
     stats?: {
         cpu?: number; ram?: number; temp?: number; version?: string;
         disk?: number; load?: number; net_rx?: number; net_tx?: number; uptime?: number; processes?: ProcessUse[];
+        cores?: number[]; loads?: number[]; disks?: DiskUse[];
     };
     /** The last hour, when it was asked for. */
     history?: HealthPoint[];
@@ -56,6 +57,9 @@ export function nextRemoteView(prev: RemoteView, reply: RemoteReply): RemoteView
             ...Object.fromEntries(EXTRAS.filter(k => num(reply.stats![k]) !== null).map(k => [k, reply.stats![k]])),
             uptime: num(reply.stats.uptime) ?? undefined,
             processes: Array.isArray(reply.stats.processes) ? reply.stats.processes : null,
+            cores: numbers(reply.stats.cores),
+            loads: numbers(reply.stats.loads),
+            disks: Array.isArray(reply.stats.disks) ? reply.stats.disks.filter(isDisk) : null,
             failures: 0,
             offline: false,
         };
@@ -75,6 +79,16 @@ const EXTRAS = ['disk', 'load', 'net_rx', 'net_tx'] as const;
 export function blank(r: Readings): Readings {
     return { cpu: null, ram: null, temp: null, ...Object.fromEntries(EXTRAS.filter(k => r[k] !== undefined).map(k => [k, null])) };
 }
+
+/** A list of numbers, or null where the server sent none. */
+function numbers(v: unknown): number[] | null {
+    return Array.isArray(v) && v.length && v.every(x => typeof x === 'number' && Number.isFinite(x)) ? v : null;
+}
+
+const isDisk = (d: unknown): d is DiskUse => {
+    const x = d as DiskUse;
+    return !!x && typeof x.mount === 'string' && [x.used, x.size, x.pct].every(n => typeof n === 'number' && Number.isFinite(n));
+};
 
 function num(v: unknown): number | null {
     return typeof v === 'number' && Number.isFinite(v) ? v : null;

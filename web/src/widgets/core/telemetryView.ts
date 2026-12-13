@@ -6,6 +6,7 @@ import { serverLink, telemetrySource } from './remoteTelemetry';
 import { telemetryInterval } from './telemetryInterval';
 import { figureHtml, type Shape } from '../shell/figure';
 import { readLook } from '../../services/widgetLook';
+import { levelOf, limitsOf } from './healthLimits';
 
 /**
  * How Server Health is drawn: the figures of a machine, the last hour of the first of them, the programs that use
@@ -34,10 +35,21 @@ export interface Readings {
     host?: string;
     /** Null when the machine does not list them. */
     processes?: ProcessUse[] | null;
+    /** Each core's use; null when the machine does not say. */
+    cores?: number[] | null;
+    /** The load of the last one, five and fifteen minutes. */
+    loads?: number[] | null;
+    disks?: DiskUse[] | null;
 }
 
-/** One a minute: when (Unix seconds), processor, memory and temperature. All null when the machine did not answer. */
-export type HealthPoint = [number, number | null, number | null, number | null];
+/** How full one disk is, in bytes; the share is of what can be written. */
+export interface DiskUse { mount: string; device?: string; used: number; size: number; pct: number }
+
+/**
+ * One a minute: when (Unix seconds), processor, memory, temperature, and bytes a second in and out. All null when the
+ * machine did not answer; the last two are missing from a server of before.
+ */
+export type HealthPoint = [number, number | null, number | null, number | null, (number | null)?, (number | null)?];
 
 /** The three it has always had, in their order; `metrics` says which are shown. */
 export const METRICS = ['cpu', 'ram', 'temp'] as const;
@@ -57,6 +69,9 @@ export interface TelemetryConfig {
     metrics?: string[];
     show?: Record<string, boolean>;
     interval?: number | string;
+    /** From where each reading is amber and red, where its owner said. */
+    limits?: Record<string, unknown>;
+    look?: unknown;
 }
 
 export function telemetryShows(c: TelemetryConfig, part: TelemetryPart): boolean {
@@ -100,7 +115,7 @@ export function wanted(c: TelemetryConfig, s: Size): string {
 
 type Level = '' | 'warn' | 'bad';
 
-const level = (v: number, warn: number, bad: number): Level => (v > bad ? 'bad' : v > warn ? 'warn' : '');
+const level = (v: number, warn: number, bad: number): Level => levelOf(v, [warn, bad]);
 
 export interface TelemetryFrame extends Size {
     /** Degrees Fahrenheit. */
@@ -136,17 +151,18 @@ function figures(c: TelemetryConfig, r: Readings, points: HealthPoint[] | undefi
         return { label, text: words.num(whole), unit: '%', share: whole, level: level(whole, warn, bad) };
     };
     const none = words.t('widget.telemetry.remote.no_metric');
+    const limits = limitsOf(c);
     const out: Figure[] = metricsOf(c).map(m => {
         const label = words.t(`widget.telemetry.${m}`);
         const past = minutesOf(points, m);
-        if (m !== 'temp') return { ...share(label, r[m], 60, 80, none), accent: m === 'cpu', past };
+        if (m !== 'temp') return { ...share(label, r[m], ...limits[m], none), accent: m === 'cpu', past };
         if (r.temp === null) return { label, text: '—', title: f.reason || words.t('widget.telemetry.remote.no_sensor') };
         return {
             label, text: words.num(Math.round(degrees(r.temp, f.imperial))), unit: f.imperial ? '°F' : '°C',
-            level: level(Math.round(r.temp), 50, 70), past,
+            level: level(Math.round(r.temp), ...limits.temp), past,
         };
     });
-    if (r.disk !== undefined && telemetryShows(c, 'disk')) out.push(share(words.t('server_info.disk'), r.disk, 75, 90, none));
+    if (r.disk !== undefined && telemetryShows(c, 'disk')) out.push(share(words.t('server_info.disk'), r.disk, ...limits.disk, none));
     if (r.load !== undefined && telemetryShows(c, 'load')) {
         out.push({ label: words.t('widget.telemetry.load'), ...(r.load === null ? { text: '—', title: f.reason } : { text: words.num(r.load, 2) }) });
     }
@@ -167,7 +183,7 @@ function figure(k: Figure, shape?: Shape): string {
         value: `<bdi dir="ltr">${e(k.text)}${k.unit ? `<small>${e(k.unit)}</small>` : ''}</bdi>`,
         attrs: k.title ? ` title="${e(k.title)}"` : '',
         tone: k.accent ? 'acc' : '',
-        share: k.share, level: k.level, past: k.past, bar: true, spacer: true, strains: true,
+        share: k.share, level: k.level, past: k.past, bar: true, spacer: true, strains: true, judged: true,
     }, shape);
 }
 

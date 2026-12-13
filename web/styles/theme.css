@@ -99,6 +99,11 @@
     --info-color: #0284c7;
     --info-rgb: 2, 132, 199;
 
+    /* Readings drawn side by side after the accent: memory, temperature, a disk or what comes in. */
+    --series-2: #6366f1;
+    --series-3: #db2777;
+    --series-4: #0d9488;
+
     /* Overlays & Shadows */
     --overlay-bg: rgba(0, 0, 0, 0.25);
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
@@ -203,6 +208,11 @@
     --warning-rgb: 251, 146, 60;
     --info-color: #38bdf8;
     --info-rgb: 56, 189, 248;
+
+    /* Readings drawn side by side after the accent: memory, temperature, a disk or what comes in. */
+    --series-2: #818cf8;
+    --series-3: #f472b6;
+    --series-4: #2dd4bf;
 
     /* Overlays & Shadows - Darker in dark mode */
     --overlay-bg: rgba(0, 0, 0, 0.6);

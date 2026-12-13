@@ -55,7 +55,11 @@ export interface Frame {
 export const MORE = 'more';
 
 /** Rain is blue until its owner gives it the second colour. */
-const TONE_COLOUR: Record<string, string> = { accent: 'var(--accent)', ok: 'var(--ok)', rain: 'var(--second, #60a5fa)' };
+const TONE_COLOUR: Record<string, string> = {
+    accent: 'var(--accent)', ok: 'var(--ok)', rain: 'var(--second, #60a5fa)',
+    // A machine's readings, each in the colour it has in every view of Server Health.
+    cpu: 'var(--accent)', ram: 'var(--second, var(--series-2))', temp: 'var(--series-3)', rx: 'var(--series-4)', tx: 'var(--second, var(--series-2))',
+};
 /** The series that is not the main one: a quiet grey, or the colour its owner chose. */
 const MUTED = 'var(--second, #6b7280)';
 

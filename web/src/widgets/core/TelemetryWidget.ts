@@ -2,7 +2,7 @@ import { i18n } from '../../services/i18n';
 import { dashboardStore } from '../../store/dashboardStore';
 import { userStore } from '../../store/userStore';
 import { isForbidden } from '../../services/access';
-import { fetchHostHistory, fetchHostProcesses, fetchRemoteStats, type HostProcesses } from '../../services/remoteStats';
+import { fetchHostHistory, fetchHostMore, fetchHostProcesses, fetchRemoteStats, type HostMore, type HostProcesses } from '../../services/remoteStats';
 import { shortSpan } from '../../services/serviceWidgets';
 import { whenVisible } from '../../services/whenVisible';
 import { socketService, type SystemStats } from '../../services/socketService';
@@ -19,6 +19,7 @@ import {
     type HealthPoint, type Readings, type TelemetryConfig, type TelemetryFrame,
 } from './telemetryView';
 import type { Shape } from '../shell/figure';
+import { HEALTH_CSS, drawnView, healthHtml, hostWants, viewChart, viewNeedsHistory, viewWants } from './healthView';
 import { readLook } from '../../services/widgetLook';
 import { shaped } from '../service/serviceView.template';
 
@@ -58,6 +59,8 @@ class TelemetryWidget extends HTMLElement {
     private _hostAt = 0;
     private _view: RemoteView = EMPTY_VIEW;
     private _processes: Readings['processes'];
+    /** Each core and every disk of this machine, when a view draws them. */
+    private _more: Pick<Readings, 'cores' | 'loads' | 'disks'> = {};
     private _history: HealthPoint[] | undefined;
     private _historyAt = 0;
     private _polling = false;
@@ -67,6 +70,8 @@ class TelemetryWidget extends HTMLElement {
     private _html = '';
     /** What the settings window is trying on, while it asks for a drawing of it. */
     private _tried: Shape | null = null;
+    /** The views already read for the settings' preview. */
+    private _primed = new Set<string>();
     private _size = { w: 3, h: 1 };
     /** Where the pointer is along the chart, so a new reading keeps the tip it had. */
     private _hover: number | null = null;
@@ -78,7 +83,7 @@ class TelemetryWidget extends HTMLElement {
     constructor() {
         super();
         this.attachShadow({ mode: 'open' });
-        this.shadowRoot!.innerHTML = `<style>${BLOCK_HOST_CSS}${BLOCKS_CSS}${CONTROLS_CSS}${ROWS_CSS}${TELEMETRY_CSS}</style><div class="root"></div>`;
+        this.shadowRoot!.innerHTML = `<style>${BLOCK_HOST_CSS}${BLOCKS_CSS}${CONTROLS_CSS}${ROWS_CSS}${TELEMETRY_CSS}${HEALTH_CSS}</style><div class="root"></div>`;
     }
 
     static get observedAttributes() { return ['item-id']; }
@@ -94,7 +99,7 @@ class TelemetryWidget extends HTMLElement {
         root.addEventListener('pointerdown', this.onChartMove as EventListener);
         root.addEventListener('pointerout', this.onChartLeave);
         this._unkeys = bindChartKeys(root, {
-            chart: () => { const c = hourChart(this._config, this._history, this.imperial); return c && shaped(c, this.shape()); },
+            chart: () => this.chartNow(),
             at: () => this._hover,
             point: (_key, fraction) => this.pointAt(fraction),
             leave: () => { this._hover = null; },
@@ -115,10 +120,16 @@ class TelemetryWidget extends HTMLElement {
             i18n.subscribe(() => this.draw()),
             socketService.subscribeStatus(status => { this._socket = status; this.draw(); }),
         ];
+        // The lines draw themselves and the rings fill as the tile arrives, and not at every reading after.
+        this.toggleAttribute('data-enter', true);
+        this._entered = setTimeout(() => this.toggleAttribute('data-enter', false), 1800);
         this.draw();
     }
 
+    private _entered: ReturnType<typeof setTimeout> | undefined;
+
     disconnectedCallback() {
+        clearTimeout(this._entered);
         this._unkeys?.();
         this._unkeys = undefined;
         const root = this.shadowRoot!;
@@ -157,6 +168,8 @@ class TelemetryWidget extends HTMLElement {
             this._remoteSig = sig;
             this._view = EMPTY_VIEW;
             this._processes = undefined;
+            this._more = {};
+            this._primed.clear();
             this._history = undefined;
             this._historyAt = 0;
             this._hover = null;
@@ -170,14 +183,14 @@ class TelemetryWidget extends HTMLElement {
     /** Asks now and from here on for what this tile shows and the stream does not bring. */
     private ask() {
         if (!this._config.widgetId) return;
-        const chart = needsHistory(this._config, this._size), processes = drawsProcesses(this._config, this._size);
+        const chart = this.wantsHistory(), processes = this.wantsProcesses(), more = this.remote ? '' : hostWants(this._config, this._size);
         const every = telemetryInterval(this._config.interval);
-        const asks = JSON.stringify([this._remoteSig, this.remote && wanted(this._config, this._size), chart, processes, every]);
+        const asks = JSON.stringify([this._remoteSig, this.remote && this.wants(), chart, processes, more, every]);
         if (asks === this._asks) return;
         this._asks = asks;
         clearInterval(this._timer);
         this._timer = undefined;
-        if (!this.remote && !chart && !processes) return;
+        if (!this.remote && !chart && !processes && !more) return;
         const tick = () => { void this.load(); };
         this._timer = setInterval(whenVisible(tick), every);
         // One still out was asked something else.
@@ -185,27 +198,50 @@ class TelemetryWidget extends HTMLElement {
         tick();
     }
 
+    private get classic(): boolean { return drawnView(this._config, this._size.h) === 'classic'; }
+
+    /** What another server is asked for, beyond processor, memory and temperature. */
+    private wants(): string {
+        return this.classic ? wanted(this._config, this._size) : viewWants(this._config, this._size).join(',');
+    }
+
+    private wantsHistory(): boolean {
+        return this.classic ? needsHistory(this._config, this._size) : viewNeedsHistory(this._config, this._size);
+    }
+
+    /** The list of programs is the classic view's. */
+    private wantsProcesses(): boolean { return this.classic && drawsProcesses(this._config, this._size); }
+
     private async load() {
         if (this._polling) return;
         this._polling = true;
         const asks = this._asks;
-        const chart = needsHistory(this._config, this._size) && Date.now() - this._historyAt >= HISTORY_MS;
+        const chart = this.wantsHistory() && Date.now() - this._historyAt >= HISTORY_MS;
         try {
             if (this.remote) {
-                const reply: RemoteReply = await fetchRemoteStats(this._itemId, wanted(this._config, this._size), chart)
+                const reply: RemoteReply = await fetchRemoteStats(this._itemId, this.wants(), chart)
                     .catch(() => ({ ok: false, error: 'unreachable' }));
                 if (asks !== this._asks) return;
                 this._view = nextRemoteView(this._view, reply);
                 this._processes = this._view.processes;
                 if (reply.history) this.takeHistory(reply.history);
             } else {
-                const [list, past] = await Promise.all([
-                    drawsProcesses(this._config, this._size) ? fetchHostProcesses().catch(err => (isForbidden(err) ? { ok: false } as HostProcesses : null)) : null,
+                const more = hostWants(this._config, this._size);
+                const [list, past, extra] = await Promise.all([
+                    this.wantsProcesses() ? fetchHostProcesses().catch(err => (isForbidden(err) ? { ok: false } as HostProcesses : null)) : null,
                     chart ? fetchHostHistory().catch(() => null) : null,
+                    more ? fetchHostMore(more).catch(err => (isForbidden(err) ? { ok: false } as HostMore : null)) : null,
                 ]);
                 if (asks !== this._asks) return;
                 // A request that was lost keeps the list there was.
                 if (list) this._processes = list.ok ? list.processes ?? [] : null;
+                if (extra) {
+                    this._more = {
+                        cores: more === 'cores' ? (extra.ok && extra.cores?.length ? extra.cores : null) : this._more.cores,
+                        loads: extra.loads ?? this._more.loads,
+                        disks: more === 'disks' ? (extra.ok ? extra.disks ?? [] : null) : this._more.disks,
+                    };
+                }
                 if (past) this.takeHistory(past.history);
             }
             this.draw();
@@ -235,8 +271,40 @@ class TelemetryWidget extends HTMLElement {
 
     /** The tile as it would be with another look, for the settings to show before it is saved. */
     drawnWith(shape: Shape): string {
+        void this.prime(shape);
         this._tried = shape;
         try { return this.body(); } finally { this._tried = null; }
+    }
+
+    /**
+     * A view tried in the settings may need what this tile does not read: each core, the disks, the last hour.
+     * It is read once, and the tile says so ('redrawn') for the preview to be drawn again with it.
+     */
+    private async prime(shape: Shape) {
+        const tried = { ...this._config, look: { ...(this._config.look as object ?? {}), view: shape.view ?? '' } };
+        const view = drawnView(tried, this._size.h);
+        if (view === 'classic' || this._primed.has(view)) return;
+        this._primed.add(view);
+        const chart = viewNeedsHistory(tried, this._size) && !this._history;
+        if (this.remote) {
+            const wants = viewWants(tried, this._size).join(',');
+            if (wants === this.wants() && !chart) return;
+            const reply: RemoteReply = await fetchRemoteStats(this._itemId, wants, chart).catch(() => ({ ok: false, error: 'unreachable' }));
+            if (!reply.ok) return;
+            this._view = nextRemoteView(this._view, reply);
+            if (reply.history) this.takeHistory(reply.history);
+        } else {
+            const more = hostWants(tried, this._size);
+            const missing = more === 'cores' ? !this._more.cores : more === 'disks' ? !this._more.disks : false;
+            if (!missing && !chart) return;
+            const [extra, past] = await Promise.all([
+                missing ? fetchHostMore(more).catch(() => null) : null,
+                chart ? fetchHostHistory().catch(() => null) : null,
+            ]);
+            if (extra?.ok) this._more = { ...this._more, ...(extra.cores?.length ? { cores: extra.cores } : {}), ...(extra.disks ? { disks: extra.disks } : {}), loads: extra.loads ?? this._more.loads };
+            if (past) this.takeHistory(past.history);
+        }
+        this.dispatchEvent(new Event('redrawn'));
     }
 
     private body(): string {
@@ -250,10 +318,11 @@ class TelemetryWidget extends HTMLElement {
             // A stream that keeps failing to connect is said, rather than looking like one still loading. Usually a
             // proxy in front that changes the address or does not pass WebSockets through.
             const failing = this._socket === 'failing';
-            readings = { ...(failing ? { ...blank(this._host), host: this._host.host } : this._host), processes: this._processes };
+            readings = { ...(failing ? { ...blank(this._host), host: this._host.host } : this._host), processes: this._processes, ...this._more };
             if (failing) frame.reason = i18n.t('widget.telemetry.no_connection');
         }
-        return telemetryHtml(this._config, readings, this._history, frame, WORDS);
+        return healthHtml(this._config, readings, this._history, frame, WORDS, `h${this._itemId}`)
+            ?? telemetryHtml(this._config, readings, this._history, frame, WORDS);
     }
 
     private draw() {
@@ -272,9 +341,19 @@ class TelemetryWidget extends HTMLElement {
 
     /* ----------------------------------------------------------- pointing */
 
+    /** The chart on the tile, as drawn, for the pointer and the keyboard. */
+    private chartNow() {
+        const view = this.shape().view;
+        if (drawnView(this._config, this._size.h, view) !== 'classic') {
+            return viewChart(this._config, this._history, { ...this._size, imperial: this.imperial, view }, WORDS);
+        }
+        const c = hourChart(this._config, this._history, this.imperial);
+        return c && shaped(c, this.shape());
+    }
+
     private pointAt(fraction: number) {
-        const chart = hourChart(this._config, this._history, this.imperial);
-        this._hover = chart && pointAtChart(this.shadowRoot!, shaped(chart, this.shape()), fraction, WORDS) ? fraction : null;
+        const chart = this.chartNow();
+        this._hover = chart && pointAtChart(this.shadowRoot!, chart, fraction, WORDS) ? fraction : null;
     }
 
     private readonly onChartMove = (ev: PointerEvent) => {

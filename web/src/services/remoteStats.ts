@@ -1,6 +1,6 @@
 import { apiService } from './apiService';
 import type { RemoteReply } from '../widgets/core/remoteTelemetry';
-import type { HealthPoint, ProcessUse } from '../widgets/core/telemetryView';
+import type { DiskUse, HealthPoint, ProcessUse } from '../widgets/core/telemetryView';
 
 /**
  * One reading for a Server Health widget that points at another server: the three it always has, what else its
@@ -17,6 +17,13 @@ export function fetchHostHistory(): Promise<{ history: HealthPoint[] }> {
 }
 
 export interface HostProcesses { ok: boolean; processes?: ProcessUse[] }
+
+export interface HostMore { ok: boolean; cores?: number[]; loads?: number[]; disks?: DiskUse[] }
+
+/** Each core and every disk of the machine Lastboard runs on, for the views that draw them (`want`, by name). */
+export function fetchHostMore(want: string): Promise<HostMore> {
+    return apiService.get(`/api/server/more?want=${encodeURIComponent(want)}`);
+}
 
 /** The programs that use most of the processor of the machine Lastboard runs on, where it can see them. */
 export function fetchHostProcesses(): Promise<HostProcesses> {
