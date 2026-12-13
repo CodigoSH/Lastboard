@@ -31,7 +31,7 @@ RUN bun web/build.ts
 # ==========================================
 # Stage 2: Backend Build (Go), from the source
 # ==========================================
-FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine AS bins-source
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS bins-source
 WORKDIR /app
 
 # Install build dependencies
