@@ -1,7 +1,5 @@
-/** How the weather's new views look: a sky behind, icons that float, a thin big temperature. */
-export const WEATHER_CSS = `
-.wv { position: relative; isolation: isolate; overflow: visible; container-type: size; }
-.defs { position: absolute; width: 0; height: 0; }
+/** The sky of the hour behind a tile: by the weather in the weather, by the sun in the clock. */
+export const SKY_CSS = `
 .wsky { position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; opacity: var(--sky-opacity, 1); }
 .wsky.clear { background: radial-gradient(90% 80% at 10% 0%, rgba(251,191,36,.24), transparent 62%), linear-gradient(180deg, rgba(56,189,248,.10), transparent 70%); }
 .wsky.part { background: radial-gradient(90% 80% at 12% 0%, rgba(251,191,36,.20), transparent 60%), linear-gradient(180deg, rgba(148,163,184,.10), transparent 70%); }
@@ -11,7 +9,13 @@ export const WEATHER_CSS = `
 .wsky.snow { background: radial-gradient(90% 80% at 15% 0%, rgba(224,242,254,.22), transparent 62%), linear-gradient(180deg, rgba(148,163,184,.16), transparent 75%); }
 .wsky.cloud.night, .wsky.rain.night { background: radial-gradient(90% 90% at 15% 0%, rgba(99,102,241,.18), transparent 65%), linear-gradient(180deg, var(--sky-shade), transparent 80%); }
 :host(:dir(rtl)) .wsky { transform: scaleX(-1); }
+`;
 
+/** How the weather's new views look: a sky behind, icons that float, a thin big temperature. */
+export const WEATHER_CSS = `
+.wv { position: relative; isolation: isolate; overflow: visible; container-type: size; }
+.defs { position: absolute; width: 0; height: 0; }
+${SKY_CSS}
 .wv .ico { display: block; flex: none; width: 20px; height: 20px; overflow: visible; }
 .wv .ico.grey { color: var(--text-dim); }
 .wv .ico.grey svg { display: block; width: 100%; height: 100%; }

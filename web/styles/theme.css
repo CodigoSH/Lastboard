@@ -112,6 +112,12 @@
     --sky-opacity: .65;
     /* The shade a night or rainy sky lays over the tile: none on light, where it only greys it. */
     --sky-shade: transparent;
+    /* The clock: the face with hands lit from above, and the night of a zone on the world's line. */
+    --face-hi: #ffffff;
+    --face-lo: #e9edf3;
+    --night-band: rgba(99, 102, 241, .14);
+    /* The colours the browser draws its own controls in, such as the calendar of a date field. */
+    --scheme: light;
 
     /* Overlays & Shadows */
     --overlay-bg: rgba(0, 0, 0, 0.25);
@@ -231,6 +237,11 @@
     --sky-opacity: 1;
     /* The shade a night or rainy sky lays over the tile: none on light, where it only greys it. */
     --sky-shade: rgba(30, 27, 75, .35);
+    /* The clock: the face with hands lit from above, and the night of a zone on the world's line. */
+    --face-hi: #2c2c2c;
+    --face-lo: #151515;
+    --night-band: linear-gradient(90deg, rgba(30, 41, 99, .55), rgba(30, 41, 99, .35));
+    --scheme: dark;
 
     /* Overlays & Shadows - Darker in dark mode */
     --overlay-bg: rgba(0, 0, 0, 0.6);

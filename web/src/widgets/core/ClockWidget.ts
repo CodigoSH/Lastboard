@@ -6,7 +6,15 @@ import { CONTROLS_CSS } from '../shell/controls';
 import { tileSize } from '../shell/tileSize';
 import { readLook } from '../../services/widgetLook';
 import type { Shape } from '../shell/figure';
-import { clockHtml, faceHtml, type ClockSettings } from './clockView';
+import { type ClockSettings } from './clockView';
+import { clockFaceHtml, clockViewHtml, placeKey, placesWanted, secondsGone, type Place } from './clockViews';
+import { CLOCK_VIEWS_CSS } from './clockViews.css';
+import { SKY_CSS } from './weatherViews.css';
+import { cityPlace } from '../../services/cityGeocoder';
+
+/** Where the cities of clocks saved without it are, found out once a visit and shared by every clock. */
+const places = new Map<string, Place>();
+const asked = new Set<string>();
 
 /** The time in a city, with what the size of its tile has room for around it. */
 class ClockWidget extends HTMLElement {
@@ -71,18 +79,38 @@ class ClockWidget extends HTMLElement {
         } catch { return false; }
     }
 
+    /** The tile but what changes every second; drawn from the minute, so it is written again once a minute at most. */
     private body(now: number, view: string): string {
-        return this._config.city
-            ? clockHtml(this._config, { ...this._size, now, locale: i18n.getLocale().code, t: key => i18n.t(key), view })
-            : stateHtml({ title: i18n.t('widget.clock.no_location'), text: '', error: false });
+        if (!this._config.city) return stateHtml({ title: i18n.t('widget.clock.no_location'), text: '', error: false });
+        this.findPlaces(view);
+        const minute = Math.floor(now / 60_000) * 60_000;
+        return clockViewHtml(this._config, { ...this._size, now: minute, locale: i18n.getLocale().code, t: key => i18n.t(key), view, places });
     }
+
+    /** Looks up where the cities the view needs are, when they were never saved with the clock, and draws again. */
+    private findPlaces(view: string) {
+        for (const p of placesWanted(this._config, view)) {
+            const key = placeKey(p.city, p.timezone);
+            if (asked.has(key)) continue;
+            asked.add(key);
+            void cityPlace(p.city, p.timezone, i18n.getLocale().code).then(found => {
+                if (!found) return;
+                places.set(key, found);
+                this._html = '';
+                this.draw();
+            });
+        }
+    }
+
+    private get faceId() { return `c${this._itemId}`; }
 
     /** The tile as it would be with another look, its face already drawn, for the settings to show before it is saved. */
     drawnWith(shape: Shape): string {
         const now = Date.now();
         const view = shape.view ?? '';
         const html = this.body(now, view);
-        return html.replace(/(<div class="big[^"]*"[^>]*>)(<\/div>)/, (_m, open, close) => open + faceHtml(now, this._config, i18n.getLocale().code, view) + close);
+        return html.replace(/(<div class="big[^"]*"[^>]*>)(<\/div>)/, (_m, open, close) => open + clockFaceHtml(now, this._config, i18n.getLocale().code, view, `${this.faceId}p`) + close)
+            .replace('<div class="csec"><i>', `<div class="csec"><i style="width:${secondsGone(now, this._config.timezone).toFixed(1)}%">`);
     }
 
     /** Runs every second, and touches only what has changed: the time, and once a minute or less the rest. */
@@ -97,9 +125,11 @@ class ClockWidget extends HTMLElement {
             this._time = '';
             root.innerHTML = html;
         }
+        const line = root.querySelector<HTMLElement>('.csec i');
+        if (line) line.style.width = `${secondsGone(now, this._config.timezone).toFixed(1)}%`;
         const big = root.querySelector('.big');
         if (!big) return;
-        const time = faceHtml(now, this._config, locale, this._view);
+        const time = clockFaceHtml(now, this._config, locale, this._view, this.faceId);
         if (time === this._time) return;
         this._time = time;
         big.innerHTML = time;
@@ -110,6 +140,8 @@ const CSS = `
 ${BLOCK_HOST_CSS}
 ${BLOCKS_CSS}
 ${CONTROLS_CSS}
+${SKY_CSS}
+${CLOCK_VIEWS_CSS}
 .w { user-select: none; }
 /* The time grows with the room it has, across and down. */
 .ctr { flex: 1; min-width: 0; min-height: 0; container-type: size; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 12px; text-align: center; overflow: hidden; }
@@ -130,13 +162,18 @@ ${CONTROLS_CSS}
    so the lines around it keep theirs. */
 .big.analog { flex: 1 1 0; min-height: 0; max-height: min(260px, 92cqw); max-width: 100%; aspect-ratio: 1; margin-block: max(4px, 2cqh); font-size: 0; }
 .face { display: block; width: 100%; height: 100%; overflow: visible; }
-.face .rim { fill: none; stroke: var(--border); stroke-width: 1.5; }
-.face .tk { stroke: currentColor; stroke-width: 1.2; opacity: .45; }
-.face .tk.q { stroke-width: 2.2; opacity: .9; }
-.face :is(.hh, .mh, .sh) { stroke: currentColor; stroke-linecap: round; }
-.face .hh { stroke-width: 3.4; } .face .mh { stroke-width: 2.2; }
-.face .sh { stroke: var(--accent); stroke-width: 1; }
+.face .rim { stroke: var(--card-border); stroke-width: .8; }
+.face .tk { stroke: var(--text-dim); stroke-width: .5; stroke-linecap: round; opacity: .6; }
+.face .tk.q { stroke: var(--text-main); stroke-width: 1.6; opacity: 1; }
+.face .dt { fill: var(--text-dim); }
+.face .fnum { font: 300 8.5px var(--font-sans); fill: var(--text-main); }
+.face .hands { filter: drop-shadow(0 1.2px 1.2px rgba(0, 0, 0, .35)); }
+.face :is(.hh, .mh, .sh) { stroke-linecap: round; }
+.face :is(.hh, .mh) { stroke: var(--text-main); }
+.face .hh { stroke-width: 3.2; } .face .mh { stroke-width: 2; }
+.face .sh { stroke: var(--accent); stroke-width: .9; }
 .face .pin { fill: var(--accent); }
+.face .pin2 { fill: var(--face-lo); }
 /* The hours over the minutes. */
 .big.stacked { display: flex; flex-direction: column; align-items: center; font-size: calc(clamp(24px, min(30cqw, 33cqh), 150px) * var(--fs, 1)); line-height: .92; letter-spacing: -.04em; }
 .big.stacked b { position: relative; font-weight: 650; }

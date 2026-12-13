@@ -1296,6 +1296,25 @@ dialog[open] {
     color: var(--text-main);
 }
 
+/* The day and time of the clock's countdown: a field like the others, its calendar in the theme's colours. */
+.svc-units input[type="datetime-local"] {
+    color-scheme: var(--scheme, light);
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    color: var(--input-text);
+    padding: 8px 12px;
+    border-radius: var(--radius);
+    font: 13px var(--font-sans);
+    width: 100%;
+    box-sizing: border-box;
+    outline: none;
+}
+
+.svc-units input[type="datetime-local"]:focus {
+    border-color: var(--input-focus-border);
+    box-shadow: var(--input-focus-shadow);
+}
+
 .svc-seg {
     display: inline-flex;
     border: 1px solid var(--border);

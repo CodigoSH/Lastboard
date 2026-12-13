@@ -140,8 +140,9 @@ describe('a view', () => {
     });
 
     test('gives the clock a colour, and the weather a second one for its rain', () => {
-        expect(lookParts('clock').accent).toBe(false);
+        expect(lookParts('clock').accent).toBe(true);
         expect(lookParts('clock', 'analog').accent).toBe(true);
+        expect(lookParts('clock', 'classic').accent).toBe(false);
         // Rain is drawn under the curve of Now and in the columns of the hours; the other views have none.
         expect(['', 'figures', 'rain', 'wind', 'ranges', 'classic'].map(v => lookParts('weather', v).second)).toEqual([true, false, true, false, false, false]);
     });

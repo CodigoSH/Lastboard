@@ -7,7 +7,7 @@ import { saveErrorMessage } from '../../../services/saveError';
 import { escapeHtml as esc } from '../../../services/escape';
 import { cityPlace, clockTimezone, searchCities, type City } from '../../../services/cityGeocoder';
 import { isSupportedTimeZone } from '../../../services/timeZone';
-import { clockZones, MAX_ZONES, type ClockZone } from '../../../widgets/core/clockView';
+import { clockCountdown, clockZones, MAX_ZONES, type ClockZone } from '../../../widgets/core/clockView';
 import { MONITOR_PARTS } from '../../../widgets/core/monitorView';
 import { RAIN_UNITS, shownFrom, TEMP_UNITS, unitsFrom, WEATHER_PARTS, WIND_UNITS } from '../../../widgets/core/weatherView';
 import { apiService } from '../../../services/apiService';
@@ -567,13 +567,25 @@ class WidgetConfigModal extends HTMLElement {
         newContent.showSeconds = checked('clock-seconds');
         if (checked('clock-foot')) delete newContent.showFoot; else newContent.showFoot = false;
         if (checked('clock-sun')) newContent.showSun = true; else delete newContent.showSun;
+        const chosen = (id: string) => (this.shadowRoot?.getElementById(id) as AppSelect | null)?.value ?? '';
+        const dateFormat = chosen('clock-date-format');
+        if (dateFormat === 'short' || dateFormat === 'numeric') newContent.date_format = dateFormat; else delete newContent.date_format;
+        const face = chosen('clock-face');
+        if (face === 'numbers' || face === 'minimal') newContent.face = face; else delete newContent.face;
+        if (checked('clock-backdrop')) newContent.backdrop = true; else delete newContent.backdrop;
+        const countdown = clockCountdown((this.shadowRoot?.getElementById('clock-countdown-at') as HTMLInputElement | null)?.value ?? '',
+            checked('clock-countdown-yearly'), oldContent.countdown, Date.now());
+        if (countdown) newContent.countdown = countdown; else delete newContent.countdown;
         this.takeZoneOrder();
+        // A zone keeps where its city is, for its day and night in the world view: known when it was picked, looked up for one that never said.
+        this._clockZones = await Promise.all(this._clockZones.map(async z => Number.isFinite(z.latitude) ? z
+            : { ...z, ...(await cityPlace(z.city, z.timezone, i18n.getLocale().code) ?? {}) }));
         if (this._clockZones.length) newContent.zones = this._clockZones; else delete newContent.zones;
 
-        // Where the city is, for its sunrise: known when it was picked, looked up for a clock that never said.
+        // Where the city is, for its sun and its sky: known when it was picked, looked up for a clock that never said.
         let place: { latitude: number; longitude: number } | null = this._clockPicked;
         if (!place && city === oldContent.city && typeof oldContent.latitude === 'number') place = oldContent as any;
-        if (!place && newContent.showSun) place = await cityPlace(city, timezone, i18n.getLocale().code);
+        if (!place && city) place = await cityPlace(city, timezone, i18n.getLocale().code);
         if (place) {
             newContent.latitude = place.latitude;
             newContent.longitude = place.longitude;
@@ -876,6 +888,10 @@ class WidgetConfigModal extends HTMLElement {
             barSel.options = NOTE_TOOLBARS.map(v => ({ value: v, label: i18n.t(`widget.note.toolbar_${v}`) }));
             barSel.value = noteToolbar(content.toolbar, toolbarFolded(this.currentItem!.id));
         }
+        const dateSel = this.shadowRoot.getElementById('clock-date-format') as AppSelect | null;
+        if (dateSel) dateSel.options = (['', 'short', 'numeric'] as const).map(v => ({ value: v, label: i18n.t(`widget.clock.date_${v || 'long'}`) }));
+        const faceSel = this.shadowRoot.getElementById('clock-face') as AppSelect | null;
+        if (faceSel) faceSel.options = (['', 'numbers', 'minimal'] as const).map(v => ({ value: v, label: i18n.t(`widget.clock.face_${v || 'marks'}`) }));
         const airSel = this.shadowRoot.getElementById('weather-air-index') as AppSelect | null;
         if (airSel) airSel.options = (['eu', 'us'] as const).map(v => ({ value: v, label: i18n.t(`widget.weather.air_${v}`) }));
         for (const [k, list] of [['temp', TEMP_UNITS], ['wind', WIND_UNITS], ['rain', RAIN_UNITS]] as const) {
@@ -1016,7 +1032,7 @@ class WidgetConfigModal extends HTMLElement {
                 return;
             }
             this.takeZoneOrder();
-            this._clockZones = clockZones([...this._clockZones, { city: picked.name, timezone: picked.timezone }]);
+            this._clockZones = clockZones([...this._clockZones, { city: picked.name, timezone: picked.timezone, latitude: picked.latitude, longitude: picked.longitude }]);
             this.drawZones();
         });
     }

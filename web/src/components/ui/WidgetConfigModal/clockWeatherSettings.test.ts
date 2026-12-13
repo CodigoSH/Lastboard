@@ -65,11 +65,19 @@ const CLOCK = { 'clock-city': 'Madrid', 'clock-12h': false, 'clock-date': true, 
 const OLD = { city: 'Madrid', timezone: 'Europe/Madrid' };
 
 describe('the clock', () => {
-    test('is saved as before, and asks the network nothing, when the sun is off', async () => {
+    test('is saved as before when where its city is cannot be found, having asked once', async () => {
         const out: any = { ...OLD };
         await form(CLOCK).readClock(out, OLD);
         expect(out).toEqual({ ...OLD, hour12: false, showDate: true, showCity: true, showSeconds: false });
-        expect(asked).toEqual([]);
+        expect(asked).toHaveLength(1);
+    });
+
+    test('saved without where its city is looks it up once, for the sun and the sky of its views', async () => {
+        cities = [BOGOTA, MADRID];
+        const out: any = { ...OLD };
+        await form(CLOCK).readClock(out, OLD);
+        expect([out.latitude, out.longitude]).toEqual([40.4165, -3.7026]);
+        expect(asked).toHaveLength(1);
     });
 
     test('keeps that its owner wants no foot, and nothing once they do', async () => {
