@@ -44,7 +44,7 @@ The city is written inside only when the widget's title does not already say it.
 | **Show Seconds** | Off | Add seconds to the time. |
 | **Show the footer** | On | Turn it off to give its room to the time. |
 | **Sunrise and sunset** | Off | Today's, in the foot, at the city's own time. |
-| **Other time zones** | None | Up to six more cities. Each shows its time, and **+1** or **−1** when it is on another day. |
+| **Other time zones** | None | Up to six more cities. Each shows its time, and **+1** or **−1** when it is on another day. Drag a city by its grip, or move it with the arrow keys, to put them in the order you want. |
 
 The city and the **Title** are in the **General** tab, the rest in **What to show**. The **Personalize** tab is [how the widget looks](personalize.md). The title is a name shown on the tile's top border, like the one a section wears (leave it empty for none).
 

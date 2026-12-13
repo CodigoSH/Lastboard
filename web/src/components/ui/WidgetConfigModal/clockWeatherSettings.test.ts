@@ -114,6 +114,17 @@ describe('the clock', () => {
         await modal.readClock(out, OLD);
         expect(out.zones).toBeUndefined();
     });
+
+    test('keeps the other zones in the order their rows were dragged into', async () => {
+        const modal = form(CLOCK);
+        const zone = (city: string) => ({ city, timezone: 'UTC' });
+        modal._clockZones = [zone('New York'), zone('Tokyo'), zone('London')];
+        // London dragged to the top: each row still names the zone it was drawn from.
+        modal.shadowRoot.querySelectorAll = (sel: string) => (sel === '#clock-zones .zone-row' ? [2, 0, 1].map(i => ({ dataset: { zone: String(i) } })) : []);
+        const out: any = { ...OLD };
+        await modal.readClock(out, OLD);
+        expect(out.zones.map((z: { city: string }) => z.city)).toEqual(['London', 'New York', 'Tokyo']);
+    });
 });
 
 describe('the weather', () => {

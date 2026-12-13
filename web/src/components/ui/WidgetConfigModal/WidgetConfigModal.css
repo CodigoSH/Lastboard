@@ -1054,6 +1054,7 @@ dialog[open] {
 
 .docker-container-row:hover .row-grip,
 .monitor-service-item:hover .row-grip,
+.zone-row:hover .row-grip,
 .row-grip:focus-visible {
     opacity: 1;
     color: var(--accent);
@@ -1064,18 +1065,21 @@ dialog[open] {
 }
 
 .docker-container-row.dragging,
-.monitor-service-item.dragging {
+.monitor-service-item.dragging,
+.zone-row.dragging {
     opacity: 0.45;
 }
 
 /* Where the row would land: a line on the edge it is nearest. */
 .docker-container-row.drag-over-top,
-.monitor-service-item.drag-over-top {
+.monitor-service-item.drag-over-top,
+.zone-row.drag-over-top {
     box-shadow: inset 0 2px 0 var(--accent);
 }
 
 .docker-container-row.drag-over-bottom,
-.monitor-service-item.drag-over-bottom {
+.monitor-service-item.drag-over-bottom,
+.zone-row.drag-over-bottom {
     box-shadow: inset 0 -2px 0 var(--accent);
 }
 
@@ -1316,10 +1320,17 @@ dialog[open] {
 .zone-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     font-size: 12.5px;
     color: var(--text-main);
+}
+
+.zone-city {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .zone-remove {

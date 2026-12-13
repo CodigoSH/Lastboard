@@ -214,7 +214,11 @@ class WidgetConfigModal extends HTMLElement {
                 this.shadowRoot.getElementById('clock-zones')?.addEventListener('click', e => {
                     const button = (e.target as HTMLElement | null)?.closest?.('.zone-remove') as HTMLElement | null;
                     if (!button) return;
-                    this._clockZones.splice(Number(button.dataset.zone), 1);
+                    // Where the row stands now, after any dragging, is the zone it names.
+                    const row = button.closest<HTMLElement>('.zone-row')!;
+                    const at = [...row.parentElement!.children].indexOf(row);
+                    this.takeZoneOrder();
+                    this._clockZones.splice(at, 1);
                     this.drawZones();
                 });
             } else if (widgetId === 'service') {
@@ -555,6 +559,7 @@ class WidgetConfigModal extends HTMLElement {
         newContent.showSeconds = checked('clock-seconds');
         if (checked('clock-foot')) delete newContent.showFoot; else newContent.showFoot = false;
         if (checked('clock-sun')) newContent.showSun = true; else delete newContent.showSun;
+        this.takeZoneOrder();
         if (this._clockZones.length) newContent.zones = this._clockZones; else delete newContent.zones;
 
         // Where the city is, for its sunrise: known when it was picked, looked up for a clock that never said.
@@ -989,6 +994,7 @@ class WidgetConfigModal extends HTMLElement {
                 this._showSaveError(i18n.t('general.error'));
                 return;
             }
+            this.takeZoneOrder();
             this._clockZones = clockZones([...this._clockZones, { city: picked.name, timezone: picked.timezone }]);
             this.drawZones();
         });
@@ -996,9 +1002,20 @@ class WidgetConfigModal extends HTMLElement {
 
     private drawZones() {
         const list = this.shadowRoot?.getElementById('clock-zones');
-        if (list) list.innerHTML = zoneRows(this._clockZones);
+        if (list) {
+            list.innerHTML = zoneRows(this._clockZones, DRAG_HANDLE);
+            bindRowReorder(list, this.shadowRoot!, { row: '.zone-row', handle: '.row-grip' });
+        }
         const add = this.shadowRoot?.getElementById('clock-zone-add');
         if (add) add.style.display = this._clockZones.length < MAX_ZONES ? '' : 'none';
+    }
+
+    /** The zones in the order their rows were dragged into, each row naming the zone it was drawn from. */
+    private takeZoneOrder() {
+        const rows = this.shadowRoot?.querySelectorAll<HTMLElement>('#clock-zones .zone-row');
+        if (!rows?.length) return;
+        const order = [...rows].map(r => this._clockZones[Number(r.dataset.zone)]).filter((z): z is ClockZone => !!z);
+        if (order.length === this._clockZones.length) this._clockZones = order;
     }
 
     /** The city the widget was saved with, or the one picked since. */

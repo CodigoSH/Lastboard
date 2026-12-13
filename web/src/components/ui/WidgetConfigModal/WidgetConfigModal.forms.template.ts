@@ -183,9 +183,10 @@ export function apiShowForm(content: any): string {
     </div>`;
 }
 
-/** The other zones a clock has, each with its way out. */
-export function zoneRows(zones: ClockZone[]): string {
-    return zones.map((z, i) => `<div class="zone-row"><span>${esc(z.city)}</span>
+/** The other zones a clock has, each with the grip it is arranged by and its way out. */
+export function zoneRows(zones: ClockZone[], grip: string): string {
+    const arrange = esc(i18n.t('widget.drag_to_arrange'));
+    return zones.map((z, i) => `<div class="zone-row" data-zone="${i}"><span class="row-grip" role="button" tabindex="0" aria-label="${arrange}" title="${arrange}">${grip}</span><span class="zone-city">${esc(z.city)}</span>
         <button type="button" class="zone-remove" data-zone="${i}" aria-label="${esc(`${i18n.t('general.delete')}: ${z.city}`)}">×</button></div>`).join('');
 }
 
