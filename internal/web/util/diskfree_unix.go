@@ -20,3 +20,14 @@ func DiskFree(path string) (free, total uint64, ok bool) {
 	block := uint64(fs.Bsize)
 	return block * fs.Bavail, block * fs.Blocks, true
 }
+
+// DiskUsage is what a filesystem holds, its size and what is left to write
+// (without the room kept for the system), as df counts them.
+func DiskUsage(path string) (used, size, avail uint64, ok bool) {
+	var fs syscall.Statfs_t
+	if err := syscall.Statfs(path, &fs); err != nil || fs.Blocks < fs.Bfree {
+		return 0, 0, 0, false
+	}
+	block := uint64(fs.Bsize)
+	return block * (fs.Blocks - fs.Bfree), block * fs.Blocks, block * fs.Bavail, true
+}

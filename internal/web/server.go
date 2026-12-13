@@ -348,6 +348,8 @@ func (s *Server) routes() {
 	remoteStatsHandler := api.NewRemoteStatsHandler(s.DB)
 	remoteStatsHandler.History = s.health
 	s.Router.Handle("GET /api/server/history", protect(need(access.ServerTelemetry, s.health.Get)))
+	// Each core and every disk, for the views that draw them.
+	s.Router.Handle("GET /api/server/more", protect(need(access.ServerTelemetry, api.GetHostMore)))
 	// What runs on the machine is more than how loaded it is, which is all that permission gives.
 	s.Router.Handle("GET /api/server/processes", protect(need(access.Admin, api.GetProcesses)))
 	s.Router.Handle("GET /api/widget/{id}/remote-stats", protect(need(access.WidgetRemoteStats, remoteStatsHandler.Get)))

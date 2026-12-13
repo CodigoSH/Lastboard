@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"errors"
 	"net/http"
 	"os"
@@ -65,6 +66,9 @@ func firstNumber(file string) (float64, bool) {
 type netMeter struct {
 	at     time.Time
 	rx, tx uint64
+	// The longest pause that is still read as one stretch: ten seconds where
+	// none is said.
+	span time.Duration
 }
 
 // rate is how much came in and went out, a second, since the last time it was
@@ -91,10 +95,11 @@ func (m *netMeter) rate(now time.Time) (in, out *float64) {
 
 func (m *netMeter) step(now time.Time, rx, tx uint64) (in, out *float64) {
 	last := *m
-	*m = netMeter{at: now, rx: rx, tx: tx}
+	*m = netMeter{at: now, rx: rx, tx: tx, span: last.span}
 	sec := now.Sub(last.at).Seconds()
+	longest := cmp.Or(last.span, 10*time.Second).Seconds()
 	// A counter that went back is an interface that was started again.
-	if last.at.IsZero() || sec <= 0 || sec > 10 || rx < last.rx || tx < last.tx {
+	if last.at.IsZero() || sec <= 0 || sec > longest || rx < last.rx || tx < last.tx {
 		return nil, nil
 	}
 	return round1(float64(rx-last.rx) / sec), round1(float64(tx-last.tx) / sec)

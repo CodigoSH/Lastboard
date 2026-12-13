@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -60,6 +61,18 @@ func TestTheRateOfTraffic(t *testing.T) {
 	}
 	if in, _ := m.step(at.Add(61*time.Second), 50, 950); in != nil {
 		t.Error("a rate from a counter that went back")
+	}
+	// The history's meter reads a minute as one stretch, and keeps saying so.
+	long := netMeter{span: 2 * time.Minute}
+	long.step(at, 0, 0)
+	if in, _ := long.step(at.Add(time.Minute), 6000, 0); num(in) != 100 {
+		t.Errorf("a minute: %v", num(in))
+	}
+	if in, _ := long.step(at.Add(2*time.Minute), 12000, 0); num(in) != 100 {
+		t.Errorf("the next minute: %v", num(in))
+	}
+	if in, _ := long.step(at.Add(5*time.Minute), 18000, 0); in != nil {
+		t.Error("a rate over three minutes")
 	}
 }
 
@@ -120,8 +133,11 @@ func TestGlancesOtherReadings(t *testing.T) {
 	if disk(`[]`) != -1 || disk(`{}`) != -1 {
 		t.Error("a disk out of nothing")
 	}
-	if v := num(parseGlancesLoad([]byte(`{"cpucore": 4, "min1": 3.265625, "min15": 1.38, "min5": 2.57}`))); v != 3.265625 {
-		t.Errorf("load: %v", v)
+	if load, loads := parseGlancesLoad([]byte(`{"cpucore": 4, "min1": 3.265625, "min15": 1.38, "min5": 2.57}`)); num(load) != 3.265625 || fmt.Sprint(loads) != "[3.265625 2.57 1.38]" {
+		t.Errorf("load: %v %v", num(load), loads)
+	}
+	if _, loads := parseGlancesLoad([]byte(`{"min1": 3}`)); loads != nil {
+		t.Errorf("three loads out of one: %v", loads)
 	}
 	for name, body := range map[string]string{
 		"4, with rates": `[{"interface_name":"eth0","bytes_recv":9,"bytes_sent":9,"bytes_recv_rate_per_sec":3000,"bytes_sent_rate_per_sec":500,"time_since_update":2},{"interface_name":"br-40875d2e2716","bytes_recv_rate_per_sec":7,"bytes_sent_rate_per_sec":7}]`,
@@ -156,11 +172,11 @@ func TestNetdataOtherReadings(t *testing.T) {
 		"disk_space./": {"dimensions": {"avail": {"value": 25}, "used": {"value": 75}, "reserved_for_root": {"value": 5}}},
 		"system.load": {"dimensions": {"load1": {"value": 0.84}}},
 		"system.net": {"dimensions": {"InOctets": {"name": "received", "value": 80}, "OutOctets": {"name": "sent", "value": -8}}},
-		"system.uptime": {"dimensions": {"uptime": {"value": 3600.5}}}}`))
+		"system.uptime": {"dimensions": {"uptime": {"value": 3600.5}}}}`), remoteWant{})
 	if !ok || num(s.Disk) != 75 || num(s.Load) != 0.84 || num(s.NetRx) != 10000 || num(s.NetTx) != 1000 || s.Uptime != 3600 {
 		t.Errorf("%v: %v %v %v %v %v", ok, num(s.Disk), num(s.Load), num(s.NetRx), num(s.NetTx), s.Uptime)
 	}
-	if s, _ := parseNetdataAllmetrics([]byte(`{"system.cpu": {"dimensions": {"idle": {"value": 90}}}}`)); s.Disk != nil || s.Load != nil || s.NetRx != nil || s.Uptime != 0 {
+	if s, _ := parseNetdataAllmetrics([]byte(`{"system.cpu": {"dimensions": {"idle": {"value": 90}}}}`), remoteWant{cores: true, disks: true}); s.Disk != nil || s.Load != nil || s.NetRx != nil || s.Uptime != 0 {
 		t.Errorf("readings nobody gave: %+v", s)
 	}
 }
@@ -237,18 +253,21 @@ func TestHealthHistoryKeepsAnHour(t *testing.T) {
 	ctx := context.Background()
 	h := NewHealthHistory(db.DB)
 	ask := askOf(ctx, remoteConfig{Source: "custom", URL: srv.URL + "/a", CPUPath: "c", RAMPath: "m"}, "", remoteWant{})
+	// The line is kept under what the widget is, and read with its network.
+	read := ask
+	read.want = remoteWant{net: true}
 	now := time.Now()
 	h.take(ctx, now.Add(-61*time.Minute))
 	h.take(ctx, now.Add(-59*time.Minute))
-	remoteCache.Put(ask, RemoteStats{}, errRemoteUnreachable)
+	remoteCache.Put(read, RemoteStats{}, errRemoteUnreachable)
 	h.take(ctx, now.Add(-58*time.Minute))
 	if asked.Load() != 1 {
 		t.Errorf("asked %d times", asked.Load())
 	}
-	remoteCache.Put(ask, RemoteStats{CPU: pct(50)}, nil)
+	remoteCache.Put(read, RemoteStats{CPU: pct(50), NetRx: round1(1500), NetTx: round1(20)}, nil)
 	h.take(ctx, now)
 	line := h.line(ask)
-	if len(line) != 3 || num(line[0].cpu) != 12 || num(line[0].ram) != 34 || line[0].temp != nil || line[1].cpu != nil || num(line[2].cpu) != 50 {
+	if len(line) != 3 || num(line[0].cpu) != 12 || num(line[0].ram) != 34 || line[0].temp != nil || line[1].cpu != nil || num(line[2].cpu) != 50 || num(line[2].rx) != 1500 || num(line[2].tx) != 20 || line[0].rx != nil {
 		t.Fatalf("%+v", line)
 	}
 	if runtime.GOOS == "linux" {
@@ -258,8 +277,11 @@ func TestHealthHistoryKeepsAnHour(t *testing.T) {
 	}
 	b, _ := json.Marshal(line[0])
 	var p []any
-	if json.Unmarshal(b, &p) != nil || len(p) != 4 || p[1] != 12.0 || p[3] != nil {
+	if json.Unmarshal(b, &p) != nil || len(p) != 6 || p[1] != 12.0 || p[3] != nil || p[4] != nil {
 		t.Errorf("as JSON: %s", b)
+	}
+	if b, _ := json.Marshal(line[2]); !strings.HasSuffix(string(b), ",null,1500,20]") {
+		t.Errorf("the network as JSON: %s", b)
 	}
 
 	// The widget gets its line when it asks for it, also while the server is down.
@@ -287,7 +309,7 @@ func TestHealthHistoryKeepsAnHour(t *testing.T) {
 		t.Error("an account kept to the internet reached the local network")
 	}
 	grant(access.Grants{WidgetRemoteStats: true, NetworkLocal: true})
-	remoteCache.Put(ask, RemoteStats{}, nil)
+	remoteCache.Put(read, RemoteStats{}, nil)
 	h.take(ctx, now)
 	if asked.Load() != before+1 {
 		t.Error("the member's server was not read")

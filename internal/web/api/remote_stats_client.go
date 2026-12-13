@@ -96,7 +96,7 @@ func readRemote(ctx context.Context, c remoteConfig, secret string, want remoteW
 	case remoteGlances:
 		stats, err = readGlances(ctx, base, c.Username, secret, want)
 	case remoteNetdata:
-		stats, err = readNetdata(ctx, base)
+		stats, err = readNetdata(ctx, base, want)
 	case remoteCustom:
 		stats, err = readCustom(ctx, base, c, secret)
 	default:
@@ -198,7 +198,16 @@ func readGlances(ctx context.Context, base, user, password string, want remoteWa
 		}
 		also(true, "sensors", func(b []byte) { out.Temp = parseGlancesSensors(b) })
 		also(want.disk, "fs", func(b []byte) { out.Disk = parseGlancesDisk(b) })
-		also(want.load, "load", func(b []byte) { out.Load = parseGlancesLoad(b) })
+		also(want.load || want.cores, "load", func(b []byte) {
+			load, loads := parseGlancesLoad(b)
+			if want.load {
+				out.Load = load
+			}
+			if want.cores {
+				out.Loads = loads
+			}
+		})
+		also(want.disks, "fs", func(b []byte) { out.Disks = parseGlancesDisks(b) })
 		also(want.net, "network", func(b []byte) { out.NetRx, out.NetTx = parseGlancesNetwork(b) })
 		also(want.uptime, "uptime", func(b []byte) { out.Uptime = parseGlancesUptime(b) })
 		// Version 3 only gives every process there is, command lines and all.
@@ -206,12 +215,15 @@ func readGlances(ctx context.Context, base, user, password string, want remoteWa
 			out.Processes = parseGlancesProcesses(b, glancesCores(quick.body))
 		})
 		wg.Wait()
+		if want.cores {
+			out.Cores = glancesCoreUse(quick.body)
+		}
 		return out, nil
 	}
 	return RemoteStats{}, errRemoteUnsupported
 }
 
-func readNetdata(ctx context.Context, base string) (RemoteStats, error) {
+func readNetdata(ctx context.Context, base string, want remoteWant) (RemoteStats, error) {
 	r, err := remoteGet(ctx, base+"/api/v1/allmetrics?format=json", nil)
 	if err != nil {
 		return RemoteStats{}, err
@@ -222,7 +234,7 @@ func readNetdata(ctx context.Context, base string) (RemoteStats, error) {
 	case r.status != http.StatusOK:
 		return RemoteStats{}, errRemoteUnsupported
 	}
-	stats, ok := parseNetdataAllmetrics(r.body)
+	stats, ok := parseNetdataAllmetrics(r.body, want)
 	if !ok {
 		return RemoteStats{}, errRemoteUnsupported
 	}

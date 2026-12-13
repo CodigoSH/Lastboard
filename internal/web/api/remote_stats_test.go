@@ -66,7 +66,7 @@ func TestGlancesSensorsEdgeCases(t *testing.T) {
 }
 
 func TestNetdataBothMajorVersions(t *testing.T) {
-	v2, ok := parseNetdataAllmetrics(telemetryFixture(t, "netdata2_allmetrics.json"))
+	v2, ok := parseNetdataAllmetrics(telemetryFixture(t, "netdata2_allmetrics.json"), remoteWant{})
 	if !ok {
 		t.Fatal("netdata 2 not read")
 	}
@@ -74,7 +74,7 @@ func TestNetdataBothMajorVersions(t *testing.T) {
 	near(t, "v2 ram", v2.RAM, 22.0) // used / (free+used+cached+buffers)
 	near(t, "v2 temp", v2.Temp, 51) // Package id, not the hottest core, not the disk
 
-	v1, ok := parseNetdataAllmetrics(telemetryFixture(t, "netdata1_allmetrics.json"))
+	v1, ok := parseNetdataAllmetrics(telemetryFixture(t, "netdata1_allmetrics.json"), remoteWant{})
 	if !ok {
 		t.Fatal("netdata 1 not read")
 	}
@@ -85,7 +85,7 @@ func TestNetdataBothMajorVersions(t *testing.T) {
 }
 
 func TestNetdataNotNetdata(t *testing.T) {
-	if _, ok := parseNetdataAllmetrics([]byte(`{"foo": {}}`)); ok {
+	if _, ok := parseNetdataAllmetrics([]byte(`{"foo": {}}`), remoteWant{}); ok {
 		t.Fatal("a JSON without the system charts read as Netdata")
 	}
 }

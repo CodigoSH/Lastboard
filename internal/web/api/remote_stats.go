@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"sort"
 	"strings"
 )
 
@@ -25,11 +26,18 @@ type RemoteStats struct {
 	NetTx     *float64     `json:"net_tx,omitempty"` // Bytes a second.
 	Uptime    int64        `json:"uptime,omitempty"` // Seconds.
 	Processes []ProcessUse `json:"processes,omitempty"`
+	// For the views that draw them: each core's use, the load of the last one,
+	// five and fifteen minutes, and every disk.
+	Cores []float64 `json:"cores,omitempty"`
+	Loads []float64 `json:"loads,omitempty"`
+	Disks []DiskUse `json:"disks,omitempty"`
 }
 
 // remoteWant is what a widget shows beyond processor, memory and temperature.
 type remoteWant struct {
 	disk, load, net, uptime, processes bool
+	// Each core with the three loads; every disk.
+	cores, disks bool
 }
 
 func parseWant(s string) remoteWant {
@@ -46,6 +54,10 @@ func parseWant(s string) remoteWant {
 			w.uptime = true
 		case "processes":
 			w.processes = true
+		case "cores":
+			w.cores = true
+		case "disks":
+			w.disks = true
 		}
 	}
 	return w
@@ -171,8 +183,9 @@ func parseGlancesSensors(body []byte) *float64 {
 // dimensions are the *shares* of each mode, so summing them all (what a first
 // reading suggests) counts idle time as load. RAM is used over used + free +
 // cached + buffers, which is how Netdata itself draws the chart.
-func parseNetdataAllmetrics(body []byte) (RemoteStats, bool) {
+func parseNetdataAllmetrics(body []byte, want remoteWant) (RemoteStats, bool) {
 	var all map[string]struct {
+		Family     string `json:"family"`
 		Dimensions map[string]struct {
 			Value *float64 `json:"value"`
 		} `json:"dimensions"`
@@ -241,7 +254,73 @@ func parseNetdataAllmetrics(body []byte) (RemoteStats, bool) {
 	if v := value("system.uptime", "uptime"); v != nil {
 		out.Uptime = int64(*v)
 	}
+	if want.cores {
+		out.Loads = threeLoads(value("system.load", "load1"), value("system.load", "load5"), value("system.load", "load15"))
+		for i := 0; ; i++ {
+			chart, ok := all[fmt.Sprintf("cpu.cpu%d", i)]
+			if !ok {
+				break
+			}
+			// Its idle time is hidden on some versions: then it is what the rest add up to.
+			busy := 0.0
+			if idle := chart.Dimensions["idle"].Value; idle != nil {
+				busy = 100 - *idle
+			} else {
+				for name, d := range chart.Dimensions {
+					if d.Value != nil && name != "idle" {
+						busy += *d.Value
+					}
+				}
+			}
+			v := pct(busy)
+			if v == nil {
+				break
+			}
+			out.Cores = append(out.Cores, *v)
+		}
+	}
+	if want.disks {
+		const gib = 1 << 30
+		for key, chart := range all {
+			mount, ok := strings.CutPrefix(key, "disk_space.")
+			if !ok {
+				continue
+			}
+			if chart.Family != "" {
+				mount = chart.Family
+			} else {
+				mount = strings.ReplaceAll(mount, "_", "/")
+			}
+			used, avail := value(key, "used"), value(key, "avail")
+			if used == nil || avail == nil || systemMount(mount) {
+				continue
+			}
+			size := *used + *avail
+			if kept := value(key, "reserved_for_root"); kept != nil {
+				size += *kept
+			}
+			if d, ok := diskUse(mount, "", uint64(*used*gib), uint64(size*gib), uint64(*avail*gib)); ok {
+				out.Disks = append(out.Disks, d)
+			}
+		}
+		out.Disks = firstDisks(out.Disks)
+	}
 	return out, found
+}
+
+// threeLoads is the three averages, or nothing when one is missing.
+func threeLoads(a, b, c *float64) []float64 {
+	if a == nil || b == nil || c == nil {
+		return nil
+	}
+	return []float64{*a, *b, *c}
+}
+
+// firstDisks puts the root first, the rest in order of their path, and keeps
+// as many as a widget lists.
+func firstDisks(disks []DiskUse) []DiskUse {
+	sort.Slice(disks, func(i, j int) bool { return mountLess(disks[i].Mount, disks[j].Mount) })
+	return disks[:min(len(disks), disksShown)]
 }
 
 // parseGlancesDisk is how full the system's disk is: the one mounted at the
@@ -271,14 +350,66 @@ func parseGlancesDisk(body []byte) *float64 {
 	return best
 }
 
-func parseGlancesLoad(body []byte) *float64 {
+func parseGlancesLoad(body []byte) (*float64, []float64) {
 	var l struct {
-		Min1 *float64 `json:"min1"`
+		Min1  *float64 `json:"min1"`
+		Min5  *float64 `json:"min5"`
+		Min15 *float64 `json:"min15"`
 	}
 	if json.Unmarshal(body, &l) != nil {
+		return nil, nil
+	}
+	return l.Min1, threeLoads(l.Min1, l.Min5, l.Min15)
+}
+
+// parseGlancesDisks is every disk Glances lists, each once.
+func parseGlancesDisks(body []byte) []DiskUse {
+	var list []struct {
+		Device string   `json:"device_name"`
+		Mount  string   `json:"mnt_point"`
+		Size   *float64 `json:"size"`
+		Used   *float64 `json:"used"`
+		Free   *float64 `json:"free"`
+	}
+	if json.Unmarshal(body, &list) != nil {
 		return nil
 	}
-	return l.Min1
+	seen := map[string]bool{}
+	out := []DiskUse{}
+	for _, d := range list {
+		if d.Size == nil || d.Used == nil || d.Free == nil || *d.Size <= 0 || systemMount(d.Mount) || seen[d.Mount] {
+			continue
+		}
+		seen[d.Mount] = true
+		if u, ok := diskUse(d.Mount, d.Device, uint64(*d.Used), uint64(*d.Size), uint64(*d.Free)); ok {
+			out = append(out, u)
+		}
+	}
+	return firstDisks(out)
+}
+
+// glancesCoreUse is each core's use, from the quicklook it already gave.
+func glancesCoreUse(body []byte) []float64 {
+	var q struct {
+		PerCPU []struct {
+			Total *float64 `json:"total"`
+		} `json:"percpu"`
+	}
+	if json.Unmarshal(body, &q) != nil {
+		return nil
+	}
+	var out []float64
+	for _, c := range q.PerCPU {
+		v := (*float64)(nil)
+		if c.Total != nil {
+			v = pct(*c.Total)
+		}
+		if v == nil {
+			return nil
+		}
+		out = append(out, *v)
+	}
+	return out
 }
 
 // virtualInterface is a name whose traffic also goes by a physical card.

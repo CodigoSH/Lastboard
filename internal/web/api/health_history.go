@@ -28,12 +28,15 @@ const (
 type healthPoint struct {
 	at             int64
 	cpu, ram, temp *float64
+	// Bytes a second, in and out.
+	rx, tx *float64
 }
 
-// MarshalJSON writes a point as a list: when (Unix seconds), processor, memory
-// and temperature. What was not read is null.
+// MarshalJSON writes a point as a list: when (Unix seconds), processor, memory,
+// temperature, and what came in and went out. What was not read is null. The
+// network goes last, so a page of before reads the first four as it did.
 func (p healthPoint) MarshalJSON() ([]byte, error) {
-	return json.Marshal([]any{p.at, p.cpu, p.ram, p.temp})
+	return json.Marshal([]any{p.at, p.cpu, p.ram, p.temp, p.rx, p.tx})
 }
 
 // thisHost is the line of the machine Lastboard runs on.
@@ -46,17 +49,21 @@ type HealthHistory struct {
 	mu    sync.Mutex
 	lines map[remoteAsk][]healthPoint
 
-	// What the processor had done at the last point, to say what it did since.
+	// What the processor had done at the last point, to say what it did since,
+	// and what had gone through the network.
 	idle, total uint64
+	net         netMeter
 }
 
 func NewHealthHistory(db *sql.DB) *HealthHistory {
-	return &HealthHistory{db: db, remote: NewRemoteStatsHandler(db), lines: map[remoteAsk][]healthPoint{}}
+	// A minute and a little: a point taken late is still one stretch.
+	return &HealthHistory{db: db, remote: NewRemoteStatsHandler(db), lines: map[remoteAsk][]healthPoint{}, net: netMeter{span: 2 * healthStep}}
 }
 
 // Run takes a point soon after the start and one every minute from there.
 func (h *HealthHistory) Run(ctx context.Context) {
 	h.idle, h.total, _ = cpuTimes()
+	h.net.rate(time.Now())
 	wait := 5 * time.Second
 	for sleep(ctx, wait) {
 		started := time.Now()
@@ -85,8 +92,8 @@ func (h *HealthHistory) take(ctx context.Context, now time.Time) {
 			// One that does not answer gets a point with nothing in it: the gap in its
 			// line, at its end too while it is down.
 			p := healthPoint{at: now.Unix()}
-			if s, err := readRemote(as, key.config, key.secret, remoteWant{}); err == nil {
-				p.cpu, p.ram, p.temp = s.CPU, s.RAM, s.Temp
+			if s, err := readRemote(as, key.config, key.secret, remoteWant{net: true}); err == nil {
+				p.cpu, p.ram, p.temp, p.rx, p.tx = s.CPU, s.RAM, s.Temp, s.NetRx, s.NetTx
 			}
 			h.add(key, p)
 		})
@@ -113,6 +120,7 @@ func (h *HealthHistory) readHost(now time.Time) (healthPoint, bool) {
 	if t, err := readTemp(); err == nil {
 		p.temp = round1(t)
 	}
+	p.rx, p.tx = h.net.rate(now)
 	return p, true
 }
 
