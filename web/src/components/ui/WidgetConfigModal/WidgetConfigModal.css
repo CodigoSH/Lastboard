@@ -1393,10 +1393,29 @@ dialog.dialog--look .actions app-button {
     max-width: 100%;
 }
 
-/* Six drawings in two even rows: their names are too long for one in many languages. */
+/* The six drawings in one row across the whole width, each over its name: a name beside its drawing
+   does not fit six times in many languages. Where the panel is narrow they go to two rows of three. */
+[data-choice="chart"] { container-type: inline-size; }
 [data-choice="chart"] .look-seg {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    width: 100%;
+}
+[data-choice="chart"] .look-seg button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    padding-block: 7px 6px;
+    padding-inline: 2px;
+    line-height: 1.1;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+[data-choice="chart"] .look-seg svg { margin: 0; vertical-align: 0; }
+@container (max-width: 330px) {
+    [data-choice="chart"] .look-seg { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 .look-seg svg {

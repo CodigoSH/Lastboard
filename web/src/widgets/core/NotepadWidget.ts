@@ -7,6 +7,7 @@
  * - Dynamic Spacing (40px Padding)
  */
 
+import { readLook } from '../../services/widgetLook';
 import { dashboardStore } from '../../store/dashboardStore';
 import { GuardedNote, storedNoteText } from './notepadSync';
 import { boardNoteIO } from './boardNoteIO';
@@ -1020,6 +1021,7 @@ export class NotepadWidget extends HTMLElement {
     private applyLook() {
         const content = this.settings();
         this.setAttribute('data-font', noteFontSize(content.fontSize));
+        this.toggleAttribute('data-lined', readLook(content).view === 'lined');
         this._toolbar = noteToolbar(content.toolbar, toolbarFolded(this._itemId));
         this.applyDockVisibility();
         this.relayout();

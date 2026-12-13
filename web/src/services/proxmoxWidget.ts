@@ -99,6 +99,8 @@ function rowOf(g: WGuest, i: WidgetInput, withDisk: boolean): InfraRow {
         tone: g.running ? 'g' : i.linked(g) ? 'r' : 'o',
         said: i.t(g.running ? 'docker.state_running' : 'docker.state_stopped'),
         values: g.running ? valuesOf(g, i, withDisk) : [],
+        bar: g.running && g.mem_total > 0
+            ? { pct: (g.mem / g.mem_total) * 100, title: `${i.t(LABEL.mem)}: ${i.num(Math.round((g.mem / g.mem_total) * 100))} %` } : undefined,
         note: g.running ? undefined : stopped,
         actions: [],
     };

@@ -34,7 +34,7 @@ async function fetchForecast(lat: number, lon: number): Promise<Reading> {
 
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}`
         + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m'
-        + '&hourly=temperature_2m'
+        + '&hourly=temperature_2m,precipitation_probability'
         + '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,wind_speed_10m_max,precipitation_probability_max'
         + '&timezone=auto&forecast_days=7';
     const res = await fetch(url);
@@ -259,6 +259,17 @@ ${CONTROLS_CSS}
 /* Two figures of one number each are wider than one, and take the room the others leave. */
 .kpi.pair { flex: 1.6; }
 .foot .hl { flex: none; color: var(--text-main); }
+
+/* Each day a row: its lowest and highest on one scale for the whole week. */
+.rngs { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-around; padding: 4px 0; }
+.rng.day { display: grid; grid-template-columns: minmax(3em, 4.5em) 16px 2.4em minmax(30px, 1fr) 2.4em; align-items: center; gap: 8px; padding: 1px 14px; text-align: start; flex-direction: row; line-height: 1.3; }
+.rng .sky { width: 16px; height: 16px; margin: 0; }
+.rng > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: capitalize; }
+.rng > b { font-weight: 600; color: var(--text-main); text-align: end; font-variant-numeric: tabular-nums; }
+.rng > s { text-decoration: none; text-align: end; font-variant-numeric: tabular-nums; }
+.rng > u { position: relative; height: 5px; border-radius: 3px; background: var(--track); text-decoration: none; }
+.rng > u i { position: absolute; inset-block: 0; inset-inline-start: var(--a); inset-inline-end: var(--b); border-radius: 3px; background: var(--accent); min-width: 5px; }
+.rng:hover { background: rgba(var(--accent-rgb), .07); }
 
 .days { display: flex; gap: 6px; padding: 8px 14px; align-items: center; }
 .w > .kpis + .days { flex: 1; }

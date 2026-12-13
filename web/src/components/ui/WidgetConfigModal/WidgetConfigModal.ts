@@ -20,7 +20,7 @@ import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { WidgetContentHelper } from '../../../services/widgetContentHelper';
 import { initLookForm, lookFormTemplate } from './LookForm';
 import { appearanceControlsTemplate, widgetTitleField } from './WidgetConfigModal.template';
-import { PLAIN_LOOK, readLook, sameLook, writeLook, type Look } from '../../../services/widgetLook';
+import { lookFor, PLAIN_LOOK, readLook, sameLook, writeLook, type Look } from '../../../services/widgetLook';
 import { METRICS, TELEMETRY_PARTS } from '../../../widgets/core/telemetryView';
 import { PLAIN_FORMS, SHOW_FORMS, zoneRows, sectionForm } from './WidgetConfigModal.forms.template';
 import { setupPasswordToggles } from '../../../services/passwordToggle';
@@ -433,12 +433,16 @@ class WidgetConfigModal extends HTMLElement {
             i18n.t('widget.look.copy_text', { count: i18n.formatNumber(widgets.length) }), i18n.t('widget.look.copy_button'))) return;
         this._showSaveError('');
         let failed = false;
+        const from = this.currentItem ? WidgetContentHelper.parse(this.currentItem.content)?.widgetId : undefined;
         for (const { id } of widgets) {
             // As the board has it now: one may have changed while the others were saved.
             const item = dashboardStore.getState().items.find(i => i.id === id);
             const content = item && { ...WidgetContentHelper.parse(item.content) };
-            if (!content || sameLook(readLook(content), look)) continue;
-            writeLook(content, look);
+            if (!content) continue;
+            const theirs = readLook(content);
+            const given = lookFor(look, from, content.widgetId, theirs);
+            if (sameLook(theirs, given)) continue;
+            writeLook(content, given);
             try {
                 if (content.widgetId === 'notepad' || content.widgetId === 'markdown') await saveNoteSettings(id, content);
                 else await dashboardStore.updateItem({ id, content: JSON.stringify(content) });

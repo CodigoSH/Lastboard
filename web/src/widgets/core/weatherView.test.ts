@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { Words } from '../service/serviceView.template';
-import { cityInside, daysShown, hoursChart, readForecast, weatherFigures, weatherHtml, type WeatherFrame, type WeatherSettings } from './weatherView';
+import { cityInside, daysShown, hoursChart, rangeCount, readForecast, weatherFigures, weatherHtml, type WeatherFrame, type WeatherSettings } from './weatherView';
 
 const H = 3600_000;
 const START = Date.UTC(2026, 11, 9);
@@ -120,4 +120,39 @@ test('the hours start at the one running in the place, not here', () => {
     expect(iso(chart.times[0])).toBe('2026-12-09T22:00');
     expect(chart.times).toHaveLength(25);
     expect(hoursChart(F, frame(5, 3, { now: NOW + 90 * 24 * H }))).toBeNull();
+});
+
+describe('the views', () => {
+    const RAINY = readForecast({ ...ANSWER, hourly: { ...ANSWER.hourly, precipitation_probability: Array.from({ length: 72 }, (_, i) => i % 10 * 10) } })!;
+    const rows = (html: string) => html.split('class="day rng"').length - 1;
+
+    test('in ranges has a row for today and each day asked for, on one scale for all', () => {
+        const html = weatherHtml(F, { ...S, forecastDays: 6 }, frame(3, 4, { shape: { figures: '', chart: '', levels: false, view: 'ranges' } }), words);
+        expect(rows(html)).toBe(7);
+        expect(html).toContain('widget.service.today');
+        // Today runs 0° to 10°, the week -6° to 16°.
+        expect(html).toContain('--a:27.3%;--b:27.3%');
+    });
+
+    test('in ranges keeps to four rows where there is room for no more', () => {
+        expect(rangeCount(2, false)).toBe(4);
+        expect(rangeCount(3, true)).toBe(4);
+        expect(rangeCount(3, false)).toBe(7);
+        const html = weatherHtml(F, { ...S, forecastDays: 6 }, frame(3, 2, { shape: { figures: '', chart: '', levels: false, view: 'ranges' } }), words);
+        expect(rows(html)).toBe(4);
+    });
+
+    test('with rain has the chance of it behind the hours, and the hours before the days', () => {
+        const rain = { figures: '', chart: '', levels: false, view: 'rain' } as const;
+        const chart = hoursChart(RAINY, frame(3, 2, { shape: rain }))!;
+        expect(chart.under?.points.slice(0, 3)).toEqual([0, 10, 20].map(v => (v + 20) % 100));
+        expect(hoursChart(RAINY, frame(3, 2))!.under).toBeUndefined();
+        const two = weatherHtml(RAINY, S, frame(3, 2, { shape: rain }), words);
+        expect(two).toContain('class="under"');
+        expect(two).not.toContain('class="day');
+    });
+
+    test('with rain the service did not say is the line alone', () => {
+        expect(hoursChart(F, frame(3, 2, { shape: { figures: '', chart: '', levels: false, view: 'rain' } }))!.under).toBeUndefined();
+    });
 });

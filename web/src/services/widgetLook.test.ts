@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
-    insideStyle, LOOK_PRESETS, lookParts, PLAIN_LOOK, presetLook, readLook, sameLook, takesLightInk, tileClass, tileStyle, writeLook, type Look,
+    insideStyle, LOOK_PRESETS, lookFor, lookParts, PLAIN_LOOK, presetLook, presetsOf, readLook, sameLook, takesLightInk, tileClass, tileStyle, writeLook, type Look,
 } from './widgetLook';
 
 const look = (more: Partial<Look> = {}): Look => ({ ...PLAIN_LOOK, ...more });
@@ -118,5 +118,45 @@ describe('the colours of the figures', () => {
     test('a second one is only for who draws two series', () => {
         expect(insideStyle(look({ second: '#e8520e' }), false, 'service')).toContain('--second: #e8520e;');
         expect(insideStyle(look({ second: '#e8520e' }), false, 'api')).toBe('');
+    });
+});
+
+describe('a view', () => {
+    test('is kept, and one nobody knows is the widget\'s own', () => {
+        expect(readLook(stored({ view: 'analog' })).view).toBe('analog');
+        expect(readLook({ look: { view: 'sideways' } }).view).toBe('');
+        expect(stored({ view: '' })).toEqual({ borderColor: '', borderWidth: 1 });
+    });
+
+    test('goes with a look only to widgets of the same kind', () => {
+        const mine = look({ edge: '#EF4444', view: 'grid' });
+        const theirs = look({ view: 'analog' });
+        expect(lookFor(mine, 'monitor', 'monitor', theirs).view).toBe('grid');
+        expect(lookFor(mine, 'monitor', 'clock', theirs)).toEqual({ ...mine, view: 'analog' });
+    });
+
+    test('survives a quick style', () => {
+        expect(presetLook('solid', look({ view: 'lined' })).view).toBe('lined');
+    });
+
+    test('gives the clock a colour, and the weather a second one for its rain', () => {
+        expect(lookParts('clock').accent).toBe(false);
+        expect(lookParts('clock', 'analog').accent).toBe(true);
+        expect([lookParts('weather').second, lookParts('weather', 'rain').second]).toEqual([false, true]);
+    });
+});
+
+describe('paper', () => {
+    test('is offered to notes only', () => {
+        expect(presetsOf('notepad')).toEqual([...Object.keys(LOOK_PRESETS), 'yellow', 'blue']);
+        expect(presetsOf('markdown')).toContain('blue');
+        expect(presetsOf('clock')).toEqual(Object.keys(LOOK_PRESETS));
+    });
+
+    test('is a solid sheet with its edge, and dark letters read on it', () => {
+        const yellow = presetLook('yellow', look());
+        expect([yellow.bg, yellow.bgColor, yellow.edge]).toEqual(['solid', '#f7dd72', '#e3c450']);
+        expect(takesLightInk(yellow.bgColor)).toBe(false);
+        expect(takesLightInk(presetLook('blue', look()).bgColor)).toBe(false);
     });
 });

@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -426,6 +428,39 @@ func TestOverviewStatsHeartbeatIsCappedAndOldestFirst(t *testing.T) {
 		if st.Beats[i].At.Before(st.Beats[i-1].At) {
 			t.Fatalf("beats are not oldest-first at index %d", i)
 		}
+	}
+}
+
+// Each beat carries how long its check took to answer, so the widget can draw the latency; a check that was not
+// answered has none, rather than a zero that would read as instant.
+func TestOverviewStatsBeatsCarryTheirLatency(t *testing.T) {
+	db, _ := setupTestDB(t)
+	db.SetMaxOpenConns(1)
+	store := &MonitorStore{DB: db}
+	itemID := seedItem(t, store)
+	userID := ownerOf(t, store, itemID)
+
+	now := time.Now()
+	ms := func(v int) *int { return &v }
+	record(t, store, itemID, now.Add(-3*time.Minute), true, ms(120))
+	record(t, store, itemID, now.Add(-2*time.Minute), false, ms(900))
+	record(t, store, itemID, now.Add(-1*time.Minute), true, ms(80))
+
+	stats, _ := store.OverviewStats(userID, now.Add(-24*time.Hour))
+	beats := stats[itemID].Beats
+	if len(beats) != 3 {
+		t.Fatalf("beats = %d, want 3", len(beats))
+	}
+	got := []string{}
+	for _, b := range beats {
+		if b.Ms == nil {
+			got = append(got, "-")
+		} else {
+			got = append(got, strconv.Itoa(*b.Ms))
+		}
+	}
+	if strings.Join(got, " ") != "120 - 80" {
+		t.Fatalf("latencies = %v, want [120 - 80]", got)
 	}
 }
 

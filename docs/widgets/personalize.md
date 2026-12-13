@@ -6,7 +6,7 @@ Open it in edit mode: the tile's **⋮** menu, **Edit**, **Personalize**. Beside
 
 ## Quick style
 
-Five styles that set the colors, the background and the border at once. They leave the letter size and what you chose under [Display](#display) as they are. Change anything you like afterwards.
+Five styles that set the colors, the background and the border at once. They leave the letter size and what you chose under [Display](#display) as they are. Change anything you like afterwards. The Notepad and Markdown have two more: **Yellow paper** and **Blue paper**, a sheet of that color with dark letters.
 
 | Style | What it does |
 | :--- | :--- |
@@ -18,10 +18,11 @@ Five styles that set the colors, the background and the border at once. They lea
 
 ## Display
 
-How the readings are drawn. Only what the tile can show at its size is offered: a ring needs a percentage, and a mini chart needs a past.
+How the widget and its readings are drawn. Only what the tile can show at its size is offered: a ring needs a percentage, and a mini chart needs a past.
 
 | Option | Choices | Where |
 | :--- | :--- | :--- |
+| **View** | See [Views](#views) | The Clock, Weather, Monitoring, Docker, Proxmox, the Notepad and Markdown. |
 | **Figures** | **Number only**, **With a bar**, **Ring**, **Mini chart** | The bar and the ring, on percentages. The mini chart, on Server Health, on the figures a [service](service.md) keeps a history of, and on the first figure of an [API widget](api.md) with its chart turned on. |
 | **Chart** | **Line**, **Area**, **Bars**, **Steps**, **Dots**, **Heat** | Any widget with a chart on the tile. |
 | **Color by value** | Off | Percentages in green, amber from 70 % and red from 90 %, on Server Health, Docker, Proxmox and the API widget. |
@@ -31,12 +32,26 @@ How the readings are drawn. Only what the tile can show at its size is offered: 
 - In **Heat** each square is a reading, stronger the higher it is. Each series has its own scale.
 - Pointing at the chart, or touching it, says the time and the value in all six.
 
+### Views
+
+The first of each widget is the one it has always had.
+
+| Widget | Views |
+| :--- | :--- |
+| **Clock** | **Digital**; **With hands**, a face whose second hand shows when the seconds are on; **Stacked**, the hours over the minutes; **Date**, the day of the month large, with its month above and the weekday and time below. |
+| **Weather** | **Days**; **Day ranges**, a row a day with its lowest and highest on one scale for the whole week; **Hours with rain**, the chance of rain as bars behind the next 24 hours. At two rows high the hours take the place of the days. |
+| **Monitoring** | **List**; **Grid**, a cell a service, red when it is down; **Latency**, how long each of the last checks took, drawn as a line, with a red mark where one got no answer. |
+| **Docker** and **Proxmox** | **List**; **With bars**, the memory each one uses as a bar in its row; **Grid**, a cell each. In the grid, starting and stopping are in the foot. |
+| **Notepad** and **Markdown** | **Plain**; **Lined**, ruled like a notebook, each line of text on its line. |
+
+**Copy to the other widgets…** gives the view only to widgets of the same kind. The others keep their own.
+
 ## Options
 
 | Option | Default | Description |
 | :--- | :--- | :--- |
-| **Main color** | The theme's | The highlighted figure, the bars and the main line of a chart. Not on the Clock, the Notepad or Markdown, which have none of them. |
-| **Second chart color** | Gray | The other line or bar of a chart. On the [Service widget](service.md), whose charts have two. |
+| **Main color** | The theme's | The highlighted figure, the bars and the main line of a chart. On the Clock, the hands, the minutes or the month of its other views. Not on the Notepad or Markdown, which have none of them. |
+| **Second chart color** | Gray | The other line or bar of a chart. On the [Service widget](service.md), whose charts have two, and on Weather's rain, blue until you choose. |
 | **Background** | The theme's | The theme's, **Tinted** with a color, a **Plain color**, or **None**. |
 | **Background color** | Blue | For a tinted or a plain background. |
 | **Strength** | 14 % | How much of the color a tinted background takes, from 6 to 40 %. |
@@ -56,6 +71,6 @@ Each color row has ten colors and, at the end, one that opens your device's own 
 
 ## The same look on the whole dashboard
 
-**Copy to the other widgets…** gives what is on screen to every widget of the dashboard, after asking. It takes the place of the look each one had, and there is no undo. Their data and their options are not touched, and neither are bookmarks and sections, which have [their own border](../getting-started/bookmarks.md).
+**Copy to the other widgets…** gives what is on screen to every widget of the dashboard, after asking. It takes the place of the look each one had, except the view of a different kind of widget, and there is no undo. Their data and their options are not touched, and neither are bookmarks and sections, which have [their own border](../getting-started/bookmarks.md).
 
 **Back to the original** puts every option of the tab back to its default. Press **Save Changes** to keep it.

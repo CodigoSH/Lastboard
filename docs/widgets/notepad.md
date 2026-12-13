@@ -52,7 +52,7 @@ The **Toolbar** setting changes that: *Automatic* is the above, *Short* always k
 
 ## Configuration Options
 
-The note is written in the widget itself; its settings are about how it looks. **General** holds the title, the letter size and the toolbar, and **Personalize** the colors, the border and the corners of the tile (see [Personalize a widget](personalize.md)):
+The note is written in the widget itself; its settings are about how it looks. **General** holds the title, the letter size and the toolbar, and **Personalize** the colors, the border and the corners of the tile, yellow or blue paper, and ruled lines (see [Personalize a widget](personalize.md)):
 
 | Option | Default | Description |
 | :--- | :--- | :--- |

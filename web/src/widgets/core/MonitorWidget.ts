@@ -205,9 +205,9 @@ class MonitorWidget extends HTMLElement {
         if (html === this._lastBody) return;
         this._lastBody = html;
 
-        const scrollTop = body.querySelector('.rows')?.scrollTop ?? 0;
+        const scrollTop = body.querySelector(':is(.rows, .cells)')?.scrollTop ?? 0;
         body.innerHTML = html;
-        const rows = body.querySelector('.rows');
+        const rows = body.querySelector(':is(.rows, .cells)');
         if (rows && scrollTop) rows.scrollTop = scrollTop;
     }
 }

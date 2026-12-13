@@ -4,12 +4,15 @@ import { stateHtml } from '../service/serviceView.template';
 import { BLOCK_HOST_CSS, BLOCKS_CSS } from '../shell/blocks';
 import { CONTROLS_CSS } from '../shell/controls';
 import { tileSize } from '../shell/tileSize';
-import { clockHtml, timeHtml, type ClockSettings } from './clockView';
+import { readLook } from '../../services/widgetLook';
+import type { Shape } from '../shell/figure';
+import { clockHtml, faceHtml, type ClockSettings } from './clockView';
 
 /** The time in a city, with what the size of its tile has room for around it. */
 class ClockWidget extends HTMLElement {
     private _itemId = 0;
     private _config: ClockSettings = {};
+    private _view = '';
     private _content: unknown;
     private _size = { w: 2, h: 1 };
     private _html = '';
@@ -63,8 +66,23 @@ class ClockWidget extends HTMLElement {
             if (data?.widgetId !== 'clock') return false;
             this._content = content;
             this._config = data;
+            this._view = readLook(data).view;
             return true;
         } catch { return false; }
+    }
+
+    private body(now: number, view: string): string {
+        return this._config.city
+            ? clockHtml(this._config, { ...this._size, now, locale: i18n.getLocale().code, t: key => i18n.t(key), view })
+            : stateHtml({ title: i18n.t('widget.clock.no_location'), text: '', error: false });
+    }
+
+    /** The tile as it would be with another look, its face already drawn, for the settings to show before it is saved. */
+    drawnWith(shape: Shape): string {
+        const now = Date.now();
+        const view = shape.view ?? '';
+        const html = this.body(now, view);
+        return html.replace(/(<div class="big[^"]*"[^>]*>)(<\/div>)/, (_m, open, close) => open + faceHtml(now, this._config, i18n.getLocale().code, view) + close);
     }
 
     /** Runs every second, and touches only what has changed: the time, and once a minute or less the rest. */
@@ -73,9 +91,7 @@ class ClockWidget extends HTMLElement {
         if (!root) return;
         const now = Date.now();
         const locale = i18n.getLocale().code;
-        const html = this._config.city
-            ? clockHtml(this._config, { ...this._size, now, locale, t: key => i18n.t(key) })
-            : stateHtml({ title: i18n.t('widget.clock.no_location'), text: '', error: false });
+        const html = this.body(now, this._view);
         if (html !== this._html) {
             this._html = html;
             this._time = '';
@@ -83,7 +99,7 @@ class ClockWidget extends HTMLElement {
         }
         const big = root.querySelector('.big');
         if (!big) return;
-        const time = timeHtml(now, this._config, locale);
+        const time = faceHtml(now, this._config, locale, this._view);
         if (time === this._time) return;
         this._time = time;
         big.innerHTML = time;
@@ -109,6 +125,28 @@ ${CONTROLS_CSS}
 .beside .zones { align-self: center; }
 .zones li b em { font-style: normal; font-weight: 500; opacity: .75; }
 .foot .sun { display: inline-flex; align-items: center; gap: 5px; flex: none; }
+
+/* A face with hands: as large as the room leaves it, round whatever the tile. */
+.big.analog { flex: 1 1 auto; min-height: 30px; max-height: min(260px, 92cqw); aspect-ratio: 1; margin-block: max(4px, 2cqh); font-size: 0; }
+.face { display: block; width: 100%; height: 100%; overflow: visible; }
+.face .rim { fill: none; stroke: var(--border); stroke-width: 1.5; }
+.face .tk { stroke: currentColor; stroke-width: 1.2; opacity: .45; }
+.face .tk.q { stroke-width: 2.2; opacity: .9; }
+.face :is(.hh, .mh, .sh) { stroke: currentColor; stroke-linecap: round; }
+.face .hh { stroke-width: 3.4; } .face .mh { stroke-width: 2.2; }
+.face .sh { stroke: var(--accent); stroke-width: 1; }
+.face .pin { fill: var(--accent); }
+/* The hours over the minutes. */
+.big.stacked { display: flex; flex-direction: column; align-items: center; font-size: calc(clamp(24px, min(30cqw, 33cqh), 150px) * var(--fs, 1)); line-height: .92; letter-spacing: -.04em; }
+.big.stacked b { position: relative; font-weight: 650; }
+.big.stacked b.acc { color: var(--accent); }
+.big.stacked b small { position: absolute; inset-inline-start: 100%; bottom: .2em; margin-inline-start: .12em; font-size: .3em; letter-spacing: 0; }
+/* The day of the month leads. */
+.big.date { display: flex; flex-direction: column; align-items: center; gap: .06em; font-size: calc(clamp(26px, min(30cqw, 42cqh), 140px) * var(--fs, 1)); line-height: 1; white-space: normal; letter-spacing: 0; }
+.big.date i { font: 600 max(10px, .16em)/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); font-style: normal; }
+.big.date b { font-weight: 650; letter-spacing: -.04em; }
+.big.date span { font-size: max(11px, .19em); font-weight: 400; color: var(--text-dim); }
+.one .big:is(.analog, .date) + .sub, .one .sub.city:has(+ .big:is(.analog, .stacked, .date)) { display: none; }
 `;
 
 customElements.define('widget-clock', ClockWidget);

@@ -69,7 +69,7 @@ export class InfraTile {
         const html = this.drawnWith(this.owner.shape(), this.open);
         if (html !== this.html) {
             this.html = html;
-            const scrolls = ['.rows', '.nodes', '.pick'].map(s => [s, root.querySelector(s)?.scrollTop ?? 0] as const);
+            const scrolls = ['.rows', '.cells', '.nodes', '.pick'].map(s => [s, root.querySelector(s)?.scrollTop ?? 0] as const);
             const had = (this.host.shadowRoot!.activeElement as HTMLElement | null)?.dataset;
             root.innerHTML = html;
             for (const [s, top] of scrolls) {

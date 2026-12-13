@@ -1,4 +1,5 @@
 
+import { readLook } from '../../services/widgetLook';
 import { htmlSanitizer } from '../../services/htmlSanitizer';
 import { adoptSharedStyles } from '../../services/sharedStyles';
 import { dashboardStore } from '../../store/dashboardStore';
@@ -404,6 +405,7 @@ export class MarkdownWidget extends HTMLElement {
     private applyLook() {
         const content = this.settings();
         this.setAttribute('data-font', noteFontSize(content.fontSize));
+        this.toggleAttribute('data-lined', readLook(content).view === 'lined');
         this.toggleAttribute('data-sans', !noteShows(content, 'mono'));
         this.updateView();
         this.updateLock();

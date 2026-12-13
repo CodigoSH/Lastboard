@@ -77,6 +77,8 @@ export interface Chart { key: string; kind: 'bars' | 'lines' | string; title: st
     ahead?: boolean;
     /** How its owner wants it drawn, when not as `kind` says. */
     as?: Look['chart'];
+    /** A share (0–100) drawn as faint bars behind the rest, on a scale of its own: the chance of rain under a temperature. */
+    under?: Series;
 }
 export interface ListItem { label: string; value: number }
 export interface List { key: string; title: string; tone?: string; items: ListItem[] }

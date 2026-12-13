@@ -27,6 +27,7 @@ export interface DemoIncident {
 export interface DemoBeat {
     status: string;
     at: string;
+    ms?: number;
 }
 
 export interface DemoStats {
@@ -239,6 +240,7 @@ export function beats(checks: DemoCheck[], n: number): DemoBeat[] {
     return checks.slice(Math.max(0, checks.length - n)).map(c => ({
         status: c.up ? 'up' : 'down',
         at: c.checked_at,
+        ...(c.up && c.latency_ms != null ? { ms: c.latency_ms } : {}),
     }));
 }
 

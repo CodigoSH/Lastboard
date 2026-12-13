@@ -3,7 +3,7 @@ import { escapeHtml as esc } from '../../../services/escape';
 import { i18n } from '../../../services/i18n';
 import { LEVELS } from '../../../widgets/shell/figure';
 import {
-    insideStyle, LOOK_COLOURS, LOOK_PRESETS, lookParts, PLAIN_LOOK, presetLook, sameLook, tileClass, tileStyle, TINT_MAX, TINT_MIN,
+    insideStyle, LOOK_COLOURS, lookParts, PLAIN_LOOK, presetLook, presetsOf, sameLook, tileClass, tileStyle, TINT_MAX, TINT_MIN, VIEWS,
     type Look,
 } from '../../../services/widgetLook';
 
@@ -14,10 +14,10 @@ import {
 
 const t = (key: string, params?: Record<string, string>) => i18n.t(key, params);
 
-type Choice = 'bg' | 'width' | 'line' | 'corners' | 'text' | 'figures' | 'chart';
+type Choice = 'bg' | 'width' | 'line' | 'corners' | 'text' | 'figures' | 'chart' | 'view';
 type Colour = 'accent' | 'second' | 'bgColor' | 'edge';
 
-const CHOICES: Record<Choice, [value: string, label: string][]> = {
+const CHOICES: Record<Exclude<Choice, 'view'>, [value: string, label: string][]> = {
     bg: [['theme', 'widget.look.of_theme'], ['tint', 'widget.look.bg_tint'], ['solid', 'widget.look.bg_solid'], ['none', 'widget.look.bg_none']],
     width: [['0', 'widget.look.none'], ['1', 'general.thin'], ['2', 'general.regular'], ['3', 'general.thick']],
     line: [['solid', 'widget.look.line_solid'], ['dashed', 'widget.look.line_dashed'], ['side', 'widget.look.line_side']],
@@ -39,10 +39,14 @@ const CHART_ICONS: Record<string, string> = {
 };
 const drawing = (key: Choice, value: string) => (key === 'chart' ? `<svg viewBox="0 0 22 14" aria-hidden="true">${CHART_ICONS[value]}</svg>` : '');
 
-const choice = (key: Choice, label: string) => `
+/** The ways a widget can be drawn, its own first and kept as ''. */
+const viewsOf = (widgetId: unknown): [string, string][] =>
+    (VIEWS[String(widgetId)] ?? []).map((v, i) => [i ? v : '', `widget.look.view_${v}`]);
+
+const choice = (key: Choice, label: string, widgetId?: unknown) => `
     <div class="look-opt" data-choice="${key}"><span class="look-lab">${esc(t(label))}</span>
         <div class="svc-seg look-seg" role="radiogroup" aria-label="${esc(t(label))}">
-            ${CHOICES[key].map(([v, l]) => `<button type="button" role="radio" data-look="${key}" data-value="${v}">${drawing(key, v)}${esc(t(l))}</button>`).join('')}
+            ${(key === 'view' ? viewsOf(widgetId) : CHOICES[key]).map(([v, l]) => `<button type="button" role="radio" data-look="${key}" data-value="${v}">${drawing(key, v)}${esc(t(l))}</button>`).join('')}
         </div>
     </div>`;
 
@@ -65,11 +69,12 @@ const sample = (name: string) => {
 };
 
 export function lookFormTemplate(widgetId: unknown): string {
-    const parts = lookParts(widgetId);
+    // What any of its views can colour: each is shown while the view on screen has a use for it.
+    const parts = { accent: lookParts(widgetId, 'any').accent, second: lookParts(widgetId, 'rain').second, text: lookParts(widgetId).text };
     return `<div class="look">
         <div class="look-opts">
-            ${group('widget.look.presets', `<div class="look-pres">${Object.keys(LOOK_PRESETS).map(sample).join('')}</div>`)}
-            <div id="look-shape" hidden>${group('widget.look.shape', `${choice('figures', 'widget.look.figures')}
+            ${group('widget.look.presets', `<div class="look-pres">${presetsOf(widgetId).map(sample).join('')}</div>`)}
+            <div id="look-shape" hidden>${group('widget.look.shape', `${VIEWS[String(widgetId)] ? choice('view', 'widget.look.view', widgetId) : ''}${choice('figures', 'widget.look.figures')}
                 <label class="svc-ck" id="look-levels-row"><input type="checkbox" class="tick" id="look-levels">${esc(t('widget.look.levels', { warn: String(LEVELS.warn), bad: String(LEVELS.bad) }))}</label>
                 ${choice('chart', 'widget.look.chart')}`)}</div>
             ${parts.accent ? group('widget.look.colours', colours('accent', 'widget.look.accent') + (parts.second ? colours('second', 'widget.look.second') : '')) : ''}
@@ -106,15 +111,30 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
 
     /** Only what would be seen on this tile is offered: a ring needs a share, and a small line, a past. */
     const offer = () => {
-        const { share, spark, level, figures, chart } = preview.can();
-        const row = (key: Choice, on: boolean) => { box.querySelector<HTMLElement>(`[data-choice="${key}"]`)!.hidden = !on; };
+        const { share, spark, level, figures, chart, views } = preview.can(widgetId);
+        const row = (key: Choice, on: boolean) => {
+            const el = box.querySelector<HTMLElement>(`[data-choice="${key}"]`);
+            if (el) el.hidden = !on;
+        };
+        // A view the tile cannot show now is not offered; the one chosen stays lit, to be undone.
+        box.querySelectorAll<HTMLElement>('[data-look="view"]').forEach(b => { b.hidden = !!b.dataset.value && !views.includes(b.dataset.value) && look.view !== b.dataset.value; });
+        const viewing = [...box.querySelectorAll<HTMLElement>('[data-look="view"]')].filter(b => !b.hidden).length > 1;
+        row('view', viewing);
         row('figures', share || spark);
         row('chart', !!chart);
         for (const [value, on] of [['bar', share], ['ring', share], ['spark', spark]] as const) {
             box.querySelector<HTMLElement>(`[data-look="figures"][data-value="${value}"]`)!.hidden = !on;
         }
         root.getElementById('look-levels-row')!.hidden = !level;
-        root.getElementById('look-shape')!.hidden = !share && !spark && !chart;
+        root.getElementById('look-shape')!.hidden = !share && !spark && !chart && !viewing;
+        // The colours of a widget whose view on screen has none to take.
+        const parts = lookParts(widgetId, look.view);
+        for (const [key, on] of [['accent', parts.accent], ['second', parts.second]] as const) {
+            const el = box.querySelector<HTMLElement>(`[data-colour="${key}"]`);
+            if (el) el.hidden = !on;
+        }
+        const colours = box.querySelector<HTMLElement>('[data-colour="accent"]')?.closest('fieldset');
+        if (colours) colours.hidden = !parts.accent;
         own = { figures, chart };
     };
     /** How the widget draws them while nothing is chosen. */
@@ -211,17 +231,22 @@ function tilePreview(host: HTMLElement, itemId: number) {
         card.className = `bookmark-grid__card${card.dataset.kind}${tileClass(look, false)}`;
         card.style.cssText = `padding: ${card.dataset.top} 0 0 !important; position: absolute; left: 0; top: 0; transform-origin: 0 0; transform: scale(${card.dataset.scale}); ${tileStyle(look, false)}`;
         inside.style.cssText = insideStyle(look, false, widgetId);
+        inside.toggleAttribute('data-lined', look.view === 'lined');
         // What is drawn changes too, so the widget itself is asked for it: it has the readings.
         const body = source?.drawnWith && inside.shadowRoot!.querySelector('.root');
         if (body) body.innerHTML = source!.drawnWith!(look);
     };
 
     /** What of this tile can be drawn otherwise, as its widget marks it. */
-    const can = () => {
+    const can = (widgetId: unknown) => {
         const tile = inside?.shadowRoot;
         const figures = [...tile?.querySelectorAll<HTMLElement>('.kpi[data-can]') ?? []];
         const any = (what: string) => figures.some(f => f.dataset.can!.split(' ').includes(what));
+        // A widget marks the views it can be drawn in now; a note can always have lines.
+        const marked = tile?.querySelector<HTMLElement>('[data-views]')?.dataset.views;
+        const views = marked !== undefined ? marked.split(' ').filter(Boolean) : widgetId === 'notepad' || widgetId === 'markdown' ? ['lined'] : [];
         return {
+            views,
             share: any('share'), spark: any('spark'), level: any('level'),
             figures: figures.some(f => f.dataset.own === 'bar') ? 'bar' : 'number',
             chart: tile?.querySelector<HTMLElement>('.plot')?.dataset.own ?? '',

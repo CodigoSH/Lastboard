@@ -347,6 +347,9 @@ type incident struct {
 type heartbeatBucket struct {
 	Status string    `json:"status"` // up | down
 	At     time.Time `json:"at"`
+	// Ms is how long it took to answer, for a check that was answered; the status page's
+	// widget draws it as a line.
+	Ms *int `json:"ms,omitempty"`
 }
 
 type historyResponse struct {
@@ -1061,6 +1064,11 @@ func (s *MonitorStore) recentBeats(itemID int, sinceStr string) ([]heartbeatBuck
 		if up == 0 {
 			status = "down"
 		}
+		var ms *int
+		if latency.Valid && up != 0 {
+			v := int(latency.Int64)
+			ms = &v
+		}
 		if len(newestFirst) == 0 { // the first row is the most recent check
 			lastUp = up != 0
 			if latency.Valid {
@@ -1068,7 +1076,7 @@ func (s *MonitorStore) recentBeats(itemID int, sinceStr string) ([]heartbeatBuck
 				lastLatency = &v
 			}
 		}
-		newestFirst = append(newestFirst, heartbeatBucket{Status: status, At: checkedAt})
+		newestFirst = append(newestFirst, heartbeatBucket{Status: status, At: checkedAt, Ms: ms})
 	}
 	if err := rows.Err(); err != nil {
 		return nil, false, nil, err

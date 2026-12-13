@@ -58,7 +58,7 @@ Link and image addresses have to be `http`, `https` or `mailto`. Anything else i
 
 ## Configuration Options
 
-The text is written in the widget itself; its settings are about how it looks. **General** holds the title, the letter size and how the source is shown, and **Personalize** the colors, the border and the corners of the tile (see [Personalize a widget](personalize.md)):
+The text is written in the widget itself; its settings are about how it looks. **General** holds the title, the letter size and how the source is shown, and **Personalize** the colors, the border and the corners of the tile, yellow or blue paper, and ruled lines (see [Personalize a widget](personalize.md)):
 
 | Option | Default | Description |
 | :--- | :--- | :--- |

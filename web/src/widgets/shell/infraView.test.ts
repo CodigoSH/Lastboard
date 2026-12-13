@@ -101,3 +101,25 @@ describe('what is on when nobody has said', () => {
         expect(infraStored({ cpu: false, images: true, stopped_first: true }, off, true)).toEqual({ cpu: false, images: true, stopped_first: true });
     });
 });
+
+describe('the views', () => {
+    const shape = (view: string) => ({ figures: '' as const, chart: '' as const, levels: false, view });
+
+    test('with bars gives each row its share, coloured by how full, in the place of one reading', () => {
+        const rows = [row({ bar: { pct: 95, title: 'RAM: 95 %' } }), row({ sel: 'h/b', name: 'b' })];
+        const html = draw(5, 3, { rows }, { shape: shape('bars') });
+        expect(html).toContain('<span class="rb" title="RAM: 95 %"><i style="width:95.0%;--c:var(--danger)"></i></span>');
+        expect(html).toContain('<span class="rb"></span>');
+        expect(count(html, 'class="v"')).toBe(count(draw(5, 3, { rows }), 'class="v"') - 2);
+    });
+
+    test('as a grid has a cell a row, and what the rows would do is done from the foot', () => {
+        const rows = [row({ actions: [{ id: 'stop', label: 'Stop', icon: 'stop' }] }), row({ sel: 'h/b', name: 'b', tone: 'r' })];
+        const html = draw(5, 3, { rows, buttons: BUTTONS }, { shape: shape('grid') });
+        expect(html).toContain('data-menu="stop"');
+        expect(draw(5, 3, { rows, buttons: BUTTONS })).not.toContain('data-menu="stop"');
+        expect([...html.matchAll(/class="cell (\w)" data-sel="([^"]+)"/g)].map(m => m[1] + m[2])).toEqual(['gh/a', 'rh/b']);
+        expect(html).not.toContain('data-act="stop"');
+        expect(html).toContain('data-views="bars grid"');
+    });
+});

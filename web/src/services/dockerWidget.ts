@@ -105,6 +105,13 @@ function valuesOf(c: DockerContainer, i: DockerWidgetInput): InfraValue[] {
     return out;
 }
 
+/** The memory it takes, for a row drawn with a bar. */
+function barOf(c: DockerContainer, i: DockerWidgetInput): InfraRow['bar'] {
+    const s = i.stats[c.ID];
+    if (!s || c.Status !== 'running') return undefined;
+    return { pct: s.MemPercent, title: `${i.t('widget.telemetry.ram')}: ${i.num(s.MemPercent)} %` };
+}
+
 function actionsOf(e: DockerEntry, i: DockerWidgetInput): InfraAction[] {
     if (e.host.failed) return [];
     const out: InfraAction[] = [];
@@ -135,6 +142,7 @@ function rowOf(e: DockerEntry, i: DockerWidgetInput, showHost: boolean): InfraRo
         tone: host.failed ? 'o' : e.reason !== null ? (BAD.includes(e.reason) ? 'r' : 'w') : off ? 'o' : 'g',
         said: host.failed ? i.t('docker.host_unreachable') : state,
         values: running && !host.failed ? valuesOf(c, i) : [],
+        bar: barOf(c, i),
         note: host.failed ? i.t('docker.host_unreachable') : running ? undefined : state,
         actions: actionsOf(e, i),
     };

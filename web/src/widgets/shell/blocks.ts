@@ -75,6 +75,7 @@ export const BLOCKS_CSS = `
 .tip .tt-row b { margin-inline-start: auto; padding-inline-start: 12px; font-weight: 600; }
 .tip .k { width: 7px; height: 7px; border-radius: 2px; background: var(--c); flex: none; }
 .chart svg .s-mut { opacity: .45; }
+.chart svg .under { opacity: .5; }
 .chart svg .area { opacity: .10; stroke: none; }
 .chart svg .area.full { opacity: .28; }
 /* The first and the last sit on the edges, whole. */

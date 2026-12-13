@@ -26,7 +26,14 @@ export interface ClockSettings {
     zones?: ClockZone[];
 }
 
-export interface ClockFrame { w: number; h: number; now: number; locale: string; t(key: string): string }
+export interface ClockFrame { w: number; h: number; now: number; locale: string; t(key: string): string;
+    /** How its owner wants the time drawn: digital, analog, stacked or date ('' is digital). */
+    view?: string;
+}
+
+/** The faces a clock can have besides its own. */
+export const CLOCK_VIEWS = ['analog', 'stacked', 'date'] as const;
+const faceOf = (view: string | undefined) => (CLOCK_VIEWS as readonly string[]).includes(view ?? '') ? view! : '';
 
 export const MAX_ZONES = 6;
 
@@ -67,6 +74,56 @@ export function timeHtml(now: number, s: ClockSettings, locale: string): string 
         else out += e(p.value);
     });
     return out;
+}
+
+/** The hour (0–23), minute and second in the zone. */
+function handsAt(now: number, timezone?: string): [number, number, number] {
+    const parts = format('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: resolveTimeZone(timezone) }).formatToParts(now);
+    const of = (type: string) => Number(parts.find(p => p.type === type)?.value) || 0;
+    return [of('hour') % 24, of('minute'), of('second')];
+}
+
+const TICKS = Array.from({ length: 12 }, (_, i) => `<line class="${i % 3 ? 'tk' : 'tk q'}" x1="50" y1="6" x2="50" y2="${i % 3 ? 10 : 13}" transform="rotate(${i * 30} 50 50)"/>`).join('');
+
+/** A face with hands; the second one, in the colour, only when seconds are shown. */
+function analogHtml(now: number, s: ClockSettings): string {
+    const [h, m, sec] = handsAt(now, s.timezone);
+    const seconds = s.showSeconds === true;
+    const hand = (cls: string, deg: number, from: number, to: number) => `<line class="${cls}" x1="50" y1="${from}" x2="50" y2="${to}" transform="rotate(${deg.toFixed(1)} 50 50)"/>`;
+    return `<svg class="face" viewBox="0 0 100 100" aria-hidden="true"><circle class="rim" cx="50" cy="50" r="47"/>${TICKS}`
+        + hand('hh', (h % 12) * 30 + m / 2, 50, 27) + hand('mh', m * 6 + (seconds ? sec / 10 : 0), 50, 15)
+        + (seconds ? hand('sh', sec * 6, 56, 13) : '') + '<circle class="pin" cx="50" cy="50" r="2.4"/></svg>';
+}
+
+/** The hours over the minutes, both large; the half of the day and the seconds small beside them. */
+function stackedHtml(now: number, s: ClockSettings, locale: string): string {
+    const parts = format(locale, {
+        hour: '2-digit', minute: '2-digit', hour12: !!s.hour12, timeZone: resolveTimeZone(s.timezone),
+        ...(s.showSeconds === true ? { second: '2-digit' } : {}),
+    }).formatToParts(now);
+    const of = (type: string) => e(parts.find(p => p.type === type)?.value ?? '');
+    const period = parts.find(p => p.type === 'dayPeriod')?.value;
+    const sec = of('second');
+    return `<b>${of('hour')}${period ? `<small>${e(dayPeriodLabel(period))}</small>` : ''}</b>`
+        + `<b class="acc">${of('minute')}${sec ? `<small>${sec}</small>` : ''}</b>`;
+}
+
+/** The day of the month large, its month over it and the weekday with the time under it. */
+function dateFaceHtml(now: number, s: ClockSettings, locale: string): string {
+    const zone = resolveTimeZone(s.timezone);
+    return `<i>${e(format(locale, { month: 'long', timeZone: zone }).format(now))}</i>`
+        + `<b>${e(format(locale, { day: 'numeric', timeZone: zone }).format(now))}</b>`
+        + `<span>${e(format(locale, { weekday: 'long', timeZone: zone }).format(now))} · <bdi dir="ltr">${e(clock(now, s.timezone, s.hour12, locale))}</bdi></span>`;
+}
+
+/** What goes into the face, written every second: the time, drawn as its owner chose. */
+export function faceHtml(now: number, s: ClockSettings, locale: string, view?: string): string {
+    switch (faceOf(view)) {
+        case 'analog': return analogHtml(now, s);
+        case 'stacked': return stackedHtml(now, s, locale);
+        case 'date': return dateFaceHtml(now, s, locale);
+        default: return timeHtml(now, s, locale);
+    }
 }
 
 const clock = (ms: number, timezone: string | undefined, hour12: boolean | undefined, locale: string) =>
@@ -118,10 +175,12 @@ function footHtml(s: ClockSettings, f: ClockFrame): string {
 
 /** Everything but the time itself, which is written into `.big` every second. */
 export function clockHtml(s: ClockSettings, f: ClockFrame): string {
+    const face = faceOf(f.view);
     const city = s.showCity !== false ? cityInside(s) : '';
-    const date = s.showDate !== false
+    // The date face says the date itself.
+    const date = s.showDate !== false && face !== 'date'
         ? format(f.locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: resolveTimeZone(s.timezone) }).format(f.now) : '';
-    const time = `<div class="ctr">${city ? `<div class="sub city">${e(city)}</div>` : ''}<div class="big" dir="ltr"></div>`
+    const time = `<div class="ctr">${city ? `<div class="sub city">${e(city)}</div>` : ''}<div class="big${face ? ` ${face}` : ''}"${face === 'date' ? '' : ' dir="ltr"'}></div>`
         + `${date ? `<div class="sub">${e(date)}</div>` : ''}</div>`;
 
     const zones = clockZones(s.zones);
@@ -134,5 +193,5 @@ export function clockHtml(s: ClockSettings, f: ClockFrame): string {
     const list = place ? `<div class="lst zones"><h4>${e(f.t('widget.clock.other_zones'))}</h4><ol>${rows}</ol></div>` : '';
 
     const body = place === 'beside' ? `<div class="cols beside">${time}${list}</div>` : place ? `${time}<div class="sep"></div>${list}` : time;
-    return `<div class="w${f.h <= 1 ? ' one' : ''}">${body}${f.h >= 2 && s.showFoot !== false ? footHtml(s, f) : ''}</div>`;
+    return `<div class="w${f.h <= 1 ? ' one' : ''}" data-views="${CLOCK_VIEWS.join(' ')}">${body}${f.h >= 2 && s.showFoot !== false ? footHtml(s, f) : ''}</div>`;
 }

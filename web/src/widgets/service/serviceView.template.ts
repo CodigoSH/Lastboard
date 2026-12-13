@@ -54,7 +54,8 @@ export interface Frame {
 /** The "⋯" button's id: the menu of switches. */
 export const MORE = 'more';
 
-const TONE_COLOUR: Record<string, string> = { accent: 'var(--accent)', ok: 'var(--ok)' };
+/** Rain is blue until its owner gives it the second colour. */
+const TONE_COLOUR: Record<string, string> = { accent: 'var(--accent)', ok: 'var(--ok)', rain: 'var(--second, #60a5fa)' };
 /** The series that is not the main one: a quiet grey, or the colour its owner chose. */
 const MUTED = 'var(--second, #6b7280)';
 
@@ -189,6 +190,21 @@ function heatSvg(c: Chart): string {
     }).join('');
 }
 
+/** A share behind the chart, from 0 to 100 whatever the rest: a bar a reading, where the pointer reads it. */
+function underSvg(c: Chart): string {
+    const u = c.under;
+    if (!u || drawnAs(c) === 'heat') return '';
+    const n = width(c);
+    const columns = inColumns(c);
+    const gw = W / (columns ? n : Math.max(n - 1, 1));
+    return u.points.map((v, i) => {
+        if (typeof v !== 'number' || v <= 0) return '';
+        const h = (Math.min(v, 100) / 100) * (H - 2);
+        const mid = columns ? (i + 0.5) * gw : i * gw;
+        return `<rect class="under" x="${(mid - gw * 0.35).toFixed(2)}" y="${(H - h).toFixed(2)}" width="${(gw * 0.7).toFixed(2)}" height="${h.toFixed(2)}" rx="1" style="fill:${colour(u.tone)}"/>`;
+    }).join('');
+}
+
 /** Labels under a chart: five times of day over a day, one a day over a week, and five dates over more. */
 export function axisLabels(times: number[], words: Words, ahead = false): string[] {
     if (times.length < 2) return [];
@@ -245,7 +261,7 @@ function pointValue(v: number | null | undefined, unit: string | undefined, word
 /** What the tip over a chart says for one column: when, then each series with its colour and value. */
 export function chartTipHtml(c: Chart, index: number, words: Words): string {
     const when = chartWhen(c, index, words);
-    const rows = c.series.map(s => `<div class="tt-row"><span class="k" style="--c:${colour(s.tone)}"></span>`
+    const rows = [...c.series, ...(c.under ? [c.under] : [])].map(s => `<div class="tt-row"><span class="k" style="--c:${colour(s.tone)}"></span>`
         // A figure reads left to right in every language: its unit stays after it.
         + `<span>${e(words.t(s.label))}</span><b dir="ltr">${pointValue(s.points[index], s.unit, words)}</b></div>`).join('');
     return `${when ? `<div class="tt-when" dir="auto">${e(when)}</div>` : ''}${rows}`;
@@ -254,8 +270,8 @@ export function chartTipHtml(c: Chart, index: number, words: Words): string {
 export function chartHtml(chart: Chart, words: Words, withAxis: boolean, shape?: Shape): string {
     const c = shaped(chart, shape);
     const as = drawnAs(c);
-    const legend = c.series.map(s => `<span class="lg" style="--c:${colour(s.tone)}">${e(words.t(s.label))}</span>`).join('');
-    const svg = as === 'bars' ? barsSvg(c) : as === 'steps' ? stepsSvg(c) : as === 'heat' ? heatSvg(c) : linesSvg(c);
+    const legend = [...c.series, ...(c.under ? [c.under] : [])].map(s => `<span class="lg" style="--c:${colour(s.tone)}">${e(words.t(s.label))}</span>`).join('');
+    const svg = underSvg(c) + (as === 'bars' ? barsSvg(c) : as === 'steps' ? stepsSvg(c) : as === 'heat' ? heatSvg(c) : linesSvg(c));
     const axis = withAxis ? axisLabels(c.times, words, c.ahead) : [];
     // The plot carries the line that follows the pointer and the tip it opens; the widget moves them.
     return `<div class="chart"><div class="head"><span>${e(words.t(c.title))}</span><span>${legend}</span></div>`

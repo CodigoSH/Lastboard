@@ -1,7 +1,7 @@
 import type { Look } from '../../services/widgetLook';
 
 /** The part of a look that says how readings are drawn, and not in which colours. */
-export type Shape = Pick<Look, 'figures' | 'chart' | 'levels'>;
+export type Shape = Pick<Look, 'figures' | 'chart' | 'levels'> & Partial<Pick<Look, 'view'>>;
 
 /** One figure as its widget has it. The texts are markup, already escaped by who writes them. */
 export interface FigureParts {

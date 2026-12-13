@@ -31,7 +31,8 @@ export interface Forecast {
     humidity: number | null;
     wind: number | null;
     code: number;
-    hours: { at: number; temp: number | null }[];
+    /** The chance of rain is null where the service did not say it. */
+    hours: { at: number; temp: number | null; rain: number | null }[];
     /** Today first. */
     days: Day[];
     /** What to add to a moment to get the place's own time, in ms. */
@@ -72,7 +73,7 @@ export function readForecast(data: any): Forecast | null {
     const hours: Forecast['hours'] = [];
     list(data.hourly?.time).forEach((time, i) => {
         const at = placeTime(time);
-        if (at !== null) hours.push({ at, temp: number(list(data.hourly.temperature_2m)[i]) });
+        if (at !== null) hours.push({ at, temp: number(list(data.hourly.temperature_2m)[i]), rain: number(list(data.hourly.precipitation_probability)[i]) });
     });
     return {
         temp, days, hours,
@@ -186,8 +187,15 @@ function figuresHtml(keys: FigureKey[], f: Forecast, s: WeatherSettings, frame: 
     }).join('');
 }
 
-/** The next 24 hours, from the one that is running. Null when there are not two to draw a line between. */
-export function hoursChart(f: Forecast, frame: Pick<WeatherFrame, 'now' | 'imperial'>): Chart | null {
+/** The ways a forecast can be drawn besides its row of days. */
+export const WEATHER_VIEWS = ['ranges', 'rain'] as const;
+const viewOf = (frame: Pick<WeatherFrame, 'shape'>): string => (WEATHER_VIEWS as readonly string[]).includes(frame.shape?.view ?? '') ? frame.shape!.view! : '';
+
+/**
+ * The next 24 hours, from the one that is running. Null when there are not two to draw a line between. With rain
+ * in its view, the chance of it stands behind the temperature.
+ */
+export function hoursChart(f: Forecast, frame: Pick<WeatherFrame, 'now' | 'imperial' | 'shape'>): Chart | null {
     const here = frame.now + f.offset;
     const from = f.hours.findIndex(h => h.at + 3600_000 > here);
     if (from < 0) return null;
@@ -200,6 +208,8 @@ export function hoursChart(f: Forecast, frame: Pick<WeatherFrame, 'now' | 'imper
             label: 'widget.weather.temperature', tone: 'accent', unit: frame.imperial ? '°F' : '°C',
             points: hours.map(h => (h.temp === null ? null : degrees(h.temp, frame as WeatherFrame))),
         }],
+        ...(viewOf(frame) === 'rain' && hours.some(h => h.rain !== null)
+            ? { under: { label: 'widget.weather.rain', tone: 'rain', unit: '%', points: hours.map(h => h.rain) } } : {}),
     };
 }
 
@@ -229,6 +239,30 @@ function daysHtml(days: Day[], frame: WeatherFrame, words: Words): string {
     return `<div class="days sep">${cells}</div>`;
 }
 
+/** The days from today, each a row with its lowest and highest on the week's scale. */
+function rangesHtml(days: Day[], frame: WeatherFrame, words: Words): string {
+    const t = words.t;
+    const low = Math.min(...days.map(d => d.lo));
+    const span = Math.max(1, Math.max(...days.map(d => d.hi)) - low);
+    const at = (v: number) => (((v - low) / span) * 100).toFixed(1);
+    const row = (label: string, value: string) => `<div class="tt-row"><span class="tt-label">${e(t(label))}</span><span dir="ltr">${e(value)}</span></div>`;
+    return `<div class="rngs sep">${days.map((d, i) => {
+        const hi = `${whole(degrees(d.hi, frame), words)}°`;
+        const lo = `${whole(degrees(d.lo, frame), words)}°`;
+        return `<div class="day rng"><span>${e(i ? words.day(d.at) : t('widget.service.today'))}</span><span class="sky">${skyIcon(d.code)}</span>`
+            + `<s dir="ltr">${lo}</s><u><i style="--a:${at(d.lo)}%;--b:${(100 - Number(at(d.hi))).toFixed(1)}%"></i></u><b dir="ltr">${hi}</b>`
+            + `<div class="fc-tooltip" role="tooltip"><div class="tt-date">${e(words.date(d.at))}</div><div class="tt-desc">${e(t(skyKey(d.code)))}</div>`
+            + row('widget.weather.max_min', `${hi} / ${lo}`)
+            + (d.rain !== null ? row('widget.weather.rain', `${whole(d.rain, words)} %`) : '')
+            + (d.sunrise !== null ? row('widget.weather.sunrise', words.clock(d.sunrise)) : '')
+            + (d.sunset !== null ? row('widget.weather.sunset', words.clock(d.sunset)) : '')
+            + '</div></div>';
+    }).join('')}</div>`;
+}
+
+/** How many days the rows have room for: four in two rows of the board, a week from four. */
+export const rangeCount = (h: number, withChart: boolean): number => (h <= 2 || withChart && h <= 3 ? 4 : 7);
+
 function footHtml(f: Forecast, s: WeatherSettings, frame: WeatherFrame, words: Words, figures: FigureKey[]): string {
     // Without a foot, one comes back only while the forecast cannot be read again.
     if (frame.staleSince === undefined && !weatherShows(s, 'foot')) return '';
@@ -256,12 +290,21 @@ export function weatherHtml(f: Forecast, s: WeatherSettings, frame: WeatherFrame
     const figures = `<span class="sky now" title="${e(words.t(skyKey(f.code)))}">${skyIcon(f.code)}</span>${figuresHtml(keys, f, s, frame, words)}`;
     if (frame.h <= 1) return `<div class="w"><div class="mini">${figures}</div></div>`;
 
-    const days = showsForecast(s) ? daysShown(f, s, frame.w) : [];
+    const view = viewOf(frame);
+    const forecast = showsForecast(s);
+    // The views it could be drawn in at this size: the rows of days want the days, the rain the hours.
+    const views = WEATHER_VIEWS.filter(v => (v === 'ranges' ? forecast : f.hours.length > 1)).join(' ');
+    // Rain is in the hours, so they come first and the days only where there is room for both.
+    const rain = view === 'rain';
+    const days = forecast && (!rain || frame.h >= 3) ? daysShown(f, s, frame.w) : [];
     // Two rows have room for one of them: the days, when they are wanted.
-    const chart = weatherShows(s, 'hourly') && (frame.h >= 3 || !days.length) ? hoursChart(f, frame) : null;
-    return `<div class="w"><div class="kpis">${figures}</div>`
+    const chart = rain || (weatherShows(s, 'hourly') && (frame.h >= 3 || !days.length)) ? hoursChart(f, frame) : null;
+    const list = !days.length ? ''
+        : view === 'ranges' ? rangesHtml(f.days.slice(0, 1 + Math.min(s.forecastDays || 5, rangeCount(frame.h, !!chart) - 1)), frame, words)
+            : daysHtml(days, frame, words);
+    return `<div class="w" data-views="${views}"><div class="kpis">${figures}</div>`
         + (chart ? `<div class="sep"></div>${chartHtml(chart, words, true, frame.shape)}` : '')
-        + (days.length ? daysHtml(days, frame, words) : '')
+        + list
         + `${footHtml(f, s, frame, words, keys)}</div>`;
 }
 

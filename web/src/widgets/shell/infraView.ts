@@ -85,6 +85,8 @@ export interface InfraRow {
     /** Said in place of the readings. */
     note?: string;
     actions: InfraAction[];
+    /** What it uses of its memory, for a row drawn with a bar. */
+    bar?: { pct: number; title: string };
 }
 
 export interface InfraNode { name: string; text: string; pct: number; bad?: boolean }
@@ -140,19 +142,37 @@ function valueHtml(v: InfraValue): string {
     return `<span class="v${v.bad ? ' bad' : ''}" title="${e(v.title)}">${v.tag ? `<small>${e(v.tag)}</small> ` : ''}<bdi dir="ltr">${e(v.text)}</bdi></span>`;
 }
 
+/** The ways the list can be drawn besides a row of readings each. */
+export const INFRA_VIEWS = ['bars', 'grid'] as const;
+const viewOf = (f: InfraFrame): string => (INFRA_VIEWS as readonly string[]).includes(f.shape?.view ?? '') ? f.shape!.view! : '';
+
+function cellHtml(r: InfraRow): string {
+    const tone = r.tone === 'w' ? 'w-row' : r.tone;
+    const full = [r.before, r.name, r.after].filter(Boolean).join(' · ');
+    const inner = `<i></i><span>${e(r.name) || '—'}</span>`;
+    const title = `${full} · ${r.note ?? r.said}`;
+    return r.sel ? `<button type="button" class="cell ${tone}" data-sel="${e(r.sel)}" title="${e(title)}">${inner}</button>`
+        : `<div class="cell ${tone}" title="${e(title)}">${inner}</div>`;
+}
+
 /** How many readings a row has room for beside its name. */
 const valueCount = (w: number): number => (w <= 1 ? 0 : w === 2 ? 1 : w <= 4 ? 2 : 3);
 
 function rowHtml(r: InfraRow, f: InfraFrame, acts: boolean): string {
-    const room = valueCount(f.w);
-    const shown = r.note !== undefined
+    const barred = viewOf(f) === 'bars' && f.w >= 3;
+    // The bar takes the room of one reading.
+    const room = Math.max(0, valueCount(f.w) - (barred ? 1 : 0));
+    const bar = !barred ? '' : r.bar
+        ? `<span class="rb" title="${e(r.bar.title)}"><i style="width:${clampPct(r.bar.pct).toFixed(1)}%;--c:${barColour(r.bar.pct)}"></i></span>`
+        : '<span class="rb"></span>';
+    const shown = bar + (r.note !== undefined
         ? (room ? `<span class="v note" title="${e(r.note)}">${e(r.note)}</span>` : '')
-        : r.values.slice(0, room).map(valueHtml).join('');
+        : r.values.slice(0, room).map(valueHtml).join(''));
     const face = r.face ? `<img src="${e(r.face)}" alt="" loading="lazy">` : FALLBACK_ICON;
     const before = r.before && f.w >= 3 ? `<small>${e(r.before)} · </small>` : '';
     const after = r.after && f.w >= 3 ? `<small> · ${e(r.after)}</small>` : '';
     const full = [r.before, r.name, r.after].filter(Boolean).join(' · ');
-    const tone = r.tone === 'w' ? 'w-row' : r.tone;
+    const tone = `${r.tone === 'w' ? 'w-row' : r.tone}${barred ? ' barred' : ''}`;
     const inner = `<span class="ic" title="${e(r.said)}">${face}</span><span class="n" title="${e(full)}">${before}${e(r.name) || '—'}${after}</span>${shown}`;
     const line = r.sel ? `<button type="button" class="row ${tone}" data-sel="${e(r.sel)}">${inner}</button>` : `<div class="row ${tone}">${inner}</div>`;
     if (!acts) return line;
@@ -198,14 +218,16 @@ export function infraHtml(s: InfraSpec, f: InfraFrame): string {
     const rows = s.rows;
     const nodes = tier === 'full' && f.w >= 5 && s.nodes.length > 0;
     // In a tile with room for them the buttons of a thing are on its own row, when it has any there.
-    const acts = tier === 'full' && !!rows?.some(r => r.actions.length);
+    const grid = viewOf(f) === 'grid';
+    const acts = tier === 'full' && !grid && !!rows?.some(r => r.actions.length);
     const inRows = new Set(acts ? rows!.flatMap(r => r.actions.map(a => a.id)) : []);
     const buttons = f.w < 3 ? [] : s.buttons.filter(b => b.on.length && !inRows.has(b.id) && (tier === 'full' || b.id === 'start'));
-    const list = rows ? `<div class="rows">${rows.map(r => rowHtml(r, f, acts)).join('')}</div>` : '';
+    const list = !rows ? '' : grid ? `<div class="cells">${rows.map(cellHtml).join('')}</div>`
+        : `<div class="rows">${rows.map(r => rowHtml(r, f, acts)).join('')}</div>`;
     // The nodes say what the figures would, one by one.
     const head = nodes || !figures ? '' : `<div class="kpis${list ? ' under' : ' mid'}">${figures}</div>`;
     const body = nodes ? `<div class="cols${list ? ' split' : ''}"><div class="side">${nodesHtml(s.nodes, f.t)}</div>${list ? `<div class="side">${list}</div>` : ''}</div>` : list;
-    return `<div class="w">${head}${body}${footHtml(s, f, buttons)}</div>${menuHtml(buttons, f)}`;
+    return `<div class="w"${rows ? ` data-views="${INFRA_VIEWS.join(' ')}"` : ''}>${head}${body}${footHtml(s, f, buttons)}</div>${menuHtml(buttons, f)}`;
 }
 
 export const INFRA_CSS = `

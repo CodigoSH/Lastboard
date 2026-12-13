@@ -2,7 +2,7 @@ import { escapeHtml as e } from '../../services/escape';
 import { chooseServices } from '../../services/monitorServices';
 import { FALLBACK_ICON } from '../shell/rows';
 import { stateHtml } from '../service/serviceView.template';
-import { figureHtml, type FigureParts, type Shape } from '../shell/figure';
+import { figureHtml, H, segments, type FigureParts, type Shape } from '../shell/figure';
 
 /**
  * How the Monitoring widget draws the services being watched. Pure: the widget hands in what the server said,
@@ -16,7 +16,8 @@ export interface WRow {
     /** Over the last 24 hours; below zero when nothing was measured. */
     uptime_pct: number;
     latency_ms: number | null;
-    heartbeat: { status: 'up' | 'down'; at: string }[];
+    /** `ms` is how long a check that was answered took. */
+    heartbeat: { status: 'up' | 'down'; at: string; ms?: number }[];
     /** The icon of the bookmark, as the bookmark stores it. */
     icon?: string;
     /** When the outage in course began. */
@@ -149,8 +150,33 @@ export function beatsHtml(row: WRow, count: number, f: Pick<MonitorFrame, 't' | 
         + `${beats.map(b => `<i${b.status === 'down' ? ' class="f"' : ''} title="${e(`${label(b.status)} · ${f.time(b.at)}`)}"></i>`).join('')}</span>`;
 }
 
+/** The ways the services can be drawn besides a list of them with their checks. */
+export const MONITOR_VIEWS = ['grid', 'latency'] as const;
+const viewOf = (f: MonitorFrame): string => (MONITOR_VIEWS as readonly string[]).includes(f.shape?.view ?? '') ? f.shape!.view! : '';
+
+/** How long the last checks took to answer, as a line; a check not answered is a gap, and red under it. */
+export function latencyHtml(row: WRow, count: number, f: Pick<MonitorFrame, 't' | 'num'>): string {
+    const beats = (row.heartbeat || []).slice(-count);
+    const points: (number | null)[] = [...Array(count - beats.length).fill(null), ...beats.map(b => (b.status === 'up' && typeof b.ms === 'number' ? b.ms : null))];
+    const said = points.filter((v): v is number => v !== null);
+    const max = Math.max(1, ...said) * 1.1;
+    const lines = segments(points, 0, max, count).map(seg => `<polyline points="${seg.length > 1 ? seg.join(' ') : `${seg[0]} ${seg[0]}`}"/>`).join('');
+    const step = 300 / Math.max(count - 1, 1);
+    const offset = count - beats.length;
+    const down = beats.map((b, i) => (b.status === 'down' ? `<rect x="${((offset + i) * step - step / 2).toFixed(1)}" y="${H - 8}" width="${step.toFixed(1)}" height="8"/>` : '')).join('');
+    const title = said.length ? `${f.t('monitor.latency')}: ${f.num(Math.min(...said))}–${f.num(Math.max(...said))} ms` : f.t('monitor.latency');
+    return `<svg class="lat${row.status === 'down' ? ' f' : ''}" viewBox="0 0 300 ${H}" preserveAspectRatio="none" style="--n:${count}" role="img" aria-label="${e(title)}"><title>${e(title)}</title>${lines}${down}</svg>`;
+}
+
+function cellHtml(r: WRow, f: MonitorFrame): string {
+    const tone = r.status === 'down' ? 'r' : r.status === 'up' ? 'g' : 'o';
+    const said = f.t(r.status === 'down' ? 'status.unreachable' : r.status === 'up' ? 'status.online' : 'monitorpage.no_checks');
+    return `<button type="button" class="cell ${tone}" data-sel="${r.item_id}" title="${e(`${r.name} · ${said}`)}"><i></i><span>${e(r.name) || '—'}</span></button>`;
+}
+
 function rowHtml(r: WRow, s: MonitorSettings, f: MonitorFrame): string {
     const count = monitorShows(s, 'beats') ? beatCount(f.w) : 0;
+    const drawn = !count ? '' : viewOf(f) === 'latency' ? latencyHtml(r, count, f) : beatsHtml(r, count, f);
     const face = r.icon ? `<img src="${e(f.icon(r.icon))}" alt="" loading="lazy">` : FALLBACK_ICON;
     const tone = r.status === 'down' ? 'r' : r.status === 'up' ? 'g' : 'o';
     // The uptime of each one from four columns; under that its name needs the room.
@@ -160,7 +186,7 @@ function rowHtml(r: WRow, s: MonitorSettings, f: MonitorFrame): string {
         ? `<span class="v" dir="ltr">${r.status === 'up' && r.latency_ms != null ? `${e(f.num(r.latency_ms))} ms` : '—'}</span>` : '';
     const said = f.t(r.status === 'down' ? 'status.unreachable' : r.status === 'up' ? 'status.online' : 'monitorpage.no_checks');
     return `<button type="button" class="row ${tone}" data-sel="${r.item_id}"><span class="ic" title="${e(said)}">${face}</span>`
-        + `<span class="n" title="${e(r.name)}">${e(r.name) || '—'}</span>${count ? beatsHtml(r, count, f) : ''}${uptime}${latency}</button>`;
+        + `<span class="n" title="${e(r.name)}">${e(r.name) || '—'}</span>${drawn}${uptime}${latency}</button>`;
 }
 
 function footHtml(s: MonitorSettings, k: Totals, f: MonitorFrame): string {
@@ -199,7 +225,9 @@ export function monitorHtml(rows: WRow[], s: MonitorSettings, f: MonitorFrame): 
     const list = monitorShows(s, 'services');
     const figures = (f.w >= 4 && f.h >= 3) || !list;
     const head = figures ? `<div class="kpis${list ? ' under' : ' mid'}">${figuresHtml(s, k, f)}</div>` : pillsHtml(s, k, f);
-    return `<div class="w">${head}${list ? `<div class="rows">${shown.map(r => rowHtml(r, s, f)).join('')}</div>` : ''}${footHtml(s, k, f)}</div>`;
+    const body = !list ? '' : viewOf(f) === 'grid' ? `<div class="cells">${shown.map(r => cellHtml(r, f)).join('')}</div>`
+        : `<div class="rows">${shown.map(r => rowHtml(r, s, f)).join('')}</div>`;
+    return `<div class="w"${list ? ` data-views="${MONITOR_VIEWS.join(' ')}"` : ''}>${head}${body}${footHtml(s, k, f)}</div>`;
 }
 
 export const MONITOR_CSS = `
@@ -213,4 +241,8 @@ export const MONITOR_CSS = `
 .hb i { flex: 1; height: 12px; border-radius: 1px; background: var(--ok); opacity: .85; }
 .hb i.f { background: var(--danger); }
 .hb i.no { background: var(--track); }
+.lat { flex: none; width: calc(var(--n) * 7px); height: 14px; overflow: visible; }
+.lat polyline { fill: none; stroke: var(--ok); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.lat.f polyline { stroke: var(--text-dim); }
+.lat rect { fill: var(--danger); }
 `;

@@ -29,7 +29,24 @@ export interface Look {
     chart: '' | 'line' | 'area' | 'bars' | 'steps' | 'dots' | 'heat';
     /** The figures that are a share, told by colours. */
     levels: boolean;
+    /** Another way of drawing the whole widget, of the ones it has (VIEWS); '' is its own. */
+    view: string;
 }
+
+/**
+ * The ways each widget can be drawn. The first is the one it has always had, and is kept as ''. A view of
+ * another kind of widget means nothing to this one, which draws its own.
+ */
+export const VIEWS: Readonly<Record<string, readonly string[]>> = {
+    clock: ['digital', 'analog', 'stacked', 'date'],
+    weather: ['days', 'ranges', 'rain'],
+    monitor: ['list', 'grid', 'latency'],
+    docker: ['list', 'bars', 'grid'],
+    proxmox: ['list', 'bars', 'grid'],
+    notepad: ['plain', 'lined'],
+    markdown: ['plain', 'lined'],
+};
+const OTHER_VIEWS = [...new Set(Object.values(VIEWS).flatMap(v => v.slice(1)))];
 
 export const TINT_MIN = 6;
 export const TINT_MAX = 40;
@@ -37,7 +54,7 @@ export const TINT_MAX = 40;
 export const PLAIN_LOOK: Readonly<Look> = {
     accent: '', second: '', bg: 'theme', bgColor: '#60a5fa', tint: 14,
     edge: '', width: 1, line: 'solid', corners: 'theme', text: 'normal',
-    figures: '', chart: '', levels: false,
+    figures: '', chart: '', levels: false, view: '',
 };
 
 /** One click each. They leave the size of the letters and what is drawn as they are: that is about reading, not about style. */
@@ -48,6 +65,16 @@ export const LOOK_PRESETS: Readonly<Record<string, Partial<Look>>> = {
     line: { line: 'side', width: 3, edge: '#4ade80', accent: '#4ade80', second: '#a78bfa', corners: 'square' },
     clean: { bg: 'none', width: 0 },
 };
+
+/** Paper for a note: the colours a sheet of it has, with the letters that read on it. */
+export const NOTE_PRESETS: Readonly<Record<string, Partial<Look>>> = {
+    yellow: { bg: 'solid', bgColor: '#f7dd72', edge: '#e3c450' },
+    blue: { bg: 'solid', bgColor: '#bfdcf5', edge: '#9dc3e3' },
+};
+
+/** The one-click styles a widget offers: a note has its paper too. */
+export const presetsOf = (widgetId: unknown): string[] =>
+    [...Object.keys(LOOK_PRESETS), ...(widgetId === 'notepad' || widgetId === 'markdown' ? Object.keys(NOTE_PRESETS) : [])];
 
 export const LOOK_COLOURS = ['#e8520e', '#f87171', '#fb923c', '#facc15', '#4ade80', '#2dd4bf', '#60a5fa', '#a78bfa', '#f472b6', '#9ca3af'];
 
@@ -76,6 +103,7 @@ export function readLook(content: object | null | undefined): Look {
         figures: oneOf(l.figures, ['number', 'bar', 'ring', 'spark'], ''),
         chart: oneOf(l.chart, ['line', 'area', 'bars', 'steps', 'dots', 'heat'], ''),
         levels: l.levels === true,
+        view: oneOf(l.view, OTHER_VIEWS, ''),
     };
 }
 
@@ -84,7 +112,7 @@ export function writeLook(content: Record<string, unknown>, look: Look): void {
     content.borderColor = look.edge;
     content.borderWidth = look.width;
     const kept: Record<string, unknown> = {};
-    for (const key of ['accent', 'second', 'bg', 'line', 'corners', 'text', 'figures', 'chart', 'levels'] as const) {
+    for (const key of ['accent', 'second', 'bg', 'line', 'corners', 'text', 'figures', 'chart', 'levels', 'view'] as const) {
         if (look[key] !== PLAIN_LOOK[key]) kept[key] = look[key];
     }
     if (look.bg === 'tint' || look.bg === 'solid') kept.bgColor = look.bgColor;
@@ -94,8 +122,13 @@ export function writeLook(content: Record<string, unknown>, look: Look): void {
 
 /** A preset over the size of letters and the drawings there are. */
 export const presetLook = (name: string, now: Look): Look => ({
-    ...PLAIN_LOOK, ...LOOK_PRESETS[name], text: now.text, figures: now.figures, chart: now.chart, levels: now.levels,
+    ...PLAIN_LOOK, ...(LOOK_PRESETS[name] ?? NOTE_PRESETS[name]), text: now.text, figures: now.figures, chart: now.chart, levels: now.levels, view: now.view,
 });
+
+/**
+ * A look given to another widget: the way of drawing a whole widget is of its kind, so another kind keeps its own.
+ */
+export const lookFor = (look: Look, from: unknown, to: unknown, theirs: Look): Look => ({ ...look, view: from === to ? look.view : theirs.view });
 
 /** Whether two looks draw the same: the colour of a background that is not shown does not count. */
 export function sameLook(a: Look, b: Look): boolean {
@@ -103,10 +136,13 @@ export function sameLook(a: Look, b: Look): boolean {
     return drawn(a) === drawn(b);
 }
 
-/** Which colours mean something to a widget: one with no figures has no use for them, and a note has a size of letters of its own. */
-export function lookParts(widgetId: unknown): { accent: boolean; second: boolean; text: boolean } {
+/**
+ * Which colours mean something to a widget: one with no figures has no use for them, and a note has a size of
+ * letters of its own. The clock has colour in its other faces, and the weather a second one for its rain.
+ */
+export function lookParts(widgetId: unknown, view = ''): { accent: boolean; second: boolean; text: boolean } {
     const note = widgetId === 'notepad' || widgetId === 'markdown';
-    return { accent: !note && widgetId !== 'clock', second: widgetId === 'service', text: !note };
+    return { accent: !note && (widgetId !== 'clock' || !!view), second: widgetId === 'service' || (widgetId === 'weather' && view === 'rain'), text: !note };
 }
 
 const channels = (colour: string): number[] => [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16));
@@ -171,7 +207,7 @@ export const tileClass = (look: Look, isEditing: boolean): string => !isEditing 
  * and its name sits on the theme's own surface.
  */
 export function insideStyle(look: Look, isEditing: boolean, widgetId: unknown): string {
-    const parts = lookParts(widgetId);
+    const parts = lookParts(widgetId, look.view);
     const ink = isEditing ? '' : look.bg === 'solid' ? `${INK[takesLightInk(look.bgColor) ? 'light' : 'dark']} --surface-solid: ${look.bgColor};`
         : look.bg === 'tint' ? '--text-dim: color-mix(in srgb, var(--text-main) 74%, transparent);' : '';
     const unseen = !isEditing && parts.accent && !look.accent && look.bg === 'solid' && hidesAccent(look.bgColor);

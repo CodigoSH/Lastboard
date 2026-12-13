@@ -230,6 +230,18 @@ ${CONTROLS_CSS}
 .prose hr { border: 0; border-top: 1px solid var(--border); margin: .8em 0; }
 .prose img { max-width: 100%; height: auto; border-radius: 8px; margin: 4px 0; }
 
+/* Ruled paper: a line under each line of text, so every block keeps to one rhythm, a heading taking two. */
+:host([data-lined]) { --rule: calc(var(--note-fs) * 1.6); }
+:host([data-lined]) :is(.prose, textarea.editor) {
+    background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--rule) - 1px), var(--border) calc(var(--rule) - 1px) var(--rule)) !important;
+    background-attachment: local !important;
+    background-origin: content-box !important;
+}
+:host([data-lined]) textarea.editor, :host([data-lined]) .prose :is(p, ul, ol, li, blockquote, pre, h3, div) { margin-block: 0 !important; line-height: var(--rule); }
+:host([data-lined]) .prose :is(h1, h2) { margin-block: 0 !important; line-height: calc(var(--rule) * 2); }
+:host([data-lined]) .prose :is(blockquote, pre) { padding-block: 0; border-block-width: 0; }
+:host([data-lined]) .prose hr { margin: calc(var(--rule) / 2 - .5px) 0; }
+
 /* A task's box is the one every ticked thing has, at the size of the letter. */
 :host { --tick: 1em; }
 .checklist-item input { cursor: default; }

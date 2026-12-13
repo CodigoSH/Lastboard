@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { clockHtml, clockZones, daysAhead, MAX_ZONES, timeHtml, utcOffset, zonesPlace, type ClockSettings } from './clockView';
+import { clockHtml, clockZones, daysAhead, faceHtml, MAX_ZONES, timeHtml, utcOffset, zonesPlace, type ClockSettings } from './clockView';
 
 const NOW = Date.UTC(2026, 11, 9, 21, 5, 6);
 const MADRID: ClockSettings = { city: 'Madrid', title: 'Madrid', timezone: 'Europe/Madrid', latitude: 40.42, longitude: -3.7 };
@@ -84,5 +84,34 @@ describe('the tile', () => {
         const evil = '<img src=x onerror=a>';
         const html = draw({ ...MADRID, title: '', city: evil, zones: [{ city: evil, timezone: 'UTC' }] }, 4, 2);
         expect(html).not.toContain('<img');
+    });
+});
+
+describe('the face', () => {
+    test('is the digits unless another was chosen', () => {
+        expect(faceHtml(NOW, MADRID, 'en')).toBe(timeHtml(NOW, MADRID, 'en'));
+        expect(faceHtml(NOW, MADRID, 'en', 'sideways')).toBe(timeHtml(NOW, MADRID, 'en'));
+    });
+
+    test('with hands points them at the time there, and has a second hand only with seconds', () => {
+        const at = (html: string, cls: string) => Number(html.match(new RegExp(`class="${cls}"[^>]*rotate\\(([\\d.]+)`))?.[1]);
+        const face = faceHtml(NOW, { ...MADRID, showSeconds: true }, 'en', 'analog');
+        expect([at(face, 'hh'), at(face, 'mh'), at(face, 'sh')]).toEqual([302.5, 30.6, 36]); // 22:05:06
+        expect(faceHtml(NOW, MADRID, 'en', 'analog')).not.toContain('class="sh"');
+    });
+
+    test('stacked has the hours over the minutes, and the half of the day beside them', () => {
+        expect(faceHtml(NOW, MADRID, 'en', 'stacked')).toBe('<b>22</b><b class="acc">05</b>');
+        expect(faceHtml(NOW, { ...MADRID, hour12: true }, 'en', 'stacked')).toBe('<b>10<small>PM</small></b><b class="acc">05</b>');
+    });
+
+    test('as a date says the day there, and the date below it is not said twice', () => {
+        expect(faceHtml(NOW, MADRID, 'en', 'date')).toBe('<i>December</i><b>9</b><span>Wednesday · <bdi dir="ltr">22:05</bdi></span>');
+        expect(clockHtml({ ...MADRID, showDate: true }, { w: 3, h: 3, now: NOW, locale: 'en', t: k => k, view: 'date' })).not.toContain('Wednesday, December 9');
+        expect(clockHtml({ ...MADRID, showDate: true }, { w: 3, h: 3, now: NOW, locale: 'en', t: k => k })).toContain('Wednesday, December 9');
+    });
+
+    test('each can be chosen from the tile', () => {
+        expect(draw(MADRID, 2, 2)).toContain('data-views="analog stacked date"');
     });
 });

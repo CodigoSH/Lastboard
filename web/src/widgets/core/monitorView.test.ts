@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { beatCount, beatsHtml, monitorHtml, monitorShows, servicesOf, totalsOf, type MonitorFrame, type MonitorSettings, type WRow } from './monitorView';
+import { beatCount, beatsHtml, latencyHtml, monitorHtml, monitorShows, servicesOf, totalsOf, type MonitorFrame, type MonitorSettings, type WRow } from './monitorView';
 
 const row = (over: Partial<WRow> = {}): WRow => ({ item_id: 1, name: 'Plex', status: 'up', uptime_pct: 100, latency_ms: 42, heartbeat: [], icon: 'plex', ...over });
 const DOWN = row({ item_id: 2, name: 'Pi-hole', status: 'down', uptime_pct: 50, latency_ms: null, down_since: '2026-12-09T20:42:00Z' });
@@ -146,4 +146,29 @@ test('what the server says is text, never markup', () => {
     const evil = '"><img src=x onerror=a>';
     const html = draw(6, 3, {}, [row({ name: evil, icon: evil, status: 'down', down_since: evil, heartbeat: [{ status: 'up', at: evil }] })], { since: s => s });
     expect(html).not.toContain('<img src=x');
+});
+
+describe('the views', () => {
+    const shape = (view: string) => ({ figures: '' as const, chart: '' as const, levels: false, view });
+    const f = { t: (k: string) => k, num: (v: number) => String(v) };
+
+    test('as a grid has a cell a service, the ones down first as in the list, chosen like a row', () => {
+        const html = draw(5, 3, {}, ROWS, { shape: shape('grid') });
+        expect([...html.matchAll(/class="cell (\w)" data-sel="(\d)"/g)].map(m => m[1] + m[2])).toEqual(['r2', 'g1', 'o3']);
+        expect(html).not.toContain('class="rows"');
+        expect(html).toContain('data-views="grid latency"');
+    });
+
+    test('with latency draws how long each answer took, a gap where none came and red under it', () => {
+        const beat = (status: 'up' | 'down', ms?: number) => ({ status, at: 'a', ...(ms === undefined ? {} : { ms }) });
+        const html = latencyHtml(row({ heartbeat: [beat('up', 100), beat('up', 50), beat('down'), beat('up', 100)] }), 4, f);
+        expect(html.match(/<polyline/g)).toHaveLength(2);
+        expect(html.match(/<rect/g)).toHaveLength(1);
+        expect(html).toContain('monitor.latency: 50–100 ms');
+        expect(draw(5, 3, {}, ROWS, { shape: shape('latency') })).toContain('class="lat');
+    });
+
+    test('a tile with no list has no views to offer', () => {
+        expect(draw(5, 1, {}, ROWS)).not.toContain('data-views');
+    });
 });
