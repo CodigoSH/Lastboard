@@ -198,6 +198,7 @@ bootstrap(async () => {
 });
 
 // 2. Handle Component Events (TopBar)
+import { answerConfirmation } from './services/confirmationAnswer';
 import { eventBus, EVENTS } from './services/EventBus';
 import { navFromSearch, boardAddress } from './services/startupView';
 import { Surfaces, nextPopstate } from './services/surfaces';
@@ -207,21 +208,7 @@ import { PageNav } from './services/pageNav';
 installInfoTips();
 
 // Centralized Event Listeners
-eventBus.on(EVENTS.SHOW_CONFIRMATION, async (e: CustomEvent) => {
-    const { title, message, toggle, confirmLabel, onConfirm } = e.detail;
-    if (confirmationModal) {
-        // With a toggle, the callback is told whether it was on.
-        if (toggle) {
-            const answer = await confirmationModal.confirmWithToggle(title, message, toggle);
-            if (answer.confirmed && onConfirm) onConfirm(answer.on);
-            return;
-        }
-        const confirmed = await confirmationModal.confirm(title, message, confirmLabel);
-        if (confirmed && onConfirm) {
-            onConfirm();
-        }
-    }
-});
+eventBus.on(EVENTS.SHOW_CONFIRMATION, (e: CustomEvent) => answerConfirmation(confirmationModal, e.detail));
 
 eventBus.on(EVENTS.SHOW_PASSWORD_CONFIRM, async (e: CustomEvent) => {
     const { title, message, onConfirm } = e.detail;

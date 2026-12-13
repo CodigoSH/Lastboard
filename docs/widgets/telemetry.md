@@ -31,7 +31,7 @@ The figures come in this order, and the ones there is no column for are left out
 
 A bar turns amber and then red as the value climbs: above **60%** and **80%** for CPU and RAM, above **75%** and **90%** for the disk. The temperature changes color above **50 °C** and **70 °C**, whichever unit you display.
 
-- **The chart** is the last hour of the first figure you show among CPU, RAM and TEMP, one reading a minute. Point at it to read a value. It is kept in memory, so it starts again when Lastboard restarts. A minute in which the server did not answer is a gap in the line.
+- **The chart** is the last hour of the first figure you show among CPU, RAM and TEMP, one reading a minute. Point at it, or move along it with the arrow keys, to read a value. It is kept in memory, so it starts again when Lastboard restarts. A minute in which the server did not answer is a gap in the line.
 - **Most CPU use** adds up the processes of each program and gives their share of the whole machine. It is off until you turn it on. This server's list is only for the administrator.
 - **The foot** names the server and says how often it is read or, for a server with a page of its own, has an **Open** link. Turn off **Show the footer** to give its room to the rest; a server that does not answer is still said.
 

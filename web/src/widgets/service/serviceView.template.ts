@@ -275,7 +275,8 @@ export function chartHtml(chart: Chart, words: Words, withAxis: boolean, shape?:
     const axis = withAxis ? axisLabels(c.times, words, c.ahead) : [];
     // The plot carries the line that follows the pointer and the tip it opens; the widget moves them.
     return `<div class="chart"><div class="head"><span>${e(words.t(c.title))}</span><span>${legend}</span></div>`
-        + `<div class="plot" data-chart="${e(c.key)}" data-own="${drawnAs(chart)}">`
+        // It takes the keyboard too: the arrows walk the readings and the tip is read aloud (see bindChartKeys).
+        + `<div class="plot" data-chart="${e(c.key)}" data-own="${drawnAs(chart)}" tabindex="0" role="group" aria-label="${e(words.t(c.title))}">`
         + `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${svg}</svg>`
         + `<i class="cur"></i><div class="tip" role="tooltip"></div></div>`
         + (axis.length ? `<div class="axis">${axis.map(a => `<span>${e(a)}</span>`).join('')}</div>` : '')

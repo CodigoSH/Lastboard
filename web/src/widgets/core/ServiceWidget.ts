@@ -10,7 +10,7 @@ import {
     bodyHtml, FOOT, Frame, needsConfirm, MORE, reasonKey, shaped, stateFor, stateHtml, visibleActions, Words,
 } from '../service/serviceView.template';
 import { BLOCK_HOST_CSS, BLOCKS_CSS } from '../shell/blocks';
-import { chartUnder, leaveChart, pointAtChart } from '../shell/chartPointer';
+import { bindChartKeys, chartUnder, focusedChart, leaveChart, pointAtChart, refocusChart } from '../shell/chartPointer';
 import { CONTROLS_CSS, placeOverButton, raiseTile } from '../shell/controls';
 import { tileSize } from '../shell/tileSize';
 import type { Shape } from '../shell/figure';
@@ -61,6 +61,7 @@ class ServiceWidget extends HTMLElement {
     private _error = '';
     private _loading = true;
     private _open: string | null = null;
+    private _unkeys?: () => void;
     private _busy: { action: string; since: number } | null = null;
     /** Where the pointer is over a chart, as a fraction of its width, so a new reading keeps the tip it had. */
     private _hover: { chart: string; fraction: number } | null = null;
@@ -98,6 +99,12 @@ class ServiceWidget extends HTMLElement {
         this.shadowRoot!.addEventListener('pointermove', this.onChartMove as EventListener);
         this.shadowRoot!.addEventListener('pointerdown', this.onChartMove as EventListener);
         this.shadowRoot!.addEventListener('pointerout', this.onChartLeave);
+        this._unkeys = bindChartKeys(this.shadowRoot!, {
+            chart: key => { const c = this._view?.charts?.find(x => x.key === key); return c && shaped(c, this.shape()); },
+            at: key => (this._hover?.chart === key ? this._hover.fraction : null),
+            point: (key, fraction) => this.pointAt(key, fraction),
+            leave: () => { this._hover = null; },
+        });
         document.addEventListener('pointerdown', this.onOutside, true);
         document.addEventListener('keydown', this.onKey);
         this._resize = new ResizeObserver(() => this.measure());
@@ -115,6 +122,11 @@ class ServiceWidget extends HTMLElement {
     }
 
     disconnectedCallback() {
+        // A tile taken off the board, or moved, comes back with its menus shut.
+        this._open = null;
+        raiseTile(this, false);
+        this._unkeys?.();
+        this._unkeys = undefined;
         this.shadowRoot!.removeEventListener('click', this.onClick);
         this.shadowRoot!.removeEventListener('pointermove', this.onChartMove as EventListener);
         this.shadowRoot!.removeEventListener('pointerdown', this.onChartMove as EventListener);
@@ -299,12 +311,14 @@ class ServiceWidget extends HTMLElement {
         if (html !== this._html) {
             // A redraw replaces the buttons: the one that had the keyboard's focus gets it back.
             const had = this.shadowRoot!.activeElement as HTMLElement | null;
+            const chart = focusedChart(this.shadowRoot!);
             const focused = had?.dataset?.act !== undefined
                 ? `[data-act="${cssEscape(had.dataset.act)}"]${had.dataset.value !== undefined ? `[data-value="${cssEscape(had.dataset.value)}"]` : ':not([data-value])'}`
                 : '';
             this._html = html;
             root.innerHTML = html;
             if (focused) (root.querySelector(focused) as HTMLElement | null)?.focus({ preventScroll: true });
+            refocusChart(this.shadowRoot!, chart);
             if (this._hover) this.pointAt(this._hover.chart, this._hover.fraction);
         }
         this.placeOpenMenu();
@@ -332,6 +346,8 @@ class ServiceWidget extends HTMLElement {
         const root = this.shadowRoot!;
         const menu = root.querySelector('.menu') as HTMLElement | null;
         const button = root.querySelector(`.foot [data-act="${cssEscape(this._open || '')}"]`) as HTMLElement | null;
+        // A menu whose button is no longer drawn is closed, not kept to open again by itself when the button comes back.
+        if (this._open && !button) this._open = null;
         raiseTile(this, !!menu);
         if (menu && button) placeOverButton(this, menu, button);
     }
@@ -393,18 +409,16 @@ class ServiceWidget extends HTMLElement {
             if (confirm && needsConfirm(action, value)) {
                 const asked = this.params(action, value);
                 const forever = action.duration && Number(value) === 0 && confirm.forever;
-                let giveUp = 0;
+                // The tile does nothing else until the dialog answers, yes or no.
                 const ok = await new Promise<boolean>(resolve => {
                     eventBus.emit(EVENTS.SHOW_CONFIRMATION, {
                         title: WORDS.t(confirm.title, asked),
                         message: WORDS.t(forever ? confirm.forever! : confirm.text, asked),
                         confirmLabel: WORDS.t(confirm.button, asked),
                         onConfirm: () => resolve(true),
+                        onCancel: () => resolve(false),
                     });
-                    // A dialog closed without confirming never calls back; let the promise go.
-                    giveUp = window.setTimeout(() => resolve(false), 10 * 60_000);
                 });
-                window.clearTimeout(giveUp);
                 if (!ok) return;
             }
             this.stopBusyTimer();

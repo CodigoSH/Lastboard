@@ -5,7 +5,7 @@ import { shortSpan } from '../../services/serviceWidgets';
 import { whenVisible } from '../../services/whenVisible';
 import { stateHtml, type Words } from '../service/serviceView.template';
 import { BLOCK_HOST_CSS, BLOCKS_CSS } from '../shell/blocks';
-import { chartUnder, leaveChart, pointAtChart } from '../shell/chartPointer';
+import { bindChartKeys, chartUnder, focusedChart, leaveChart, pointAtChart, refocusChart } from '../shell/chartPointer';
 import { CONTROLS_CSS } from '../shell/controls';
 import { ROWS_CSS } from '../shell/rows';
 import { tileSize } from '../shell/tileSize';
@@ -58,6 +58,7 @@ class ApiWidget extends HTMLElement {
     private _size = { w: 2, h: 1 };
     /** Where the pointer is along the chart, so a new reading keeps the tip it had. */
     private _hover: number | null = null;
+    private _unkeys?: () => void;
     private _resize: ResizeObserver | undefined;
     private _timer: ReturnType<typeof setInterval> | undefined;
     private _tick: ReturnType<typeof setInterval> | undefined;
@@ -80,6 +81,12 @@ class ApiWidget extends HTMLElement {
         root.addEventListener('pointermove', this.onChartMove as EventListener);
         root.addEventListener('pointerdown', this.onChartMove as EventListener);
         root.addEventListener('pointerout', this.onChartLeave);
+        this._unkeys = bindChartKeys(root, {
+            chart: () => { const c = historyChart(this._config, this._reading?.history); return c && shaped(c, this.shape()); },
+            at: () => this._hover,
+            point: (_key, fraction) => this.pointAt(fraction),
+            leave: () => { this._hover = null; },
+        });
         this._resize = new ResizeObserver(() => {
             const size = tileSize(this);
             if (size.w === this._size.w && size.h === this._size.h) return;
@@ -94,6 +101,8 @@ class ApiWidget extends HTMLElement {
     }
 
     disconnectedCallback() {
+        this._unkeys?.();
+        this._unkeys = undefined;
         const root = this.shadowRoot!;
         root.removeEventListener('pointermove', this.onChartMove as EventListener);
         root.removeEventListener('pointerdown', this.onChartMove as EventListener);
@@ -202,7 +211,9 @@ class ApiWidget extends HTMLElement {
         if (html === this._html) return;
         this._html = html;
         const top = root.querySelector('.rows')?.scrollTop ?? 0;
+        const chart = focusedChart(this.shadowRoot!);
         root.innerHTML = html;
+        refocusChart(this.shadowRoot!, chart);
         const rows = top ? root.querySelector('.rows') : null;
         if (rows) rows.scrollTop = top;
         if (this._hover !== null) this.pointAt(this._hover);

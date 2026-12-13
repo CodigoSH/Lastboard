@@ -62,6 +62,7 @@ export const BLOCKS_CSS = `
 .chart .plot { flex: 1; min-height: 0; position: relative; display: flex; direction: ltr; }
 .chart svg { flex: 1; min-height: 0; width: 100%; display: block; }
 /* What follows the pointer over a chart: a dashed line through a point, or a soft band over a bar's column. */
+.chart .plot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 .plot .cur { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--text-dim); opacity: 0; pointer-events: none; }
 .plot .cur.band { border: 0; background: var(--text-main); }
 .plot .cur.on { opacity: .55; }

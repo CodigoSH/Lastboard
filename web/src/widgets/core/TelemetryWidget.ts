@@ -8,7 +8,7 @@ import { whenVisible } from '../../services/whenVisible';
 import { socketService, type SystemStats } from '../../services/socketService';
 import type { Words } from '../service/serviceView.template';
 import { BLOCK_HOST_CSS, BLOCKS_CSS } from '../shell/blocks';
-import { chartUnder, leaveChart, pointAtChart } from '../shell/chartPointer';
+import { bindChartKeys, chartUnder, focusedChart, leaveChart, pointAtChart, refocusChart } from '../shell/chartPointer';
 import { CONTROLS_CSS } from '../shell/controls';
 import { ROWS_CSS } from '../shell/rows';
 import { tileSize } from '../shell/tileSize';
@@ -70,6 +70,7 @@ class TelemetryWidget extends HTMLElement {
     private _size = { w: 3, h: 1 };
     /** Where the pointer is along the chart, so a new reading keeps the tip it had. */
     private _hover: number | null = null;
+    private _unkeys?: () => void;
     private _resize: ResizeObserver | undefined;
     private _timer: ReturnType<typeof setInterval> | undefined;
     private _unsubs: (() => void)[] = [];
@@ -92,6 +93,12 @@ class TelemetryWidget extends HTMLElement {
         root.addEventListener('pointermove', this.onChartMove as EventListener);
         root.addEventListener('pointerdown', this.onChartMove as EventListener);
         root.addEventListener('pointerout', this.onChartLeave);
+        this._unkeys = bindChartKeys(root, {
+            chart: () => { const c = hourChart(this._config, this._history, this.imperial); return c && shaped(c, this.shape()); },
+            at: () => this._hover,
+            point: (_key, fraction) => this.pointAt(fraction),
+            leave: () => { this._hover = null; },
+        });
         this._resize = new ResizeObserver(() => {
             const size = tileSize(this);
             if (size.w === this._size.w && size.h === this._size.h) return;
@@ -112,6 +119,8 @@ class TelemetryWidget extends HTMLElement {
     }
 
     disconnectedCallback() {
+        this._unkeys?.();
+        this._unkeys = undefined;
         const root = this.shadowRoot!;
         this.removeEventListener('click', this.onClick);
         root.removeEventListener('pointermove', this.onChartMove as EventListener);
@@ -255,7 +264,9 @@ class TelemetryWidget extends HTMLElement {
         // Written only when it changed: a reading that says the same leaves the tile alone.
         if (html === this._html) return;
         this._html = html;
+        const chart = focusedChart(this.shadowRoot!);
         root.innerHTML = html;
+        refocusChart(this.shadowRoot!, chart);
         if (this._hover !== null) this.pointAt(this._hover);
     }
 

@@ -5,6 +5,7 @@ import {
     visibleActions, type Frame, type Words,
 } from './serviceView.template';
 import type { Schema, View } from './serviceTypes';
+import { chartStep } from '../shell/chartPointer';
 
 const words: Words = {
     t: (key, params) => (params ? `${key}${JSON.stringify(params)}` : key),
@@ -266,6 +267,34 @@ describe('pointing at a chart', () => {
         { label: '<b>Up</b>', unit: 'Mb/s', points: [231, null, 12.04] },
     ] };
 
+    test('the keys walk a chart one reading at a time, in screen terms, and stop at its ends', () => {
+        const at = (c: any, f: number | null, key: string) => {
+            const to = chartStep(c, f, key);
+            return to === null ? null : chartPointAt(c, to).index;
+        };
+        // Nothing shown yet: the arrows start from the latest reading.
+        expect(at(bars, null, 'ArrowLeft')).toBe(2);
+        expect(at(bars, chartPointAt(bars, 0).x, 'ArrowRight')).toBe(1);
+        expect(at(bars, chartPointAt(bars, 0).x, 'ArrowLeft')).toBe(0);
+        expect(at(bars, chartPointAt(bars, 1).x, 'ArrowRight')).toBe(3);
+        // Past the last reading the mark stays on it, not off the chart's edge.
+        expect(chartStep(bars as any, chartPointAt(bars, 1).x, 'ArrowRight')).toBe(0.875);
+        expect(chartStep(lines as any, 0, 'ArrowLeft')).toBe(0);
+        expect(at(lines, 0, 'End')).toBe(2);
+        expect(at(lines, 1, 'Home')).toBe(0);
+        expect(at(lines, 0, 'ArrowRight')).toBe(1);
+        expect(chartStep(lines as any, 0, 'Enter')).toBeNull();
+        // A bar is reached at its middle, a line's point on it.
+        expect(chartStep(bars as any, null, 'Home')).toBe(0.125);
+        expect(chartStep(lines as any, null, 'End')).toBe(1);
+    });
+
+    test('a chart takes the keyboard, and is named by its title', () => {
+        const html = chartHtml({ ...lines, title: 'Speed <now>' } as any, words, false);
+        expect(html).toContain('class="plot" data-chart="speed"');
+        expect(html).toMatch(/class="plot"[^>]*tabindex="0" role="group" aria-label="Speed &lt;now&gt;"/);
+    });
+
     test('a bar owns its slice of the width, and is marked at its middle', () => {
         expect(chartPointAt(bars, 0)).toEqual({ index: 0, x: 0.125 });
         expect(chartPointAt(bars, 0.26)).toEqual({ index: 1, x: 0.375 });
@@ -308,7 +337,7 @@ describe('pointing at a chart', () => {
 
     test('a chart carries the mark and the tip the widget moves, named by its key', () => {
         const html = chartHtml(bars, words, true);
-        expect(html).toContain('<div class="plot" data-chart="activity" data-own="bars">');
+        expect(html).toContain('<div class="plot" data-chart="activity" data-own="bars" tabindex="0" role="group" aria-label="t">');
         expect(html).toContain('<i class="cur"></i><div class="tip" role="tooltip"></div></div>');
     });
     test('a chart that fits its readings has its lowest at the foot, where others start at nothing', () => {

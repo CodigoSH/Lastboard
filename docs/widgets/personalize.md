@@ -30,7 +30,8 @@ How the widget and its readings are drawn. Only what the tile can show at its si
 - A ring gets smaller, or is left out, where it does not fit beside its value.
 - **Bars** always start at zero, so a temperature that changes little looks flat. A line shows it better.
 - In **Heat** each square is a reading, stronger the higher it is. Each series has its own scale.
-- Pointing at the chart, or touching it, says the time and the value in all six.
+- Pointing at the chart, touching it, or moving along it with the arrow keys says the time and the value in all six.
+- In every choice of this tab (views, figures, charts, colours, borders), the arrow keys move to the next option and choose it.
 
 ### Views
 

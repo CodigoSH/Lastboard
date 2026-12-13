@@ -66,7 +66,7 @@ The row starts with **tomorrow** — today is already the big temperature above 
 
 ## The hours
 
-The chart runs from the current hour to 24 hours later, in the place's own time. Move the pointer over it to read the temperature at each hour.
+The chart runs from the current hour to 24 hours later, in the place's own time. Move the pointer over it, or along it with the arrow keys, to read the temperature at each hour.
 
 ## Notes
 

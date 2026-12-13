@@ -92,7 +92,7 @@ Only what the widget can have is offered: a widget of figures has no list option
 
 ### The chart
 
-Turn on **Chart over time** and the widget draws its **first figure** over the last 30 days. Point at it to read each value and its time.
+Turn on **Chart over time** and the widget draws its **first figure** over the last 30 days. Point at it, or move along it with the arrow keys, to read each value and its time.
 
 - **The server keeps one point an hour**, also with no board open. The line begins with the second point, so a new chart takes up to an hour to appear.
 - **Nothing is kept until you turn it on**, and points older than 30 days are deleted.

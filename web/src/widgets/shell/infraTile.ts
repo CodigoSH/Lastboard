@@ -94,6 +94,8 @@ export class InfraTile {
         const root = this.host.shadowRoot!;
         const menu = this.open ? root.querySelector<HTMLElement>('.menu') : null;
         const button = menu ? root.querySelector<HTMLElement>('.foot .act.open') : null;
+        // A menu that is no longer drawn (its button went with a refresh) is closed, not kept to come back by itself.
+        if (this.open && !menu) this.open = null;
         raiseTile(this.host, !!menu);
         if (menu && button) placeOverButton(this.host, menu, button);
     }

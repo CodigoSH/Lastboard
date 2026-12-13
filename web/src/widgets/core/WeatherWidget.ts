@@ -5,7 +5,7 @@ import { userStore } from '../../store/userStore';
 import type { Words } from '../service/serviceView.template';
 import { stateHtml } from '../service/serviceView.template';
 import { BLOCK_HOST_CSS, BLOCKS_CSS } from '../shell/blocks';
-import { chartUnder, leaveChart, pointAtChart } from '../shell/chartPointer';
+import { bindChartKeys, chartUnder, focusedChart, leaveChart, pointAtChart, refocusChart } from '../shell/chartPointer';
 import { clipRect, CONTROLS_CSS, raiseTile, sideShift } from '../shell/controls';
 import { tileSize } from '../shell/tileSize';
 import { hoursChart, readForecast, weatherHtml, type Forecast, type WeatherFrame, type WeatherSettings } from './weatherView';
@@ -70,6 +70,7 @@ class WeatherWidget extends HTMLElement {
     private _size = { w: 3, h: 2 };
     /** Where the pointer is along the chart, so a new reading keeps the tip it had. */
     private _hover: number | null = null;
+    private _unkeys?: () => void;
     private _resize: ResizeObserver | undefined;
     private _unsubs: (() => void)[] = [];
 
@@ -91,6 +92,12 @@ class WeatherWidget extends HTMLElement {
         root.addEventListener('pointermove', this.onChartMove as EventListener);
         root.addEventListener('pointerdown', this.onChartMove as EventListener);
         root.addEventListener('pointerout', this.onPointerOut);
+        this._unkeys = bindChartKeys(root, {
+            chart: () => { const c = this._reading && hoursChart(this._reading.forecast, this.frame()); return c && shaped(c, this.shape()); },
+            at: () => this._hover,
+            point: (_key, fraction) => this.pointAt(fraction),
+            leave: () => { this._hover = null; },
+        });
         this._resize = new ResizeObserver(() => {
             const size = tileSize(this);
             if (size.w === this._size.w && size.h === this._size.h) return;
@@ -109,6 +116,8 @@ class WeatherWidget extends HTMLElement {
     }
 
     disconnectedCallback() {
+        this._unkeys?.();
+        this._unkeys = undefined;
         const root = this.shadowRoot!;
         root.removeEventListener('pointerover', this.onPointerOver);
         root.removeEventListener('pointermove', this.onChartMove as EventListener);
@@ -201,7 +210,9 @@ class WeatherWidget extends HTMLElement {
         const html = this.body();
         if (html === this._html) return;
         this._html = html;
+        const chart = focusedChart(this.shadowRoot!);
         root.innerHTML = html;
+        refocusChart(this.shadowRoot!, chart);
         if (this._hover !== null) this.pointAt(this._hover);
     }
 
