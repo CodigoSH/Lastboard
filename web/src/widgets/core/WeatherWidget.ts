@@ -300,7 +300,10 @@ ${CONTROLS_CSS}
     border-radius: var(--radius);
     box-shadow: var(--shadow-lg, 0 10px 25px rgba(0,0,0,.15));
     padding: 12px 14px;
+    /* As wide as its date, which is said on one line. */
+    width: max-content;
     min-width: 180px;
+    max-width: 300px;
     z-index: 100;
     pointer-events: none;
 }
@@ -336,6 +339,7 @@ ${CONTROLS_CSS}
     font-weight: 600;
     color: var(--text-main);
     margin-bottom: 6px;
+    white-space: nowrap;
 }
 .tt-desc {
     font-size: calc(11px * var(--fs, 1));
