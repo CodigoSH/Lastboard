@@ -48,4 +48,4 @@ Every 30 seconds, every minute (the default), or every 5 minutes.
 
 ## Coming from the API widget
 
-An [API widget](../widgets/api.md) made with the AdGuard Home preset offers to become this widget, keeping its address, its credential, its place and its size. See [Coming from the API widget](../widgets/service.md#coming-from-the-api-widget).
+An [API widget](../widgets/api.md) made with the AdGuard Home preset an earlier version had offers to become this widget, keeping its address, its credential, its place and its size. See [Coming from the API widget](../widgets/service.md#coming-from-the-api-widget).

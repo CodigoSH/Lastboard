@@ -68,4 +68,4 @@ The tile says what it is and where to fix it, instead of empty figures:
 
 ## Coming from the API widget
 
-An [API widget](api.md) made with a preset of a service the Service widget knows offers to become one: its settings say *There is a full AdGuard Home widget* with a **Convert** button. Converting keeps the address, the credential, the place and the size on the board; what you chose to show gives way to everything the Service widget reads. It asks before doing it, and nothing is converted on its own.
+An [API widget](api.md) made with the preset an earlier version had for a service the Service widget knows offers to become one: its settings say *There is a full AdGuard Home widget* with a **Convert** button. Converting keeps the address, the credential, the place and the size on the board; what you chose to show gives way to everything the Service widget reads. It asks before doing it, and nothing is converted on its own.

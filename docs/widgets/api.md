@@ -20,47 +20,44 @@ Typical uses: Paperless document counts, Immich photo/video totals, Sonarr/Radar
 
 Figures that do not fit across the widget move down to rows of their own. In a widget too small for both, the chart takes their place.
 
-**The foot** has a dot, when the widget was last read, and **Open**, which leads to the service in a new tab: to the base URL of a preset, or to the server of a custom address, without its path or its query. The dot is green while the service answers and amber after a reading that failed.
+**The foot** has a dot, when the widget was last read, and **Open**, which leads to the service in a new tab: to the server of its address, without its path or its query. The dot is green while the service answers and amber after a reading that failed.
 
-## Two Ways to Configure It
+## Setting It Up
 
-When you add an API widget, its configuration offers two approaches:
-
-### 1. Service preset (guided)
-
-Pick a known service from the list and you only fill **one to three fields** — the base URL, usually an API key or token, and for a few services one extra detail. Lastboard composes the full request (endpoint path, auth header, field mappings) for you. The picker has a search box: start typing the service name instead of scrolling the list.
-
-| Field | Example |
-| :--- | :--- |
-| **Base URL** | `http://10.0.0.5:8000` (host and port, no trailing path) |
-| **Credential** | An API key, token, or `user:password`, depending on the service. Shown as dots once saved and never shown again — type a new one to replace it, or empty the box to remove it. |
-| **Extra detail** *(a few services)* | The specific node, entity or status page to read — see [Supported Service Presets](#supported-service-presets) |
-
-### 2. Advanced (manual)
-
-Full control for any endpoint that has no preset. Set the **Service** selector to *Advanced (custom)* and configure the request yourself.
+Add an API widget and fill in the request: an address, the key if the service asks for one, and the values to show. For common services the [recipes](#recipes) below give each of these ready to copy.
 
 ![API widget configuration](../assets/w-api-conf.png)
 
 | Field | Description |
 | :--- | :--- |
 | **Endpoint URL** | The full endpoint, including path and any query string. `http://` or `https://`. |
+| **API Key** *(optional)* | The service's key or token, stored apart from the widget. It is sent only where you write `{{key}}` — see [The key](#the-key). Shown as dots once saved and never shown again: type a new one to replace it, or empty the box to remove it. |
 | **Method** | `GET` (default) or `POST`. |
 | **View** | `Metrics` (figures) or `List`. See [Display Modes](#display-modes). |
-| **Headers** | Custom request headers: a **name** and, beside it, a **value** (three rows; leave a name empty to skip it) — typically for authentication, e.g. `Authorization` with `Bearer …` or `X-Api-Key`. Every value is a secret: shown as dots once saved, never shown again; type a new one to replace it, or empty the box to remove it. |
+| **Headers** | Custom request headers: a **name** and, beside it, a **value** (three rows; leave a name empty to skip it). A value that names the key, such as `Bearer {{key}}`, holds no secret and stays readable. Any other value is a secret: shown as dots once saved, never shown again; type a new one to replace it, or empty the box to remove it. |
 | **List array** *(optional)* | For a list: the path to the array in the response that holds its rows. See [Display Modes](#display-modes). |
 | **Figures above the list** *(optional)* | For a list: values to show above it, written like the fields but read from the **whole response** |
 | **Fields** | The values to show, **one per line** — see [Field Mappings](#field-mappings). |
 | **Title** | A name shown on the tile's top border, as on every widget. Empty means no name. |
 | **Refresh** | How often to re-fetch: 30s, 1m, 5m or 10m. |
 
-> Services that authenticate with a login session rather than a token or API key (for example qBittorrent, Deluge, or UniFi) are not offered as presets and must be configured in Advanced mode if their API supports header/token auth.
+### The key
+
+Write one of these in the address or in a header value, where the service expects the credential:
+
+| Written | What is sent | For |
+| :--- | :--- | :--- |
+| `{{key}}` | The key as typed | Most headers, e.g. `X-Api-Key` = `{{key}}` |
+| `{{key\|url}}` | The key, encoded for an address | `…?apikey={{key\|url}}` |
+| `{{key\|base64}}` | The key in Base64 | `Authorization` = `Basic {{key\|base64}}`, with `user:password` as the key |
+
+> Services that authenticate with a login session rather than a token or API key (for example qBittorrent, Deluge, or UniFi) can only be read if their API also accepts a header or a key in the address.
 
 > **List mode needs a nested array.** The **List array** field takes a path to an array *inside* the response object, so an endpoint that answers with a **top-level array** (Portainer's `/api/endpoints`, for example) can't be shown as a list — there is no path to point at. If the API offers an alternative endpoint that wraps its array in an object, use that one; otherwise the endpoint only works in metric mode with indexed paths such as `[0].name`.
 
 ### Changing the address
 
-A saved key or header value is only sent to the server it was typed for. If the address in either mode changes to another server or port, saving asks you to type it again (or empty the box); another path on the same server, or moving from `http` to `https` on port 443 of the same host, keeps it. This is checked when the request is made too, so a widget whose secret belongs to another server says so instead of sending it.
+A saved key or header value is only sent to the server it was typed for. If the address changes to another server or port, saving asks you to type it again (or empty the box); another path on the same server, or moving from `http` to `https` on port 443 of the same host, keeps it. This is checked when the request is made too, so a widget whose secret belongs to another server says so instead of sending it.
 
 ## Display Modes
 
@@ -88,7 +85,7 @@ The **What to show** tab of the widget's settings has a box for each part. Every
 | Time of the last reading | When it was last read, in the foot. A reading that failed is always said |
 | Link to the service | **Open**, in the foot |
 
-Only what the widget can have is offered: a widget of figures has no list options, and a preset that shows a list has no figures.
+Only what the widget can have is offered: a widget of figures has no list options.
 
 ### The chart
 
@@ -134,42 +131,182 @@ Blocked = num_blocked_filtering | number
 
 A missing value renders as `—`.
 
-## Supported Service Presets
+## Recipes
 
-Presets fill in the endpoint and authentication for you.
+Change the address to your service's, put your credential in **API Key**, and copy the rest.
 
-> **Services with their own tile are not presets.** AdGuard Home and MySpeed are added as a [Service widget](service.md), which reads more of them and can control them from the board. A service gets a preset here only until it has one. An API widget saved earlier with the AdGuard Home preset keeps working and offers to become a Service widget, keeping its address, credential, place and size: see [Coming from the API widget](service.md#coming-from-the-api-widget).
+> **Some services have a widget of their own.** AdGuard Home and MySpeed are added as a [Service widget](service.md), which reads more of them and can control them from the board. Proxmox VE has the [Proxmox widget](proxmox.md) and [its page](../proxmox/overview.md).
 
-| Service | Category | Credential | Shows |
-| :--- | :--- | :--- | :--- |
-| **Paperless-ngx** | Files | API token | Documents, inbox |
-| **Immich** | Media | API key | Photos, videos |
-| **Jellyfin** | Media | API key | Movies, series |
-| **Sonarr** | Media | API key | Queue size |
-| **Radarr** | Media | API key | Queue size |
-| **SABnzbd** | Downloads | API key | Queue, speed |
-| **Tautulli** | Media | API key | Active streams |
-| **Overseerr / Jellyseerr** | Media | API key | Pending, total requests |
-| **Bazarr** | Media | API key | Episodes, movies missing subtitles |
-| **Home Assistant** | Infrastructure | Access token + entity | Entity state |
-| **Uptime Kuma** | Infrastructure | None + status page | Monitor list |
-| **Forgejo / Gitea** | Dev | Access token | Repository list |
-| **Speedtest Tracker** | Network | Bearer token | Download, upload |
-| **Nextcloud** | Files | `user:password` | Files, free space |
-| **Prowlarr** | Downloads | API key | Indexer list with query counts |
+### Bazarr
 
-> **Proxmox VE is not here on purpose.** It used to be a preset that read one node and showed
-> two figures. Lastboard now speaks to Proxmox itself — every hypervisor you run, their nodes,
-> storage and machines, tied to the bookmarks they serve, with start and shutdown. Use the
-> [Proxmox widget](proxmox.md) and [the Proxmox page](../proxmox/overview.md) instead.
-> Widgets already configured with the old preset keep working; they are plain API widgets now.
+Key: the API key. The figures are the items missing subtitles.
 
-> Where to find the credential varies per service — usually under Settings → API / Access Tokens. For AdGuard and Nextcloud, use the same username and password you log in with.
+```
+URL      http://10.0.0.16:6767/api/badges
+Header   X-API-KEY = {{key}}
+Fields   Episodes = episodes | number
+         Movies = movies | number
+```
 
-Two presets need one extra detail because they read a specific thing rather than the whole server:
+### Forgejo / Gitea
 
-- **Home Assistant** — the **entity ID** to display, found under *Developer tools → States*.
-- **Uptime Kuma** — the **status page** slug, the last part of that page's address. Status pages are public, so no credential is needed.
+Key: an access token.
+
+```
+URL      http://10.0.0.11:3000/api/v1/repos/search?limit=30&sort=updated&order=desc
+Header   Authorization = token {{key}}
+Array    data
+Fields   = full_name
+         = stars_count | number
+```
+
+Set **View** to `List`.
+
+### Home Assistant
+
+Key: a long-lived access token, created in your profile. The last part of the address is the entity ID, found under *Developer tools → States*.
+
+```
+URL      http://10.0.0.4:8123/api/states/sensor.living_room_temperature
+Header   Authorization = Bearer {{key}}
+Fields   State = state
+```
+
+### Immich
+
+Key: an API key with the `asset.statistics` permission.
+
+```
+URL      http://10.0.0.6:2283/api/assets/statistics
+Header   x-api-key = {{key}}
+Fields   Photos = images | number
+         Videos = videos | number
+```
+
+### Jellyfin
+
+Key: an API key.
+
+```
+URL      http://10.0.0.7:8096/Items/Counts
+Header   X-Emby-Token = {{key}}
+Fields   Movies = MovieCount | number
+         Series = SeriesCount | number
+```
+
+### Nextcloud
+
+Key: `user:password`, the ones you sign in with.
+
+```
+URL      http://10.0.0.13/ocs/v2.php/apps/serverinfo/api/v1/info?format=json
+Header   Authorization = Basic {{key|base64}}
+Header   OCS-APIRequest = true
+Fields   Files = ocs.data.nextcloud.storage.num_files | number
+         Free space = ocs.data.nextcloud.system.freespace | bytes
+```
+
+### Overseerr / Jellyseerr
+
+Key: the API key.
+
+```
+URL      http://10.0.0.15:5055/api/v1/request/count
+Header   X-Api-Key = {{key}}
+Fields   Pending = pending | number
+         Total = total | number
+```
+
+### Paperless-ngx
+
+Key: an API token.
+
+```
+URL      http://10.0.0.5:8000/api/statistics/
+Header   Authorization = Token {{key}}
+Fields   Documents = documents_total | number
+         Inbox = documents_inbox | number
+```
+
+### Prowlarr
+
+Key: the API key.
+
+```
+URL      http://10.0.0.17:9696/api/v1/indexerstats
+Header   X-Api-Key = {{key}}
+Array    indexers
+Fields   = indexerName
+         = numberOfQueries | number
+```
+
+Set **View** to `List`.
+
+### Radarr
+
+Key: the API key.
+
+```
+URL      http://10.0.0.8:7878/api/v3/queue?pageSize=1
+Header   X-Api-Key = {{key}}
+Fields   Queue = totalRecords | number
+```
+
+### SABnzbd
+
+Key: the API key.
+
+```
+URL      http://10.0.0.9:8080/api?mode=queue&output=json&apikey={{key|url}}
+Fields   Queue = queue.noofslots_total | number
+         Speed = queue.speed
+```
+
+### Sonarr
+
+Key: the API key.
+
+```
+URL      http://10.0.0.8:8989/api/v3/queue?pageSize=1
+Header   X-Api-Key = {{key}}
+Fields   Queue = totalRecords | number
+```
+
+### Speedtest Tracker
+
+Key: an API token.
+
+```
+URL      http://10.0.0.12:8080/api/v1/results/latest
+Header   Authorization = Bearer {{key}}
+Fields   Download = data.download | bytes
+         Upload = data.upload | bytes
+```
+
+### Tautulli
+
+Key: the API key.
+
+```
+URL      http://10.0.0.10:8181/api/v2?apikey={{key|url}}&cmd=get_activity
+Fields   Streams = response.data.stream_count | number
+```
+
+### Uptime Kuma
+
+Key: none, status pages are public. The last part of the address is that of your status page.
+
+```
+URL      http://10.0.0.14:3001/api/status-page/default
+Array    publicGroupList[0].monitorList
+Fields   = name
+```
+
+Set **View** to `List`.
+
+### Widgets made with a preset
+
+Earlier versions offered ready-made settings for these services. Widgets made with them keep working and keep their key: their settings now show the request they make, and every part of it can be changed. One made with the AdGuard Home preset also offers to become a Service widget: see [Coming from the API widget](service.md#coming-from-the-api-widget).
 
 ## How the Fetch Works
 
@@ -178,7 +315,7 @@ Two presets need one extra detail because they read a specific thing rather than
 - **Limits.** Each request times out after **8 seconds** and reads at most **512 KiB** of the response. Keep endpoints lightweight (many APIs accept a `limit` or `pageSize` query parameter).
 - **One lost reading is not an outage.** If a reading fails, the widget keeps the last one on screen with an amber dot. If the next fails too, it says why: the service does not answer and since when, it rejected the credential, or the code it answered with (`HTTP 404`). It tries again at every refresh.
 
-> **Security note:** Reaching private IPs and skipping TLS verification are intentional for a self-hosted, single-tenant instance. Any credential you enter — the preset's key, or an advanced header's value — is kept on the Lastboard server apart from the widget's configuration, so the board your browser loads never contains it. The server adds it to the request, which is sent only to the URL you configured: if that address answers with a redirect to a different server, the request stops there and the widget shows the redirect's status code instead of following it, so the key never reaches the other server. A redirect on the same server — a missing slash, or plain `http` moving to its own `https` — is still followed. A dashboard export leaves credentials out; a full [backup](../using/import-export.md) carries them, so give it a password if it will leave your server.
+> **Security note:** Reaching private IPs and skipping TLS verification are intentional for a self-hosted, single-tenant instance. Any credential you enter — the key, or a header's secret value — is kept on the Lastboard server apart from the widget's configuration, so the board your browser loads never contains it. The server adds it to the request, which is sent only to the URL you configured: if that address answers with a redirect to a different server, the request stops there and the widget shows the redirect's status code instead of following it, so the key never reaches the other server. A redirect on the same server — a missing slash, or plain `http` moving to its own `https` — is still followed. A dashboard export leaves credentials out; a full [backup](../using/import-export.md) carries them, so give it a password if it will leave your server.
 
 ## Troubleshooting
 
@@ -189,5 +326,5 @@ Two presets need one extra detail because they read a specific thing rather than
 | **`HTTP` and a number** | The service answered, but with that code. `404` is usually a wrong path; `301` or `302`, a redirect to another server. |
 | **All values show `—`** | The **path** doesn't match the JSON. Check the real response shape and adjust the path. |
 | **Empty list** | The **array path** doesn't point at an array, or the array is empty. |
-| **A list is impossible to configure** | The response is a **top-level array** rather than an object, so there is no path to give the **List array** field. See the note in [Advanced](#2-advanced-manual). |
+| **A list is impossible to configure** | The response is a **top-level array** rather than an object, so there is no path to give the **List array** field. See the note in [Setting It Up](#setting-it-up). |
 | **A number looks wrong** | The field isn't numeric — remove the **Number/Bytes/Percent** format, or pick the correct one. |
