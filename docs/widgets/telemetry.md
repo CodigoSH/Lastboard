@@ -22,7 +22,7 @@ Choose the view in the **Personalize** tab. A widget nobody chose one for shows 
 
 - **One row high**, every view is a row of the figures.
 - **Cores**, **Disks** and **Network** need a source that gives them: **This server**, **Glances** or **Netdata**. With **Custom JSON** you can choose the Panel and the Rings.
-- **Disks** on this server lists each local file system once, the root first: network shares and the system's own mounts are left out.
+- **Disks** on this server lists each local file system once, the root first: network shares and the system's own mounts are left out. Where each one is mounted and its device are shown to administrators; other accounts see them numbered.
 - Each reading keeps its color in every view: CPU takes the **Main color**, RAM and what goes out take the **Second chart color**.
 - Pointing at a chart, or moving along it with the arrow keys, says the time and each value.
 - Turn **Last hour** off and the Panel draws neither its chart nor the small lines.

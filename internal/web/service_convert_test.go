@@ -230,3 +230,21 @@ func TestAServiceLoginSavedAsOneIsSplit(t *testing.T) {
 		}
 	}
 }
+
+// With no colon there is no telling a username from a password: it stays secret.
+func TestASavedLoginWithNoColonStaysSecret(t *testing.T) {
+	srv := newTestServer(t, true)
+	asMember(t, srv, "owner", access.Homelab())
+	id := apiWidget(t, srv, "owner", map[string]any{"widgetId": "service", "service": "adguard", "url": "http://192.0.2.7:3000"},
+		map[string]string{"credentials": "only-a-token"}, "http://192.0.2.7:3000")
+	if _, err := api.MigrateWidgetSecrets(srv.DB); err != nil {
+		t.Fatal(err)
+	}
+	got := widgetRow(t, srv.DB, id)
+	if len(got.secrets) != 1 || got.secrets["password"][0] != "only-a-token" {
+		t.Fatalf("secrets %v", got.secrets)
+	}
+	if v, _ := got.content["values"].(map[string]any); v["username"] != nil {
+		t.Fatalf("the secret reached the content: %v", got.content["values"])
+	}
+}

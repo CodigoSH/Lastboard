@@ -20,9 +20,12 @@ nas:/share /mnt/nas nfs4 rw 0 0
 /dev/fuse /mnt/x fuse.sshfs rw 0 0
 /dev/sdc1 /var/lib/docker/overlay ext4 rw 0 0
 overlay /var/lib/containers/x overlay rw 0 0
-/dev/sda1 /data xfs rw 0 0`
+/dev/sda1 /data xfs rw 0 0
+/dev/sdd1 /etc/hosts ext4 rw 0 0
+/dev/sdd1 /etc/resolv.conf ext4 rw 0 0
+/dev/sdd1 /var/lib/lastboard ext4 rw 0 0`
 	got := fmt.Sprint(mountsOf(table))
-	if want := "[[/ /dev/nvme0n1p2] [/data /dev/sda1] [/mnt/My Backup /dev/sdb1]]"; got != want {
+	if want := "[[/ /dev/nvme0n1p2] [/data /dev/sda1] [/mnt/My Backup /dev/sdb1] [/var/lib/lastboard /dev/sdd1]]"; got != want {
 		t.Errorf("mounts:\n got %s\nwant %s", got, want)
 	}
 	if unescapeMount(`a\\b\04`) != `a\\b\04` {
@@ -72,6 +75,7 @@ func TestRemoteCoresAndDisks(t *testing.T) {
 		{"device_name": "/dev/sdb1", "mnt_point": "/srv", "size": 200, "used": 150, "free": 50},
 		{"device_name": "/dev/sda1", "mnt_point": "/", "size": 100, "used": 30, "free": 70},
 		{"device_name": "/dev/sda1", "mnt_point": "/", "size": 100, "used": 30, "free": 70},
+		{"device_name": "/dev/sdb1", "mnt_point": "/srv/bound/again", "size": 200, "used": 150, "free": 50},
 		{"device_name": "x", "mnt_point": "/boot/efi", "size": 1, "used": 1, "free": 0},
 		{"device_name": "y", "mnt_point": "/z", "size": null, "used": 1, "free": 0}]`))
 	if len(disks) != 2 || disks[0].Mount != "/" || disks[0].Percent != 30 || disks[1].Mount != "/srv" || disks[1].Percent != 75 {
@@ -82,7 +86,7 @@ func TestRemoteCoresAndDisks(t *testing.T) {
 		"system.cpu": {"dimensions": {"idle": {"value": 50}}},
 		"system.load": {"dimensions": {"load1": {"value": 1}, "load5": {"value": 0.5}, "load15": {"value": 0.25}}},
 		"cpu.cpu0": {"dimensions": {"user": {"value": 30}, "system": {"value": 10}}},
-		"cpu.cpu1": {"dimensions": {"user": {"value": 5}, "idle": {"value": 90}}},
+		"cpu.cpu2": {"dimensions": {"user": {"value": 5}, "idle": {"value": 90}}},
 		"disk_space._": {"family": "/", "dimensions": {"used": {"value": 30}, "avail": {"value": 70}}},
 		"disk_space._mnt_data": {"family": "/mnt/data", "dimensions": {"used": {"value": 3}, "avail": {"value": 1}, "reserved_for_root": {"value": 1}}},
 		"disk_space._dev": {"family": "/dev", "dimensions": {"used": {"value": 0}, "avail": {"value": 1}}}}`)
@@ -128,5 +132,13 @@ func TestHostMoreAnswersWhatIsAsked(t *testing.T) {
 		if d.Size == 0 || d.Percent < 0 || d.Percent > 100 || d.Mount == "" {
 			t.Errorf("disk: %+v", d)
 		}
+	}
+}
+
+func TestADiskWithoutItsNamesKeepsItsFigures(t *testing.T) {
+	disks := []DiskUse{{Mount: "/", Device: "/dev/sda1", Percent: 10}, {Mount: "/home/ana", Device: "tank/ana", Percent: 20}}
+	nameless(disks)
+	if fmt.Sprint(disks) != fmt.Sprint([]DiskUse{{Mount: "/", Percent: 10}, {Mount: "#2", Percent: 20}}) {
+		t.Errorf("%+v", disks)
 	}
 }

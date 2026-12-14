@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"git.codigosh.com/CodigoSH/Lastboard/internal/core/access"
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/util"
 )
 
@@ -38,8 +39,9 @@ var localFilesystems = map[string]bool{
 }
 
 // systemMount is a place the system keeps for itself, never a disk of the user.
+// A container runtime mounts single files under /etc from the machine's disk.
 func systemMount(mount string) bool {
-	for _, p := range []string{"/proc", "/sys", "/dev", "/run", "/snap", "/var/lib/docker", "/var/lib/containers", "/boot/efi"} {
+	for _, p := range []string{"/etc", "/proc", "/sys", "/dev", "/run", "/snap", "/var/lib/docker", "/var/lib/containers", "/boot/efi"} {
 		if mount == p || strings.HasPrefix(mount, p+"/") {
 			return true
 		}
@@ -247,6 +249,17 @@ type hostMore struct {
 	Disks []DiskUse `json:"disks,omitempty"`
 }
 
+// nameless leaves each disk its figures and takes what says where it is: the
+// root stays "/", the others are numbered.
+func nameless(disks []DiskUse) {
+	for i := range disks {
+		if disks[i].Mount != "/" {
+			disks[i].Mount = "#" + strconv.Itoa(i+1)
+		}
+		disks[i].Device = ""
+	}
+}
+
 // GET /api/server/more?want=cores,disks
 func GetHostMore(w http.ResponseWriter, r *http.Request) {
 	want := parseWant(r.URL.Query().Get("want"))
@@ -260,6 +273,11 @@ func GetHostMore(w http.ResponseWriter, r *http.Request) {
 	}
 	if want.disks {
 		out.Disks = hostDisks()
+		// Where a disk is mounted and on what can name people and show how the
+		// machine is laid out, which is for whoever runs it.
+		if a, ok := accountFrom(r); !ok || !a.Allows(access.Admin) {
+			nameless(out.Disks)
+		}
 	}
 	writeFresh(w, out)
 }

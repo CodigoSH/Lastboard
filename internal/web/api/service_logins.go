@@ -64,8 +64,12 @@ func splitServiceLogin(tx *sql.Tx, id int, content string) (string, error) {
 	if err != nil {
 		return content, err
 	}
-	// A password may itself hold a colon; a username may not.
-	username, password, _ := strings.Cut(login, ":")
+	// A password may itself hold a colon; a username may not. With no colon there
+	// is no telling which it is, so it is kept as the secret one.
+	username, password, found := strings.Cut(login, ":")
+	if !found {
+		username, password = "", login
+	}
 	values, _ := c["values"].(map[string]any)
 	if values == nil {
 		values = map[string]any{}

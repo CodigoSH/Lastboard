@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -256,11 +257,18 @@ func parseNetdataAllmetrics(body []byte, want remoteWant) (RemoteStats, bool) {
 	}
 	if want.cores {
 		out.Loads = threeLoads(value("system.load", "load1"), value("system.load", "load5"), value("system.load", "load15"))
-		for i := 0; ; i++ {
-			chart, ok := all[fmt.Sprintf("cpu.cpu%d", i)]
-			if !ok {
-				break
+		// By number and not by counting up: a core switched off leaves a gap.
+		numbers := []int{}
+		for key := range all {
+			if rest, ok := strings.CutPrefix(key, "cpu.cpu"); ok {
+				if n, err := strconv.Atoi(rest); err == nil {
+					numbers = append(numbers, n)
+				}
 			}
+		}
+		sort.Ints(numbers)
+		for _, n := range numbers[:min(len(numbers), maxCores)] {
+			chart := all[fmt.Sprintf("cpu.cpu%d", n)]
 			// Its idle time is hidden on some versions: then it is what the rest add up to.
 			busy := 0.0
 			if idle := chart.Dimensions["idle"].Value; idle != nil {
@@ -274,7 +282,7 @@ func parseNetdataAllmetrics(body []byte, want remoteWant) (RemoteStats, bool) {
 			}
 			v := pct(busy)
 			if v == nil {
-				break
+				continue
 			}
 			out.Cores = append(out.Cores, *v)
 		}
@@ -362,7 +370,11 @@ func parseGlancesLoad(body []byte) (*float64, []float64) {
 	return l.Min1, threeLoads(l.Min1, l.Min5, l.Min15)
 }
 
-// parseGlancesDisks is every disk Glances lists, each once.
+// maxCores bounds a list the other machine writes.
+const maxCores = 1024
+
+// parseGlancesDisks is every disk Glances lists, each once: a device mounted in
+// several places is the place with the shortest path.
 func parseGlancesDisks(body []byte) []DiskUse {
 	var list []struct {
 		Device string   `json:"device_name"`
@@ -374,13 +386,21 @@ func parseGlancesDisks(body []byte) []DiskUse {
 	if json.Unmarshal(body, &list) != nil {
 		return nil
 	}
+	sort.SliceStable(list, func(i, j int) bool { return len(list[i].Mount) < len(list[j].Mount) })
 	seen := map[string]bool{}
 	out := []DiskUse{}
 	for _, d := range list {
-		if d.Size == nil || d.Used == nil || d.Free == nil || *d.Size <= 0 || systemMount(d.Mount) || seen[d.Mount] {
+		if d.Size == nil || d.Used == nil || d.Free == nil || *d.Size <= 0 || systemMount(d.Mount) {
 			continue
 		}
-		seen[d.Mount] = true
+		on := d.Device
+		if on == "" {
+			on = d.Mount
+		}
+		if seen[on] {
+			continue
+		}
+		seen[on] = true
 		if u, ok := diskUse(d.Mount, d.Device, uint64(*d.Used), uint64(*d.Size), uint64(*d.Free)); ok {
 			out = append(out, u)
 		}
@@ -399,7 +419,7 @@ func glancesCoreUse(body []byte) []float64 {
 		return nil
 	}
 	var out []float64
-	for _, c := range q.PerCPU {
+	for _, c := range q.PerCPU[:min(len(q.PerCPU), maxCores)] {
 		v := (*float64)(nil)
 		if c.Total != nil {
 			v = pct(*c.Total)
