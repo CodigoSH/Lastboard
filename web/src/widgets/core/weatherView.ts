@@ -353,7 +353,7 @@ function footHtml(f: Forecast, s: WeatherSettings, frame: WeatherFrame, words: W
         + `<span class="st">${e(said.join(' · '))}</span><span class="sp"></span>${highLow}</div>`;
 }
 
-/** The drawing it has always had, kept as the view "as before". */
+/** The view "Summary": the figures, the coming hours and the days together. */
 export function weatherHtml(f: Forecast, s: WeatherSettings, frame: WeatherFrame, words: Words, views = ''): string {
     const keys = weatherFigures(f, s, frame);
     const figures = `<span class="sky now" title="${e(words.t(skyKey(f.code)))}">${skyIcon(f.code)}</span>${figuresHtml(keys, f, s, frame, words)}`;

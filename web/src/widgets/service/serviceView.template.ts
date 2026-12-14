@@ -304,7 +304,7 @@ export function chartWhen(c: Chart, index: number, words: Words): string {
 }
 
 /** A value pointed at, as the figures write it: whole when it is, one decimal under a hundred. */
-function pointValue(v: number | null | undefined, unit: string | undefined, words: Words): string {
+export function pointValue(v: number | null | undefined, unit: string | undefined, words: Words): string {
     if (typeof v !== 'number' || !Number.isFinite(v)) return '—';
     const decimals = Number.isInteger(v) || Math.abs(v) >= 100 ? 0 : 1;
     return `${words.num(v, decimals)}${unit ? ` ${e(unit)}` : ''}`;
@@ -321,11 +321,11 @@ export function chartTipHtml(c: Chart, index: number, words: Words): string {
 
 export function chartHtml(chart: Chart, words: Words, withAxis: boolean, shape?: Shape): string {
     // Its limits are drawn, and reach into its scale, only where its owner asked for the line.
-    const c = shape?.threshold ? shaped(chart, shape) : { ...shaped(chart, shape), limit: undefined };
+    const c = shape?.threshold === 'on' ? shaped(chart, shape) : { ...shaped(chart, shape), limit: undefined };
     const as = drawnAs(c);
     const legend = [...c.series, ...(c.under ? [c.under] : [])].map(s => `<span class="lg" style="--c:${colour(s.tone)}">${e(words.t(s.label))}</span>`).join('');
     const marks = thresholdSvg(c);
-    const svg = underSvg(c) + marks + (as === 'bars' ? barsSvg(c) : as === 'steps' ? stepsSvg(c) : as === 'heat' ? heatSvg(c) : linesSvg(c, !!shape?.smooth));
+    const svg = underSvg(c) + marks + (as === 'bars' ? barsSvg(c) : as === 'steps' ? stepsSvg(c) : as === 'heat' ? heatSvg(c) : linesSvg(c, shape?.smooth === 'on'));
     const axis = withAxis ? axisLabels(c.times, words, c.ahead) : [];
     // The plot carries the line that follows the pointer and the tip it opens; the widget moves them.
     return `<div class="chart"><div class="head"><span>${e(words.t(c.title))}</span><span>${legend}</span></div>`

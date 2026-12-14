@@ -109,11 +109,11 @@ describe('a small line under a figure', () => {
     const past = [1, 4, 2, 5, 3];
     test('goes straight from reading to reading, or bends through them when asked', () => {
         expect(draw({ past }, { figures: 'spark' })).toContain('<polyline points=');
-        const smooth = draw({ past }, { figures: 'spark', smooth: true });
+        const smooth = draw({ past }, { figures: 'spark', smooth: 'on' });
         expect(smooth).toMatch(/<path d="M[^"]+C/);
         expect(smooth).not.toContain('<polyline');
     });
     test('two readings are a straight line whichever way', () => {
-        expect(draw({ past: [1, 2] }, { figures: 'spark', smooth: true })).toContain('<polyline points=');
+        expect(draw({ past: [1, 2] }, { figures: 'spark', smooth: 'on' })).toContain('<polyline points=');
     });
 });

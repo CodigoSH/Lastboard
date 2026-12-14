@@ -67,7 +67,7 @@ describe('which view', () => {
         expect(draw(4, 3)).toContain('data-views="figures rain wind ranges classic"');
     });
 
-    test('as before is the drawing of before, with its views', () => {
+    test('the summary is drawn by its own template, with the other views offered', () => {
         const html = draw(4, 3, 'classic');
         expect(html).not.toContain('wv');
         expect(html).toContain('data-views="figures rain wind ranges classic"');
@@ -90,7 +90,7 @@ describe('the sky', () => {
         expect(draw(4, 3, '', { ...S, show: { backdrop: false } })).not.toContain('wsky');
     });
 
-    test('is drawn in colour, or in the grey of before', () => {
+    test('is drawn in colour, or in grey', () => {
         expect(kindOf(1, false)).toBe('moon');
         expect(kindOf(56, true)).toBe('drizzle');
         expect(kindOf(86, true)).toBe('snow');

@@ -42,8 +42,11 @@ const CHART_ICONS: Record<string, string> = {
 const drawing = (key: Choice, value: string) => (key === 'chart' ? `<svg viewBox="0 0 22 14" aria-hidden="true">${CHART_ICONS[value]}</svg>` : '');
 
 /** The ways a widget can be drawn, its own first and kept as ''. */
+const CLASSIC_NAME: Record<string, string> = { clock: 'digital', weather: 'summary' };
+
 const viewsOf = (widgetId: unknown): [string, string][] =>
-    (VIEWS[String(widgetId)] ?? []).map((v, i) => [i ? v : '', `widget.look.view_${v}`]);
+    // 'classic' is how the view is stored; each widget that has it names it by what it draws.
+    (VIEWS[String(widgetId)] ?? []).map((v, i) => [i ? v : '', `widget.look.view_${v === 'classic' ? CLASSIC_NAME[String(widgetId)] : v}`]);
 
 const choice = (key: Choice, label: string, widgetId?: unknown) => `
     <div class="look-opt" data-choice="${key}"><span class="look-lab">${esc(t(label))}</span>
@@ -126,7 +129,7 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
 
     /** Only what would be seen on this tile is offered: a ring needs a share, and a small line, a past. */
     const offer = () => {
-        const { share, spark, level, figures, chart, limit, views, marks } = preview.can(widgetId);
+        const { share, spark, level, figures, shapes, chart, limit, ownSmooth, ownThreshold, smoothable, views, marks } = preview.can(widgetId);
         offerLimits(marks);
         const row = (key: Choice, on: boolean) => {
             const el = box.querySelector<HTMLElement>(`[data-choice="${key}"]`);
@@ -136,14 +139,16 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
         box.querySelectorAll<HTMLElement>('[data-look="view"]').forEach(b => { b.hidden = !!b.dataset.value && !views.includes(b.dataset.value) && look.view !== b.dataset.value; });
         const viewing = [...box.querySelectorAll<HTMLElement>('[data-look="view"]')].filter(b => !b.hidden).length > 1;
         row('view', viewing);
-        row('figures', share || spark);
+        row('figures', shapes ? shapes.length > 1 : share || spark);
         row('chart', !!chart);
-        for (const [value, on] of [['bar', share], ['ring', share], ['gauge', share], ['spark', spark]] as const) {
-            box.querySelector<HTMLElement>(`[data-look="figures"][data-value="${value}"]`)!.hidden = !on;
+        // A widget that draws its own says which shapes it takes; any other, by what its figures have.
+        const takes = { number: true, bar: share, ring: share, gauge: share, spark };
+        for (const [value, on] of Object.entries(takes)) {
+            box.querySelector<HTMLElement>(`[data-look="figures"][data-value="${value}"]`)!.hidden = shapes ? !shapes.includes(value) : !on;
         }
         root.getElementById('look-levels-row')!.hidden = !level;
         // A line bends in a chart or a small one under a figure; its highest and lowest, and its red, are marked in a chart.
-        root.getElementById('look-smooth-row')!.hidden = !chart && !spark;
+        root.getElementById('look-smooth-row')!.hidden = !smoothable;
         root.getElementById('look-extremes-row')!.hidden = !chart;
         root.getElementById('look-threshold-row')!.hidden = !limit;
         const parts = lookParts(widgetId, look.view);
@@ -156,10 +161,21 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
         }
         const colours = box.querySelector<HTMLElement>('[data-colour="accent"]')?.closest('fieldset');
         if (colours) colours.hidden = !parts.accent;
-        own = { figures, chart };
+        own = { figures, shapes, chart, smooth: ownSmooth, threshold: ownThreshold };
+        tickMarks();
     };
     /** How the widget draws them while nothing is chosen. */
-    let own = { figures: '', chart: '' };
+    let own = { figures: '', shapes: undefined as string[] | undefined, chart: '', smooth: false, threshold: false };
+    /** What is chosen, or what the widget does while nothing is. */
+    const tickMarks = () => {
+        for (const key of MARKS) {
+            const value = look[key];
+            (root.getElementById(`look-${key}`) as HTMLInputElement).checked = typeof value === 'boolean' ? value : value ? value === 'on' : own[key as 'smooth' | 'threshold'];
+        }
+    };
+    const mark = (key: typeof MARKS[number], on: boolean) => {
+        look = { ...look, [key]: key === 'extremes' ? on : on ? 'on' : 'off' };
+    };
 
     /* The limits of each figure that has them: offered where colours tell them, the box on or always. */
     const limitsBox = root.getElementById('look-limits-box')!;
@@ -230,11 +246,13 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
         offer();
         box.querySelectorAll<HTMLElement>('[data-look]').forEach(b => {
             const key = b.dataset.look as keyof Look;
-            const now = String(look[key]) || (key === 'figures' || key === 'chart' ? own[key] : '');
+            // A shape chosen in another view, which this one cannot draw, leaves its own lit.
+            const chosen = key === 'figures' && own.shapes && !own.shapes.includes(look.figures) ? '' : String(look[key]);
+            const now = chosen || (key === 'figures' || key === 'chart' ? own[key] : '');
             b.setAttribute('aria-checked', String(now === b.dataset.value));
         });
         levels.checked = look.levels;
-        for (const key of MARKS) (root.getElementById(`look-${key}`) as HTMLInputElement).checked = look[key];
+        tickMarks();
         box.querySelectorAll<HTMLElement>('[data-preset]').forEach(b => b.setAttribute('aria-pressed', String(sameLook(look, presetLook(b.dataset.preset!, look)))));
         box.querySelectorAll<HTMLElement & { value: string }>('[data-pick]').forEach(p => {
             const now = look[p.dataset.pick as Colour];
@@ -285,7 +303,7 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
         if (el.closest('#look-limits')) return;
         if (el === range) choose('tint', el.value);
         else if (el === levels) { look = { ...look, levels: levels.checked }; draw(); }
-        else if (MARKS.includes(el.id.slice(5) as typeof MARKS[number])) { look = { ...look, [el.id.slice(5)]: el.checked }; draw(); }
+        else if (MARKS.includes(el.id.slice(5) as typeof MARKS[number])) { mark(el.id.slice(5) as typeof MARKS[number], el.checked); draw(); }
         else if (el.dataset.pick) choose(el.dataset.pick, el.value.toLowerCase());
     });
     draw();
@@ -361,12 +379,19 @@ function tilePreview(host: HTMLElement, itemId: number) {
         // A widget marks the views it can be drawn in now; a note can always have lines.
         const marked = tile?.querySelector<HTMLElement>('[data-views]')?.dataset.views;
         const views = marked !== undefined ? marked.split(' ').filter(Boolean) : widgetId === 'notepad' || widgetId === 'markdown' ? ['lined'] : [];
+        // A widget with its own drawings lists the shapes of the view on screen, its own first.
+        const drawn = tile?.querySelector<HTMLElement>('[data-shapes]');
+        const shapes = drawn?.dataset.shapes!.split(' ');
+        const chart = tile?.querySelector<HTMLElement>('.plot')?.dataset.own ?? '';
         return {
             views,
-            share: any('share'), spark: any('spark'), level: any('level'),
-            figures: figures.some(f => f.dataset.own === 'bar') ? 'bar' : 'number',
-            chart: tile?.querySelector<HTMLElement>('.plot')?.dataset.own ?? '',
+            share: any('share'), spark: any('spark'), level: !drawn && any('level'),
+            figures: shapes?.[0] ?? (figures.some(f => f.dataset.own === 'bar') ? 'bar' : 'number'),
+            shapes, chart,
             limit: !!tile?.querySelector('.plot[data-limit]'),
+            ownSmooth: !!drawn?.hasAttribute('data-own-smooth'),
+            ownThreshold: !!drawn?.hasAttribute('data-own-threshold'),
+            smoothable: !!chart || (shapes ? !!tile?.querySelector('.spk') : any('spark')),
             marks: marksIn(tile),
         };
     };

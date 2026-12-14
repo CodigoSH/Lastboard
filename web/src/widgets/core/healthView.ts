@@ -1,6 +1,7 @@
 import { escapeHtml as e, safeUrl } from '../../services/escape';
 import { readLook } from '../../services/widgetLook';
-import { axisLabels, tierOf, type Words } from '../service/serviceView.template';
+import { axisLabels, chartHtml, pointValue, tierOf, type Words } from '../service/serviceView.template';
+import { figureHtml, gaugeHtml as meterHtml, ringHtml as circleHtml, type Shape } from '../shell/figure';
 import type { Chart, Series } from '../service/serviceTypes';
 import { valueParts } from './apiView';
 import { serverLink, telemetrySource } from './remoteTelemetry';
@@ -8,15 +9,18 @@ import { telemetryInterval } from './telemetryInterval';
 import { levelOf, limitsOf, type Level, type Limited } from './healthLimits';
 import { falling, type Pair } from '../shell/limits';
 import { heightOf, lineSvg, PLOT_BOTTOM, PLOT_H, PLOT_TOP, PLOT_W } from '../shell/lines';
-import { metricsOf, nameOf, telemetryShows, type HealthPoint, type Readings, type TelemetryConfig, type TelemetryFrame } from './telemetryView';
+import {
+    drawsProcesses, metricsOf, nameOf, processesHtml, telemetryShows, type HealthPoint, type Readings, type TelemetryConfig, type TelemetryFrame,
+} from './telemetryView';
 
 /**
- * The views of Server Health that came after the first one: a panel of figures over the last hour, rings, each
- * core, every disk and the network. Pure, as telemetryView is: settings, readings, size and words in, markup out.
+ * The views of Server Health: a panel of figures over the last hour, rings, each core, every disk and the network.
+ * Each has its own way of drawing its figures and takes the others its owner chooses. Pure, as telemetryView is:
+ * settings, readings, size and words in, markup out.
  */
 
 /** The views, in the order they are offered. The first is what a widget nobody chose one for shows. */
-export const HEALTH_VIEWS = ['panel', 'rings', 'cores', 'disks', 'net', 'classic'] as const;
+export const HEALTH_VIEWS = ['panel', 'rings', 'cores', 'disks', 'net'] as const;
 export type HealthView = (typeof HEALTH_VIEWS)[number];
 
 /** The view chosen: the one being tried on, where one is, or the one saved. */
@@ -27,15 +31,35 @@ export function viewOf(c: TelemetryConfig, tried?: string): HealthView {
 
 /** What a tile can be drawn in: one read by hand has no cores, disks or network to give; one row is a row in all. */
 export function viewsFor(c: TelemetryConfig, h: number): HealthView[] {
-    if (h <= 1) return ['panel', 'classic'];
-    return telemetrySource(c.source) === 'custom' ? ['panel', 'rings', 'classic'] : [...HEALTH_VIEWS];
+    if (h <= 1) return ['panel'];
+    return telemetrySource(c.source) === 'custom' ? ['panel', 'rings'] : [...HEALTH_VIEWS];
 }
 
 /** The view the tile is drawn in: one it cannot be drawn in is the panel. */
 export function drawnView(c: TelemetryConfig, h: number, tried?: string): HealthView {
     const v = viewOf(c, tried);
-    if (v === 'classic') return v;
     return viewsFor(c, h).includes(v) ? v : 'panel';
+}
+
+/* --------------------------------------------------------------- shapes */
+
+type Figures = Exclude<Shape['figures'], ''>;
+type Drawn = HealthView | 'row';
+
+/** How the figures of each view can be drawn; the first is its own. */
+export const FIGURE_SHAPES: Readonly<Record<Drawn, readonly Figures[]>> = {
+    row: ['spark', 'number', 'bar', 'ring', 'gauge'],
+    panel: ['spark', 'number', 'bar', 'ring', 'gauge'],
+    rings: ['gauge', 'ring', 'number', 'bar', 'spark'],
+    cores: ['bar', 'ring', 'gauge', 'number'],
+    disks: ['bar', 'ring', 'gauge', 'number'],
+    net: ['number', 'spark'],
+};
+
+/** The shape a view's figures are drawn in: the one chosen, where the view can, or its own. */
+export function figuresOf(view: Drawn, chosen: string | undefined): Figures {
+    const shapes = FIGURE_SHAPES[view];
+    return shapes.includes(chosen as Figures) ? chosen as Figures : shapes[0];
 }
 
 /* --------------------------------------------------------------- colours */
@@ -55,25 +79,29 @@ const toned = (level: Level) => (LEVEL_COLOUR[level] ? ` style="color:${LEVEL_CO
 
 /* --------------------------------------------------------------- what is wanted */
 
-/** What a view asks another server for, beyond what the classic one does. */
+/** What a view asks another server for, beyond processor, memory and temperature. */
 export function viewWants(c: TelemetryConfig, s: { w: number; h: number }): string[] {
     const v = drawnView(c, s.h);
-    if (v === 'classic' || tierOf(s.w, s.h) === 'mini') return [];
+    // One row: its figures, when it is wide enough for more than the three.
+    if (tierOf(s.w, s.h) === 'mini') return s.w > metricsOf(c).length ? (['disk', 'load', 'net'] as const).filter(p => telemetryShows(c, p)) : [];
     const out = new Set<string>();
     if (v === 'cores') out.add('cores');
     if (v === 'disks') out.add('disks');
     // The foot says how long it has been up and how loaded it is.
     if (telemetryShows(c, 'name')) out.add('uptime').add('load');
-    if (v === 'net' || (v === 'rings' && telemetryShows(c, 'net'))) out.add('net');
+    if (v === 'net' || ((v === 'rings' || v === 'panel') && telemetryShows(c, 'net'))) out.add('net');
+    if (v === 'panel' && drawsProcesses(c, s)) out.add('processes');
     if ((v === 'rings' || v === 'panel') && telemetryShows(c, 'disk')) out.add('disk');
-    if (v === 'rings' && telemetryShows(c, 'load')) out.add('load');
+    if ((v === 'rings' || v === 'panel') && telemetryShows(c, 'load')) out.add('load');
     return [...out];
 }
 
-/** Whether a view draws the last hour: in a chart, or in the small line under a figure. "Last hour" off, the panel has neither. */
+/** Whether a view draws the last hour: in a chart, or in the small line under a figure. "Last hour" off, neither. */
 export function viewNeedsHistory(c: TelemetryConfig, s: { w: number; h: number }): boolean {
     const v = drawnView(c, s.h);
-    return v === 'net' || (v === 'panel' && telemetryShows(c, 'history'));
+    if (v === 'net') return true;
+    const drawn = tierOf(s.w, s.h) === 'mini' ? 'row' : v;
+    return telemetryShows(c, 'history') && (v === 'panel' || figuresOf(drawn, readLook(c).figures) === 'spark');
 }
 
 /** What this machine is asked for, besides what its stream brings: each core and every disk. */
@@ -90,13 +118,13 @@ const H = PLOT_H;
 const TOP = PLOT_TOP;
 const BOTTOM = PLOT_BOTTOM;
 
-function sparkSvg(points: (number | null)[] | undefined, colour: string, id: string): string {
+function sparkSvg(points: (number | null)[] | undefined, colour: string, id: string, straight = false): string {
     const said = (points ?? []).filter((v): v is number => typeof v === 'number');
     if (said.length < 2) return '<span class="spk none"></span>';
     const lo = Math.min(...said);
     const hi = Math.max(...said);
     const pad = Math.max(1, (hi - lo) * 0.15);
-    return `<svg class="spk" viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true">${lineSvg(points!, lo - pad, hi + pad, colour, id, { w: 120, h: 30 })}</svg>`;
+    return `<svg class="spk" viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true">${lineSvg(points!, lo - pad, hi + pad, colour, id, { w: 120, h: 30, straight })}</svg>`;
 }
 
 /* --------------------------------------------------------------- readings */
@@ -165,10 +193,27 @@ function cellsOf(c: TelemetryConfig, r: Readings, points: HealthPoint[] | undefi
 
 const valueHtml = (k: Pick<Cell, 'text' | 'unit'>) => `<bdi dir="ltr">${e(k.text)}${k.unit ? `<small>${e(k.unit)}</small>` : ''}</bdi>`;
 
-function cellHtml(k: Cell, uid: string): string {
+function cellHtml(k: Cell, uid: string, straight: boolean): string {
     return `<div class="mc" style="--mc:${k.colour}"${k.title ? ` title="${e(k.title)}"` : ''}>`
         + `<i title="${e(k.label)}"><span class="pip"></span><span>${e(k.label)}</span></i>`
-        + `<b${toned(k.level)}>${valueHtml(k)}</b>${sparkSvg(k.past, k.colour, `${uid}-${k.key}`)}</div>`;
+        + `<b${toned(k.level)}>${valueHtml(k)}</b>${sparkSvg(k.past, k.colour, `${uid}-${k.key}`, straight)}</div>`;
+}
+
+/** The figures in a shape that is not the view's own, drawn as every widget draws them, each in its colour. */
+function shapedCells(cells: Cell[], kind: Figures, f: TelemetryFrame): string {
+    const shape = { chart: '', levels: false, ...f.shape, figures: kind } as Shape;
+    return cells.map(k => figureHtml({
+        label: e(k.label), labelAttrs: ` title="${e(k.label)}"`, value: valueHtml(k), tone: k.level,
+        share: k.share, level: k.level, past: k.past, judged: true, spacer: kind === 'bar',
+        attrs: ` style="--accent:${k.colour || 'var(--accent)'}"${k.title ? ` title="${e(k.title)}"` : ''}`,
+    }, shape)).join('');
+}
+
+/** A row of the figures: in the view's own cells with a small line, or in the shape chosen. */
+function figureRow(cells: Cell[], kind: Figures, f: TelemetryFrame, uid: string, one = false): string {
+    if (kind !== 'spark') return `<div class="kpis hk${one ? ' one' : ''}">${shapedCells(cells, kind, f)}</div>`;
+    const straight = f.shape?.smooth === 'off';
+    return `<div class="mcs${one ? ' one' : ''}" style="--n:${cells.length}">${cells.map(k => cellHtml(k, uid, straight)).join('')}</div>`;
 }
 
 /* --------------------------------------------------------------- the last hour */
@@ -228,9 +273,27 @@ interface PlotOptions {
     axis: boolean;
     /** What the head says on its end, instead of the legend. */
     head?: string;
+    /** What its owner chose for its lines and marks. */
+    shape?: Shape;
 }
 
-/** The lines of a chart drawn smooth, each with a fill under it. */
+/** The highest and the lowest of the first line, each with a point and its value. */
+function extremesHtml(chart: Chart, words: Words, range: [number, number]): string {
+    const s = chart.series[0];
+    const said = s.points.filter((v): v is number => typeof v === 'number');
+    const hi = Math.max(...said);
+    const lo = Math.min(...said);
+    if (said.length < 2 || hi === lo) return '';
+    const at = (v: number, cls: string) => {
+        const x = (s.points.indexOf(v) / (s.points.length - 1)) * 100;
+        const side = x < 12 ? ' start' : x > 88 ? ' end' : '';
+        return `<span class="ext ${cls}${side}" style="left:${x.toFixed(2)}%;top:${heightOf(v, ...range).toFixed(2)}%;--c:${toneColour(s.tone)}">`
+            + `<b dir="ltr">${pointValue(v, s.unit, words)}</b></span>`;
+    };
+    return at(hi, 'hi') + at(lo, 'lo');
+}
+
+/** The lines of a chart, each with a fill under it: smooth and with its red line, unless its owner said not. */
 function plotHtml(chart: Chart, words: Words, uid: string, opts: PlotOptions): string {
     const grid = [0.25, 0.5, 0.75].map(g => {
         const y = (TOP / 2 + g * (H - TOP / 2 - BOTTOM / 2)).toFixed(1);
@@ -238,7 +301,7 @@ function plotHtml(chart: Chart, words: Words, uid: string, opts: PlotOptions): s
     }).join('');
     let band = '';
     const red = opts.limit?.[1];
-    if (opts.limit && red !== undefined && red > 0 && red < 100) {
+    if (opts.limit && opts.shape?.threshold !== 'off' && red !== undefined && red > 0 && red < 100) {
         const y = (heightOf(red, 0, 100) / 100) * H;
         const [from, to] = falling(opts.limit) ? [y, H] : [0, y];
         band = `<rect class="hot" x="0" y="${from.toFixed(1)}" width="${W}" height="${(to - from).toFixed(1)}"/>`
@@ -247,7 +310,8 @@ function plotHtml(chart: Chart, words: Words, uid: string, opts: PlotOptions): s
     // The first is drawn last, over the rest: the reading that matters most.
     const lines = chart.series.map((s, i) => {
         const [lo, hi] = opts.range(s);
-        return lineSvg(s.points, lo, hi, toneColour(s.tone), `${uid}-${chart.key}-${i}`, { fill: i ? 0.1 : 0.3, width: i ? 1.3 : 1.8, glow: !i });
+        return lineSvg(s.points, lo, hi, toneColour(s.tone), `${uid}-${chart.key}-${i}`,
+            { fill: i ? 0.1 : 0.3, width: i ? 1.3 : 1.8, glow: !i, straight: opts.shape?.smooth === 'off' });
     }).reverse().join('');
     // Where the first line is now: a point that beats.
     const first = chart.series[0];
@@ -256,11 +320,22 @@ function plotHtml(chart: Chart, words: Words, uid: string, opts: PlotOptions): s
     const legend = chart.series.map(s => `<span class="lg" style="--c:${toneColour(s.tone)}">${e(words.t(s.label))}</span>`).join('');
     const axis = opts.axis ? axisLabels(chart.times, words) : [];
     return `<div class="chart el"><div class="head"><span>${e(words.t(chart.title))}</span><span>${opts.head ?? legend}</span></div>`
-        + `<div class="plot" data-chart="${e(chart.key)}" tabindex="0" role="group" aria-label="${e(words.t(chart.title))}">`
+        + `<div class="plot" data-chart="${e(chart.key)}" data-own="line"${opts.limit ? ' data-limit' : ''} tabindex="0" role="group" aria-label="${e(words.t(chart.title))}">`
         + `<svg class="mchart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${grid}${band}${lines}</svg>${now}`
+        + (opts.shape?.extremes ? extremesHtml(chart, words, opts.range(first)) : '')
         + '<i class="cur"></i><div class="tip" role="tooltip"></div></div>'
         + (axis.length ? `<div class="axis">${axis.map(a => `<span>${e(a)}</span>`).join('')}</div>` : '')
         + '</div>';
+}
+
+/** A chart in the shape chosen: its own lines, or the drawing every widget's chart can take. */
+function chartOf(chart: Chart, words: Words, uid: string, opts: PlotOptions): string {
+    const kind = opts.shape?.chart;
+    if (!kind || kind === 'line') return plotHtml(chart, words, uid, opts);
+    const shape: Shape = {
+        ...opts.shape!, smooth: opts.shape!.smooth === 'off' ? 'off' : 'on', threshold: opts.shape!.threshold === 'off' ? 'off' : 'on',
+    };
+    return chartHtml({ ...chart, limit: opts.limit }, words, opts.axis, shape);
 }
 
 /** Every reading of the panel on one scale: a share from 0 to 100, a temperature as its degrees Celsius are. */
@@ -270,13 +345,14 @@ const panelRange = (s: Series): [number, number] => (s.unit === '°F' ? [32, 212
 
 const SWEEP = 270;
 
-function ringHtml(k: Cell): string {
+/** A figure written inside its own arc: three quarters of a circle, or all of it. */
+function dialHtml(k: Cell, sweep: number): string {
     const r = 42;
     const length = 2 * Math.PI * r;
-    const arc = (length * SWEEP) / 360;
+    const arc = (length * sweep) / 360;
     const on = (arc * (k.share ?? 0)) / 100;
     return `<div class="gauge" style="color:${LEVEL_COLOUR[k.level] || k.colour}"${k.title ? ` title="${e(k.title)}"` : ''}>`
-        + `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${90 + (360 - SWEEP) / 2} 50 50)">`
+        + `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${90 + (360 - sweep) / 2} 50 50)">`
         + `<circle class="tr" cx="50" cy="50" r="${r}" stroke-dasharray="${arc.toFixed(1)} ${length.toFixed(1)}"/>`
         // Nothing is nothing: a round end would leave a dot.
         + (on > 0 ? `<circle class="arc" cx="50" cy="50" r="${r}" stroke-dasharray="${on.toFixed(1)} ${length.toFixed(1)}" style="--c:${length.toFixed(1)}"/>` : '')
@@ -315,36 +391,60 @@ function bytesPerSecond(v: number | null | undefined, words: Words): Pick<Cell, 
     return { text, unit: unit && `${unit}/s` };
 }
 
+/** What comes in and what goes out, as two figures. */
+function netCells(r: Readings, words: Words): Cell[] {
+    if (r.net_rx === undefined && r.net_tx === undefined) return [];
+    const cell = (key: 'rx' | 'tx', arrow: string, v: number | null | undefined): Cell =>
+        ({ key, label: `${arrow} ${words.t('widget.telemetry.network')}`, ...bytesPerSecond(v, words), colour: COLOURS[key], level: '' });
+    return [cell('rx', '↓', r.net_rx), cell('tx', '↑', r.net_tx)];
+}
+
+/** The figures of the panel and of a single row, as many as the tile is wide: the load and the network last. */
+function panelCells(c: TelemetryConfig, r: Readings, points: HealthPoint[] | undefined, f: TelemetryFrame, words: Words): Cell[] {
+    const load: Cell[] = r.load === undefined || !telemetryShows(c, 'load') ? [] : [{
+        key: 'load', label: words.t('widget.telemetry.load'), text: r.load === null ? '—' : words.num(r.load, 2), unit: '',
+        colour: 'var(--text-dim)', level: '', ...(r.load === null ? { title: f.reason || words.t('widget.telemetry.remote.no_metric') } : {}),
+    }];
+    const all = [...cellsOf(c, r, points, f, words), ...load, ...(telemetryShows(c, 'net') ? netCells(r, words) : [])];
+    const cells = all.slice(0, Math.max(1, Math.min(f.w, 7)));
+    // What comes in without what goes out is half a figure.
+    if (cells[cells.length - 1]?.key === 'rx') cells.pop();
+    return cells;
+}
+
 function panel(c: TelemetryConfig, r: Readings, points: HealthPoint[] | undefined, f: TelemetryFrame, words: Words, uid: string): string {
-    const cells = cellsOf(c, r, points, f, words).slice(0, Math.max(1, Math.min(f.w, 6)));
-    const row = `<div class="mcs" style="--n:${cells.length}">${cells.map(k => cellHtml(k, uid)).join('')}</div>`;
+    const cells = panelCells(c, r, points, f, words);
+    const row = figureRow(cells, figuresOf('panel', f.shape?.figures), f, uid);
     let chart = '';
     if (telemetryShows(c, 'history')) {
         const ch = panelChart(c, points, f.imperial);
         // The dashed line is the first share's red: a temperature is not on the scale it is drawn in.
         const first = metricsOf(c).find(m => m !== 'temp');
-        chart = ch ? plotHtml(ch, words, uid, { range: panelRange, limit: first && limitsOf(c, f.shape)[first], axis: f.h >= 3 })
+        chart = ch ? chartOf(ch, words, uid, { range: panelRange, limit: first && limitsOf(c, f.shape)[first], axis: f.h >= 3, shape: f.shape })
             : note(f.reason || words.t('widget.telemetry.history_wait'));
     }
-    return `${row}${chart}${footHtml(c, r, f, words)}`;
+    const list = drawsProcesses(c, f) ? processesHtml(r.processes, f.h, words) : '';
+    const body = chart && list ? `<div class="cols">${chart}${list}</div>` : `${chart}${list}`;
+    // A load among the figures is not said again in the foot.
+    return `${row}${body}${footHtml(c, cells.some(k => k.key === 'load') ? { ...r, load: undefined } : r, f, words)}`;
 }
 
-function rings(c: TelemetryConfig, r: Readings, f: TelemetryFrame, words: Words): string {
-    const all = cellsOf(c, r, undefined, f, words);
+function rings(c: TelemetryConfig, r: Readings, points: HealthPoint[] | undefined, f: TelemetryFrame, words: Words, uid: string): string {
+    const all = cellsOf(c, r, points, f, words);
     // The shares first; a temperature is drawn round when there is room, on a scale of a hundred degrees.
     const room = f.w >= 6 ? 4 : Math.min(3, Math.max(1, f.w));
     const round = [...all.filter(k => k.key !== 'temp'), ...all.filter(k => k.key === 'temp')].slice(0, room);
     const rest: Cell[] = all.filter(k => !round.includes(k));
-    if (telemetryShows(c, 'net') && (r.net_rx !== undefined || r.net_tx !== undefined)) {
-        rest.push({ key: 'rx', label: `↓ ${words.t('widget.telemetry.network')}`, ...bytesPerSecond(r.net_rx, words), colour: COLOURS.rx, level: '' });
-        rest.push({ key: 'tx', label: `↑ ${words.t('widget.telemetry.network')}`, ...bytesPerSecond(r.net_tx, words), colour: COLOURS.tx, level: '' });
-    }
+    if (telemetryShows(c, 'net')) rest.push(...netCells(r, words));
     if (typeof r.load === 'number' && telemetryShows(c, 'load')) rest.push({ key: 'load', label: words.t('widget.telemetry.load'), text: words.num(r.load, 2), unit: '', colour: '', level: '' });
     const shown = rest.slice(0, 4);
     const box = f.h >= 3 && shown.length
         ? `<div class="sub" style="--n:${shown.length}">${shown.map(k => `<div><i title="${e(k.label)}">${e(k.label)}</i><b${toned(k.level)}>${valueHtml(k)}</b></div>`).join('')}</div>`
         : '';
-    return `<div class="gauges">${round.map(ringHtml).join('')}</div>${box}${footHtml(c, r, f, words)}`;
+    const kind = figuresOf('rings', f.shape?.figures);
+    const main = kind === 'gauge' || kind === 'ring' ? `<div class="gauges">${round.map(k => dialHtml(k, kind === 'ring' ? 360 : SWEEP)).join('')}</div>`
+        : `<div class="big">${figureRow(round, kind, f, uid)}</div>`;
+    return `${main}${box}${footHtml(c, r, f, words)}`;
 }
 
 /** How many cores a row has: all of them up to sixteen, and rows as even as they can be past that. */
@@ -364,11 +464,19 @@ function cores(c: TelemetryConfig, r: Readings, f: TelemetryFrame, words: Words)
     if (!list?.length) {
         return `${head}${note(f.reason || words.t(list === null ? 'widget.telemetry.cores_none' : 'widget.telemetry.reading'))}${footHtml(c, r, f, words)}`;
     }
+    // A circle or a number needs room to be read: many cores on a narrow tile stay as bars.
+    const kind = (f.w * 100) / across(list.length) < 24 ? 'bar' : figuresOf('cores', f.shape?.figures);
     const bars = list.map((v, i) => {
         const said = `${words.t('widget.telemetry.core_n', { n: words.num(i + 1) })}: ${words.num(Math.round(v))}%`;
-        return `<div class="core" title="${e(said)}" style="--v:${whole(v)}%;--k:${LEVEL_COLOUR[levelOf(v, limits)] || COLOURS.cpu}"><i></i></div>`;
+        const at = levelOf(v, limits);
+        const paint = `--v:${whole(v)}%;--k:${LEVEL_COLOUR[at] || COLOURS.cpu}`;
+        if (kind === 'bar') return `<div class="core" title="${e(said)}" style="${paint}"><i></i></div>`;
+        const mark = at ? ` ${at}` : '';
+        const drawn = kind === 'ring' ? circleHtml(whole(v), mark) : kind === 'gauge' ? meterHtml(whole(v), ` ${at || 'good'}`)
+            : `<b${toned(at)} dir="ltr">${e(words.num(whole(v)))}%</b>`;
+        return `<div class="core as-${kind}" title="${e(said)}" style="${paint}">${drawn}</div>`;
     }).join('');
-    return `${head}<div class="cores" role="img" aria-label="${e(count)}" style="--n:${across(list.length)}">${bars}</div>${footHtml(c, r, f, words)}`;
+    return `${head}<div class="cores${kind === 'bar' ? '' : ' round'}" role="img" aria-label="${e(count)}" style="--n:${across(list.length)}">${bars}</div>${footHtml(c, r, f, words)}`;
 }
 
 /** Bytes written as a size: "1.7 TB". */
@@ -387,12 +495,15 @@ function disks(c: TelemetryConfig, r: Readings, f: TelemetryFrame, words: Words)
         return `${note(f.reason || words.t(list === undefined ? 'widget.telemetry.reading' : 'widget.telemetry.disks_none'))}${footHtml(c, r, f, words)}`;
     }
     const room = diskRoom(f.h);
+    const kind = figuresOf('disks', f.shape?.figures);
     const rows = list.slice(0, room).map(d => {
         const level = levelOf(d.pct, limits);
         const colour = LEVEL_COLOUR[level] || COLOURS.disk;
-        return `<div class="dk"><div class="dkl"><b title="${e(d.mount)}"><bdi>${e(d.mount)}</bdi></b>`
+        const mark = level ? ` ${level}` : '';
+        const round = kind === 'ring' ? circleHtml(whole(d.pct), mark) : kind === 'gauge' ? meterHtml(whole(d.pct), ` ${level || 'good'}`) : '';
+        return `<div class="dk${round ? ' round' : ''}" style="--accent:${COLOURS.disk}">${round}<div class="dkl"><b title="${e(d.mount)}"><bdi>${e(d.mount)}</bdi></b>`
             + (d.device ? `<span title="${e(d.device)}"><bdi>${e(d.device.replace(/^\/dev\//, ''))}</bdi></span>` : '') + '</div>'
-            + `<div class="dkb"><span class="lbar" style="--v:${whole(d.pct)}%;--k:${colour}"><i></i></span>`
+            + `<div class="dkb">${kind === 'bar' ? `<span class="lbar" style="--v:${whole(d.pct)}%;--k:${colour}"><i></i></span>` : ''}`
             + `<em>${e(words.t('widget.telemetry.disk_of', { used: size(d.used, words), size: size(d.size, words) }))}</em></div>`
             + `<b class="dkv"${toned(level)}>${valueHtml({ text: words.num(whole(d.pct)), unit: '%' })}</b></div>`;
     }).join('');
@@ -401,36 +512,37 @@ function disks(c: TelemetryConfig, r: Readings, f: TelemetryFrame, words: Words)
 }
 
 function net(c: TelemetryConfig, r: Readings, points: HealthPoint[] | undefined, f: TelemetryFrame, words: Words, uid: string): string {
-    const figure = (key: 'rx' | 'tx', label: string, v: number | null | undefined) =>
-        `<div style="--mc:${COLOURS[key]}"><i><span class="pip"></span><span>${e(words.t(label))}</span></i><b>${valueHtml(bytesPerSecond(v, words))}</b></div>`;
-    const head = `<div class="nethead">${figure('rx', 'widget.telemetry.net_in', r.net_rx)}${figure('tx', 'widget.telemetry.net_out', r.net_tx)}</div>`;
+    const kind = figuresOf('net', f.shape?.figures);
     const chart = netChart(points, words);
+    const figure = (key: 'rx' | 'tx', label: string, v: number | null | undefined) =>
+        `<div style="--mc:${COLOURS[key]}"><i><span class="pip"></span><span>${e(words.t(label))}</span></i><b>${valueHtml(bytesPerSecond(v, words))}</b>`
+        + `${kind === 'spark' ? sparkSvg(chart?.series[key === 'rx' ? 0 : 1].points, COLOURS[key], `${uid}-${key}`, f.shape?.smooth === 'off') : ''}</div>`;
+    const head = `<div class="nethead">${figure('rx', 'widget.telemetry.net_in', r.net_rx)}${figure('tx', 'widget.telemetry.net_out', r.net_tx)}</div>`;
     if (!chart) return `${head}${note(f.reason || words.t('widget.telemetry.history_wait'))}${footHtml(c, r, f, words)}`;
     const said = chart.series.flatMap(s => s.points).filter((v): v is number => typeof v === 'number');
     const peak = Math.max(...said, 0);
     const peakText = words.t('widget.telemetry.peak', { value: `${words.num(peak, peak < 10 ? 1 : 0)} ${chart.series[0].unit}` });
     const top = peak > 0 ? peak * 1.1 : 1;
-    return `${head}${plotHtml(chart, words, uid, { range: () => [0, top], axis: f.h >= 3, head: `<span>${e(peakText)}</span>` })}${footHtml(c, r, f, words)}`;
+    return `${head}${chartOf(chart, words, uid, { range: () => [0, top], axis: f.h >= 3, head: `<span>${e(peakText)}</span>`, shape: f.shape })}${footHtml(c, r, f, words)}`;
 }
 
 /** A row of cells with the small line of their last hour: what every view is on a tile one row high. */
 function row(c: TelemetryConfig, r: Readings, points: HealthPoint[] | undefined, f: TelemetryFrame, words: Words, uid: string): string {
-    const cells = cellsOf(c, r, points, f, words).slice(0, Math.max(1, Math.min(f.w, 4)));
-    return `<div class="mcs one" style="--n:${cells.length}">${cells.map(k => cellHtml(k, uid)).join('')}</div>`;
+    return figureRow(panelCells(c, r, points, f, words), figuresOf('row', f.shape?.figures), f, uid, true);
 }
 
-/** A tile drawn in one of the views after the classic one; null for the classic, which telemetryView draws. */
-export function healthHtml(c: TelemetryConfig, r: Readings, points: HealthPoint[] | undefined, f: TelemetryFrame, words: Words, uid = 'h'): string | null {
+/** The tile: its view, and what the settings may offer to draw otherwise in it. */
+export function healthHtml(c: TelemetryConfig, r: Readings, points: HealthPoint[] | undefined, f: TelemetryFrame, words: Words, uid = 'h'): string {
     const view = drawnView(c, f.h, f.shape?.view);
-    if (view === 'classic') return null;
     const mini = tierOf(f.w, f.h) === 'mini';
     const body = mini ? row(c, r, points, f, words, uid)
-        : view === 'rings' ? rings(c, r, f, words)
+        : view === 'rings' ? rings(c, r, points, f, words, uid)
         : view === 'cores' ? cores(c, r, f, words)
         : view === 'disks' ? disks(c, r, f, words)
         : view === 'net' ? net(c, r, points, f, words, uid)
         : panel(c, r, points, f, words, uid);
-    return `<div class="w hv v-${mini ? 'row' : view}" data-views="${viewsFor(c, f.h).join(' ')}">${body}</div>`;
+    const drawn = mini ? 'row' : view;
+    return `<div class="w hv v-${drawn}" data-views="${viewsFor(c, f.h).join(' ')}" data-shapes="${FIGURE_SHAPES[drawn].join(' ')}" data-own-smooth data-own-threshold>${body}</div>`;
 }
 
 /* --------------------------------------------------------------- styles */
@@ -512,6 +624,21 @@ export const HEALTH_CSS = `
 :host(:dir(rtl)) .lbar i { background: linear-gradient(to left, color-mix(in srgb, var(--k) 55%, transparent), var(--k)); }
 .nethead b { font-size: calc(30px * var(--fs, 1)); margin-top: 7px; }
 .nethead + .chart.el { padding-top: 12px; }
+.nethead .spk { display: block; width: 90px; height: 16px; margin-top: 5px; }
+
+/* The figures in a shape chosen over the view's own, the list of programs beside the chart, cores and disks round. */
+.kpis.hk { flex: none; }
+.kpis.hk.one { flex: 1; align-items: center; }
+.big { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+.big .kpi b { font-size: calc(30px * var(--fs, 1)); }
+.hv .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.cores.round { grid-auto-rows: minmax(0, auto); align-content: center; }
+/* Not the bare names: ".gauge" is the large dial of the Rings. */
+.core.as-ring, .core.as-gauge, .core.as-number { background: none; min-width: 0; display: flex; align-items: center; justify-content: center; }
+.core.as-ring svg, .core.as-gauge svg { display: block; width: 100%; height: 100%; max-height: 34px; margin: 0; }
+.core.as-number b { font: 400 calc(13px * var(--fs, 1))/1 var(--font-sans); font-family: var(--fig-font, var(--font-sans)); font-variant-numeric: tabular-nums; }
+.dk.round { grid-template-columns: auto minmax(0, 92px) minmax(0, 1fr) auto; }
+.dk > svg { display: block; width: 30px; height: 30px; }
 
 /* The row of a small tile measures its own room: no sparkline when it is low, a smaller figure in a narrow cell. */
 .mcs.one { container: hrow / size; }

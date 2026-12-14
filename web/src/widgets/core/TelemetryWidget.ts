@@ -15,8 +15,7 @@ import { tileSize } from '../shell/tileSize';
 import { EMPTY_VIEW, blank, nextRemoteView, remoteErrorKey, remoteSignature, serverLink, telemetrySource, type RemoteReply, type RemoteView } from './remoteTelemetry';
 import { telemetryInterval } from './telemetryInterval';
 import {
-    TELEMETRY_CSS, needsHistory, drawsProcesses, hourChart, telemetryHtml, wanted,
-    type HealthPoint, type Readings, type TelemetryConfig, type TelemetryFrame,
+    TELEMETRY_CSS, drawsProcesses, type HealthPoint, type Readings, type TelemetryConfig, type TelemetryFrame,
 } from './telemetryView';
 import type { Shape } from '../shell/figure';
 import { limitMarks } from './healthLimits';
@@ -199,19 +198,13 @@ class TelemetryWidget extends HTMLElement {
         tick();
     }
 
-    private get classic(): boolean { return drawnView(this._config, this._size.h) === 'classic'; }
-
     /** What another server is asked for, beyond processor, memory and temperature. */
-    private wants(): string {
-        return this.classic ? wanted(this._config, this._size) : viewWants(this._config, this._size).join(',');
-    }
+    private wants(): string { return viewWants(this._config, this._size).join(','); }
 
-    private wantsHistory(): boolean {
-        return this.classic ? needsHistory(this._config, this._size) : viewNeedsHistory(this._config, this._size);
-    }
+    private wantsHistory(): boolean { return viewNeedsHistory(this._config, this._size); }
 
-    /** The list of programs is the classic view's. */
-    private wantsProcesses(): boolean { return this.classic && drawsProcesses(this._config, this._size); }
+    /** The list of programs goes beside the panel's chart. */
+    private wantsProcesses(): boolean { return drawnView(this._config, this._size.h) === 'panel' && drawsProcesses(this._config, this._size); }
 
     private async load() {
         if (this._polling) return;
@@ -282,10 +275,11 @@ class TelemetryWidget extends HTMLElement {
      * It is read once, and the tile says so ('redrawn') for the preview to be drawn again with it.
      */
     private async prime(shape: Shape) {
-        const tried = { ...this._config, look: { ...(this._config.look as object ?? {}), view: shape.view ?? '' } };
+        const tried = { ...this._config, look: { ...(this._config.look as object ?? {}), view: shape.view ?? '', figures: shape.figures } };
         const view = drawnView(tried, this._size.h);
-        if (view === 'classic' || this._primed.has(view)) return;
-        this._primed.add(view);
+        const key = `${view} ${shape.figures === 'spark'}`;
+        if (this._primed.has(key)) return;
+        this._primed.add(key);
         const chart = viewNeedsHistory(tried, this._size) && !this._history;
         if (this.remote) {
             const wants = viewWants(tried, this._size).join(',');
@@ -322,8 +316,7 @@ class TelemetryWidget extends HTMLElement {
             readings = { ...(failing ? { ...blank(this._host), host: this._host.host } : this._host), processes: this._processes, ...this._more };
             if (failing) frame.reason = i18n.t('widget.telemetry.no_connection');
         }
-        return (healthHtml(this._config, readings, this._history, frame, WORDS, `h${this._itemId}`)
-            ?? telemetryHtml(this._config, readings, this._history, frame, WORDS)) + limitMarks(k => i18n.t(k));
+        return healthHtml(this._config, readings, this._history, frame, WORDS, `h${this._itemId}`) + limitMarks(k => i18n.t(k));
     }
 
     private draw() {
@@ -344,11 +337,7 @@ class TelemetryWidget extends HTMLElement {
 
     /** The chart on the tile, as drawn, for the pointer and the keyboard. */
     private chartNow() {
-        const view = this.shape().view;
-        if (drawnView(this._config, this._size.h, view) !== 'classic') {
-            return viewChart(this._config, this._history, { ...this._size, imperial: this.imperial, view }, WORDS);
-        }
-        const c = hourChart(this._config, this._history, this.imperial);
+        const c = viewChart(this._config, this._history, { ...this._size, imperial: this.imperial, view: this.shape().view }, WORDS);
         return c && shaped(c, this.shape());
     }
 

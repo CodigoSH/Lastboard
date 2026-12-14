@@ -20,9 +20,15 @@ describe('a look in a widget\'s content', () => {
     });
 
     test('comes back as it was written, every part of it', () => {
-        const all = look({ accent: '#60a5fa', second: '#4ade80', bg: 'tint', bgColor: '#f472b6', tint: 33, edge: '#facc15', width: 3, line: 'dashed', corners: 'round', text: 'large', figures: 'gauge', digits: 'mono', chart: 'heat', smooth: true, extremes: true, threshold: true, levels: true });
+        const all = look({ accent: '#60a5fa', second: '#4ade80', bg: 'tint', bgColor: '#f472b6', tint: 33, edge: '#facc15', width: 3, line: 'dashed', corners: 'round', text: 'large', figures: 'gauge', digits: 'mono', chart: 'heat', smooth: 'on', extremes: true, threshold: 'on', levels: true });
         expect(readLook(stored(all))).toEqual(all);
-        expect(stored({ figures: 'gauge', digits: 'thin', smooth: true }).look).toEqual({ figures: 'gauge', digits: 'thin', smooth: true });
+        expect(stored({ figures: 'gauge', digits: 'thin', smooth: 'on' }).look).toEqual({ figures: 'gauge', digits: 'thin', smooth: 'on' });
+    });
+
+    test("an option a widget has on by itself can be turned off, and true from before is on", () => {
+        expect(readLook({ look: { smooth: true, threshold: 'off' } })).toMatchObject({ smooth: 'on', threshold: 'off' });
+        expect(readLook({ look: { smooth: false, threshold: 'yes' } })).toMatchObject({ smooth: '', threshold: '' });
+        expect(stored({ smooth: 'off' }).look).toEqual({ smooth: 'off' });
     });
 
     test('goes away when it is put back as it was', () => {
@@ -52,8 +58,8 @@ describe('one-click styles', () => {
     test('each is told from the others, and none changes the size of the letters or what is drawn', () => {
         const names = Object.keys(LOOK_PRESETS);
         for (const a of names) {
-            expect(presetLook(a, look({ text: 'large', accent: '#123456', figures: 'ring', chart: 'dots', levels: true, digits: 'mono', smooth: true, extremes: true, threshold: true })))
-                .toMatchObject({ text: 'large', figures: 'ring', chart: 'dots', levels: true, digits: 'mono', smooth: true, extremes: true, threshold: true });
+            expect(presetLook(a, look({ text: 'large', accent: '#123456', figures: 'ring', chart: 'dots', levels: true, digits: 'mono', smooth: 'on', extremes: true, threshold: 'on' })))
+                .toMatchObject({ text: 'large', figures: 'ring', chart: 'dots', levels: true, digits: 'mono', smooth: 'on', extremes: true, threshold: 'on' });
             for (const b of names) expect(sameLook(presetLook(a, look()), presetLook(b, look()))).toBe(a === b);
         }
     });
@@ -143,7 +149,7 @@ describe('a view', () => {
     test('gives the clock a colour, and the weather a second one for its rain', () => {
         expect(lookParts('clock').accent).toBe(true);
         expect(lookParts('clock', 'analog').accent).toBe(true);
-        expect(lookParts('clock', 'classic').accent).toBe(false);
+        expect(lookParts('clock', 'classic').accent).toBe(true);
         // Rain is drawn under the curve of Now and in the columns of the hours; the other views have none.
         expect(['', 'figures', 'rain', 'wind', 'ranges', 'classic'].map(v => lookParts('weather', v).second)).toEqual([true, false, true, false, false, false]);
     });

@@ -1,6 +1,6 @@
 /**
  * From where a reading of Server Health is amber and red: the usual limits, or its owner's, kept in its look as
- * every widget keeps them. Every view colours by them, the classic one too, whether "colour by value" is on or not.
+ * every widget keeps them. Every view colours by them, whether "colour by value" is on or not.
  */
 import { readLook } from '../../services/widgetLook';
 import { levelBy, limitAttr, rangeOf, validPair, type Level, type LimitMark, type Pair } from '../shell/limits';

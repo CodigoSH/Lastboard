@@ -8,16 +8,16 @@ const draw = (s: ClockSettings, w: number, h: number) => clockHtml(s, { w, h, no
 
 describe('the time', () => {
     test('has the hour and minute large, and the seconds and the half of the day small', () => {
-        expect(timeHtml(NOW, { ...MADRID, showSeconds: true }, 'en')).toBe('22:05<small class="sec">:</small><small class="sec">06</small>');
-        expect(timeHtml(NOW, { ...MADRID, hour12: true }, 'en')).toBe('10:05<small>PM</small>');
+        expect(timeHtml(NOW, { ...MADRID, showSeconds: true }, 'en')).toBe('22<span class="tc">:</span>05<small class="sec">:</small><small class="sec">06</small>');
+        expect(timeHtml(NOW, { ...MADRID, hour12: true }, 'en')).toBe('10<span class="tc">:</span>05<small>PM</small>');
     });
 
     test('has no seconds unless they were asked for', () => {
-        expect(timeHtml(NOW, MADRID, 'en')).toBe('22:05');
+        expect(timeHtml(NOW, MADRID, 'en')).toBe('22<span class="tc">:</span>05');
     });
 
     test('puts the half of the day where the language does', () => {
-        expect(timeHtml(NOW, { ...MADRID, hour12: true }, 'ko')).toBe('<small>오후</small>10:05');
+        expect(timeHtml(NOW, { ...MADRID, hour12: true }, 'ko')).toBe('<small>오후</small>10<span class="tc">:</span>05');
     });
 });
 

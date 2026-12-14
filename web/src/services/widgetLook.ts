@@ -30,12 +30,12 @@ export interface Look {
     digits: '' | 'round' | 'mono' | 'thin';
     /** How a chart is drawn; '' is as its readings ask for. */
     chart: '' | 'line' | 'area' | 'bars' | 'steps' | 'dots' | 'heat';
-    /** A chart's lines bend through their readings instead of going straight from one to the next. */
-    smooth: boolean;
+    /** Whether a chart's lines bend through their readings instead of going straight; '' is its widget's own way. */
+    smooth: Switch;
     /** The highest and the lowest reading of a chart, marked with their values. */
     extremes: boolean;
-    /** Where a figure turns red, a line across its chart. */
-    threshold: boolean;
+    /** Whether a line crosses the chart where a figure turns red; '' is its widget's own way. */
+    threshold: Switch;
     /** The figures that are a share, told by colours. */
     levels: boolean;
     /** Another way of drawing the whole widget, of the ones it has (VIEWS); '' is its own. */
@@ -51,7 +51,7 @@ export interface Look {
 export const VIEWS: Readonly<Record<string, readonly string[]>> = {
     clock: ['day', 'world', 'countdown', 'analog', 'stacked', 'date', 'classic'],
     weather: ['now', 'figures', 'rain', 'wind', 'ranges', 'classic'],
-    telemetry: ['panel', 'rings', 'cores', 'disks', 'net', 'classic'],
+    telemetry: ['panel', 'rings', 'cores', 'disks', 'net'],
     monitor: ['list', 'grid', 'latency'],
     docker: ['list', 'bars', 'grid'],
     proxmox: ['list', 'bars', 'grid'],
@@ -63,10 +63,16 @@ const OTHER_VIEWS = [...new Set(Object.values(VIEWS).flatMap(v => v.slice(1)))];
 export const TINT_MIN = 6;
 export const TINT_MAX = 40;
 
+/** An option some widgets have on by themselves: its owner says 'on' or 'off', and '' leaves it to the widget. */
+export type Switch = '' | 'on' | 'off';
+
+/** True is how it was written before it could be turned off. */
+const switched = (v: unknown): Switch => (v === true || v === 'on' ? 'on' : v === 'off' ? 'off' : '');
+
 export const PLAIN_LOOK: Readonly<Look> = {
     accent: '', second: '', bg: 'theme', bgColor: '#60a5fa', tint: 14,
     edge: '', width: 1, line: 'solid', corners: 'theme', text: 'normal',
-    figures: '', digits: '', chart: '', smooth: false, extremes: false, threshold: false, levels: false, view: '', limits: {},
+    figures: '', digits: '', chart: '', smooth: '', extremes: false, threshold: '', levels: false, view: '', limits: {},
 };
 
 /** One click each. They leave the size of the letters and what is drawn as they are: that is about reading, not about style. */
@@ -115,9 +121,9 @@ export function readLook(content: object | null | undefined): Look {
         figures: oneOf(l.figures, ['number', 'bar', 'ring', 'gauge', 'spark'], ''),
         digits: oneOf(l.digits, ['round', 'mono', 'thin'], ''),
         chart: oneOf(l.chart, ['line', 'area', 'bars', 'steps', 'dots', 'heat'], ''),
-        smooth: l.smooth === true,
+        smooth: switched(l.smooth),
         extremes: l.extremes === true,
-        threshold: l.threshold === true,
+        threshold: switched(l.threshold),
         levels: l.levels === true,
         view: oneOf(l.view, OTHER_VIEWS, ''),
         limits: readLimits(l.limits),
@@ -171,13 +177,13 @@ export function sameLook(a: Look, b: Look): boolean {
 
 /**
  * Which colours mean something to a widget: one with no figures has no use for them, and a note has a size of
- * letters of its own. The clock has colour in all but its classic face, and the weather a second one where it draws rain.
+ * letters of its own. The weather has a second colour where it draws rain.
  */
 export function lookParts(widgetId: unknown, view = ''): { accent: boolean; second: boolean; text: boolean } {
     const note = widgetId === 'notepad' || widgetId === 'markdown';
-    return { accent: !note && (widgetId !== 'clock' || view !== 'classic'), second: widgetId === 'service' || (widgetId === 'weather' && (view === '' || view === 'rain'))
-        // Server Health draws its memory and what goes out in it, in every view but the classic one.
-        || (widgetId === 'telemetry' && view !== 'classic'), text: !note };
+    return { accent: !note, second: widgetId === 'service' || (widgetId === 'weather' && (view === '' || view === 'rain'))
+        // Server Health draws its memory and what goes out in it.
+        || widgetId === 'telemetry', text: !note };
 }
 
 const channels = (colour: string): number[] => [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16));

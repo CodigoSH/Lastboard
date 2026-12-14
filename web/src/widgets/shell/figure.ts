@@ -79,14 +79,14 @@ const sparkHtml = (points: (number | null)[], level: string, smooth: boolean): s
     return `<svg class="spk${level}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>`;
 };
 
-const ringHtml = (share: number, level: string): string =>
+export const ringHtml = (share: number, level: string): string =>
     `<svg class="ring${level}" viewBox="0 0 40 40" aria-hidden="true"><circle class="t" cx="20" cy="20" r="17"/>`
     // Nothing is nothing: a round end would leave a dot.
     + `${share > 0 ? `<circle class="v" cx="20" cy="20" r="17" pathLength="100" stroke-dasharray="${share} 100" style="--s:${share}" transform="rotate(-90 20 20)"/>` : ''}</svg>`;
 
 /** Three quarters of a circle, open at the bottom: its track, and as much of it as the share is. */
 export const GAUGE_SWEEP = 270;
-const gaugeHtml = (share: number, level: string): string => {
+export const gaugeHtml = (share: number, level: string): string => {
     const on = (share * GAUGE_SWEEP) / 360;
     const turn = `transform="rotate(${90 + (360 - GAUGE_SWEEP) / 2} 20 20)"`;
     return `<svg class="meter${level}" viewBox="0 0 40 40" aria-hidden="true">`
@@ -113,7 +113,7 @@ export function figureHtml(p: FigureParts, shape?: Shape): string {
     let under = '';
     if (kind === 'bar' && share !== undefined) under = `<div class="bar${mark}"><span style="width:${share}%"></span></div>`;
     else if (kind === 'bar' && (p.spacer || shape?.figures)) under = `<div class="bar none${p.spacer ? '' : ' gap'}"></div>`;
-    else if (kind === 'spark') under = p.past ? sparkHtml(p.past, mark, !!shape?.smooth) : '<div class="spk gap"></div>';
+    else if (kind === 'spark') under = p.past ? sparkHtml(p.past, mark, shape?.smooth === 'on') : '<div class="spk gap"></div>';
 
     const ring = (kind === 'ring' || kind === 'gauge') && share !== undefined;
     // A gauge always says by its colour how far it has gone: by its widget's limits, or the usual ones.

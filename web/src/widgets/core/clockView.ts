@@ -94,7 +94,8 @@ export function timeHtml(now: number, s: ClockSettings, locale: string): string 
         else if (p.type === 'second' || (p.type === 'literal' && next === 'second')) out += `<small class="sec">${e(p.value)}</small>`;
         // The space beside AM or PM is the small text's own margin.
         else if (p.type === 'literal' && !p.value.trim()) return;
-        else out += e(p.value);
+        // The dots between hours and minutes wear the main colour.
+        else out += p.type === 'literal' ? `<span class="tc">${e(p.value)}</span>` : e(p.value);
     });
     return out;
 }

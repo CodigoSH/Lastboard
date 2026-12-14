@@ -125,7 +125,7 @@ test('the hours start at the one running in the place, not here', () => {
     expect(hoursChart(F, frame(5, 3, { now: NOW + 90 * 24 * H }))).toBeNull();
 });
 
-describe('as before', () => {
+describe('the summary', () => {
     test('says the views it can be drawn in, when it is one', () => {
         expect(weatherHtml(F, S, frame(3, 2), words, 'figures rain')).toContain('data-views="figures rain"');
         expect(draw(3, 2)).not.toContain('data-views');

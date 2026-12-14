@@ -9,7 +9,7 @@ import {
 
 /**
  * The weather drawn in its new ways: a sky behind the tile, icons with depth and colour, the next hours as a curve
- * from cold to warm. Pure, as the drawing of before, which stays as the view "as before".
+ * from cold to warm. Pure; the view "Summary" is drawn by weatherView.
  */
 
 /** The ways it can be drawn; '' is Now. */
@@ -79,7 +79,7 @@ const moon = (id: string, cx = 12, cy = 12, s = 1) => `<g transform="translate($
     + `<circle cx="12" cy="12" r="9" fill="#a5b4fc" opacity=".12"/><path d="M15.2 4.6a7.6 7.6 0 1 0 4.3 13.6A8.2 8.2 0 0 1 15.2 4.6z" fill="url(#${id}-moon)"/></g>`;
 const drops = (n: number) => `<g stroke="#60a5fa" stroke-width="1.6" stroke-linecap="round">${[9, 13, 17].slice(0, n).map(x => `<line x1="${x}" y1="19.5" x2="${x - 1}" y2="22"/>`).join('')}</g>`;
 
-/** A sky drawn with depth and colour, or in the grey of before. */
+/** A sky drawn with depth and colour, or in grey. */
 export function iconHtml(code: number, day: boolean | null, colour: boolean, id: string): string {
     if (!colour) return `<span class="ico grey">${skyIcon(code)}</span>`;
     const body: Record<Kind, () => string> = {
@@ -228,7 +228,7 @@ function windPlotHtml(chart: Chart, words: WeatherWords, id: string): string {
 
 const coloured = (s: WeatherSettings) => weatherShows(s, 'colour');
 
-/** The day's tooltip, as the row of days of before has it. */
+/** The day's tooltip, as the row of days of the view "Summary" has it. */
 function tipHtml(d: Day, frame: WeatherFrame, words: Words): string {
     const t = words.t;
     const row = (label: string, value: string) => `<div class="tt-row"><span class="tt-label">${e(t(label))}</span><span dir="ltr">${e(value)}</span></div>`;
@@ -467,7 +467,7 @@ export function viewChart(f: Forecast, s: WeatherSettings, frame: WeatherFrame):
     return null;
 }
 
-/** The tile in the view chosen: the drawing of before for "as before". */
+/** The tile in the view chosen. */
 export function weatherViewHtml(f: Forecast, s: WeatherSettings, frame: WeatherFrame, words: WeatherWords, id = 'w'): string {
     const offered = viewsFor(f, s).filter(v => v !== 'now').join(' ');
     const view = drawnView(f, s, frame.shape?.view);

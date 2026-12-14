@@ -148,6 +148,7 @@ ${CLOCK_VIEWS_CSS}
 .w > .ctr { padding-bottom: 8px; }
 .big { margin-block: max(5px, 3cqh); font-size: calc(clamp(22px, min(19cqw, 40cqh), 120px) * var(--fs, 1)); font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
 .big small { font-size: .41em; color: var(--text-dim); font-weight: 500; margin-inline-start: .18em; letter-spacing: 0; }
+.big .tc { color: var(--accent); }
 .big small.sec { margin-inline-start: .06em; }
 .big small.sec + small.sec { margin-inline-start: 0; }
 .sub { flex: none; max-width: 100%; font: 400 calc(clamp(10px, min(4.4cqw, 9cqh), 17px) * var(--fs, 1))/1.15 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }

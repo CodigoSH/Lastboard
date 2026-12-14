@@ -46,7 +46,7 @@ export const heightOf = (v: number, lo: number, hi: number) => {
 };
 
 /** A line with a fading fill under it. `id` names the gradient, unique in the tile. */
-export function lineSvg(points: (number | null)[], lo: number, hi: number, colour: string, id: string, opts: { w?: number; h?: number; fill?: number; width?: number; glow?: boolean } = {}): string {
+export function lineSvg(points: (number | null)[], lo: number, hi: number, colour: string, id: string, opts: { w?: number; h?: number; fill?: number; width?: number; glow?: boolean; straight?: boolean } = {}): string {
     const w = opts.w ?? W;
     const h = opts.h ?? H;
     const parts = runs(points, lo, hi, w, h).filter(r => r.length > 1);
@@ -55,7 +55,7 @@ export function lineSvg(points: (number | null)[], lo: number, hi: number, colou
         + `<stop offset="1" stop-color="${colour}" stop-opacity="0"/></linearGradient>`;
     let out = '';
     for (const r of parts) {
-        const d = curve(r);
+        const d = opts.straight ? `M${r.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' L')}` : curve(r);
         out += `<path class="fill" d="${d} L${r[r.length - 1][0].toFixed(1)},${h} L${r[0][0].toFixed(1)},${h} Z" fill="url(#${id})"/>`
             + `<path class="draw${opts.glow ? ' glow' : ''}" d="${d}" style="stroke:${colour};stroke-width:${opts.width ?? 1.5}px"/>`;
     }
