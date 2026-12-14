@@ -36,7 +36,7 @@ const SECTIONS: { x: number; y: number; w: number; h: number; title: string; boo
 ];
 
 const LOOSE: Entry[] = [
-    [12, 1, 'github', 'GitHub', 'https://github.com'],
+    [12, 1, 'github-light', 'GitHub', 'https://github.com'],
     [11, 3, 'google', 'Google', 'https://google.com'],
     [12, 3, 'youtube', 'YouTube', 'https://youtube.com'],
     [11, 4, 'gmail', 'Gmail', 'https://mail.google.com'],

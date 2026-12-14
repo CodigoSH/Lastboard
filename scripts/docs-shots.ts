@@ -321,7 +321,8 @@ const SHOTS: Shot[] = [
     // tile that only started loading when the screenshot forced it to render.
     { name: 'w-monitor', exhibit: true, clip: tile('widget-monitor'), pad: 0, dpr: 4, h: 1300, wait: 2500 },
     { name: 'w-api', exhibit: true, clip: tile('widget-api'), pad: 0, dpr: 4, h: 1300, wait: 1800 },
-    // The service tiles live on the tenth row, under everything else.
+    // The service tiles live one above the other from the tenth row, under everything else: side
+    // by side they would be shrunk to a third of the canvas and nothing in them could be read.
     { name: 'w-service', exhibit: true, clip: serviceTiles('AdGuard', 'Internet'), pad: 0, dpr: 2, h: 2300, wait: 2500 },
     { name: 'w-adguard', exhibit: true, clip: serviceTiles('AdGuard'), pad: 0, dpr: 3, h: 2300, wait: 2500 },
     { name: 'w-myspeed', exhibit: true, clip: serviceTiles('Internet'), pad: 0, dpr: 3, h: 2300, wait: 2500 },
@@ -1315,7 +1316,7 @@ async function seedLiveData(dbPath: string, token: string, csrf: string) {
         widgetId: 'service', service: 'adguard', title: 'AdGuard', icon: 'adguard-home',
         url: `http://127.0.0.1:${ADGUARD_PORT}`, values: {}, show: {},
     });
-    addWidget(7, 10, 6, 3, {
+    addWidget(1, 13, 6, 3, {
         widgetId: 'service', service: 'myspeed', title: 'Internet', icon: 'myspeed',
         url: `http://127.0.0.1:${MYSPEED_PORT}`, values: {}, show: {},
     });
