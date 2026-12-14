@@ -4,7 +4,7 @@ The Weather widget shows the current conditions for a place you choose, the next
 
 ## Description
 
-A big temperature with the sky drawn beside it, how the next 12 hours will go as a curve from cold to warm, and a row with the coming days. Five other views put the figures, the hours, the wind or the week first, and **As before** keeps the drawing the widget had until now.
+A big temperature with the sky drawn beside it, how the next 12 hours will go as a curve from cold to warm, and a row with the coming days. Five other views put the figures, the hours, the wind or the week first, and **Summary** shows the figures, the hours and the days together.
 
 ![Weather Widget](../assets/w-weather.png)
 
@@ -31,13 +31,13 @@ Choose one in **View**, in the **Personalize** tab.
 | **Hours** | A column for each coming hour, from five to thirteen as the widget is wider: its sky, its temperature and its chance of rain. Above them, when rain is more likely than not and until when. |
 | **Wind** | A compass whose arrow points where the wind goes, its speed and where it comes from, the gusts and the pressure with where it is heading. From three rows, the next 12 hours of wind and gusts. |
 | **Week** | Today and each coming day on a row, its lowest and highest on one scale for the whole week, coloured from cold to warm, with the chance of rain when it is one in five or more. Three days at two rows high, five at three, seven from four. |
-| **As before** | The drawing the widget had until now: [what each size shows](#as-before). |
+| **Summary** | The figures, the coming hours and the days together: [what each size shows](#summary). |
 
-At one row high, every view but **As before** shows the sky, the temperature and today's high and low.
+At one row high, every view but **Summary** shows the sky, the temperature and today's high and low.
 
 A view that needs readings the service did not send (the hours, the wind or the forecast) is drawn as **Now** until they come.
 
-### As before
+### Summary
 
 | Size | What it shows |
 | :--- | :--- |
@@ -59,20 +59,20 @@ A wider widget has room for more figures: what it feels like, the wind, the humi
 | **Feels like**, **Wind**, **Humidity**, **Rain** | On | What it feels like, the wind now, the humidity now and today's chance of rain. |
 | **Precipitation**, **UV index**, **Pressure**, **Visibility**, **Dew point**, **Air quality** | Off | Today's rain or snow as an amount, and the other readings now. The UV index and the air quality are said in words too, in green, amber or red. |
 | **Air quality index** | European | The scale the air is measured on: European (0 to 100 and over) or the United States' (0 to 500). |
-| **Hour by hour** | On | The curve of **Now**, and the chart of the next 24 hours in **As before**. |
+| **Hour by hour** | On | The curve of **Now**, and the chart of the next 24 hours in **Summary**. |
 | **Show Forecast** | On | The row of coming days, and the view **Week**. |
 | **Sky behind the weather** | On | A light behind the tile with the colour of the sky: sun, clouds, rain, snow or the night. |
 | **Icons in colour** | On | The sky drawn in colour; off, in the grey of the theme. |
 | **Temperature**, **Wind**, **Precipitation** units | As in the account | °C or °F; km/h, m/s, mph or knots; millimetres or inches. Pressure and visibility follow the account. |
 | **Show the footer** | On | Turn it off to give its room to the rest. It comes back only while the forecast cannot be refreshed. |
-| **Sky conditions** | On | The sky in words, in the foot of **As before**. |
+| **Sky conditions** | On | The sky in words, in the foot of **Summary**. |
 | **Sunrise and sunset** | On | Today's, in the foot. |
 
-The first three are in the **General** tab, with the **Title**; the rest are in **What to show**. The figures are shown in the views **Figures** and **As before**; the sky behind and the coloured icons, in every view but **As before**. The **Personalize** tab is [how the widget looks](personalize.md). The title is a name shown on the tile's top border, like the one a section wears (leave it empty for none).
+The first three are in the **General** tab, with the **Title**; the rest are in **What to show**. The figures are shown in the views **Figures** and **Summary**; the sky behind and the coloured icons, in every view but **Summary**. The **Personalize** tab is [how the widget looks](personalize.md). The title is a name shown on the tile's top border, like the one a section wears (leave it empty for none).
 
 ## The forecast row
 
-In **Now** and **As before**, the row starts with **tomorrow** — today is already the big temperature above it. Each day gives its name, an icon and the day's high, with the low beside it when there is room; hover one for the rest:
+In **Now** and **Summary**, the row starts with **tomorrow** — today is already the big temperature above it. Each day gives its name, an icon and the day's high, with the low beside it when there is room; hover one for the rest:
 
 | Element | Meaning |
 | :--- | :--- |
@@ -87,7 +87,7 @@ In **Week**, hover a day's row for the same.
 
 ## The hours
 
-The curve of **Now** and the chart of **Wind** run from the current hour to 12 hours later, and the chart of **As before** to 24 hours later, all in the place's own time. Move the pointer over them, or along them with the arrow keys, to read each hour.
+The curve of **Now** and the chart of **Wind** run from the current hour to 12 hours later, and the chart of **Summary** to 24 hours later, all in the place's own time. Move the pointer over them, or along them with the arrow keys, to read each hour.
 
 ## Notes
 

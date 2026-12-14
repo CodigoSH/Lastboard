@@ -32,13 +32,13 @@ Choose one in **View**, in the **Personalize** tab.
 | **With hands** | A face with hands, its marks, numbers or four dots as you choose; the second hand shows when the seconds are on. |
 | **Stacked** | The hours over the minutes. |
 | **Date** | The day of the month large, with its month above and the weekday and time below. |
-| **As before** | The drawing the widget had until now: [what each size shows](#as-before). |
+| **Digital** | The time large, with the date, the city and your other time zones: [what each size shows](#digital). |
 
 At one row high, **Day** and **World** show the time with the weekday, the date and the city beside it. A shorter widget leaves out first the other zones under the time, then the sun's way, then the date: the time always stays. **World** shows as many rows as fit.
 
 The sun's way and the daylight in **World** are worked out in your browser from where each city is. A clock or a zone saved before these views existed looks its city up when a view needs it, and keeps it the next time you save its settings; until it is found those parts are left out.
 
-### As before
+### Digital
 
 | Size | What it shows |
 | :--- | :--- |
@@ -61,10 +61,10 @@ The city is written inside only when the widget's title does not already say it.
 | **Show Seconds** | Off | Add seconds to the time. |
 | **Show the footer** | On | Turn it off to give its room to the time. |
 | **Face with hands** | Marks | What the face of **With hands** has around it: **Marks**, a line for each minute; **Numbers**, the twelve hours in the figures of your language; **Minimal**, four dots. |
-| **Sky behind the time** | Off | A light behind the tile with the colour of the sky at that hour, by the sun where the city is. Not in **As before**. |
+| **Sky behind the time** | Off | A light behind the tile with the colour of the sky at that hour, by the sun where the city is. Not in **Digital**. |
 | **Count to** | Empty | The day and time of **Countdown**, at the clock's own time zone. Its name is the widget's **Title**. |
 | **Repeat every year** | Off | When the day has passed, count to the same day the next year: a birthday, an anniversary. |
-| **Sunrise and sunset** | Off | Today's, in the foot of **With hands**, **Stacked**, **Date** and **As before**, at the city's own time. **Day** always draws the sun's way. |
+| **Sunrise and sunset** | Off | Today's, in the foot of **With hands**, **Stacked**, **Date** and **Digital**, at the city's own time. **Day** always draws the sun's way. |
 | **Other time zones** | None | Up to six more cities. Each shows its time, and **+1** or **−1** when it is on another day; **World** shows them all. Drag a city by its grip, or move it with the arrow keys, to put them in the order you want. |
 
 The city and the **Title** are in the **General** tab, the rest in **What to show**. The **Personalize** tab is [how the widget looks](personalize.md). The title is a name shown on the tile's top border, like the one a section wears (leave it empty for none).

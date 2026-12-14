@@ -14,29 +14,41 @@ Choose the view in the **Personalize** tab. A widget nobody chose one for shows 
 
 | View | What it shows |
 | :--- | :--- |
-| **Panel** | The figures in a row, each with its last hour as a small line, over a chart of the last hour with a line for each of CPU, RAM and TEMP you show. |
+| **Panel** | The figures in a row, each with its last hour as a small line, over a chart of the last hour with a line for each of CPU, RAM and TEMP you show. It also takes the load, the network and, beside the chart, the list of programs. |
 | **Rings** | CPU, RAM and the disk as rings, with the temperature, the network and the load under them when there is room. |
 | **Cores** | Each processor core as a bar, with the total use and the load of the last 1, 5 and 15 minutes. |
 | **Disks** | Each disk with how full it is: the space used, the size and the share. Two, four or eight of them, as the height allows. |
 | **Network** | What comes in and what goes out now, over the last hour of both, with the highest of the hour. |
-| **As before** | The widget as it was before the views came: the figures as bars, the chart of the first figure and the list of programs. |
 
 - **One row high**, every view is a row of the figures.
-- **Cores**, **Disks** and **Network** need a source that gives them: **This server**, **Glances** or **Netdata**. With **Custom JSON** you can choose the Panel, the Rings and As before.
+- **Cores**, **Disks** and **Network** need a source that gives them: **This server**, **Glances** or **Netdata**. With **Custom JSON** you can choose the Panel and the Rings.
 - **Disks** on this server lists each local file system once, the root first: network shares and the system's own mounts are left out.
 - Each reading keeps its color in every view: CPU takes the **Main color**, RAM and what goes out take the **Second chart color**.
 - Pointing at a chart, or moving along it with the arrow keys, says the time and each value.
 - Turn **Last hour** off and the Panel draws neither its chart nor the small lines.
 
+## How the views are drawn
+
+Each view draws its figures and its chart in its own way. In the **Personalize** tab you can change it, under [Display](personalize.md#display):
+
+| View | Figures | Its own |
+| :--- | :--- | :--- |
+| **Panel**, and one row high | Mini chart, number, bar, ring, gauge | Mini chart |
+| **Rings** | Gauge, ring, number, bar, mini chart | Gauge |
+| **Cores** and **Disks** | Bar, ring, gauge, number | Bar |
+| **Network** | Number, mini chart | Number |
+
+The chart of the **Panel** and of **Network** can be lines, an area, bars, steps, dots or a heat map. It comes smooth and with its red line; both can be turned off, and the highest and lowest reading can be marked.
+
 ## What the widget shows
 
-What follows is the view **As before**. How much of it you see depends on the size you give the widget:
+How much of it you see depends on the size you give the widget:
 
-| Size | What it shows |
+| Size | What the Panel shows |
 | :--- | :--- |
 | **One row** | The figures, one for each column |
-| **Two rows** | Three figures or more, the chart and the foot |
-| **Four columns by three rows, or more** | The same, with the programs that use the processor most beside the chart, if you turn them on, and how long the server has been up |
+| **Two rows** | The figures, the chart and the foot |
+| **Four columns by three rows, or more** | The same, with the programs that use the processor most beside the chart, if you turn them on |
 
 The figures come in this order, and the ones there is no column for are left out:
 
@@ -51,8 +63,8 @@ The figures come in this order, and the ones there is no column for are left out
 
 A figure turns amber and then red as the value climbs: from **60%** and **80%** for CPU and RAM, from **75%** and **90%** for the disk. The temperature changes color from **50 °C** and **70 °C**. You can move each of them in the **Personalize** tab, under [Warnings](personalize.md#warnings).
 
-- **The chart** is the last hour of the first figure you show among CPU, RAM and TEMP, one reading a minute. Point at it, or move along it with the arrow keys, to read a value. It is kept in memory, so it starts again when Lastboard restarts. A minute in which the server did not answer is a gap in the line.
-- **Most CPU use** adds up the processes of each program and gives their share of the whole machine. It is off until you turn it on, and only the view As before shows it. This server's list is only for the administrator.
+- **The chart** of the Panel is the last hour of the CPU, RAM and TEMP you show, one reading a minute. Point at it, or move along it with the arrow keys, to read a value. It is kept in memory, so it starts again when Lastboard restarts. A minute in which the server did not answer is a gap in the line.
+- **Most CPU use** adds up the processes of each program and gives their share of the whole machine. It is off until you turn it on, and the Panel shows it. This server's list is only for the administrator.
 - **The foot** names the server and says how often it is read or, for a server with a page of its own, has an **Open** link. Turn off **Show the footer** to give its room to the rest; a server that does not answer is still said.
 
 ## Configuration Options

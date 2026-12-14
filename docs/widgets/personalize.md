@@ -23,11 +23,11 @@ How the widget and its readings are drawn. Only what the tile can show at its si
 | Option | Choices | Where |
 | :--- | :--- | :--- |
 | **View** | See [Views](#views) | The Clock, Weather, Monitoring, Docker, Proxmox, the Notepad and Markdown. |
-| **Figures** | **Number only**, **With a bar**, **Ring**, **Gauge**, **Mini chart** | The bar, the ring and the gauge, on percentages. The mini chart, on Server Health, on the figures a [service](service.md) keeps a history of, and on the first figure of an [API widget](api.md) with its chart turned on. |
+| **Figures** | **Number only**, **With a bar**, **Ring**, **Gauge**, **Mini chart** | The bar, the ring and the gauge, on percentages. The mini chart, on the figures a [service](service.md) keeps a history of and on the first figure of an [API widget](api.md) with its chart turned on. [Server Health](telemetry.md#how-the-views-are-drawn) offers what each of its views can draw. |
 | **Chart** | **Line**, **Area**, **Bars**, **Steps**, **Dots**, **Heat** | Any widget with a chart on the tile. |
-| **Smooth line** | Off | The lines of a chart, and the mini chart, bend through their readings instead of going straight from one to the next. |
-| **Mark the highest and the lowest** | Off | A point with its value on the highest and the lowest reading of the chart's first line: on the [Service](service.md) and [API](api.md) widgets, and on Server Health and Weather in **As before**. |
-| **Line where it turns red** | Off | A dashed red line across the chart, at the value where its figure turns red, with a faint band on the side that is too much: on Server Health in **As before**, from its [Warnings](#warnings), and on an [API widget](api.md) whose charted figure is a percentage. |
+| **Smooth line** | Off; on in Server Health | The lines of a chart, and the mini chart, bend through their readings instead of going straight from one to the next. |
+| **Mark the highest and the lowest** | Off | A point with its value on the highest and the lowest reading of the chart's first line: on the [Service](service.md), [API](api.md) and Server Health widgets, and on Weather in **Summary**. |
+| **Line where it turns red** | Off; on in Server Health | A dashed red line across the chart, at the value where its figure turns red, with a faint band on the side that is too much: on Server Health, from its [Warnings](#warnings), and on an [API widget](api.md) whose charted figure is a percentage. |
 | **Figures written** | **Round**, **Fixed width**, **Thin** | The letters of the figures, large and small. Every widget but the Notepad and Markdown. |
 | **Color by value** | Off | Percentages in green, amber and red, from where each figure says in [Warnings](#warnings): on Docker, Proxmox and the API widget. Server Health is colored always. |
 
@@ -58,16 +58,16 @@ Under **Color by value**, each figure with a percentage has its own pair of boxe
 
 ### Views
 
-The first of each widget is the one it has always had, but for Server Health, whose first is the new **Panel**, and the Clock and Weather, whose first is new and whose old drawing is **As before**.
+The first of each widget is the one it shows while nobody chooses another.
 
 | Widget | Views |
 | :--- | :--- |
-| **Clock** | **Day**, the time with the sun's way and the week; **World**, your time zones on one line of hours; **Countdown**, the time left to a day you set; **With hands**, a face whose second hand shows when the seconds are on; **Stacked**, the hours over the minutes; **Date**, the day of the month large, with its month above and the weekday and time below; **As before**. See [the Clock widget](clock.md#views). |
-| **Weather** | **Now**, the temperature large with the next 12 hours as a curve; **Figures**, the readings you chose in a grid; **Hours**, a column an hour with its rain; **Wind**, a compass with the gusts and the pressure; **Week**, a row a day with its lowest and highest on one scale; **As before**. See [the Weather widget](weather.md#views). |
+| **Clock** | **Day**, the time with the sun's way and the week; **World**, your time zones on one line of hours; **Countdown**, the time left to a day you set; **With hands**, a face whose second hand shows when the seconds are on; **Stacked**, the hours over the minutes; **Date**, the day of the month large, with its month above and the weekday and time below; **Digital**, the time large with the date, the city and your other time zones. See [the Clock widget](clock.md#views). |
+| **Weather** | **Now**, the temperature large with the next 12 hours as a curve; **Figures**, the readings you chose in a grid; **Hours**, a column an hour with its rain; **Wind**, a compass with the gusts and the pressure; **Week**, a row a day with its lowest and highest on one scale; **Summary**, the figures, the coming hours and the days together. See [the Weather widget](weather.md#views). |
 | **Monitoring** | **List**; **Grid**, a cell a service, red when it is down; **Latency**, how long each of the last checks took, drawn as a line, with a red mark where one got no answer. |
 | **Docker** and **Proxmox** | **List**; **With bars**, the memory each one uses as a bar in its row; **Grid**, a cell each. In the grid, starting and stopping are in the foot. |
 | **Notepad** and **Markdown** | **Plain**; **Lined**, ruled like a notebook, each line of text on its line. |
-| **Server Health** | **Panel**, **Rings**, **Cores**, **Disks**, **Network** and **As before**: see [its views](telemetry.md#views). |
+| **Server Health** | **Panel**, **Rings**, **Cores**, **Disks** and **Network**: see [its views](telemetry.md#views). |
 
 **Copy to the other widgets…** gives the view only to widgets of the same kind. The others keep their own.
 
@@ -75,7 +75,7 @@ The first of each widget is the one it has always had, but for Server Health, wh
 
 | Option | Default | Description |
 | :--- | :--- | :--- |
-| **Main color** | The theme's | The highlighted figure, the bars and the main line of a chart. On the Clock, the dots of the time and the line of the minute, the working hours and now in **World**, the countdown's bar, the second hand, the minutes or the month; not in **As before**. Not on the Notepad or Markdown, which have none of them. |
+| **Main color** | The theme's | The highlighted figure, the bars and the main line of a chart. On the Clock, the dots of the time and the line of the minute, the working hours and now in **World**, the countdown's bar, the second hand, the minutes or the month, and the dots of **Digital**. Not on the Notepad or Markdown, which have none of them. |
 | **Second chart color** | Gray | The other line or bar of a chart. On the [Service widget](service.md), whose charts have two, on Weather's rain in **Now** and **Hours**, blue until you choose, and on Server Health's RAM and upload, indigo until you choose. |
 | **Background** | The theme's | The theme's, **Tinted** with a color, a **Plain color**, or **None**. |
 | **Background color** | Blue | For a tinted or a plain background. |
