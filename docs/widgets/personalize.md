@@ -109,7 +109,7 @@ A [bookmark](../getting-started/bookmarks.md) and a section have the same tab, w
 | **Background**, **Background color**, **Strength**, **Transparency**, **Shadow** | As on a widget. |
 | **Border Color**, **Border Width**, **Style**, **Corners**, **Letter size** | As on a widget. The letter size is that of the title. |
 
-The three buttons under the preview are the same: [saved styles](#saved-styles) serve widgets, bookmarks and sections alike. **Back to the original** puts them as the theme draws them.
+The three buttons under the preview are the same: [saved styles](#saved-styles) serve widgets, bookmarks and sections alike. **Back to the original** puts them as the theme draws them, after you confirm.
 
 ## Good to know
 
@@ -120,10 +120,10 @@ The three buttons under the preview are the same: [saved styles](#saved-styles) 
 
 ## Saved styles
 
-A style is the whole look on screen, kept under a name in your account: it is there on every dashboard and every device you sign in on, and your backup carries it. Widgets, bookmarks and sections each have their own: one is offered only where it was saved from.
+A style is the whole look on screen, kept under a name in your account: it is there on every dashboard and every device you sign in on, and your backup carries it. Each one is marked **Widget**, **Bookmark** or **Section**, after what it was saved from, and can only be applied to that kind.
 
 - **Save as a style** (+) keeps what is on screen. Name it and press Enter.
-- **My styles** (the palette) lists them. Click a name, or ✓, to put it on what you are editing; press **Save Changes** to keep it there.
+- **My styles** (the palette) lists them all; those of another kind are greyed out. Click one and confirm to put it on what you are editing; press **Save Changes** to keep it there.
 - **Edit** renames a style and, with **Also replace its look with the current one** ticked, changes it to what is on screen. Tiles that already wear it stay as they are.
 - **Delete** asks first. Tiles that wear it stay as they are.
 

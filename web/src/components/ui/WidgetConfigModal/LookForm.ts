@@ -8,6 +8,7 @@ import {
     ALPHA_MAX, insideStyle, LOOK_COLOURS, lookParts, PLAIN_LOOK, presetLook, presetsOf, sameLook, styledLook, tileClass, tileStyle,
     TINT_MAX, TINT_MIN, VIEWS, type Look,
 } from '../../../services/widgetLook';
+import { askFirst } from '../../../services/askFirst';
 import { openLookStyles } from '../LookStylesModal/LookStylesModal';
 
 /**
@@ -362,7 +363,12 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
         else if (b.dataset.preset) { look = presetLook(b.dataset.preset, look); draw(); }
     });
     // These two stand under the preview, outside the tab.
-    root.getElementById('look-reset')!.addEventListener('click', () => { look = { ...PLAIN_LOOK }; shownMarks = []; draw(); });
+    root.getElementById('look-reset')!.addEventListener('click', async () => {
+        if (!await askFirst(t('widget.look.reset'), t('widget.look.reset_ask'), t('widget.look.reset'))) return;
+        look = { ...PLAIN_LOOK };
+        shownMarks = [];
+        draw();
+    });
     const styles = (adding: boolean) => openLookStyles({
         kind, adding, current: look,
         apply: style => { look = styledLook(style, look); draw(); },

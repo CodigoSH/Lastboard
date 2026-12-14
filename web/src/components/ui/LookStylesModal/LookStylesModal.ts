@@ -1,6 +1,7 @@
 import css from './LookStylesModal.css' with { type: 'text' };
 import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { isBackdropClick } from '../../../services/dialogBackdrop';
+import { askFirst } from '../../../services/askFirst';
 import { escapeHtml as esc } from '../../../services/escape';
 import { i18n } from '../../../services/i18n';
 import { isEnter } from '../../../services/imeKeys';
@@ -9,7 +10,7 @@ import { fetchStyles, saveStyles, styleIsFor, STYLE_NAME_MAX, STYLES_MAX, type S
 import { tileStyle, type Look } from '../../../services/widgetLook';
 
 export interface LookStylesOptions {
-    /** Only the styles of this kind of tile are listed, and a new one is of it. */
+    /** The styles of another kind of tile are listed but cannot be put on this one; a new one is of this kind. */
     kind: StyleKind;
     /** The look on the form now: what is saved as a new style. */
     current: Look;
@@ -41,7 +42,6 @@ export class LookStylesModal extends HTMLElement {
     private options: LookStylesOptions | null = null;
     private styles: SavedStyle[] = [];
     private editing = -1;
-    private asking = -1;
     /** The row being named is not saved yet: cancelling takes it away. */
     private fresh = false;
     private busy = false;
@@ -107,10 +107,10 @@ export class LookStylesModal extends HTMLElement {
         this.fresh = true;
     }
 
-    /** Leaves whatever was being asked or named. */
+    /** Leaves whatever was being named. */
     private settle() {
         if (this.fresh && this.editing >= 0) this.styles.splice(this.editing, 1);
-        this.editing = this.asking = -1;
+        this.editing = -1;
         this.fresh = false;
     }
 
@@ -142,7 +142,7 @@ export class LookStylesModal extends HTMLElement {
         this.editing = -1;
         this.fresh = false;
         this.draw();
-        this.refocus(`[data-i="${row}"] .item-name`);
+        this.refocus(`[data-i="${row}"] [data-action="edit"]`);
     }
 
     private async act(target: HTMLElement) {
@@ -153,29 +153,36 @@ export class LookStylesModal extends HTMLElement {
         this.say('');
         if (name === 'close') return this.close();
         if (name === 'ok') return this.commit();
-        if (name === 'apply') {
-            const style = this.styles[at];
-            this.options!.apply(style.look);
-            this.say(t('widget.look.style_applied', { name: style.name }));
-            return;
-        }
-        let back = '';
-        if (name === 'delete') {
-            if (!await this.keep(this.styles.filter((_, i) => i !== at), '')) return;
-            this.asking = -1;
-            back = '.item-name';
-        } else {
-            // A row not saved yet goes when another is taken up, and the ones after it move down.
-            const gone = this.fresh && this.editing >= 0 && this.editing < at;
-            this.settle();
-            const row = gone ? at - 1 : at;
-            if (name === 'edit') this.editing = row;
-            else if (name === 'ask') this.asking = row;
-            else back = `[data-i="${row}"] [data-action="edit"]`;
-            if (name === 'ask') back = `[data-i="${row}"] [data-action="cancel"]`;
-        }
+        if (name === 'apply') return this.apply(at);
+        if (name === 'delete') return this.removeAt(at);
+        // A row not saved yet goes when another is taken up, and the ones after it move down.
+        const gone = this.fresh && this.editing >= 0 && this.editing < at;
+        this.settle();
+        const row = gone ? at - 1 : at;
+        if (name === 'edit') this.editing = row;
         this.draw();
-        if (back) this.refocus(back);
+        if (name !== 'edit') this.refocus(`[data-i="${row}"] [data-action="edit"]`);
+    }
+
+    private async apply(at: number) {
+        const style = this.styles[at];
+        if (!style || !styleIsFor(style, this.options!.kind)) return;
+        const yes = await askFirst(t('widget.look.styles'), t('widget.look.style_apply_ask', { name: style.name }), t('widget.look.style_apply'));
+        if (!yes) return;
+        this.options!.apply(style.look);
+        this.say(t('widget.look.style_applied', { name: style.name }));
+    }
+
+    private async removeAt(at: number) {
+        const style = this.styles[at];
+        if (!style || !await askFirst(t('widget.look.styles'), t('widget.look.style_delete_ask', { name: style.name }), t('general.delete'))) return;
+        // A row still being named is not part of the list that is saved.
+        const gone = this.fresh && this.editing >= 0 && this.editing < at;
+        this.settle();
+        const row = gone ? at - 1 : at;
+        if (!await this.keep(this.styles.filter((_, i) => i !== row), '')) return;
+        this.draw();
+        this.refocus('.item-action');
     }
 
     /** The button that was pressed is gone with its row: the keyboard goes to the one that stands for it. */
@@ -185,28 +192,27 @@ export class LookStylesModal extends HTMLElement {
     }
 
     private row(style: SavedStyle, i: number): string {
+        const fits = styleIsFor(style, this.options!.kind);
         if (i === this.editing) {
-            return `<div class="item" data-i="${i}">${swatch(style.look)}
+            return `<div class="item item--naming" data-i="${i}">${swatch(style.look)}
                 <input class="name" maxlength="${STYLE_NAME_MAX}" value="${esc(style.name)}" aria-label="${esc(t('widget.look.style_name'))}">
                 ${action('ok', t('general.save'), 'apply')}${action('cancel', t('general.cancel'), 'close')}</div>
-                ${this.fresh ? '' : `<label class="same"><input type="checkbox" class="tick" id="ls-same">${esc(t('widget.look.style_replace'))}</label>`}`;
+                ${this.fresh || !fits ? '' : `<label class="same"><input type="checkbox" class="tick" id="ls-same">${esc(t('widget.look.style_replace'))}</label>`}`;
         }
-        if (i === this.asking) {
-            return `<div class="item" data-i="${i}">${swatch(style.look)}
-                <span class="item-name item-name--asking">${esc(t('widget.look.style_delete_ask', { name: style.name }))}</span>
-                ${action('delete', t('general.delete'), 'apply', true)}${action('cancel', t('general.cancel'), 'close')}</div>`;
-        }
-        return `<div class="item" data-i="${i}">${swatch(style.look)}
-            <button type="button" class="item-name" data-action="apply">${esc(style.name)}</button>
-            ${action('apply', t('widget.look.style_apply'), 'apply')}
-            ${action('edit', t('general.edit'), 'edit')}${action('ask', t('general.delete'), 'remove', true)}</div>`;
+        const kind = style.kind ?? 'any';
+        return `<div class="item${fits ? '' : ' item--off'}" data-i="${i}">
+            <button type="button" class="item-main" data-action="apply"${fits ? '' : ' disabled'}>
+                ${swatch(style.look)}
+                <span class="item-name">${esc(style.name)}</span>
+                <span class="kind kind--${kind}">${esc(t(style.kind ? `type.${style.kind}` : 'widget.look.style_kind_any'))}</span>
+            </button>
+            ${action('edit', t('general.edit'), 'edit')}${action('delete', t('general.delete'), 'remove', true)}</div>`;
     }
 
     private draw() {
         const list = this.shadowRoot!.querySelector('.list');
         if (!list) return;
-        // A row keeps its place in the whole list: the others are saved with it, untouched.
-        list.innerHTML = this.styles.map((s, i) => styleIsFor(s, this.options!.kind) ? this.row(s, i) : '').join('')
+        list.innerHTML = this.styles.map((s, i) => this.row(s, i)).join('')
             || `<p class="empty">${esc(t('widget.look.styles_empty'))}</p>`;
         const input = list.querySelector<HTMLInputElement>('input.name');
         input?.focus();
