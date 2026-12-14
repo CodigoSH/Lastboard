@@ -2279,7 +2279,7 @@ class SettingsContent extends HTMLElement {
     }
 
     // --- Update System Logic ---
-    private version = 'v1.12.0-Beta.13'; // Populated by checkForUpdates() from backend
+    private version = 'v1.12.0-Beta.14'; // Populated by checkForUpdates() from backend
     private updateInfo: any = null;
     private checkUpdatesPromise: Promise<void> | null = null;
     private isCheckingUpdates = false;
