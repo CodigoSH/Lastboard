@@ -1880,8 +1880,11 @@ class SettingsContent extends HTMLElement {
         control?.style.setProperty('--cols', value);
         control?.style.setProperty('--fill', columnsShare(Number(value)));
         control?.querySelectorAll('.grid-ctl__ticks span').forEach(tick => tick.classList.toggle('on', tick.textContent === value));
+        const held = this.shadowRoot!.activeElement;
         control?.querySelectorAll<HTMLButtonElement>('.grid-ctl__step').forEach(button => {
             button.disabled = Number(value) === (button.dataset.step === '-1' ? MIN_COLUMNS : MAX_COLUMNS);
+            // A button turned off drops the keyboard: the slider it moves takes it.
+            if (button.disabled && button === held) this.shadowRoot!.getElementById('grid-columns-input')?.focus();
         });
         document.documentElement.style.setProperty('--user-preferred-columns', value);
     }
@@ -2537,6 +2540,10 @@ class SettingsContent extends HTMLElement {
     }
 
     private _doRender() {
+        // Saving a column count draws the section again: the keyboard stays on the control that was stepping it.
+        const held = this.shadowRoot!.activeElement as HTMLElement | null;
+        const stepping = held?.id === 'grid-columns-input' ? '#grid-columns-input'
+            : held?.classList.contains('grid-ctl__step') ? `.grid-ctl__step[data-step="${held.dataset.step}"]` : '';
         this.shadowRoot!.innerHTML = `
             <style>${css}</style>
             <div class="fade-in">
@@ -2545,6 +2552,8 @@ class SettingsContent extends HTMLElement {
         `;
 
         this.initSelects();
+
+        if (stepping) this.shadowRoot!.querySelector<HTMLElement>(stepping)?.focus();
 
         if (this.getAttribute('section') === 'about') {
             this.updateBetaBadgeVisuals();

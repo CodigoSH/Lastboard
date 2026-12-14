@@ -291,7 +291,8 @@ class TelemetryWidget extends HTMLElement {
             const wants = viewWants(tried, this._size).join(',');
             if (wants === this.wants() && !chart) return;
             const reply: RemoteReply = await fetchRemoteStats(this._itemId, wants, chart).catch(() => ({ ok: false, error: 'unreachable' }));
-            if (!reply.ok) return;
+            // Not read: the next try in the settings asks again.
+            if (!reply.ok) { this._primed.delete(key); return; }
             this._view = nextRemoteView(this._view, reply);
             if (reply.history) this.takeHistory(reply.history);
         } else {
@@ -302,6 +303,7 @@ class TelemetryWidget extends HTMLElement {
                 missing ? fetchHostMore(more).catch(() => null) : null,
                 chart ? fetchHostHistory().catch(() => null) : null,
             ]);
+            if ((missing && !extra?.ok) || (chart && !past)) this._primed.delete(key);
             if (extra?.ok) this._more = { ...this._more, ...(extra.cores?.length ? { cores: extra.cores } : {}), ...(extra.disks ? { disks: extra.disks } : {}), loads: extra.loads ?? this._more.loads };
             if (past) this.takeHistory(past.history);
         }

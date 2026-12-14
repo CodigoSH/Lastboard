@@ -204,7 +204,9 @@ ${CONTROLS_CSS}
 .note-btn.failed::after { background: var(--danger-color); }
 /* The one that copies a block of code, over the block that is pointed at. */
 .note-copy { position: absolute; z-index: 9; width: 24px; height: 24px; opacity: 0; visibility: hidden; transition: opacity .15s, color .2s, border-color .2s; }
-.note-copy.on { opacity: 1; visibility: visible; }
+/* With a block to copy it can be reached with Tab, unseen until then. */
+:where(.prose:has(pre), :has(.prose pre)) ~ .note-copy { visibility: visible; pointer-events: none; }
+.note-copy.on { opacity: 1; visibility: visible; pointer-events: auto; }
 .note-btn.note-copy.done { color: var(--success-color); }
 :host([data-more]) .fade-box {
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 34px), transparent);

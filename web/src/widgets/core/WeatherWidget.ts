@@ -251,7 +251,8 @@ class WeatherWidget extends HTMLElement {
     /** The chart the pointer and the keys read in the view on screen. */
     private chart() {
         const c = this._reading && viewChart(this._reading.forecast, this._config, this.frame());
-        return c && shaped(c, this.shape());
+        // Only the hours are drawn the way the look chooses; the other curves are always lines.
+        return c && c.key === 'hours' ? shaped(c, this.shape()) : c;
     }
 
     private pointAt(fraction: number) {

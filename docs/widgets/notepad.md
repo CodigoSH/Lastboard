@@ -35,7 +35,7 @@ If you try to leave the page with unsaved changes, the browser asks you to confi
 
 From start to end, in groups: undo and redo; heading 1, 2 and 3; bold, italic, underline, strikethrough and text color; bullet list, numbered list and checklist; insert link and insert image; align left, center, right and justify; quote, code block and clear formatting.
 
-Point at a code block, or touch it, and a button appears in its corner that copies the code. It works with the note locked too.
+Point at a code block, or touch it, and a button appears in its corner that copies the code. It works with the note locked too. With the keyboard, Tab reaches the button and the up and down arrows take it from block to block.
 
 How much of it shows follows the width of the widget. A narrow note keeps the everyday tools — bold, italic, bullet list and checklist — and puts the rest behind the three dots at the end, in a small panel with the same icons; rest the pointer on one to read its name. Escape or a click outside closes it. A wider one adds headings, underline, strikethrough, numbered list, link and image, and one wide enough for every tool shows them all in a single row.
 

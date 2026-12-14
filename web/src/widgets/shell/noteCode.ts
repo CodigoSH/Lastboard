@@ -3,6 +3,7 @@ import { copyText } from '../../services/copyText';
 /**
  * The button that copies a block of code in a note. There is one, outside the text, and it goes to the block the
  * pointer (or a finger) is on: a button inside the block would be written into the note and saved with it.
+ * From the keyboard, Tab reaches it, it goes to the first block and the arrows take it to the others.
  */
 
 const SVG = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"';
@@ -54,12 +55,7 @@ export function watchCode(host: HTMLElement, root: ShadowRoot, words: () => { co
         if (done) timer = setTimeout(() => say(false), DONE_MS);
     };
     const hide = () => { block = null; button.classList.remove('on'); };
-
-    const point = (ev: Event) => {
-        const at = ev.target as Element;
-        if (button.contains(at)) return;
-        const pre = at.closest<HTMLElement>('.prose pre');
-        if (!pre || !pre.textContent?.trim()) { hide(); return; }
+    const aim = (pre: HTMLElement) => {
         if (pre !== block) say(false);
         block = pre;
         const { left, top } = copyPlace(pre.getBoundingClientRect(), host.getBoundingClientRect(),
@@ -68,13 +64,37 @@ export function watchCode(host: HTMLElement, root: ShadowRoot, words: () => { co
         button.style.top = `${top}px`;
         button.classList.add('on');
     };
+    /** The block `step` places from the one aimed at, among those drawn and with something to copy. */
+    const reach = (step: number) => {
+        const blocks = [...root.querySelectorAll<HTMLElement>('.prose pre')].filter(p => p.textContent?.trim() && p.getClientRects().length);
+        const next = blocks[Math.max(0, Math.min(blocks.length - 1, (block ? blocks.indexOf(block) : -1) + step))];
+        if (!next) return;
+        next.scrollIntoView({ block: 'nearest' });
+        aim(next);
+    };
+
+    const point = (ev: Event) => {
+        const at = ev.target as Element;
+        if (button.contains(at)) return;
+        const pre = at.closest<HTMLElement>('.prose pre');
+        if (!pre || !pre.textContent?.trim()) { hide(); return; }
+        aim(pre);
+    };
     root.addEventListener('pointerover', point, { signal });
     // A block made, or written in, under a pointer that was already there is not entered again.
     root.addEventListener('pointermove', point, { signal });
     // A finger leaves as soon as it is lifted: what it touched keeps its button until something else is.
     host.addEventListener('pointerleave', (ev) => { if (ev.pointerType !== 'touch') hide(); }, { signal });
     // Scrolled, the block is no longer where the button is.
-    root.addEventListener('scroll', hide, { capture: true, signal });
+    // Held by the keyboard, it follows its block instead.
+    root.addEventListener('scroll', () => (root.activeElement === button && block?.isConnected ? aim(block) : hide()), { capture: true, signal });
+    button.addEventListener('focus', () => (block?.isConnected ? aim(block) : reach(1)));
+    button.addEventListener('blur', hide);
+    button.addEventListener('keydown', ev => {
+        if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+        ev.preventDefault();
+        reach(ev.key === 'ArrowDown' ? 1 : -1);
+    });
     // The text keeps its selection and its caret.
     button.addEventListener('mousedown', (ev) => ev.preventDefault());
     button.addEventListener('click', async () => {

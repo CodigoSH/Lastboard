@@ -14,6 +14,7 @@ import { cityPlace } from '../../services/cityGeocoder';
 /** Where the cities of clocks saved without it are, found out once a visit and shared by every clock. */
 const places = new Map<string, Place>();
 const asked = new Set<string>();
+const PLACE_RETRY_MS = 10 * 60_000;
 
 /** The time in a city, with what the size of its tile has room for around it. */
 class ClockWidget extends HTMLElement {
@@ -93,7 +94,11 @@ class ClockWidget extends HTMLElement {
             if (asked.has(key)) continue;
             asked.add(key);
             void cityPlace(p.city, p.timezone, i18n.getLocale().code).then(found => {
-                if (!found) return;
+                if (!found) {
+                    // Offline, or no such city: asked again later, not at every draw.
+                    setTimeout(() => asked.delete(key), PLACE_RETRY_MS);
+                    return;
+                }
                 places.set(key, found);
                 this._html = '';
                 this.draw();
