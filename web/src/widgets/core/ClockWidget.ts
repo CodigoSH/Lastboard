@@ -9,7 +9,6 @@ import type { Shape } from '../shell/figure';
 import { type ClockSettings } from './clockView';
 import { clockFaceHtml, clockViewHtml, placeKey, placesWanted, secondsGone, type Place } from './clockViews';
 import { CLOCK_VIEWS_CSS } from './clockViews.css';
-import { SKY_CSS } from './weatherViews.css';
 import { cityPlace } from '../../services/cityGeocoder';
 
 /** Where the cities of clocks saved without it are, found out once a visit and shared by every clock. */
@@ -146,7 +145,6 @@ const CSS = `
 ${BLOCK_HOST_CSS}
 ${BLOCKS_CSS}
 ${CONTROLS_CSS}
-${SKY_CSS}
 ${CLOCK_VIEWS_CSS}
 .w { user-select: none; }
 /* The time grows with the room it has, across and down. */

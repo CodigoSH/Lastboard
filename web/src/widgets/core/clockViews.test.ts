@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { clockCountdown, dateLine, faceHtml, type ClockSettings } from './clockView';
 import {
     arcPoint, clockFaceHtml, clockViewHtml, countdownOf, drawnView, duration, isoWeek, offsetMinutes, placeKey, placesWanted,
-    secondsGone, skyClass, viewOf, viewsFor, zonedEpoch, type ClockViewFrame,
+    secondsGone, viewOf, viewsFor, zonedEpoch, type ClockViewFrame,
 } from './clockViews';
 
 // 22:05:06 in Madrid, a winter night; and eleven in the morning there.
@@ -68,8 +68,7 @@ describe('times and places', () => {
         expect(placesWanted(bare, '')).toEqual([{ city: 'Madrid', timezone: 'Europe/Madrid' }]);
         expect(placesWanted(MADRID, '')).toEqual([]);
         expect(placesWanted(bare, 'classic')).toEqual([]);
-        expect(placesWanted({ ...bare, backdrop: true }, 'classic')).toEqual([]);
-        expect(placesWanted({ ...bare, backdrop: true }, 'analog')).toEqual([{ city: 'Madrid', timezone: 'Europe/Madrid' }]);
+        expect(placesWanted(bare, 'analog')).toEqual([]);
         expect(placesWanted({ ...MADRID, zones: ZONES }, 'world')).toEqual([{ city: 'Tokyo', timezone: 'Asia/Tokyo' }]);
     });
 
@@ -80,16 +79,6 @@ describe('times and places', () => {
         expect(draw(bare, NIGHT, 4, 3, '', { places })).toContain('class="carc"');
     });
 
-    test('lays the sky of the hour behind, by the sun or else by the hour', () => {
-        expect(skyClass(NOON, MADRID, { latitude: 40.42, longitude: -3.7 })).toBe('clear');
-        expect(skyClass(NIGHT, MADRID, { latitude: 40.42, longitude: -3.7 })).toBe('night');
-        expect(skyClass(NOON, MADRID, null)).toBe('clear');
-        expect(skyClass(NIGHT, MADRID, null)).toBe('night');
-        expect(draw(MADRID)).not.toContain('wsky');
-        expect(draw({ ...MADRID, backdrop: true })).toContain('<div class="wsky night">');
-        expect(draw({ ...MADRID, backdrop: true }, NOON, 4, 3, 'analog')).toContain('<div class="wsky clear">');
-        expect(draw({ ...MADRID, backdrop: true }, NOON, 4, 3, 'classic')).not.toContain('wsky');
-    });
 });
 
 describe('the day', () => {

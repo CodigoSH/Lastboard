@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import type { Shape } from '../shell/figure';
 import { readForecast, type Forecast, type WeatherFrame, type WeatherSettings } from './weatherView';
 import {
-    airWord, cellsOf, curveChart, drawnView, hourCount, iconHtml, kindOf, nextHours, pointOf, pressureTrend, rainWindow, skyOf, uvWord,
+    airWord, cellsOf, curveChart, drawnView, hourCount, iconHtml, kindOf, nextHours, pointOf, pressureTrend, rainWindow, uvWord,
     viewChart, viewsFor, warmth, weatherViewHtml, weekCount, windChart, type WeatherWords,
 } from './weatherViews';
 
@@ -79,18 +79,8 @@ describe('which view', () => {
     });
 });
 
-describe('the sky', () => {
-    test('is the night when the sun is down, and the rain over both', () => {
-        expect([skyOf(0, true), skyOf(0, false), skyOf(2, true), skyOf(2, false)]).toEqual(['clear', 'night', 'part', 'night']);
-        expect([skyOf(63, true), skyOf(63, false), skyOf(95, null), skyOf(73, true), skyOf(3, false)]).toEqual(['rain', 'rain night', 'rain', 'snow', 'cloud night']);
-    });
-
-    test('is behind the tile only when wanted', () => {
-        expect(draw(4, 3)).toContain('class="wsky cloud night"');
-        expect(draw(4, 3, '', { ...S, show: { backdrop: false } })).not.toContain('wsky');
-    });
-
-    test('is drawn in colour, or in grey', () => {
+describe('the icons', () => {
+    test('are drawn in colour, or in grey', () => {
         expect(kindOf(1, false)).toBe('moon');
         expect(kindOf(56, true)).toBe('drizzle');
         expect(kindOf(86, true)).toBe('snow');

@@ -553,7 +553,7 @@ class WidgetConfigModal extends HTMLElement {
         if (dateFormat === 'short' || dateFormat === 'numeric') newContent.date_format = dateFormat; else delete newContent.date_format;
         const face = chosen('clock-face');
         if (face === 'numbers' || face === 'minimal') newContent.face = face; else delete newContent.face;
-        if (checked('clock-backdrop')) newContent.backdrop = true; else delete newContent.backdrop;
+        delete newContent.backdrop;
         const countdown = clockCountdown((this.shadowRoot?.getElementById('clock-countdown-at') as HTMLInputElement | null)?.value ?? '',
             checked('clock-countdown-yearly'), oldContent.countdown, Date.now());
         if (countdown) newContent.countdown = countdown; else delete newContent.countdown;
@@ -592,7 +592,7 @@ class WidgetConfigModal extends HTMLElement {
             : { ...z, ...(await cityPlace(z.city, z.timezone, i18n.getLocale().code) ?? {}) }));
         if (this._clockZones.length) newContent.zones = this._clockZones; else delete newContent.zones;
 
-        // Where the city is, for its sun and its sky: known when it was picked, looked up for a clock that never said.
+        // Where the city is, for its sun: known when it was picked, looked up for a clock that never said.
         let place: { latitude: number; longitude: number } | null = this._clockPicked;
         if (!place && city === oldContent.city && typeof oldContent.latitude === 'number') place = oldContent as any;
         if (!place && city) place = await cityPlace(city, timezone, i18n.getLocale().code);

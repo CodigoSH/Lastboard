@@ -104,12 +104,10 @@ export function weatherShowForm(content: any): string {
     const part = (p: WeatherPart, label: string) => check(`weather-show-${p}`, label, weatherShows(content, p));
     return `<div class="svc-form">
         ${group('widget.service.group_figures', checks(part('high_low', 'widget.weather.max_min'),
-            ...FIGURE_PARTS.map(p => part(p, `widget.weather.${p}`)))
+            ...FIGURE_PARTS.map(p => part(p, `widget.weather.${p}`)), part('colour', 'widget.weather.show_colour'))
             + `<div class="svc-row">${esc(i18n.t('widget.weather.air_index'))} <app-select id="weather-air-index" value="${attr(content.air_index === 'us' ? 'us' : 'eu')}"></app-select></div>`)}
         ${group('widget.service.group_chart', checks(part('hourly', 'widget.weather.show_hourly')))}
         ${group('widget.service.group_lists', checks(check('weather-forecast', 'widget.weather.show_forecast', showsForecast(content))))}
-        ${group('widget.weather.group_sky', checks(part('backdrop', 'widget.weather.show_backdrop'), part('colour', 'widget.weather.show_colour'))
-            + `<small class="svc-hint">${esc(i18n.t('widget.weather.sky_hint'))}</small>`)}
         ${group('widget.weather.group_units', `<div class="svc-units">${(['temp', 'wind', 'rain'] as const).map(k =>
             `<label>${esc(i18n.t(`widget.weather.unit_${k}`))}</label><app-select id="weather-unit-${k}" value="${attr(content.units?.[k] ?? '')}"></app-select>`).join('')}</div>`
             + `<small class="svc-hint">${esc(i18n.t('widget.weather.units_hint'))}</small>`)}
@@ -126,8 +124,6 @@ export function clockShowForm(content: any): string {
             check('clock-12h', 'widget.clock.use_12h', !!content.hour12))
             + `<div class="svc-units"><label for="clock-date-format">${esc(i18n.t('widget.clock.date_format'))}</label><app-select id="clock-date-format" value="${attr(content.date_format ?? '')}"></app-select>`
             + `<label for="clock-face">${esc(i18n.t('widget.clock.face'))}</label><app-select id="clock-face" value="${attr(content.face ?? '')}"></app-select></div>`)}
-        ${group('widget.clock.group_sky', checks(check('clock-backdrop', 'widget.clock.show_backdrop', content.backdrop === true))
-            + `<small class="svc-hint">${esc(i18n.t('widget.clock.sky_hint'))}</small>`)}
         ${group('widget.clock.countdown', `<div class="svc-units"><label for="clock-countdown-at">${esc(i18n.t('widget.clock.countdown_at'))}</label>`
             + `<input type="datetime-local" id="clock-countdown-at" value="${attr(content.countdown?.at ?? '')}"/></div>`
             + checks(check('clock-countdown-yearly', 'widget.clock.countdown_yearly', content.countdown?.yearly === true))

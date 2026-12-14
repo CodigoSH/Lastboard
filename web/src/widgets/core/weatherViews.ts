@@ -8,7 +8,7 @@ import {
 } from './weatherView';
 
 /**
- * The weather drawn in its new ways: a sky behind the tile, icons with depth and colour, the next hours as a curve
+ * The weather drawn in its new ways: icons with depth and colour, the next hours as a curve
  * from cold to warm. Pure; the view "Summary" is drawn by weatherView.
  */
 
@@ -95,17 +95,6 @@ export function iconHtml(code: number, day: boolean | null, colour: boolean, id:
         storm: () => cloud(id, 'dark', 0, -3) + '<path d="M12.6 15.5 10 19.6h2.6l-1.5 3.4 4.1-5h-2.6l1.4-2.5z" fill="#facc15"/>',
     };
     return `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${body[kindOf(code, day)]()}</svg>`;
-}
-
-/** The sky behind the tile: by the weather, and the night when the sun is down. */
-export function skyOf(code: number, day: boolean | null): string {
-    const kind = kindOf(code, day);
-    if (kind === 'moon' || kind === 'partn') return 'night';
-    if (kind === 'sun') return 'clear';
-    if (kind === 'part') return 'part';
-    if (kind === 'rain' || kind === 'drizzle' || kind === 'storm') return day === false ? 'rain night' : 'rain';
-    if (kind === 'snow') return 'snow';
-    return day === false ? 'cloud night' : 'cloud';
 }
 
 /** A temperature's colour, from the blue of the cold to the red of the heat (in degrees Celsius). */
@@ -478,6 +467,5 @@ export function weatherViewHtml(f: Forecast, s: WeatherSettings, frame: WeatherF
                 : view === 'wind' ? wind(f, s, frame, words, id)
                     : view === 'ranges' ? week(f, s, frame, words, id)
                         : now(f, s, frame, words, id);
-    const sky = weatherShows(s, 'backdrop') ? `<div class="wsky ${skyOf(f.code, f.day)}"></div>` : '';
-    return `<div class="w wv v-${frame.h <= 1 ? 'mini' : view}" data-views="${offered}">${coloured(s) ? iconDefs(id) : ''}${sky}${body}</div>`;
+    return `<div class="w wv v-${frame.h <= 1 ? 'mini' : view}" data-views="${offered}">${coloured(s) ? iconDefs(id) : ''}${body}</div>`;
 }

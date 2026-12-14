@@ -148,7 +148,7 @@ export const FORECAST_FIELDS = {
 
 /** What can be turned on and off, apart from the forecast, which has had a setting of its own from the start. */
 export const WEATHER_PARTS = ['high_low', 'feels', 'wind', 'humidity', 'rain', 'rain_mm', 'uv', 'pressure', 'visibility', 'dew', 'air',
-    'hourly', 'backdrop', 'colour', 'foot', 'sky', 'sun'] as const;
+    'hourly', 'colour', 'foot', 'sky', 'sun'] as const;
 export type WeatherPart = typeof WEATHER_PARTS[number];
 
 /** What is off until its owner turns it on: the figures that came later than the first four. */

@@ -61,7 +61,6 @@ The city is written inside only when the widget's title does not already say it.
 | **Show Seconds** | Off | Add seconds to the time. |
 | **Show the footer** | On | Turn it off to give its room to the time. |
 | **Face with hands** | Marks | What the face of **With hands** has around it: **Marks**, a line for each minute; **Numbers**, the twelve hours in the figures of your language; **Minimal**, four dots. |
-| **Sky behind the time** | Off | A light behind the tile with the colour of the sky at that hour, by the sun where the city is. Not in **Digital**. |
 | **Count to** | Empty | The day and time of **Countdown**, at the clock's own time zone. Its name is the widget's **Title**. |
 | **Repeat every year** | Off | When the day has passed, count to the same day the next year: a birthday, an anniversary. |
 | **Sunrise and sunset** | Off | Today's, in the foot of **With hands**, **Stacked**, **Date** and **Digital**, at the city's own time. **Day** always draws the sun's way. |

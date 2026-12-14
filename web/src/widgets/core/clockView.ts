@@ -29,8 +29,6 @@ export interface ClockSettings {
     face?: '' | 'numbers' | 'minimal';
     /** How the date is said: '' in full, short (SUN 13 DEC) or in numbers, as the language writes them. */
     date_format?: '' | 'short' | 'numeric';
-    /** The sky of the hour behind the clock, as the weather has it. Off unless asked for. */
-    backdrop?: boolean;
     /** Where the countdown view counts to: a day and time in the clock's zone, and whether it comes back every year. */
     countdown?: { at?: string; yearly?: boolean; since?: number };
 }
@@ -280,7 +278,7 @@ function footHtml(s: ClockSettings, f: ClockFrame): string {
 }
 
 /** Everything but the time itself, which is written into `.big` every second. */
-export function clockHtml(s: ClockSettings, f: ClockFrame, views: readonly string[] = CLOCK_VIEWS, sky = ''): string {
+export function clockHtml(s: ClockSettings, f: ClockFrame, views: readonly string[] = CLOCK_VIEWS): string {
     const face = faceOf(f.view);
     const city = s.showCity !== false ? cityInside(s) : '';
     // The date face says the date itself.
@@ -300,5 +298,5 @@ export function clockHtml(s: ClockSettings, f: ClockFrame, views: readonly strin
     const list = place ? `<div class="lst zones${full ? ' full' : ''}"><h4>${e(f.t('widget.clock.other_zones'))}</h4><ol>${rows}</ol></div>` : '';
 
     const body = place === 'beside' ? `<div class="cols beside">${time}${list}</div>` : place ? `${time}<div class="sep"></div>${list}` : time;
-    return `<div class="w${f.h <= 1 ? ' one' : ''}${sky ? ' cv' : ''}" data-views="${views.join(' ')}">${sky}${body}${f.h >= 2 && s.showFoot !== false ? footHtml(s, f) : ''}</div>`;
+    return `<div class="w${f.h <= 1 ? ' one' : ''}" data-views="${views.join(' ')}">${body}${f.h >= 2 && s.showFoot !== false ? footHtml(s, f) : ''}</div>`;
 }

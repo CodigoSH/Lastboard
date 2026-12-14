@@ -109,9 +109,6 @@
     --cloud-lo: #94a3b8;
     --warm-text: #c2410c;
     --cold-text: #2563eb;
-    --sky-opacity: .65;
-    /* The shade a night or rainy sky lays over the tile: none on light, where it only greys it. */
-    --sky-shade: transparent;
     /* The clock: the face with hands lit from above, and the night of a zone on the world's line. */
     --face-hi: #ffffff;
     --face-lo: #e9edf3;
@@ -234,9 +231,6 @@
     --cloud-lo: #cbd5e1;
     --warm-text: #fb923c;
     --cold-text: #60a5fa;
-    --sky-opacity: 1;
-    /* The shade a night or rainy sky lays over the tile: none on light, where it only greys it. */
-    --sky-shade: rgba(30, 27, 75, .35);
     /* The clock: the face with hands lit from above, and the night of a zone on the world's line. */
     --face-hi: #2c2c2c;
     --face-lo: #151515;

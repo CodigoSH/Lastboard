@@ -61,14 +61,13 @@ A wider widget has room for more figures: what it feels like, the wind, the humi
 | **Air quality index** | European | The scale the air is measured on: European (0 to 100 and over) or the United States' (0 to 500). |
 | **Hour by hour** | On | The curve of **Now**, and the chart of the next 24 hours in **Summary**. |
 | **Show Forecast** | On | The row of coming days, and the view **Week**. |
-| **Sky behind the weather** | On | A light behind the tile with the colour of the sky: sun, clouds, rain, snow or the night. |
 | **Icons in colour** | On | The sky drawn in colour; off, in the grey of the theme. |
 | **Temperature**, **Wind**, **Precipitation** units | As in the account | °C or °F; km/h, m/s, mph or knots; millimetres or inches. Pressure and visibility follow the account. |
 | **Show the footer** | On | Turn it off to give its room to the rest. It comes back only while the forecast cannot be refreshed. |
 | **Sky conditions** | On | The sky in words, in the foot of **Summary**. |
 | **Sunrise and sunset** | On | Today's, in the foot. |
 
-The first three are in the **General** tab, with the **Title**; the rest are in **What to show**. The figures are shown in the views **Figures** and **Summary**; the sky behind and the coloured icons, in every view but **Summary**. The **Personalize** tab is [how the widget looks](personalize.md). The title is a name shown on the tile's top border, like the one a section wears (leave it empty for none).
+The first three are in the **General** tab, with the **Title**; the rest are in **What to show**. The figures are shown in the views **Figures** and **Summary**; the coloured icons, in every view but **Summary**. The **Personalize** tab is [how the widget looks](personalize.md). The title is a name shown on the tile's top border, like the one a section wears (leave it empty for none).
 
 ## The forecast row
 

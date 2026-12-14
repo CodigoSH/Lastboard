@@ -71,7 +71,7 @@ function zonePlace(z: ClockZone, f: ClockViewFrame): Place | null {
 export function placesWanted(s: ClockSettings, view: string | undefined): { city: string; timezone: string }[] {
     const drawn = drawnView(s, view);
     const out: { city: string; timezone: string }[] = [];
-    if (s.city && !known(s) && (drawn === 'day' || drawn === 'world' || (s.backdrop && drawn !== 'classic'))) out.push({ city: s.city, timezone: s.timezone ?? 'local' });
+    if (s.city && !known(s) && (drawn === 'day' || drawn === 'world')) out.push({ city: s.city, timezone: s.timezone ?? 'local' });
     if (drawn === 'world') for (const z of clockZones(s.zones)) if (!known(z)) out.push({ city: z.city, timezone: z.timezone });
     return out;
 }
@@ -79,14 +79,6 @@ export function placesWanted(s: ClockSettings, view: string | undefined): { city
 /** The sunrise and sunset of the place's day, or null when it is not known or the sun does not rise or set. */
 function sunOf(now: number, timezone: string | undefined, place: Place | null): { rise: number; set: number } | null {
     return place ? sunTimes(...dateIn(now, timezone), place.latitude, place.longitude) : null;
-}
-
-/** The sky behind: by the sun where it is known, and by the hour where it is not. */
-export function skyClass(now: number, s: ClockSettings, place: Place | null): 'clear' | 'night' {
-    const sun = sunOf(now, s.timezone, place);
-    if (sun) return now >= sun.rise && now < sun.set ? 'clear' : 'night';
-    const [h] = handsAt(now, s.timezone);
-    return h >= 7 && h < 19 ? 'clear' : 'night';
 }
 
 /* --------------------------------------------------------------------- words */
@@ -291,11 +283,10 @@ export function clockViewHtml(s: ClockSettings, f: ClockViewFrame): string {
     const drawn = drawnView(s, f.view);
     const views = viewsFor(s).filter(v => v !== 'day');
     const place = homePlace(s, f);
-    const sky = s.backdrop && drawn !== 'classic' ? `<div class="wsky ${skyClass(f.now, s, place)}"></div>` : '';
     if (drawn === 'classic' || drawn === 'analog' || drawn === 'stacked' || drawn === 'date') {
-        return clockHtml(s, { ...f, view: drawn === 'classic' ? '' : drawn }, views, sky);
+        return clockHtml(s, { ...f, view: drawn === 'classic' ? '' : drawn }, views);
     }
     const mini = f.h <= 1 && drawn !== 'countdown';
     const body = mini ? miniHtml(s, f) : drawn === 'world' ? worldHtml(s, f, place) : drawn === 'countdown' ? countdownHtml(s, f) : dayHtml(s, f, place);
-    return `<div class="w cv v-${mini ? 'mini' : drawn}${f.h <= 1 ? ' one' : ''}" data-views="${views.join(' ')}">${sky}${body}</div>`;
+    return `<div class="w cv v-${mini ? 'mini' : drawn}${f.h <= 1 ? ' one' : ''}" data-views="${views.join(' ')}">${body}</div>`;
 }
