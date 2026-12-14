@@ -21,7 +21,6 @@ import (
 	"net/http"
 	"sort"
 	"strconv"
-	"strings"
 	"time"
 
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/services"
@@ -62,7 +61,8 @@ func (adapter) Schema() services.Schema {
 	return services.Schema{
 		ID: "adguard", Name: "AdGuard Home", Icon: "adguard-home", URLHint: "http://192.168.1.2:3000",
 		Fields: []services.Field{
-			{Key: "credentials", Kind: services.FieldSecret, Label: k("credentials"), Hint: k("credentials_hint")},
+			{Key: "username", Kind: services.FieldText, Label: "auth.username"},
+			{Key: "password", Kind: services.FieldSecret, Label: "auth.password", Hint: k("password_hint")},
 			{Key: "rows", Kind: services.FieldSelect, Label: "widget.service.rows", Group: lists, Default: "5",
 				Choices: []services.Choice{{Value: "5", Label: "5"}, {Value: "10", Label: "10"}}},
 		},
@@ -105,10 +105,7 @@ type conn struct {
 }
 
 func connect(c services.Config) conn {
-	// "user:password", as AdGuard Home's own sign-in and the API widget's
-	// preset took it. A password may itself hold a colon; a user may not.
-	user, password, _ := strings.Cut(c.Secrets["credentials"], ":")
-	return conn{base: c.URL, user: user, password: password}
+	return conn{base: c.URL, user: c.Values["username"], password: c.Secrets["password"]}
 }
 
 // call makes one request and returns the reply when it is a 2xx; any other

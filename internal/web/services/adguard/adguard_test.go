@@ -105,7 +105,7 @@ func newFake(t *testing.T) (*fake, string) {
 }
 
 func config(url string, show map[string]bool) services.Config {
-	return services.Config{URL: url, Show: show, Secrets: map[string]string{"credentials": "admin:pa:ss"}}
+	return services.Config{URL: url, Show: show, Values: map[string]string{"username": "admin"}, Secrets: map[string]string{"password": "pa:ss"}}
 }
 
 func read(t *testing.T, c services.Config) services.View {

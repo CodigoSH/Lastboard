@@ -9,7 +9,7 @@ The [Service widget](../widgets/service.md) for AdGuard Home shows how your netw
 | Field | What to type |
 | :--- | :--- |
 | **Address** | Where AdGuard Home's web interface answers, such as `http://192.168.1.2:3000` |
-| **User and password** | The ones you sign in to AdGuard Home with, written `user:password` |
+| **Username** and **Password** | The ones you sign in to AdGuard Home with |
 
 **Test** answers *Connected: AdGuard Home* and its version.
 

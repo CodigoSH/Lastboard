@@ -7,10 +7,15 @@
   "url_hint": "http://192.168.1.2:3000",
   "fields": [
    {
-    "key": "credentials",
+    "key": "username",
+    "kind": "text",
+    "label": "auth.username"
+   },
+   {
+    "key": "password",
     "kind": "secret",
-    "label": "widget.service.adguard.credentials",
-    "hint": "widget.service.adguard.credentials_hint"
+    "label": "auth.password",
+    "hint": "widget.service.adguard.password_hint"
    },
    {
     "key": "rows",

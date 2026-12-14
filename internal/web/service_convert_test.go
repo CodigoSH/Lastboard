@@ -92,8 +92,11 @@ func TestAnAdGuardPresetBecomesTheServiceWidget(t *testing.T) {
 		c["title"] != "DNS de casa" || c["icon"] != "adguard-home" || c["mappings"] != nil || c["preset"] != nil {
 		t.Errorf("content %v", c)
 	}
-	if len(got.secrets) != 1 || got.secrets["credentials"] != [2]string{"admin:pa:ss", "http://192.0.2.7:3000"} {
-		t.Errorf("the key should be the service's credentials, for the same server: %v", got.secrets)
+	if len(got.secrets) != 1 || got.secrets["password"] != [2]string{"pa:ss", "http://192.0.2.7:3000"} {
+		t.Errorf("the key should be the service's password, for the same server: %v", got.secrets)
+	}
+	if v, _ := c["values"].(map[string]any); v["username"] != "admin" {
+		t.Errorf("the username should be the widget's own: %v", c["values"])
 	}
 	var reply struct{ Content string }
 	if json.Unmarshal(w.Body.Bytes(), &reply) != nil || reply.Content == "" {
@@ -113,7 +116,7 @@ func TestAnOlderPresetKeepsItsServer(t *testing.T) {
 		t.Fatalf("convert: %d %s", w.Code, w.Body.String())
 	}
 	got := widgetRow(t, srv.DB, id)
-	if got.content["url"] != "https://dns.example.lan" || got.secrets["credentials"][0] != "a:b" {
+	if got.content["url"] != "https://dns.example.lan" || got.secrets["password"][0] != "b" {
 		t.Errorf("%v %v", got.content, got.secrets)
 	}
 }
@@ -128,7 +131,7 @@ func TestAConvertedKeyStillOnlyGoesWhereItWasTypedFor(t *testing.T) {
 	if w := owner(http.MethodPost, fmt.Sprintf("/api/widget/%d/service/convert", id), `{"service":"adguard"}`); w.Code != http.StatusOK {
 		t.Fatalf("convert: %d", w.Code)
 	}
-	if got := widgetRow(t, srv.DB, id); got.secrets["credentials"][1] != "http://192.0.2.7:3000" {
+	if got := widgetRow(t, srv.DB, id); got.secrets["password"][1] != "http://192.0.2.7:3000" {
 		t.Errorf("the key was bound again: %v", got.secrets)
 	}
 }
@@ -202,5 +205,28 @@ func TestWhatIsNotConverted(t *testing.T) {
 	}
 	if got := widgetRow(t, srv.DB, fresh); got.content["widgetId"] != "api" {
 		t.Errorf("a refused address changed the widget: %v", got.content)
+	}
+}
+
+// A sign-in saved as one "user:password" secret is taken apart at start, once,
+// and the password stays for the server it was typed for.
+func TestAServiceLoginSavedAsOneIsSplit(t *testing.T) {
+	srv := newTestServer(t, true)
+	asMember(t, srv, "owner", access.Homelab())
+	id := apiWidget(t, srv, "owner", map[string]any{"widgetId": "service", "service": "adguard", "url": "http://192.0.2.7:3000",
+		"values": map[string]string{"rows": "10"}},
+		map[string]string{"credentials": "admin:pa:ss"}, "http://192.0.2.7:3000")
+
+	for range 2 {
+		if _, err := api.MigrateWidgetSecrets(srv.DB); err != nil {
+			t.Fatal(err)
+		}
+		got := widgetRow(t, srv.DB, id)
+		if len(got.secrets) != 1 || got.secrets["password"] != [2]string{"pa:ss", "http://192.0.2.7:3000"} {
+			t.Fatalf("secrets %v", got.secrets)
+		}
+		if v, _ := got.content["values"].(map[string]any); v["username"] != "admin" || v["rows"] != "10" {
+			t.Fatalf("values %v", got.content["values"])
+		}
 	}
 }

@@ -108,6 +108,7 @@ func (h *ServiceWidgetHandler) Convert(w http.ResponseWriter, r *http.Request) {
 		next["icon"] = i
 	}
 	blob, _ := json.Marshal(next)
+	content := string(blob)
 
 	// What the API widget kept goes; a preset's key stays as the service's
 	// secret, as it was: the same value for the same server.
@@ -125,7 +126,12 @@ func (h *ServiceWidgetHandler) Convert(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if _, err := tx.ExecContext(ctx, `UPDATE items SET content = ? WHERE id = ?`, string(blob), id); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE items SET content = ? WHERE id = ?`, content, id); err != nil {
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	}
+	// AdGuard Home's preset kept "user:password" in one box; the widget has two.
+	if content, err = splitServiceLogin(tx, id, content); err != nil {
 		http.Error(w, "general.db_error", http.StatusInternalServerError)
 		return
 	}
@@ -134,5 +140,5 @@ func (h *ServiceWidgetHandler) Convert(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"content": string(blob)})
+	json.NewEncoder(w).Encode(map[string]string{"content": content})
 }

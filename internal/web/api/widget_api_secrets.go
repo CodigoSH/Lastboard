@@ -297,7 +297,11 @@ func MigrateWidgetSecrets(db *sql.DB) (int, error) {
 	if migrated > 0 {
 		slog.Info("API widget credentials moved to the secret store", "widgets", migrated)
 	}
-	return migrated, bindWidgetSecrets(db)
+	if err := bindWidgetSecrets(db); err != nil {
+		return migrated, err
+	}
+	// After the binding: the password keeps the server its login was typed for.
+	return migrated, splitServiceLogins(db)
 }
 
 // bindWidgetSecrets gives each secret saved before its server was kept the

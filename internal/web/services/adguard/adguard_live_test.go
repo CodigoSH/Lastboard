@@ -3,6 +3,7 @@ package adguard
 import (
 	"context"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -20,7 +21,8 @@ func TestAgainstARealAdGuardHome(t *testing.T) {
 	if url == "" {
 		t.Skip("LASTBOARD_TEST_ADGUARD_URL is not set")
 	}
-	c := services.Config{URL: url, Secrets: map[string]string{"credentials": os.Getenv("LASTBOARD_TEST_ADGUARD_CREDENTIALS")}}
+	user, password, _ := strings.Cut(os.Getenv("LASTBOARD_TEST_ADGUARD_CREDENTIALS"), ":")
+	c := services.Config{URL: url, Values: map[string]string{"username": user}, Secrets: map[string]string{"password": password}}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	a := adapter{}
@@ -72,7 +74,7 @@ func TestAgainstARealAdGuardHome(t *testing.T) {
 		}
 	}
 
-	wrong := services.Config{URL: url, Secrets: map[string]string{"credentials": "nobody:wrong"}}
+	wrong := services.Config{URL: url, Values: map[string]string{"username": "nobody"}, Secrets: map[string]string{"password": "wrong"}}
 	if _, err := a.Read(ctx, wrong); err != services.ErrAuthRejected {
 		t.Errorf("a wrong password: %v", err)
 	}
