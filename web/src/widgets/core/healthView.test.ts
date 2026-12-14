@@ -272,9 +272,14 @@ describe('the panel carries what the widget showed before', () => {
         for (const label of ['server_info.disk', 'widget.telemetry.load', '↑ widget.telemetry.network']) expect(html).toContain(`title="${label}"`);
     });
     test('another server is asked for what a single row shows', () => {
-        expect(viewWants(view('panel', { source: 'glances' }), { w: 5, h: 1 })).toEqual(['disk', 'load']);
-        expect(viewWants(view('panel', { source: 'glances', ...EVERY }), { w: 7, h: 1 })).toEqual(['disk', 'load', 'net']);
-        expect(viewWants(view('panel', { source: 'glances' }), { w: 3, h: 1 })).toEqual([]);
+        expect(viewWants(view('panel', { source: 'glances' }), { w: 5, h: 1 })).toEqual(['uptime', 'disk', 'load']);
+        expect(viewWants(view('panel', { source: 'glances', ...EVERY }), { w: 7, h: 1 })).toEqual(['uptime', 'disk', 'load', 'net']);
+        expect(viewWants(view('panel', { source: 'glances' }), { w: 3, h: 1 })).toEqual(['uptime']);
+        expect(viewWants(view('panel', { source: 'glances', show: { name: false } }), { w: 3, h: 1 })).toEqual([]);
+    });
+    test('one row has the foot too, unless its owner wanted none', () => {
+        expect(draw(view('panel'), 3, 1)).toContain('class="foot"');
+        expect(draw(view('panel', { show: { name: false } }), 3, 1)).not.toContain('class="foot"');
     });
     test('the list of programs beside the chart, on a tile with room for it', () => {
         const html = draw(view('panel', EVERY), 5, 3, BUSY);

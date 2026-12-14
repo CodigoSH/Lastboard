@@ -46,7 +46,7 @@ How much of it you see depends on the size you give the widget:
 
 | Size | What the Panel shows |
 | :--- | :--- |
-| **One row** | The figures, one for each column |
+| **One row** | The figures, one for each column, their small line and the foot |
 | **Two rows** | The figures, the chart and the foot |
 | **Four columns by three rows, or more** | The same, with the programs that use the processor most beside the chart, if you turn them on |
 

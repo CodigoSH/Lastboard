@@ -82,8 +82,11 @@ const toned = (level: Level) => (LEVEL_COLOUR[level] ? ` style="color:${LEVEL_CO
 /** What a view asks another server for, beyond processor, memory and temperature. */
 export function viewWants(c: TelemetryConfig, s: { w: number; h: number }): string[] {
     const v = drawnView(c, s.h);
-    // One row: its figures, when it is wide enough for more than the three.
-    if (tierOf(s.w, s.h) === 'mini') return s.w > metricsOf(c).length ? (['disk', 'load', 'net'] as const).filter(p => telemetryShows(c, p)) : [];
+    // One row: its figures, when it is wide enough for more than the three, and how long it has been up for the foot.
+    if (tierOf(s.w, s.h) === 'mini') {
+        const more = s.w > metricsOf(c).length ? (['disk', 'load', 'net'] as const).filter(p => telemetryShows(c, p)) : [];
+        return telemetryShows(c, 'name') ? ['uptime', ...more] : [...more];
+    }
     const out = new Set<string>();
     if (v === 'cores') out.add('cores');
     if (v === 'disks') out.add('disks');
@@ -526,9 +529,12 @@ function net(c: TelemetryConfig, r: Readings, points: HealthPoint[] | undefined,
     return `${head}${chartOf(chart, words, uid, { range: () => [0, top], axis: f.h >= 3, head: `<span>${e(peakText)}</span>`, shape: f.shape })}${footHtml(c, r, f, words)}`;
 }
 
-/** A row of cells with the small line of their last hour: what every view is on a tile one row high. */
+/** The figures with the small line of their last hour, over the foot: what every view is on a tile one row high. */
 function row(c: TelemetryConfig, r: Readings, points: HealthPoint[] | undefined, f: TelemetryFrame, words: Words, uid: string): string {
-    return figureRow(panelCells(c, r, points, f, words), figuresOf('row', f.shape?.figures), f, uid, true);
+    const cells = panelCells(c, r, points, f, words);
+    return figureRow(cells, figuresOf('row', f.shape?.figures), f, uid, true)
+        // A load among the figures is not said again in the foot.
+        + footHtml(c, cells.some(k => k.key === 'load') ? { ...r, load: undefined } : r, f, words);
 }
 
 /** The tile: its view, and what the settings may offer to draw otherwise in it. */
@@ -549,17 +555,23 @@ export function healthHtml(c: TelemetryConfig, r: Readings, points: HealthPoint[
 
 export const HEALTH_CSS = `
 .mcs { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); padding: 12px 6px 4px; flex: none; }
-.mcs.one { flex: 1; padding: 4px 6px; align-items: center; }
-.mc { padding: 0 10px; min-width: 0; }
+.mcs.one { flex: 1; min-height: 0; padding: 4px 6px; }
+.mcs.one .mc { display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+/* Each figure sits in the middle of its own share of the width, with its name over it. */
+.mc { padding: 0 10px; min-width: 0; text-align: center; }
 .mc + .mc { border-inline-start: 1px solid var(--border); }
 .mc i, .nethead i { display: flex; align-items: center; gap: 6px; font: 500 calc(9.5px * var(--fs, 1))/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-dim); font-style: normal; white-space: nowrap; overflow: hidden; }
+.mc i, .nethead i { justify-content: center; }
 .mc i > span:last-child, .nethead i > span:last-child { overflow: hidden; text-overflow: ellipsis; }
 .pip { width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--mc); box-shadow: 0 0 8px var(--mc); }
 .mc b { display: block; margin-top: 7px; font: 300 calc(30px * var(--fs, 1))/1 var(--font-sans); font-family: var(--fig-font, var(--font-sans)); font-weight: var(--fig-weight, 300); letter-spacing: -.04em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mcs.one .mc b { font-size: calc(22px * var(--fs, 1)); margin-top: 5px; }
+.mcs.one .mc b { flex: none; font-size: calc(30px * var(--fs, 1)); margin-top: 6px; }
 .hv b small { font-size: calc(12px * var(--fs, 1)); font-weight: 400; color: var(--text-dim); margin-inline-start: 2px; letter-spacing: 0; }
 .mc .spk { display: block; width: 100%; height: 22px; margin-top: 6px; }
-.mcs.one .mc .spk { height: 14px; margin-top: 4px; }
+/* The line takes what the figure leaves. */
+.mcs.one .mc .spk { flex: 1 1 0; height: auto; min-height: 0; max-height: 34px; margin-top: 4px; }
+/* No line yet, no room for it: the figure stays in the middle. */
+.mcs.one .mc .spk.none { display: none; }
 .hv path.draw { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
 .hv path.fill { stroke: none; }
 .hv path.glow { filter: drop-shadow(0 0 4px rgba(var(--accent-rgb), .55)); }
@@ -591,9 +603,9 @@ export const HEALTH_CSS = `
 .sub > div { padding: 8px 10px; min-width: 0; }
 .sub > div + div { border-inline-start: 1px solid var(--border); }
 .sub i { display: block; font: 500 calc(9px * var(--fs, 1))/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-dim); font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sub b { display: block; margin-top: 5px; font: 400 calc(16px * var(--fs, 1))/1 var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub b { display: block; margin-top: 6px; font: 300 calc(22px * var(--fs, 1))/1 var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.corehead, .nethead { display: flex; gap: 28px; padding: 12px 16px 4px; flex: none; min-width: 0; }
+.corehead, .nethead { display: flex; justify-content: center; text-align: center; gap: 28px; padding: 12px 16px 4px; flex: none; min-width: 0; }
 .corehead > div, .nethead > div { min-width: 0; }
 .corehead i { display: block; font: 500 calc(9.5px * var(--fs, 1))/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-dim); font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .corehead b, .nethead b { display: block; margin-top: 6px; font: 300 calc(28px * var(--fs, 1))/1 var(--font-sans); font-family: var(--fig-font, var(--font-sans)); font-weight: var(--fig-weight, 300); letter-spacing: -.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -612,13 +624,13 @@ export const HEALTH_CSS = `
 /* A path reads left to right in every language, and is cut at its end. */
 .dkl b, .dkl span { direction: ltr; text-align: left; }
 :host(:dir(rtl)) .dkl b, :host(:dir(rtl)) .dkl span { text-align: right; }
-.dkv { font: 300 calc(24px * var(--fs, 1))/1 var(--font-sans); letter-spacing: -.04em; text-align: end; font-variant-numeric: tabular-nums; }
+.dkv { font: 300 calc(30px * var(--fs, 1))/1 var(--font-sans); letter-spacing: -.04em; text-align: end; font-variant-numeric: tabular-nums; }
 .lbar { display: block; position: relative; height: 6px; border-radius: 99px; background: var(--track); }
 .lbar i { position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--v); border-radius: 99px; background: linear-gradient(to right, color-mix(in srgb, var(--k) 55%, transparent), var(--k)); box-shadow: 0 0 8px color-mix(in srgb, var(--k) 45%, transparent); }
 :host(:dir(rtl)) .lbar i { background: linear-gradient(to left, color-mix(in srgb, var(--k) 55%, transparent), var(--k)); }
 .nethead b { font-size: calc(30px * var(--fs, 1)); margin-top: 7px; }
 .nethead + .chart.el { padding-top: 12px; }
-.nethead .spk { display: block; width: 90px; height: 16px; margin-top: 5px; }
+.nethead .spk { display: block; width: 90px; height: 16px; margin: 5px auto 0; }
 
 /* The figures in a shape chosen over the view's own, the list of programs beside the chart, cores and disks round. */
 .kpis.hk { flex: none; }
@@ -626,9 +638,15 @@ export const HEALTH_CSS = `
 /* Each figure sits in the middle of its own share of the width, with its dial or on its own. */
 .kpis.hk .kpi.ringed { justify-content: center; }
 .kpis.hk .kpi.ringed .tx { flex: 0 1 auto; }
-.kpis.hk .kpi:not(.ringed, :has(.bar > span, svg.spk)) { text-align: center; }
+.kpis.hk .kpi { text-align: center; }
+.sub > div { text-align: center; }
 .big { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
-.big .kpi b { font-size: calc(30px * var(--fs, 1)); }
+/* One size for the figures, whatever their shape; a narrow cell takes a smaller one. */
+.kpis.hk .kpi { container: hcell / inline-size; }
+.kpis.hk .kpi b { font-size: calc(30px * var(--fs, 1)); font-weight: var(--fig-weight, 300); letter-spacing: -.04em; }
+@container hcell (max-width: 135px) { .kpis.hk .kpi.ringed b { font-size: calc(25px * var(--fs, 1)); } }
+@container hcell (max-width: 80px) { .kpis.hk .kpi b, .kpis.hk .kpi.ringed b { font-size: calc(22px * var(--fs, 1)); } }
+@container hcell (max-width: 64px) { .kpis.hk .kpi b, .kpis.hk .kpi.ringed b { font-size: calc(17px * var(--fs, 1)); } }
 .hv .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 .cores.round { grid-auto-rows: minmax(0, auto); align-content: center; }
 /* Not the bare names: ".gauge" is the large dial of the Rings. */
@@ -638,7 +656,11 @@ export const HEALTH_CSS = `
 .dk.round { grid-template-columns: auto minmax(0, 92px) minmax(0, 1fr) auto; }
 .dk > svg { display: block; width: 30px; height: 30px; }
 
-/* The row of a small tile measures its own room: no sparkline when it is low, a smaller figure in a narrow cell. */
+/* The row of a small tile measures its own room: no foot or sparkline when it is low, a smaller figure in a narrow cell. */
+.w.v-row { container: hvrow / size; }
+@container hvrow (max-height: 82px) {
+    .v-row > .foot:not(:has(.dot.bad)) { display: none; }
+}
 .mcs.one { container: hrow / size; }
 .mcs.one .mc { container: hcell / inline-size; }
 @container hrow (max-height: 56px) {
@@ -646,6 +668,9 @@ export const HEALTH_CSS = `
 }
 @container hrow (max-width: 220px) {
     .mcs.one .mc { padding: 0 6px; }
+}
+@container hcell (max-width: 92px) {
+    .mcs.one .mc b { font-size: calc(24px * var(--fs, 1)); }
 }
 @container hcell (max-width: 64px) {
     .mcs.one .mc b { font-size: calc(17px * var(--fs, 1)); }
