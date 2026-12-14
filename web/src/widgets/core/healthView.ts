@@ -548,12 +548,6 @@ export function healthHtml(c: TelemetryConfig, r: Readings, points: HealthPoint[
 /* --------------------------------------------------------------- styles */
 
 export const HEALTH_CSS = `
-/* The light of the accent from a corner: the theme's glow, which every tile has and few used. */
-.hv { position: relative; isolation: isolate; }
-.hv::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-    background: radial-gradient(120% 70% at 0% 0%, rgba(var(--accent-rgb), var(--glow-opacity, .1)) 0%, transparent 55%); }
-:host(:dir(rtl)) .hv::before { background: radial-gradient(120% 70% at 100% 0%, rgba(var(--accent-rgb), var(--glow-opacity, .1)) 0%, transparent 55%); }
-
 .mcs { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); padding: 12px 6px 4px; flex: none; }
 .mcs.one { flex: 1; padding: 4px 6px; align-items: center; }
 .mc { padding: 0 10px; min-width: 0; }
