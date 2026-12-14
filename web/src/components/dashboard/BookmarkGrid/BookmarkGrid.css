@@ -104,7 +104,10 @@
 
 /* Status indicator — inline at end of card instead of absolute */
 :host(.touch-mode) .status-indicator {
-    position: static;
+    /* In the line, but still what the area around it is measured from. */
+    position: relative;
+    inset: auto;
+    --reach: 40px;
     flex-shrink: 0;
     width: 10px;
     height: 10px;
@@ -485,7 +488,20 @@
     cursor: pointer;
 
     z-index: 5;
-    transition: background-color 0.3s ease;
+    transition: background-color 0.3s ease, transform 0.15s ease;
+}
+
+/* The dot is small to look at and not to be hit: what answers the pointer is a circle around it, unseen. */
+.status-indicator::before {
+    content: "";
+    position: absolute;
+    inset: calc(50% - var(--reach, 32px) / 2);
+    border-radius: 50%;
+}
+
+/* Says that the press will be the dot's and not the bookmark's. */
+.status-indicator:hover {
+    transform: scale(1.3);
 }
 
 /* Status Positions — deliberately physical.
