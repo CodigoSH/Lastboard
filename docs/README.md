@@ -31,13 +31,16 @@ The dashboard itself: a grid you arrange, and the tiles on it.
   will land and turns red when the target is occupied: nothing is ever pushed aside behind your
   back, and a drop onto a taken cell is simply refused.
 - **Bookmarks** — a tile that launches a service, with an icon, a label you can place above,
-  below, inside or hide entirely, a border color and width of its own, and an optional
-  **status dot** in any corner that says whether the service answers.
+  below, inside or hide entirely, and an optional **status dot** in any corner that says whether
+  the service answers.
 - **Sections** — a container that groups bookmarks under a title. Drop tiles inside and they
   travel with it: move the section to another dashboard and its contents go too. Delete a
   section and what is inside goes with it — or turn on **Only the section** in the
   confirmation to keep the contents on the board, where they are.
 - **Widgets** — ten of them, listed below, each resizable and configurable in place.
+- **A look of its own for every tile** — widgets, bookmarks and sections each have a
+  [Personalize](widgets/personalize.md) tab: quick styles, colors, background, border, corners and
+  letters, and for widgets the way they are drawn.
 - **Multiple dashboards per user**, each with its own layout and items, switched from the top
   bar, reorderable, and with one marked as the one that opens first.
 - **Move items between dashboards** — one at a time from a tile's menu, or many at once with
@@ -63,8 +66,8 @@ the size of its letters. See [Personalize a widget](widgets/personalize.md).
 | **[Clock](widgets/clock.md)** *(Time)* | The time and date for a city you search for, on that city's time zone. Several clocks, or several cities in one | 12/24 h, date, city, seconds, sunrise and sunset, other time zones |
 | **[Telemetry](widgets/telemetry.md)** *(Server Health)* | CPU, RAM, temperature, disk, load and network, with the last hour as a chart, each core and each disk — of the machine Lastboard runs on with no agent and no exporter, or of another server through Glances, Netdata or a JSON endpoint | Source, what to show, warnings, view, refresh rate |
 | **[Weather](widgets/weather.md)** | Current conditions, the next 24 hours and the days ahead, from Open-Meteo. No API key | Coordinates, forecast days, what to show |
-| **[Notepad](widgets/notepad.md)** | A rich-text scratchpad with a toolbar: headings, colors, lists, checklists, links, images | None — you write in it |
-| **[Markdown](widgets/markdown.md)** | A Markdown block rendered on the board, with a source/preview toggle | None — you write in it |
+| **[Notepad](widgets/notepad.md)** | A rich-text scratchpad with a toolbar: headings, colors, lists, checklists, links, images | Letter size, toolbar |
+| **[Markdown](widgets/markdown.md)** | A Markdown block rendered on the board, with source and preview side by side when they fit | Letter size, how the source is shown |
 | **[Monitoring](widgets/monitoring.md)** | Your monitored services on a tile: icon, heartbeat, latency, 24-hour uptime; a click opens that service's panel over the board | Which services and their order, what to show, link to the page, refresh |
 | **[Docker](widgets/docker.md)** | Containers from one or many hosts, with live CPU/RAM; a click opens that container's panel over the board | Hosts, which containers and their names, what to show, refresh |
 | **[Proxmox](widgets/proxmox.md)** | The busiest node's health and the machines that need attention; a click opens that machine's panel over the board | Title, which machines, what to show, refresh |
@@ -242,7 +245,12 @@ shows it beside the services it runs.
   - [Monitoring](widgets/monitoring.md)
   - [Docker](widgets/docker.md)
   - [Proxmox](widgets/proxmox.md)
+  - [Service](widgets/service.md)
   - [API](widgets/api.md)
+  - [Personalize a widget](widgets/personalize.md)
+- **Services in the Service widget**
+  - [AdGuard Home](services/adguard-home.md)
+  - [MySpeed](services/myspeed.md)
 - **Monitoring**
   - [Monitoring & Uptime](monitoring/overview.md)
 - **Docker**

@@ -4,7 +4,7 @@ Lastboard has **two separate features** that are easy to confuse. This page expl
 
 | | **Full backup** | **Import / Export dashboards** |
 | :--- | :--- | :--- |
-| Scope | Everything: users, all dashboards, settings | Just dashboards and their items |
+| Scope | Everything: users, all dashboards, settings | Dashboards, their bookmarks and the sections that group them |
 | Format | Backup file (complete snapshot) | Open, documented **YAML** |
 | Restoring | **Overwrites** your current data | **Adds** new dashboards; deletes nothing |
 | Use it for | Disaster recovery, moving to another instance | Sharing a layout, migrating from another app, keeping a portable copy |
@@ -57,7 +57,7 @@ Because the icons travel inside the file, restoring on a machine with no interne
 
 ## Export (YAML)
 
-Downloads your configuration as **open, documented YAML** — no lock-in, easy to read, edit, and version-control. The file lists each dashboard and its items:
+Downloads your configuration as **open, documented YAML** — no lock-in, easy to read, edit, and version-control. The file lists each dashboard and its bookmarks:
 
 ```yaml
 version: 1
@@ -70,6 +70,8 @@ dashboards:
         icon: jellyfin
         group: Media
 ```
+
+**Widgets are not in the file**, and neither is what you chose in a bookmark's or a section's **Personalize** tab: a full [backup](#full-backup) carries both.
 
 Each item has a `type`, `title`, and `url`, plus optional `icon`, `group` (the section it belongs to), `description` and `status_check`. An `icon` is an address, an emoji, or the name of an icon in the libraries (`jellyfin`, as above). When the bookmarks use icons stored on your server, an `icons:` block at the end of the file holds those images, so the file stands on its own.
 

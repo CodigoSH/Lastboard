@@ -26,6 +26,10 @@ Clicking a row opens that service's side panel over your board — the same pane
 
 > **Requires monitoring to be on.** The widget lists services that are already being monitored. Enable 24/7 monitoring and give the bookmarks you care about a **Status Position** other than Off — see [Monitoring & Uptime](../monitoring/overview.md).
 
+## Views
+
+Besides the **List**, the widget can be a **Grid**, a cell for each service, red when it is down, or show **Latency**, how long each of the last checks took, drawn as a line with a red mark where one got no answer. Choose under **View**, in the [Personalize](personalize.md#views) tab; only what the tile can show at its size is offered.
+
 ## Choosing which services to show
 
 By default every monitored service is shown, including ones you add later. Untick the ones you don't want in the widget's configuration.

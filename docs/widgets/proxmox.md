@@ -35,6 +35,10 @@ The foot says what is wrong: a hypervisor that could not be read, and why, or wh
 
 **With several hypervisors connected it draws from all of them**, in one list ordered by what needs saying. A tile that showed only the first would go quiet about the machine that actually went down, which is the one thing it is on the board to say.
 
+## Views
+
+The list can also be drawn **With bars**, the memory of each machine as a bar in its row, or as a **Grid**, a cell each. In the grid, starting and stopping are in the foot. Choose under **View**, in the [Personalize](personalize.md#views) tab; only what the tile can show at its size is offered.
+
 ## Starting, shutting down and restarting
 
 The buttons appear only for an account allowed to control Proxmox, and only for the machines whose token may do it (`VM.PowerMgmt`, see [Proxmox](../proxmox/overview.md#read-only-if-you-prefer)). **Start** and **Shut down** are in the foot; **Restart** is off until you turn it on in the settings. A button acts on the only machine it can act on, or opens a list when there are several, and always asks first. Shutting down and restarting are the graceful ones: the machine's own system is asked to do it, and nothing is cut off.

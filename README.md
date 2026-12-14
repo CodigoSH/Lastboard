@@ -64,13 +64,20 @@ It is **one static Go binary** and **one SQLite file**. No database server, no R
 ### The board
 
 - **A native drag-and-drop grid**, written from scratch in plain JavaScript — no grid library, no framework. Drag tiles anywhere, resize them a cell at a time from the corner. A live outline shows where a tile will land and turns **red** when the target is occupied: nothing is ever pushed aside behind your back, and a drop onto a taken cell is refused rather than guessed at.
-- **Bookmarks** with an icon, a label you can place above, below, inside or hide entirely, a border color and width of their own, and an optional **status dot** in any corner that says whether the service is answering.
+- **Bookmarks** with an icon, a label you can place above, below, inside or hide entirely, and an optional **status dot** in any corner that says whether the service is answering: checked automatically, over HTTP only or by its port, with the HTTP codes you count as up.
 - **Sections** — containers that group bookmarks under a title. Drop tiles inside and they travel together; move the section to another dashboard and its contents follow. Delete a section and what is inside goes with it — or turn on **Only the section** in the confirmation to keep the contents on the board, where they are.
 - **Multiple independent dashboards per user**, each with its own layout and items, switched from the top bar, reorderable by drag, with one marked as the one that opens first.
 - **Move items between dashboards** — one at a time from a tile's menu, or many at once with the selection mode. Arrivals are auto-placed and briefly highlighted so you can see where they landed.
 - **Live search** filters the board by label as you type.
 - **A mobile layout with an order of its own** — which bookmarks appear on a phone, and in what sequence, is set independently of the desktop grid from a bottom sheet that only commits when you save.
 - **Grid density** from 3 to 16 columns, per user.
+
+### Make it yours
+
+- **A Personalize tab on every widget, bookmark and section**: five quick styles, colors, background (tinted, plain or none), border, corners and letter size, with the tile drawn beside the form as you choose. Copy a look to every other tile of the same kind, or go back to the original.
+- **Views** — the same widget drawn another way: a clock as a day, a world line, a countdown or a face with hands; the weather as hours, wind or a week; your server as panel, rings, cores, disks or network; containers and machines as a list, bars or a grid.
+- **How figures and charts are drawn**: numbers, bars, rings, gauges or small charts; lines, areas, bars, steps, dots or heat; and the values from which each figure turns amber and red.
+- **Widgets that fill their size**: one row shows the figures, two add a list or a chart, a large tile shows everything, and **What to show** chooses the parts.
 
 ### Widgets (10)
 
@@ -80,8 +87,8 @@ It is **one static Go binary** and **one SQLite file**. No database server, no R
 | **Server Health** | CPU, RAM, temperature, disk, load and network, with the last hour as a chart, each core and each disk: of the host with no agent and no exporter, or of another server through Glances, Netdata or a JSON endpoint |
 | **Weather** | Current conditions, the next 24 hours and the days ahead, from Open-Meteo. No API key, no registration |
 | **Notepad** | A rich-text scratchpad with a real toolbar: headings, colors, lists, checklists, links and images |
-| **Markdown** | A Markdown block rendered on the board, with a source/preview toggle and a lock |
-| **Monitoring** | Every monitored service on a tile: status dot, heartbeat, latency and 24-hour uptime |
+| **Markdown** | A Markdown block rendered on the board, with source and preview side by side when they fit, and a lock |
+| **Monitoring** | Every monitored service on a tile: what is down first, the latest checks, latency and 24-hour uptime |
 | **Docker** | Containers from one or many hosts, with live CPU/RAM and start/stop/restart |
 | **Proxmox** | Your hypervisor's node health and the machines behind your bookmarks, with start, shutdown and restart |
 | **Service** | AdGuard Home and MySpeed read through their own APIs and controlled from the board: pause protection or switch its filters, run a speed test or pause the tests |

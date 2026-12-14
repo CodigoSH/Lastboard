@@ -41,6 +41,8 @@ A dialog opens with two tabs, **General** and **Personalize**.
 | **Label Position** | Where the label appears relative to the tile: **Label Below** (default), **Label Above**, **Hidden (No Name)** (icon only), or **Section Style** (renders the label as a section-style header). |
 | **URL** | The destination address. A **protocol** dropdown lets you choose `https://` or `http://`. |
 | **Status Position** | Set it to a corner and Lastboard periodically checks whether the URL is reachable, showing an up/down indicator there. Pick **Top Left**, **Top Right**, **Bottom Left**, **Bottom Right**, or **Off**. |
+| **How it is checked** | With a status position chosen: **Automatic**, **HTTP only** or **Port only**. See [What counts as up](../monitoring/overview.md). |
+| **Accepted HTTP codes** | Which answers count as up, such as `200-299, 401`. Empty means any code below 500. Not for **Port only**. |
 | **Runs on** | Only when [Proxmox](../proxmox/overview.md) or [Docker](../docker/overview.md) answers. A switch chooses **None**, **Proxmox** or **Docker**, and under it a list of machines or containers. Linking the bookmark makes that page show it on its machine or container and warn you when it stops. With **None**, Lastboard still pairs a Proxmox machine with the bookmark when they have the same name; pick one by hand when the names differ. |
 | **Touch Devices** | Controls whether the bookmark appears on touch devices. See [Mobile Visibility and Ordering](#mobile-visibility-and-ordering) below. |
 

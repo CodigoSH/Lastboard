@@ -28,6 +28,10 @@ The icon is the one you chose for the container on the Docker page, or else the 
 
 Rows are colored by what needs saying: a container that fails its health check, ended with an error, or uses almost all its memory is red; a restarting or paused one is amber. A container that a bookmark of yours depends on and that is stopped is an outage, and is red; one nobody depends on is gray, because turning things off is a normal thing to do. What is stopped or failing comes first, until you [arrange the list yourself](#arranging-the-list).
 
+### Views
+
+The list can also be drawn **With bars**, the memory of each container as a bar in its row, or as a **Grid**, a cell each. In the grid, starting and stopping are in the foot. Choose under **View**, in the [Personalize](personalize.md#views) tab; only what the tile can show at its size is offered.
+
 ### Opening the page
 
 Click a row and that container's side panel opens over your board, with its details, logs and — for an account allowed to — the start, restart and stop buttons; the board stays where it is. Close it with the **×**, by clicking outside it, with **Esc** or with the browser's Back button. **Open** opens the Docker page on the **Containers** tab.

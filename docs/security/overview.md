@@ -15,7 +15,7 @@ on. Two consequences are deliberate, and they are features rather than oversight
 - **Self-signed certificates are accepted on outbound checks.** Home services use internal CAs
   and bare IPs; refusing them would mean nothing could be monitored.
 - **A credential goes only where you sent it.** Every request that carries one — an API widget's
-  key, a Server Health source's header, a Gotify or ntfy token, a Proxmox token, a Docker
+  key, a Service widget's password, a Server Health source's header, a Gotify or ntfy token, a Proxmox token, a Docker
   agent's token — follows a redirect only on the same server (or from its `http` to its own
   `https`). A redirect to any other address is not followed, so a service that is misconfigured
   or taken over cannot pass your key on. Status checks, which carry nothing, follow redirects as
@@ -212,10 +212,10 @@ See [Headers](headers.md) for HSTS in detail.
   `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox` and
   `nosniff`, so an SVG opened directly can't execute anything. See
   [Where icons are stored](../getting-started/bookmarks.md#where-icons-are-stored).
-- **Credentials you enter** — a Docker agent token, an API widget key, a notification token —
+- **Credentials you enter** — a Docker agent token, an API widget key, a Service widget's user name and password, a notification token —
   are stored with the thing that uses them and sent only to the address you configured. A saved
   secret (a Proxmox secret, a Docker agent token, a notification token, an API widget key or
-  header value, a Server Health password) is never sent to another server because the address
+  header value, a Service widget's password, a Server Health password) is never sent to another server because the address
   beside it was changed: it has to be typed again.
 - **XSS prevention**: user-submitted content (Markdown, notepad HTML) goes through a built-in
   sanitizer with an explicit allow-list of tags and attributes before it touches the DOM. No
