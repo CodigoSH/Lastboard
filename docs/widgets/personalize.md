@@ -2,7 +2,7 @@
 
 Every widget has a **Personalize** tab in its settings, where you choose its colors, its background, its border and the size of its letters. Nothing has to be chosen: a widget you leave alone looks like the rest of the board.
 
-Open it in edit mode: the tile's **⋮** menu, **Edit**, **Personalize**. Beside the options is your own widget, with the data it has on the board, drawn with what you pick here and with what you have written in the other tabs, the title and **What to show** included. Nothing changes on the board until you press **Save Changes**. What has to be asked somewhere else — another city's weather, another server or service, another address — shows once it is saved.
+Open it in edit mode: the tile's **⋮** menu, **Edit**, **Personalize**. Beside the form, on every tab, is your own widget with the data it has on the board, drawn with what you pick and write as you go, the title and **What to show** included. Under it are **Copy to the other widgets…** and **Back to the original**, and **Save Changes**. Nothing changes on the board until you press **Save Changes**. What has to be asked somewhere else — another city's weather, another server or service, another address — shows once it is saved.
 
 ## Quick style
 

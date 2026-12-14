@@ -1383,51 +1383,49 @@ dialog[open] {
     outline-offset: 1px;
 }
 
-/* ── Personalize: the options and, beside them, the widget drawn with them ── */
-dialog.dialog--look {
+/* ── A widget's settings: the form and, beside it on every tab, the widget drawn as it would be saved ── */
+
+/* One size for every tab, so nothing jumps from one to the next: what does not fit scrolls under the header,
+   and the preview and Save stay where they are. */
+dialog.dialog--side {
     width: min(92vw, 880px);
+    height: min(86vh, 640px);
 }
 
-/* A widget that says what it shows has many groups: it takes the same width on every tab, so the window
-   does not jump from one to the next, and sets the groups two abreast where the screen has the room. */
-dialog.dialog--cols {
-    width: min(92vw, 880px);
+dialog.dialog--side[open] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "head side" "body side" "body error" "body actions";
 }
 
-dialog.dialog--cols .actions app-button {
-    max-width: 260px;
+.dialog--side > .modal-header { grid-area: head; }
+.dialog--side > .tab-container { grid-area: body; min-height: 0; }
+
+.side {
+    grid-area: side;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    padding: 20px 20px 0;
 }
 
-/* A short form of its own does not stretch across all of it; hosts and long fields do. */
-dialog.dialog--cols:not(.dialog--wide) #tab-general {
-    width: 100%;
-    max-width: 600px;
-    box-sizing: border-box;
-    margin-inline: auto;
+.side,
+.dialog--side > .save-error,
+.dialog--side > .actions {
+    border-inline-start: 1px solid var(--border);
 }
 
-@media (min-width: 900px) {
-    dialog.dialog--cols #tab-show .svc-form {
-        display: block;
-        columns: 2;
-        column-gap: 16px;
-    }
+.dialog--side > .save-error { grid-area: error; padding: 8px 20px 0; }
+.dialog--side > .actions { grid-area: actions; padding: 8px 20px 20px; }
 
-    dialog.dialog--cols #tab-show .svc-form > * {
-        break-inside: avoid;
-        margin-bottom: 18px;
-    }
-}
-
-dialog.dialog--look .actions app-button {
-    max-width: 260px;
+dialog.dialog--side .actions app-button {
+    flex: 1;
+    max-width: none;
 }
 
 .look {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
-    gap: 20px;
-    align-items: start;
     padding-top: 10px;
 }
 
@@ -1613,7 +1611,8 @@ dialog.dialog--look .actions app-button {
 
 .look-foot {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
+    flex: none;
     gap: 8px;
 }
 
@@ -1640,26 +1639,50 @@ dialog.dialog--look .actions app-button {
 
 /* The board's own ground, so a tile with no background of its own is seen as it will be. */
 .look-stage {
-    position: sticky;
-    top: 10px;
+    flex: 1 1 0;
     display: grid;
     place-items: center;
-    min-height: 170px;
-    padding: 28px 16px;
+    min-height: 0;
+    overflow: hidden;
     border: 1px solid var(--card-border, var(--border));
     border-radius: var(--radius);
     background: var(--canvas);
 }
 
-@media (max-width: 820px) {
-    .look {
-        grid-template-columns: minmax(0, 1fr);
+/* A narrow window has no room for two columns: the preview goes above the form. */
+@media (max-width: 720px) {
+    dialog.dialog--side {
+        height: min(92vh, 900px);
     }
 
-    .look-stage {
-        order: -1;
-        z-index: 2;
+    dialog.dialog--side[open] {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+        grid-template-areas: "head" "side" "body" "error" "actions";
     }
+
+    .side {
+        padding-top: 10px;
+    }
+
+    .side,
+    .dialog--side > .save-error,
+    .dialog--side > .actions {
+        border-inline-start: 0;
+    }
+
+    .side .look-stage {
+        flex: none;
+        height: 160px;
+    }
+
+    .side .look-foot {
+        flex-direction: row;
+    }
+}
+
+.look-stage.look-stage--none {
+    display: none;
 }
 
 /* The limits of each figure: its name, its amber, its red and which way it gets worse. */

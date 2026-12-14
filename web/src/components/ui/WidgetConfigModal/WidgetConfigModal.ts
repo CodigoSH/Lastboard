@@ -18,7 +18,7 @@ import '../ColorPicker/ColorPicker';
 import css from './WidgetConfigModal.css' with { type: 'text' };
 import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { WidgetContentHelper } from '../../../services/widgetContentHelper';
-import { initLookForm, lookFormTemplate } from './LookForm';
+import { initLookForm, lookFormTemplate, lookSideTemplate } from './LookForm';
 import { appearanceControlsTemplate, widgetTitleField } from './WidgetConfigModal.template';
 import { lookFor, PLAIN_LOOK, readLook, sameLook, writeLook, type Look } from '../../../services/widgetLook';
 import { METRICS, TELEMETRY_PARTS } from '../../../widgets/core/telemetryView';
@@ -81,6 +81,7 @@ class WidgetConfigModal extends HTMLElement {
     /** How a widget's tile looks, as it was and as its tab has it now. A section keeps the two above. */
     private _look: Look = { ...PLAIN_LOOK };
     private _lookForm: ReturnType<typeof initLookForm> | null = null;
+    private _redraw = 0;
     private _widgetTitle: string = '';
     /** What the widget on screen keeps secret is not known yet, so it cannot be saved. */
     private _savedUnknown = false;
@@ -196,6 +197,10 @@ class WidgetConfigModal extends HTMLElement {
         if (this.currentItem?.type === 'widget') {
             const { widgetId } = WidgetContentHelper.parse(this.currentItem.content);
             this._lookForm = initLookForm(this.shadowRoot, this.currentItem.id, widgetId, this._look, look => void this.copyLook(look), () => this.draftContent());
+            // The dialog is made anew each time the form is, so these go with it. A row dragged or a button
+            // pressed changes the form without an input event.
+            const dialog = this.shadowRoot.getElementById('modal');
+            for (const type of ['input', 'change', 'click', 'pointerup']) dialog?.addEventListener(type, this.redrawPreview);
         }
 
         // Widget-specific bindings
@@ -345,10 +350,18 @@ class WidgetConfigModal extends HTMLElement {
             content.classList.toggle('active', content.id === `tab-${tabName}`);
         });
 
-        const look = tabName === 'customization' && this._lookForm;
-        this.dialog?.classList.toggle('dialog--look', !!look);
-        if (look) look.shown();
+        // Each tab starts at its top: they share what scrolls.
+        const body = this.shadowRoot.querySelector('.tab-container > .content');
+        if (body) body.scrollTop = 0;
+
+        this._lookForm?.shown();
     }
+
+    /** The preview follows what is written, ticked or chosen on any tab, once the form has taken it in. */
+    private redrawPreview = () => {
+        clearTimeout(this._redraw);
+        this._redraw = window.setTimeout(() => this._lookForm?.redraw(), 0);
+    };
 
     /**
      * Saving reads the open tab's fields into the widget's content, one reader per widget, and writes it
@@ -870,10 +883,12 @@ class WidgetConfigModal extends HTMLElement {
 
 
         const formData = renderForm();
+        // A widget has its preview beside the form on every tab; a section has only its form.
+        const side = this.currentItem?.type === 'widget' && formData.customization !== '';
 
         this.shadowRoot.innerHTML = `
             <style>${css}</style>
-            <dialog class="dialog-base${formData.show !== undefined ? ' dialog--cols' : ''}" id="modal" aria-label="${i18n.t('widget.add_title') || 'Widget'}">
+            <dialog class="dialog-base${side ? ' dialog--side' : ''}" id="modal" aria-label="${i18n.t('widget.add_title') || 'Widget'}">
                 <div class="modal-header">
                     <div class="integrated-tabs">
                         <button class="tab-btn active" data-tab="general">${widgetId === 'service' ? i18n.t('widget.service.tab_connection') : i18n.t('general.general')}</button>
@@ -900,6 +915,7 @@ class WidgetConfigModal extends HTMLElement {
                         </div>
                     </div>
                 </div>
+                ${side ? `<div class="side">${lookSideTemplate()}</div>` : ''}
 
                 <p class="save-error" id="save-error" role="alert" hidden></p>
 
@@ -1079,6 +1095,7 @@ class WidgetConfigModal extends HTMLElement {
         }
         const add = this.shadowRoot?.getElementById('clock-zone-add');
         if (add) add.style.display = this._clockZones.length < MAX_ZONES ? '' : 'none';
+        this.redrawPreview();
     }
 
     /** The zones in the order their rows were dragged into, each row naming the zone it was drawn from. */
@@ -1086,7 +1103,10 @@ class WidgetConfigModal extends HTMLElement {
         const rows = this.shadowRoot?.querySelectorAll<HTMLElement>('#clock-zones .zone-row');
         if (!rows?.length) return;
         const order = [...rows].map(r => this._clockZones[Number(r.dataset.zone)]).filter((z): z is ClockZone => !!z);
-        if (order.length === this._clockZones.length) this._clockZones = order;
+        if (order.length !== this._clockZones.length) return;
+        this._clockZones = order;
+        // Each row names its new place, so reading the form again leaves the order as it is.
+        rows.forEach((r, i) => { r.dataset.zone = String(i); });
     }
 
     /** The city the widget was saved with, or the one picked since. */

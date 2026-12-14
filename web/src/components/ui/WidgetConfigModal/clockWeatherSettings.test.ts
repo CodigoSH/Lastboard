@@ -128,8 +128,11 @@ describe('the clock', () => {
         const zone = (city: string) => ({ city, timezone: 'UTC' });
         modal._clockZones = [zone('New York'), zone('Tokyo'), zone('London')];
         // London dragged to the top: each row still names the zone it was drawn from.
-        modal.shadowRoot.querySelectorAll = (sel: string) => (sel === '#clock-zones .zone-row' ? [2, 0, 1].map(i => ({ dataset: { zone: String(i) } })) : []);
+        const rows = [2, 0, 1].map(i => ({ dataset: { zone: String(i) } }));
+        modal.shadowRoot.querySelectorAll = (sel: string) => (sel === '#clock-zones .zone-row' ? rows : []);
         const out: any = { ...OLD };
+        // The preview reads the form at every change, before and at the save.
+        await modal.readClock(out, OLD);
         await modal.readClock(out, OLD);
         expect(out.zones.map((z: { city: string }) => z.city)).toEqual(['London', 'New York', 'Tokyo']);
     });

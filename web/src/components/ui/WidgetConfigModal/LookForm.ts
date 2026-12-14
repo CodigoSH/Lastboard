@@ -101,21 +101,31 @@ export function lookFormTemplate(widgetId: unknown): string {
             ${group('widget.look.border', colours('edge', 'bookmark.border_color') + choice('width', 'bookmark.border_width')
                 + choice('line', 'widget.look.line_kind') + choice('corners', 'widget.look.corners')
                 + (parts.text ? choice('text', 'widget.note.font_size') : ''))}
-            <div class="look-foot">
-                <button type="button" class="look-btn" id="look-copy">${esc(t('widget.look.copy'))}</button>
-                <button type="button" class="look-btn" id="look-reset">${esc(t('widget.look.reset'))}</button>
-            </div>
         </div>
-        <div class="look-stage" role="img" aria-label="${esc(t('widget.look.preview'))}"><div class="look-tile" id="look-tile" inert></div></div>
     </div>`;
+}
+
+/**
+ * What stays beside the form on every tab: the widget drawn as it would be saved, and the two buttons that act on
+ * its whole look.
+ */
+export function lookSideTemplate(): string {
+    return `
+        <div class="look-stage" role="img" aria-label="${esc(t('widget.look.preview'))}"><div class="look-tile" id="look-tile" inert></div></div>
+        <div class="look-foot">
+            <button type="button" class="look-btn" id="look-copy">${esc(t('widget.look.copy'))}</button>
+            <button type="button" class="look-btn" id="look-reset">${esc(t('widget.look.reset'))}</button>
+        </div>`;
 }
 
 interface LookForm {
     look(): Look;
     /** Whether every figure's limits can be kept; the ones that cannot are marked and said. */
     check(): boolean;
-    /** Called when the tab comes on screen: the preview takes the room there is. */
+    /** Copies the board's widget again and draws it: on a tab change, so it carries what the widget reads now. */
     shown(): void;
+    /** Draws the preview again with what the form holds now. */
+    redraw(): void;
 }
 
 /** Wires the tab. `copy` takes the look to the rest of the board. */
@@ -123,7 +133,7 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
     draft: () => Record<string, unknown> | undefined = () => undefined): LookForm {
     let look: Look = { ...start };
     const box = root.querySelector<HTMLElement>('.look');
-    const form = { look: () => look, check: () => true, shown: () => {} };
+    const form = { look: () => look, check: () => true, shown: () => {}, redraw: () => {} };
     if (!box) return form;
     const range = root.getElementById('look-tint') as HTMLInputElement;
     const levels = root.getElementById('look-levels') as HTMLInputElement;
@@ -297,9 +307,10 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
         }
         if (b.dataset.look) choose(b.dataset.look, b.dataset.value!);
         else if (b.dataset.preset) { look = presetLook(b.dataset.preset, look); draw(); }
-        else if (b.id === 'look-reset') { look = { ...PLAIN_LOOK }; shownMarks = []; draw(); }
-        else if (b.id === 'look-copy') copy(look);
     });
+    // These two stand under the preview, outside the tab.
+    root.getElementById('look-reset')!.addEventListener('click', () => { look = { ...PLAIN_LOOK }; shownMarks = []; draw(); });
+    root.getElementById('look-copy')!.addEventListener('click', () => copy(look));
     box.addEventListener('input', e => {
         const el = e.target as HTMLInputElement;
         if (el.closest('#look-limits')) return;
@@ -309,7 +320,11 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
         else if (el.dataset.pick) choose(el.dataset.pick, el.value.toLowerCase());
     });
     draw();
-    return { look: () => look, check, shown: () => { preview.take(); draw(); } };
+    const shown = () => { preview.take(); draw(); };
+    // The preview takes the room there is: once the window has its size, and again when that changes.
+    const stage = root.querySelector<HTMLElement>('.look-stage')!;
+    new ResizeObserver(() => { if (stage.clientWidth) shown(); }).observe(stage);
+    return { look: () => look, check, shown, redraw: draw };
 }
 
 /** The pill on the tile's border with the name being written: added, renamed or taken away. */
@@ -347,6 +362,8 @@ function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<stri
     const take = () => {
         const tile = document.querySelector('bookmark-grid')?.shadowRoot?.querySelector<HTMLElement>(`.bookmark-grid__card[data-id="${itemId}"]`);
         const widget = tile?.querySelector<HTMLElement>(':scope > [item-id]');
+        // A board drawn as a phone's list has no widgets to copy: no empty box in its place.
+        host.parentElement?.classList.toggle('look-stage--none', !tile);
         if (!tile || !widget?.shadowRoot) return;
         const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
         const { offsetWidth: w, offsetHeight: h } = tile;
@@ -375,9 +392,9 @@ function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<stri
         card.dataset.top = getComputedStyle(tile).paddingTop;
         card.dataset.kind = title ? ' has-title' : '';
 
-        // The tile at its own size, or smaller when it does not fit.
-        const room = host.parentElement!.getBoundingClientRect().width - 32;
-        const scale = Math.min(1, room / w, 360 / h);
+        // The tile at its own size, or smaller when it does not fit. Measured without the window's opening motion.
+        const { clientWidth, clientHeight } = host.parentElement!;
+        const scale = Math.min(1, (clientWidth - 32) / w, (clientHeight - 32) / h);
         host.style.width = `${w * scale}px`;
         host.style.height = `${h * scale}px`;
         card.dataset.scale = String(scale);
