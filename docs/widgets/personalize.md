@@ -120,11 +120,10 @@ The three buttons under the preview are the same: [saved styles](#saved-styles) 
 
 ## Saved styles
 
-A style is the whole look on screen, kept under a name in your account: it is there on every dashboard and every device you sign in on, and your backup carries it.
+A style is the whole look on screen, kept under a name in your account: it is there on every dashboard and every device you sign in on, and your backup carries it. Widgets, bookmarks and sections each have their own: one is offered only where it was saved from.
 
 - **Save as a style** (+) keeps what is on screen. Name it and press Enter.
 - **My styles** (the palette) lists them. Click a name, or ✓, to put it on what you are editing; press **Save Changes** to keep it there.
-- **Copy to the other widgets…**, beside each style, gives it to every widget of the dashboard, this one included, after asking. From a bookmark or a section it goes to every bookmark or every section. It takes the place of the look each one had and there is no undo. It is saved at once.
 - **Edit** renames a style and, with **Also replace its look with the current one** ticked, changes it to what is on screen. Tiles that already wear it stay as they are.
 - **Delete** asks first. Tiles that wear it stay as they are.
 

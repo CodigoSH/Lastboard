@@ -1,12 +1,10 @@
 /**
  * What the settings windows of a bookmark and of a section share: the preview beside the form, drawn with the
- * board's own template, and giving a look to every other one of its kind.
+ * board's own template.
  */
 import { template } from '../../dashboard/BookmarkGrid/BookmarkGrid.template';
 import boardCss from '../../dashboard/BookmarkGrid/BookmarkGrid.css' with { type: 'text' };
-import { dashboardStore } from '../../../store/dashboardStore';
-import { i18n } from '../../../services/i18n';
-import { readLook, sameLook, styledLook, writeLook, type Look } from '../../../services/widgetLook';
+import { writeLook, type Look } from '../../../services/widgetLook';
 import type { GridItem } from '../../../types';
 import type { LookPreview } from './LookForm';
 
@@ -66,35 +64,4 @@ export function itemPreview(host: HTMLElement, kind: ItemKind, item: () => { ite
 
     const named = () => kind === 'section' && !!String(parse(item()?.item.content).title ?? '').trim();
     return { take: () => { if (last) paint(last); }, paint, can: () => null, named };
-}
-
-/**
- * Gives a saved style to every bookmark, or every section, of the board, once the person has said so: it takes
- * the place of the one each had. Nothing else of theirs is touched. False when not done, or not to all.
- */
-export async function copyItemLook(style: Look, kind: ItemKind): Promise<boolean> {
-    const modal = document.querySelector('confirmation-modal') as
-        { confirm(title: string, message: string, label?: string): Promise<boolean> } | null;
-    const items = dashboardStore.getState().items.filter(i => i.type === kind);
-    const many = kind === 'bookmark' ? 'bookmarks' : 'sections';
-    if (!await modal?.confirm(i18n.t(`widget.look.copy_title_${many}`),
-        i18n.t(`widget.look.copy_text_${many}`, { count: i18n.formatNumber(items.length) }), i18n.t('widget.look.copy_button'))) return false;
-    let failed = false;
-    for (const { id } of items) {
-        // As the board has it now: one may have changed while the others were saved.
-        const item = dashboardStore.getState().items.find(i => i.id === id);
-        if (!item) continue;
-        const content = parse(item.content);
-        const theirs = readLook(content);
-        const given = styledLook(style, theirs);
-        if (sameLook(theirs, given)) continue;
-        writeLook(content, given);
-        try {
-            await dashboardStore.updateItem({ id, content: JSON.stringify(content) });
-        } catch {
-            failed = true;
-        }
-    }
-    if (!failed) window.notifier?.show(i18n.t('widget.look.copied'), 'success');
-    return !failed;
 }

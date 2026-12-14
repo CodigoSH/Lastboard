@@ -155,8 +155,8 @@ export interface LookPreview {
     named(): boolean;
 }
 
-/** Wires the tab. `copy` gives a saved style to the rest of the board, and says whether it did. */
-export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown, start: Look, copy: (style: Look) => Promise<boolean>,
+/** Wires the tab. */
+export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown, start: Look,
     draft: () => Record<string, unknown> | undefined = () => undefined,
     drawWith?: (host: HTMLElement) => LookPreview): LookForm {
     let look: Look = { ...start };
@@ -366,12 +366,6 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
     const styles = (adding: boolean) => openLookStyles({
         kind, adding, current: look,
         apply: style => { look = styledLook(style, look); draw(); },
-        applyAll: async style => {
-            if (!await copy(style)) return false;
-            look = styledLook(style, look);
-            draw();
-            return true;
-        },
     });
     root.getElementById('look-save')!.addEventListener('click', () => styles(true));
     root.getElementById('look-styles')!.addEventListener('click', () => styles(false));

@@ -20,8 +20,9 @@ import '../Select/Select';
 import css from './AddBookmarkModal.css' with { type: 'text' };
 import lookCss from '../WidgetConfigModal/look.css' with { type: 'text' };
 import { initLookForm, lookFormTemplate, lookSideTemplate } from '../WidgetConfigModal/LookForm';
-import { copyItemLook, itemPreview } from '../WidgetConfigModal/itemLook';
+import { itemPreview } from '../WidgetConfigModal/itemLook';
 import { PLAIN_LOOK, readLook, type Look } from '../../../services/widgetLook';
+import { bindRadioKeys } from '../../../services/radioKeys';
 import type { GridItem } from '../../../types';
 
 /** Each button that opens a dropdown, and the menu it opens. */
@@ -84,6 +85,7 @@ class AddBookmarkModal extends HTMLElement {
         super();
         this.attachShadow({ mode: 'open' });
         adoptSharedStyles(this.shadowRoot);
+        bindRadioKeys(this.shadowRoot!);
         this.setupHandlers();
     }
 
@@ -511,7 +513,7 @@ class AddBookmarkModal extends HTMLElement {
         root.addEventListener('submit', this.submitHandler);
         root.addEventListener('input', this.inputHandler);
         for (const type of ['input', 'change', 'click', 'pointerup']) root.addEventListener(type, this.redrawPreview);
-        this.lookForm = initLookForm(root, this.currentItemId ?? 0, 'bookmark', this.look, style => copyItemLook(style, 'bookmark'),
+        this.lookForm = initLookForm(root, this.currentItemId ?? 0, 'bookmark', this.look,
             () => undefined, host => itemPreview(host, 'bookmark', () => this.draftItem()));
 
         this.pxReady = this.dkReady = false;

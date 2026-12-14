@@ -1,50 +1,76 @@
-/* The window of the saved styles: a list like the dashboard manager's, over the settings window it is opened from. */
+/* The window of the saved styles: the house's glass dialog, with a list like the dashboard manager's, over the settings window it is opened from. */
 
 dialog {
     width: min(92vw, 440px);
     max-height: 80vh;
     padding: 0;
-    border: 1px solid var(--card-border, var(--border));
-    border-radius: 12px;
-    background: var(--surface-solid);
+    border: 1px solid var(--paper-border);
+    border-top: 1px solid var(--paper-border-top);
+    border-radius: var(--radius);
+    background: var(--paper-bg);
+    backdrop-filter: var(--modal-blur);
+    -webkit-backdrop-filter: var(--modal-blur);
     color: var(--text-main);
     box-shadow: var(--paper-shadow);
     overflow: hidden;
 }
 
-dialog[open] { display: flex; flex-direction: column; }
-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+dialog[open] { display: flex; flex-direction: column; animation: modalIn 0.3s var(--ease-bounce); }
 
-.header {
+dialog::backdrop {
+    background: var(--overlay-bg);
+    backdrop-filter: var(--modal-blur);
+    -webkit-backdrop-filter: var(--modal-blur);
+}
+
+@keyframes modalIn {
+    from { opacity: 0; transform: scale(0.9) translateY(20px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.modal-header {
     display: flex;
+    flex: none;
     align-items: center;
     justify-content: space-between;
-    padding: 16px 16px 12px;
+    height: 56px;
+    padding: 0 16px 0 24px;
     border-bottom: 1px solid var(--border);
 }
 
-.header-title { font-size: 16px; font-weight: 600; }
+.modal-title { margin: 0; font-size: 18px; font-weight: 600; }
 
-.btn-close {
+.modal-close {
     display: flex;
-    padding: 4px;
-    border: 0;
-    border-radius: 6px;
-    background: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
     color: var(--text-dim);
     cursor: pointer;
+    transition: all 0.2s;
 }
 
-.btn-close:hover { color: var(--text-main); }
-.btn-close svg { width: 20px; height: 20px; }
+.modal-close:hover {
+    background: rgba(var(--accent-rgb), 0.1);
+    border-color: rgba(var(--accent-rgb), 0.3);
+    color: var(--accent);
+    transform: rotate(90deg);
+}
 
-.list { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 0; }
+.modal-close svg { width: 16px; height: 16px; }
+
+.list { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 8px; }
 
 .item {
     display: flex;
     align-items: center;
     gap: 4px;
-    margin: 2px 8px;
+    margin: 2px 0;
     padding: 6px 8px 6px 16px;
     border-radius: 8px;
 }
@@ -115,13 +141,17 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
 .name {
     flex: 1;
     min-width: 0;
-    padding: 6px 10px;
-    border: 1px solid var(--border);
+    padding: 10px 14px;
+    border: 1px solid var(--input-border);
     border-radius: var(--radius);
     background: var(--input-bg);
-    color: var(--input-text, var(--text-main));
-    font: 13px var(--font-sans);
+    color: var(--input-text);
+    font: 14px var(--font-sans);
+    outline: none;
+    transition: all 0.2s;
 }
+
+.name:focus { border-color: var(--input-focus-border); box-shadow: var(--input-focus-shadow); }
 
 .same {
     display: flex;
@@ -133,19 +163,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
 }
 
 .empty { margin: 0; padding: 16px 24px; font-size: 13px; color: var(--text-dim); }
-.note { margin: 0; padding: 0 16px 10px; font-size: 12px; color: var(--text-dim); }
+.note { margin: 0; padding: 0 24px 16px; font-size: 12px; color: var(--text-dim); }
 .note:empty { display: none; }
 
-.footer { display: flex; padding: 12px 16px; border-top: 1px solid var(--border); }
-
-.btn-cancel {
-    padding: 12px 16px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: none;
-    color: var(--text-dim);
-    font-size: 15px;
-    cursor: pointer;
-}
-
-.btn-cancel:hover { color: var(--text-main); border-color: var(--text-dim); }
+.item-name:focus-visible, .item-action:focus-visible, .modal-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

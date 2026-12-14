@@ -48,6 +48,14 @@ func TestSavedStylesAreAnAccountsOwnAndBounded(t *testing.T) {
 		t.Errorf("one account's styles reached another: %q", n)
 	}
 
+	kinds := `{"styles":[{"name":"Living room","kind":"bookmark","content":{}},{"name":"Plain","content":{}}]}`
+	if w := ana(http.MethodPut, "/api/look-styles", kinds); w.Code != http.StatusNoContent {
+		t.Fatalf("saving with a kind = %d %s", w.Code, w.Body.String())
+	}
+	if got := ana(http.MethodGet, "/api/look-styles", "").Body.String(); !strings.Contains(got, `"kind":"bookmark"`) || strings.Count(got, `"kind"`) != 1 {
+		t.Errorf("the kind of a style is not kept: %s", got)
+	}
+
 	many := `{"styles":[` + strings.TrimSuffix(strings.Repeat(`{"name":"a","content":{}},`, 51), ",") + `]}`
 	for _, bad := range []string{
 		`not json`, `{}`, many,
@@ -55,6 +63,7 @@ func TestSavedStylesAreAnAccountsOwnAndBounded(t *testing.T) {
 		`{"styles":[{"name":"` + strings.Repeat("ñ", 41) + `","content":{}}]}`,
 		`{"styles":[{"name":"x","content":"red"}]}`,
 		`{"styles":[{"name":"x"}]}`,
+		`{"styles":[{"name":"x","kind":"panel","content":{}}]}`,
 		`{"styles":[{"name":"x","content":{"a":"` + strings.Repeat("a", 40*1024) + `"}}]}`,
 	} {
 		if w := ana(http.MethodPut, "/api/look-styles", bad); w.Code != http.StatusBadRequest {

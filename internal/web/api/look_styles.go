@@ -12,8 +12,9 @@ import (
 /*
 The styles an account saved to give its widgets, bookmarks and sections.
 
-A style is a name and a look, written as a tile's own content writes one. The
-list is kept whole, as it was sent: what a look may say is decided where it is
+A style is a name, the kind of tile it was saved from and a look, written as a
+tile's own content writes one. One saved before styles had a kind has none, and
+is offered to all of them. The list is kept whole, as it was sent: what a look may say is decided where it is
 drawn, by the same reader the board's tiles go through. Here it is only bounded.
 */
 
@@ -27,6 +28,7 @@ const (
 
 type lookStyle struct {
 	Name    string          `json:"name"`
+	Kind    string          `json:"kind,omitempty"`
 	Content json.RawMessage `json:"content"`
 }
 
@@ -39,6 +41,11 @@ func NewLookStylesHandler(store *UserSettings) *LookStylesHandler {
 func validLookStyle(s lookStyle) bool {
 	name := strings.TrimSpace(s.Name)
 	var content map[string]json.RawMessage
+	switch s.Kind {
+	case "", "widget", "bookmark", "section":
+	default:
+		return false
+	}
 	return name != "" && utf8.RuneCountInString(name) <= maxLookStyleName &&
 		json.Unmarshal(s.Content, &content) == nil && content != nil
 }

@@ -21,8 +21,8 @@ import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { WidgetContentHelper } from '../../../services/widgetContentHelper';
 import { initLookForm, lookFormTemplate, lookSideTemplate } from './LookForm';
 import { widgetTitleField } from './WidgetConfigModal.template';
-import { copyItemLook, itemPreview } from './itemLook';
-import { PLAIN_LOOK, readLook, styledLook, sameLook, writeLook, type Look } from '../../../services/widgetLook';
+import { itemPreview } from './itemLook';
+import { PLAIN_LOOK, readLook, writeLook, type Look } from '../../../services/widgetLook';
 import { METRICS, TELEMETRY_PARTS } from '../../../widgets/core/telemetryView';
 import { PLAIN_FORMS, SHOW_FORMS, zoneRows, sectionForm } from './WidgetConfigModal.forms.template';
 import { setupPasswordToggles } from '../../../services/passwordToggle';
@@ -194,9 +194,9 @@ class WidgetConfigModal extends HTMLElement {
         this._lookForm = null;
         if (this.currentItem?.type === 'widget') {
             const { widgetId } = WidgetContentHelper.parse(this.currentItem.content);
-            this._lookForm = initLookForm(this.shadowRoot, this.currentItem.id, widgetId, this._look, style => this.copyLook(style), () => this.draftContent());
+            this._lookForm = initLookForm(this.shadowRoot, this.currentItem.id, widgetId, this._look, () => this.draftContent());
         } else if (this.currentItem?.type === 'section') {
-            this._lookForm = initLookForm(this.shadowRoot, this.currentItem.id, 'section', this._look, style => this.copySectionLook(style),
+            this._lookForm = initLookForm(this.shadowRoot, this.currentItem.id, 'section', this._look,
                 () => undefined, host => itemPreview(host, 'section', () => this.sectionDraft()));
         }
         if (this._lookForm) {
@@ -374,39 +374,6 @@ class WidgetConfigModal extends HTMLElement {
         }
 
         if (opening === this._opening) this.close();
-    }
-
-    /**
-     * Gives a saved style to every widget of the board, this one among them, once the person has said so: it
-     * takes the place of the one each had. Nothing else of theirs is touched. False when not done, or not to all.
-     */
-    private async copyLook(style: Look): Promise<boolean> {
-        const modal = document.querySelector('confirmation-modal') as
-            { confirm(title: string, message: string, label?: string): Promise<boolean> } | null;
-        const widgets = dashboardStore.getState().items.filter(i => i.type === 'widget');
-        if (!await modal?.confirm(i18n.t('widget.look.copy_title'),
-            i18n.t('widget.look.copy_text', { count: i18n.formatNumber(widgets.length) }), i18n.t('widget.look.copy_button'))) return false;
-        this._showSaveError('');
-        let failed = false;
-        for (const { id } of widgets) {
-            // As the board has it now: one may have changed while the others were saved.
-            const item = dashboardStore.getState().items.find(i => i.id === id);
-            const content = item && { ...WidgetContentHelper.parse(item.content) };
-            if (!content) continue;
-            const theirs = readLook(content);
-            const given = styledLook(style, theirs);
-            if (sameLook(theirs, given)) continue;
-            writeLook(content, given);
-            try {
-                if (content.widgetId === 'notepad' || content.widgetId === 'markdown') await saveNoteSettings(id, content);
-                else await dashboardStore.updateItem({ id, content: JSON.stringify(content) });
-            } catch {
-                failed = true;
-            }
-        }
-        if (failed) this._showSaveError(i18n.t('general.error'));
-        else window.notifier?.show(i18n.t('widget.look.copied'), 'success');
-        return !failed;
     }
 
     /**
@@ -590,11 +557,6 @@ class WidgetConfigModal extends HTMLElement {
             item: { ...item, content: JSON.stringify(content) },
             children: dashboardStore.getState().items.filter(i => i.parent_id === item.id),
         };
-    }
-
-    private async copySectionLook(style: Look): Promise<boolean> {
-        this._showSaveError('');
-        return copyItemLook(style, 'section');
     }
 
     /** Keeps only what was turned off, so what a widget learns to show later is on for everyone. */
