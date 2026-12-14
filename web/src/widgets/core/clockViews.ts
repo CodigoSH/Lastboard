@@ -174,8 +174,9 @@ function miniHtml(s: ClockSettings, f: ClockViewFrame): string {
     const city = s.showCity !== false ? cityInside(s) : '';
     const day = s.showDate !== false ? format(f.locale, { weekday: 'long', timeZone: zone }).format(f.now) : '';
     const date = s.showDate !== false ? format(f.locale, { day: 'numeric', month: 'short', timeZone: zone }).format(f.now) : '';
-    const under = [date, city].filter(Boolean).map(x => e(x)).join(' · ');
-    return `<div class="cmini"><div class="big day" dir="ltr"></div>${day || under ? `<div class="d">${day ? `<b>${e(day)}</b>` : ''}${under ? `<span>${under}</span>` : ''}</div>` : ''}</div>`;
+    // A line each, so that neither is cut short for sharing it with the other.
+    const under = [date, city].filter(Boolean).map(x => `<span>${e(x)}</span>`).join('');
+    return `<div class="cmini"><div class="big day" dir="ltr"></div>${day || under ? `<div class="d">${day ? `<b>${e(day)}</b>` : ''}${under}</div>` : ''}</div>`;
 }
 
 /* -------------------------------------------------------------------- world */

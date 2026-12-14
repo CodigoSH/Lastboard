@@ -140,7 +140,11 @@ export const WEATHER_CSS = `
     .wtop b { font-size: calc(36px * var(--fs, 1)); }
     .cmpw { display: none; }
 }
-@container (max-height: 250px) { .v-now .wdays { display: none; } }
+/* The days go when they no longer fit: sooner with the curve above them, which takes its own room. */
+@container (max-height: 250px) { .v-now .tcw ~ .wdays { display: none; } }
+@container (max-height: 180px) { .v-now .wdays { display: none; } }
+/* A wider tile says more beside the temperature, so it needs a little more height for them. */
+@container (min-width: 341px) and (max-height: 195px) { .v-now .wdays { display: none; } }
 @container (max-height: 215px) { .v-wind .wchart { display: none; } }
 @container (max-height: 300px) {
     .wr:nth-child(n+6) { display: none; }

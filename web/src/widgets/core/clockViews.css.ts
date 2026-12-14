@@ -40,11 +40,12 @@ export const CLOCK_VIEWS_CSS = `
 .zday.on { color: var(--warn, #f59e0b); background: color-mix(in srgb, var(--warn, #f59e0b) 16%, transparent); }
 
 /* One row: the time, and the day beside it. */
-.cmini { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 0 14px; }
-.cmini .big.day { margin: 0; font-size: calc(clamp(22px, 62cqh, 46px) * var(--fs, 1)); }
-.cmini .d { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding-inline-start: 14px; border-inline-start: 1px solid var(--border); }
+.cmini { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 12px; }
+/* As wide as the tile allows too: the day beside it needs its own room. */
+.cmini .big.day { margin: 0; font-size: calc(clamp(22px, min(62cqh, 17cqw), 46px) * var(--fs, 1)); }
+.cmini .d { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding-inline-start: 12px; border-inline-start: 1px solid var(--border); }
 .cmini .d b, .cmini .d span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
-.cmini .d b { font: 600 calc(10.5px * var(--fs, 1))/1 var(--font-mono); letter-spacing: .16em; }
+.cmini .d b { font: 600 calc(10.5px * var(--fs, 1))/1 var(--font-mono); letter-spacing: .12em; }
 .cmini .d span { font: 400 calc(10px * var(--fs, 1))/1 var(--font-mono); letter-spacing: .1em; color: var(--text-dim); }
 
 /* The world: every zone on the same line of the clock's own day, its day lit, its working hours marked. */

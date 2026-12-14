@@ -136,7 +136,7 @@ describe('the day', () => {
         expect(html).toContain('class="w cv v-mini one"');
         // The city is not said twice when the title already says it.
         expect(html).toContain('<b>Wednesday</b><span>Dec 9</span>');
-        expect(draw({ ...MADRID, title: 'Home' }, NIGHT, 2, 1)).toContain('<span>Dec 9 · Madrid</span>');
+        expect(draw({ ...MADRID, title: 'Home' }, NIGHT, 2, 1)).toContain('<span>Dec 9</span><span>Madrid</span>');
     });
 });
 

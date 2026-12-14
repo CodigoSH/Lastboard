@@ -26,7 +26,7 @@ Choose one in **View**, in the **Personalize** tab.
 
 | View | What it shows |
 | :--- | :--- |
-| **Now** | The temperature, the sky in words, today's high and low, and what it feels like and the wind. From three rows, the next 12 hours as a curve coloured by how warm each hour is, with the chance of rain as bars under it, then the coming days. |
+| **Now** | The temperature, the sky in words, today's high and low, and what it feels like and the wind. The coming days join them when the widget is tall enough, which two rows usually are. From three rows, the next 12 hours too, as a curve coloured by how warm each hour is, with the chance of rain as bars under it. |
 | **Figures** | The temperature, then the figures you chose in a grid, three to a row: one row of them at two rows high, two at three, three from four. With no figure chosen, the coming days. |
 | **Hours** | A column for each coming hour, from five to thirteen as the widget is wider: its sky, its temperature and its chance of rain. Above them, when rain is more likely than not and until when. |
 | **Wind** | A compass whose arrow points where the wind goes, its speed and where it comes from, the gusts and the pressure with where it is heading. From three rows, the next 12 hours of wind and gusts. |
