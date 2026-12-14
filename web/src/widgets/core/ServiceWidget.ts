@@ -474,4 +474,16 @@ ${CONTROLS_CSS}
 .sw::after { content: ""; position: absolute; top: 2px; inset-inline-start: 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--text-dim); }
 .sw.on { background: rgba(var(--accent-rgb), .18); border-color: var(--accent); }
 .sw.on::after { inset-inline-start: 13px; background: var(--accent); }
+/* A tile too low for all of it: the chart is squeezed onto what is under it, so the table goes, then the
+   strip of tests, and at last the chart itself. */
+.w { container: svc / size; }
+@container svc (max-height: 280px) {
+    .w:has(> .chart:not(.runs-head)) > :is(.minmax, .sep:has(+ .minmax)) { display: none; }
+}
+@container svc (max-height: 200px) {
+    .w:has(> .chart:not(.runs-head)) > :is(.runs-head, .runs) { display: none; }
+}
+@container svc (max-height: 150px) {
+    .w > :is(.chart, .sep) { display: none; }
+}
 `;

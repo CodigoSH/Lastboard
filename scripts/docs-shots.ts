@@ -1682,7 +1682,9 @@ function dress(d: NonNullable<Shot['dress']>): () => void {
     if (!row) { db.close(); throw new Error(`no ${d.widget} widget to dress`); }
     const content = JSON.parse(row.content);
     if (d.look) content.look = d.look;
-    db.run('UPDATE items SET x = 1, y = 14, w = ?, h = ?, content = ? WHERE id = ?', [d.w, d.h, JSON.stringify(content), row.id]);
+    // Under everything on the board, wherever that ends today: a row another tile holds would draw both.
+    const { below } = db.query('SELECT MAX(y + h) AS below FROM items WHERE dashboard_id = (SELECT dashboard_id FROM items WHERE id = ?)').get(row.id) as { below: number };
+    db.run('UPDATE items SET x = 1, y = ?, w = ?, h = ?, content = ? WHERE id = ?', [below, d.w, d.h, JSON.stringify(content), row.id]);
     db.close();
     return () => {
         const back = new Database(join(WORK, 'shots.db'));

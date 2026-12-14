@@ -474,3 +474,18 @@ describe('what can be marked on a chart', () => {
         expect(draw(one([10, 60, 20, 80], { limit: [70, 90] }), { threshold: 'on', chart: 'bars' })).not.toContain('class="thr"');
     });
 });
+
+describe('a tile too low for all of it', () => {
+    test('can leave out the table and the line above it, which sit under the chart', () => {
+        const view = {
+            status: { tone: 'ok' },
+            kpis: [],
+            charts: [{ key: 'k', title: 't', kind: 'lines', times: [0, 60], series: [{ label: 'a', tone: 'accent', points: [1, 2] }] }],
+            table: { columns: ['min'], rows: [{ label: 'r', values: [1] }] },
+            runs: { title: 'runs', total: 1, failed: 0, marks: [true] },
+        } as unknown as View;
+        const html = bodyHtml(view, schema, { w: 6, h: 3, now: 0, canAct: false, shows: () => true } as unknown as Frame, words);
+        // The sheet of the widget finds them by these names and this order.
+        expect(html).toMatch(/<div class="chart">[\s\S]*<div class="sep"><\/div><div class="minmax"[\s\S]*<div class="chart runs-head">[\s\S]*<div class="runs">/);
+    });
+});
