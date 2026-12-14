@@ -74,7 +74,7 @@ It is **one static Go binary** and **one SQLite file**. No database server, no R
 
 ### Make it yours
 
-- **A Personalize tab on every widget, bookmark and section**: five quick styles, colors, background (tinted, plain or none), border, corners and letter size, with the tile drawn beside the form as you choose. Copy a widget's look to every widget of the dashboard, or a bookmark's or a section's to the others, or go back to the original.
+- **A Personalize tab on every widget, bookmark and section**: five quick styles, text and title colors, background (tinted, plain or none) with transparency, shadow, border, corners and letter size, plus the density of a widget, with the tile drawn beside the form as you choose. Keep a look as a named style, put it on any tile or give it to all of its kind at once, or go back to the original.
 - **Views** — the same widget drawn another way: a clock as a day, a world line, a countdown or a face with hands; the weather as hours, wind or a week; your server as panel, rings, cores, disks or network; containers and machines as a list, bars or a grid.
 - **How figures and charts are drawn**: numbers, bars, rings, gauges or small charts; lines, areas, bars, steps, dots or heat; and the values from which each figure turns amber and red.
 - **Widgets that fill their size**: one row shows the figures, two add a list or a chart, a large tile shows everything, and **What to show** chooses the parts.

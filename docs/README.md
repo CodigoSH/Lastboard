@@ -39,8 +39,8 @@ The dashboard itself: a grid you arrange, and the tiles on it.
   confirmation to keep the contents on the board, where they are.
 - **Widgets** — ten of them, listed below, each resizable and configurable in place.
 - **A look of its own for every tile** — widgets, bookmarks and sections each have a
-  [Personalize](widgets/personalize.md) tab: quick styles, colors, background, border, corners and
-  letters, and for widgets the way they are drawn.
+  [Personalize](widgets/personalize.md) tab: quick styles, colors, background, shadow, border, corners
+  and letters, and for widgets the way they are drawn. A look can be saved as a named style and reused.
 - **Multiple dashboards per user**, each with its own layout and items, switched from the top
   bar, reorderable, and with one marked as the one that opens first.
 - **Move items between dashboards** — one at a time from a tile's menu, or many at once with
