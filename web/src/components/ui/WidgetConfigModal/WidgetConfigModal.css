@@ -1237,6 +1237,7 @@ dialog[open] {
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--text-dim);
+    text-align: center;
 }
 
 .svc-limits > b.warn {
@@ -1255,6 +1256,7 @@ dialog[open] {
     width: 100%;
     padding: 6px 8px;
     font: 13px var(--font-sans);
+    text-align: center;
     background: var(--input-bg);
     border: 1px solid var(--input-border);
     border-radius: var(--radius);
