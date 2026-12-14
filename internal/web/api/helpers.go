@@ -90,11 +90,11 @@ const seedNotepadHTML = "<div><b>Quick notes</b> ✍️</div><div><br></div>" +
 
 // SeedDefaultItems inserts the default dashboard items for a new user.
 //
-// This is the starter board for real installs. Its layout mirrors the "Home"
-// dashboard of web/src/config/defaults.ts (the demo/offline template): same
-// widgets at the same sizes as web/src/widgets/registry.ts, three sections and
-// a column of loose bookmarks. Keep the widget sizes in sync with both files —
-// a stale seed is how new installs ended up with a 2x1 telemetry widget.
+// This is the starter board of a new install and of a new account: one board
+// with the basics, little enough to make it one's own. The demo has its own,
+// fuller dashboards (web/src/config/defaults.ts). Keep the widget sizes in sync
+// with web/src/widgets/registry.ts — a stale seed is how new installs ended up
+// with a 2x1 telemetry widget.
 //
 // Items are inserted with a NULL dashboard_id on purpose: they are adopted by
 // the user's default dashboard the first time the dashboard list is requested.
@@ -118,37 +118,19 @@ func SeedDefaultItems(tx *sql.Tx, userID int) error {
 		}
 	}
 
-	// ── Sections with their bookmarks (row 3-4) ──────────────────────────
+	// ── Sections with their bookmarks (row 3) ────────────────────────────
 	sections := []struct {
 		x, y, w, h int
 		title      string
 		bookmarks  []seedBookmark
 	}{
-		{1, 3, 3, 2, "Media", []seedBookmark{
-			{1, 1, "plex", "Plex", "https://plex.tv"},
-			{2, 1, "jellyfin", "Jellyfin", "https://jellyfin.org"},
-			{3, 1, "sonarr", "Sonarr", "https://sonarr.tv"},
-			{1, 2, "radarr", "Radarr", "https://radarr.video"},
-			{2, 2, "prowlarr", "Prowlarr", "https://prowlarr.com"},
-			{3, 2, "overseerr", "Overseerr", "https://overseerr.dev"},
-		}},
-		{4, 3, 4, 2, "Self-Hosted Apps", []seedBookmark{
-			{1, 1, "nextcloud", "Nextcloud", "https://nextcloud.com"},
-			{2, 1, "immich", "Immich", "https://immich.app"},
-			{3, 1, "vaultwarden", "Vaultwarden", "https://github.com/dani-garcia/vaultwarden"},
-			{4, 1, "open-webui", "Open WebUI", "https://openwebui.com"},
-			{1, 2, "paperless-ngx", "Paperless", "https://docs.paperless-ngx.com"},
-			{2, 2, "audiobookshelf", "Audiobookshelf", "https://www.audiobookshelf.org"},
-			{3, 2, "linkwarden", "Linkwarden", "https://linkwarden.app"},
-			{4, 2, "freshrss", "FreshRSS", "https://freshrss.org"},
-		}},
-		{8, 3, 3, 2, "Infrastructure", []seedBookmark{
-			{1, 1, "proxmox", "Proxmox", "https://www.proxmox.com"},
-			{2, 1, "portainer", "Portainer", "https://www.portainer.io"},
-			{3, 1, "pi-hole", "Pi-hole", "https://pi-hole.net"},
-			{1, 2, "home-assistant", "Home Assistant", "https://www.home-assistant.io"},
-			{2, 2, "grafana", "Grafana", "https://grafana.com"},
-			{3, 2, "uptime-kuma", "Uptime Kuma", "https://github.com/louislam/uptime-kuma"},
+		{1, 3, 6, 1, "Self-Hosted Apps", []seedBookmark{
+			{1, 1, "jellyfin", "Jellyfin", "https://jellyfin.org"},
+			{2, 1, "nextcloud", "Nextcloud", "https://nextcloud.com"},
+			{3, 1, "immich", "Immich", "https://immich.app"},
+			{4, 1, "vaultwarden", "Vaultwarden", "https://github.com/dani-garcia/vaultwarden"},
+			{5, 1, "home-assistant", "Home Assistant", "https://www.home-assistant.io"},
+			{6, 1, "pi-hole", "Pi-hole", "https://pi-hole.net"},
 		}},
 	}
 	for _, sec := range sections {
@@ -174,10 +156,12 @@ func SeedDefaultItems(tx *sql.Tx, userID int) error {
 	// ── Loose bookmarks (no section) ─────────────────────────────────────
 	loose := []seedBookmark{
 		{12, 1, "github", "GitHub", "https://github.com"},
-		{11, 3, "google", "Google", "https://google.com"},
-		{12, 3, "youtube", "YouTube", "https://youtube.com"},
-		{11, 4, "gmail", "Gmail", "https://mail.google.com"},
-		{12, 4, "cloudflare", "Cloudflare", "https://dash.cloudflare.com"},
+		{7, 3, "google", "Google", "https://google.com"},
+		{8, 3, "youtube", "YouTube", "https://youtube.com"},
+		{9, 3, "gmail", "Gmail", "https://mail.google.com"},
+		{10, 3, "cloudflare", "Cloudflare", "https://dash.cloudflare.com"},
+		{11, 3, "wikipedia", "Wikipedia", "https://www.wikipedia.org"},
+		{12, 3, "reddit", "Reddit", "https://www.reddit.com"},
 	}
 	for _, b := range loose {
 		if _, err := tx.Exec(

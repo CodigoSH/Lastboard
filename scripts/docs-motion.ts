@@ -29,6 +29,8 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { Database } from 'bun:sqlite';
+import { fillBoard } from './docs-board';
 
 const OUT = 'docs/assets/grid.webp';
 const PORT = Number(process.env.PORT || 8096);
@@ -203,6 +205,9 @@ async function main() {
     const cookies = Object.fromEntries((login.headers.getSetCookie?.() || [])
         .map((c) => { const [k, v] = c.split(';')[0].split('='); return [k, v]; }));
     if (!cookies.session_token) throw new Error('the disposable instance would not log in');
+    const db = new Database(join(WORK, 'motion.db'));
+    fillBoard(db);
+    db.close();
 
     log(`▶ starting a private display on ${DISPLAY}…`);
     procs.push(spawn('Xvfb', [DISPLAY, '-screen', '0', `${W}x${H}x24`, '-nolisten', 'tcp'], { stdio: 'ignore' }));

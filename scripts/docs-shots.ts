@@ -15,7 +15,7 @@
  * redesigned. Re-shooting them was expensive enough that nobody did it.
  *
  * So the whole set is generated instead: one throwaway instance seeded with
- * the same starter board a new install gets, one browser, one framing rule,
+ * a full board (docs-board.ts), one browser, one framing rule,
  * everything at 2x. Re-shooting after a redesign is this command.
  *
  * The instance is disposable (a temp database on a spare port) and is torn
@@ -27,6 +27,7 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { Database } from 'bun:sqlite';
 import { tmpdir } from 'node:os';
+import { fillBoard } from './docs-board';
 
 // ── The look every screenshot shares ────────────────────────────────────────
 const ACCENT = '#e8520e';      // CodigoSH brand orange, so docs and site agree
@@ -1133,6 +1134,7 @@ async function seedLiveData(dbPath: string, token: string, csrf: string) {
     });
 
     const db = new Database(dbPath);
+    fillBoard(db);
 
     // Boards. Two things are being fixed here, and both were caught by reading
     // the database rather than the picture:
