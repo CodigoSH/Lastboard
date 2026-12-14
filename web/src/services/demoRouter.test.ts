@@ -68,10 +68,12 @@ describe('the demo answers for the API', () => {
         expect((await a.get<{ keys: string[] }>('/api/detect/dismissed')).keys).toEqual(['p:demo/pve|100']);
     });
 
-    test('a saved style is remembered for the visit', async () => {
+    test('a saved style is kept in the browser, so it outlasts a reload', async () => {
         const a = await api();
         await a.put('/api/look-styles', { styles: [{ name: 'Mine', content: {} }] });
         expect(await a.get('/api/look-styles')).toEqual({ styles: [{ name: 'Mine', content: {} }] });
+        const kept = [...stand.memory].find(([k]) => k.startsWith('lastboard_demo_styles_'));
+        expect(JSON.parse(kept?.[1] ?? 'null')).toEqual([{ name: 'Mine', content: {} }]);
     });
 
     test('a health check is up, and clearing monitor history deletes nothing', async () => {

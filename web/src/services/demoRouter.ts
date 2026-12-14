@@ -7,7 +7,6 @@
  */
 /** What the visitor chose to ignore when adding services to the board; it forgets on reload, like the rest of the demo's state. */
 const demoDismissed = new Set<string>();
-let demoStyles: unknown[] = [];
 
 export async function demoRequest<T>(url: string, options: RequestInit): Promise<T> {
     const { demoService } = await import('./demoService');
@@ -145,10 +144,9 @@ export async function demoRequest<T>(url: string, options: RequestInit): Promise
             return { keys: [...demoDismissed] } as any;
         }
 
-        // The saved styles, for as long as the visit lasts.
         if (url === '/api/look-styles') {
-            if (method === 'PUT') demoStyles = Array.isArray(body.styles) ? body.styles : [];
-            return { styles: demoStyles } as any;
+            if (method === 'PUT') demoService.saveStyles(Array.isArray(body.styles) ? body.styles : []);
+            return { styles: demoService.fetchStyles() } as any;
         }
 
         // Multi-Dashboard (Demo: persisted in localStorage via demoService)

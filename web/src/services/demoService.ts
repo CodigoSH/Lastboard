@@ -20,6 +20,7 @@ const STORAGE_KEY_USER = `lastboard_demo_user_${VERSION}`;
 const STORAGE_KEY_DASHBOARDS = `lastboard_demo_dashboards_${VERSION}`;
 const STORAGE_KEY_TIMESTAMP = `lastboard_demo_start_${VERSION}`;
 const STORAGE_KEY_MONITOR = `lastboard_demo_monitor_${VERSION}`;
+const STORAGE_KEY_STYLES = `lastboard_demo_styles_${VERSION}`;
 
 const DEMO_TTL_MS = 3600 * 1000; // 1 Hour
 const DEFAULT_DASHBOARD_ID = 1;
@@ -69,6 +70,7 @@ class DemoService {
         localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(DEFAULT_USER));
         localStorage.setItem(STORAGE_KEY_DASHBOARDS, JSON.stringify(DEFAULT_DASHBOARDS));
         localStorage.setItem(STORAGE_KEY_MONITOR, JSON.stringify(DEFAULT_MONITOR_SETTINGS));
+        localStorage.removeItem(STORAGE_KEY_STYLES);
         localStorage.setItem(STORAGE_KEY_TIMESTAMP, Date.now().toString());
     }
 
@@ -88,6 +90,16 @@ class DemoService {
 
     private saveUser(user: User) {
         localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(user));
+    }
+
+    /** The saved styles: kept in the browser, or leaving edit mode, which reloads, would drop them. */
+    fetchStyles(): unknown[] {
+        const stored = localStorage.getItem(STORAGE_KEY_STYLES);
+        return stored ? JSON.parse(stored) : [];
+    }
+
+    saveStyles(styles: unknown[]) {
+        localStorage.setItem(STORAGE_KEY_STYLES, JSON.stringify(styles));
     }
 
     private getDashboards(): Dashboard[] {
