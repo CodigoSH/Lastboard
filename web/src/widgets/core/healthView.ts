@@ -629,6 +629,10 @@ export const HEALTH_CSS = `
 /* The figures in a shape chosen over the view's own, the list of programs beside the chart, cores and disks round. */
 .kpis.hk { flex: none; }
 .kpis.hk.one { flex: 1; align-items: center; }
+/* Each figure sits in the middle of its own share of the width, with its dial or on its own. */
+.kpis.hk .kpi.ringed { justify-content: center; }
+.kpis.hk .kpi.ringed .tx { flex: 0 1 auto; }
+.kpis.hk .kpi:not(.ringed, :has(.bar > span, svg.spk)) { text-align: center; }
 .big { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
 .big .kpi b { font-size: calc(30px * var(--fs, 1)); }
 .hv .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
