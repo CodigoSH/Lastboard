@@ -142,8 +142,11 @@ function figure(k: InfraFigure, shape?: Shape): string {
     }, shape);
 }
 
-function valueHtml(v: InfraValue): string {
-    return `<span class="v${v.bad ? ' bad' : ''}" title="${e(v.title)}">${v.tag ? `<small>${e(v.tag)}</small> ` : ''}<bdi dir="ltr">${e(v.text)}</bdi></span>`;
+const valueLength = (v: InfraValue) => (v.tag ? v.tag.length + 1 : 0) + v.text.length;
+
+/** `col` is the length of the longest reading of that column, so that every row's bar is as long as the next. */
+function valueHtml(v: InfraValue, col: number): string {
+    return `<span class="v${v.bad ? ' bad' : ''}" title="${e(v.title)}" style="--col:${col}ch">${v.tag ? `<small>${e(v.tag)}</small> ` : ''}<bdi dir="ltr">${e(v.text)}</bdi></span>`;
 }
 
 /** The ways the list can be drawn besides a row of readings each. */
@@ -162,7 +165,7 @@ function cellHtml(r: InfraRow): string {
 /** How many readings a row has room for beside its name. */
 const valueCount = (w: number): number => (w <= 1 ? 0 : w === 2 ? 1 : w <= 4 ? 2 : 3);
 
-function rowHtml(r: InfraRow, f: InfraFrame, acts: boolean): string {
+function rowHtml(r: InfraRow, f: InfraFrame, acts: boolean, cols: number[]): string {
     const barred = viewOf(f) === 'bars' && f.w >= 3;
     // The bar takes the room of one reading.
     const room = Math.max(0, valueCount(f.w) - (barred ? 1 : 0));
@@ -171,7 +174,7 @@ function rowHtml(r: InfraRow, f: InfraFrame, acts: boolean): string {
         : '<span class="rb"></span>';
     const shown = bar + (r.note !== undefined
         ? (room ? `<span class="v note" title="${e(r.note)}">${e(r.note)}</span>` : '')
-        : r.values.slice(0, room).map(valueHtml).join(''));
+        : r.values.slice(0, room).map((v, n) => valueHtml(v, cols[n]!)).join(''));
     const face = r.face ? `<img src="${e(r.face)}" alt="" loading="lazy">` : FALLBACK_ICON;
     const before = r.before && f.w >= 3 ? `<small>${e(r.before)} · </small>` : '';
     const after = r.after && f.w >= 3 ? `<small> · ${e(r.after)}</small>` : '';
@@ -226,8 +229,10 @@ export function infraHtml(s: InfraSpec, f: InfraFrame): string {
     const acts = tier === 'full' && !grid && !!rows?.some(r => r.actions.length);
     const inRows = new Set(acts ? rows!.flatMap(r => r.actions.map(a => a.id)) : []);
     const buttons = f.w < 3 ? [] : s.buttons.filter(b => b.on.length && !inRows.has(b.id) && (tier === 'full' || b.id === 'start'));
+    const cols: number[] = [];
+    for (const r of rows ?? []) r.values.forEach((v, n) => { cols[n] = Math.max(cols[n] ?? 0, valueLength(v)); });
     const list = !rows ? '' : grid ? `<div class="cells">${rows.map(cellHtml).join('')}</div>`
-        : `<div class="rows">${rows.map(r => rowHtml(r, f, acts)).join('')}</div>`;
+        : `<div class="rows">${rows.map(r => rowHtml(r, f, acts, cols)).join('')}</div>`;
     // The nodes say what the figures would, one by one.
     const head = nodes || !figures ? '' : `<div class="kpis${list ? ' under' : ' mid'}">${figures}</div>`;
     const body = nodes ? `<div class="cols${list ? ' split' : ''}"><div class="side">${nodesHtml(s.nodes, f.t)}</div>${list ? `<div class="side">${list}</div>` : ''}</div>` : list;

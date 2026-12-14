@@ -174,7 +174,10 @@ function cellHtml(r: WRow, f: MonitorFrame): string {
     return `<button type="button" class="cell ${tone}" data-sel="${r.item_id}" title="${e(`${r.name} · ${said}`)}"><i></i><span>${e(r.name) || '—'}</span></button>`;
 }
 
-function rowHtml(r: WRow, s: MonitorSettings, f: MonitorFrame): string {
+const latencyText = (r: WRow, f: MonitorFrame) => (r.status === 'up' && r.latency_ms != null ? `${f.num(r.latency_ms)} ms` : '—');
+
+/** `col` is the length of the longest latency of the list, so that what precedes it lines up across the rows. */
+function rowHtml(r: WRow, s: MonitorSettings, f: MonitorFrame, col: number): string {
     const count = monitorShows(s, 'beats') ? beatCount(f.w) : 0;
     const drawn = !count ? '' : viewOf(f) === 'latency' ? latencyHtml(r, count, f) : beatsHtml(r, count, f);
     const face = r.icon ? `<img src="${e(f.icon(r.icon))}" alt="" loading="lazy">` : FALLBACK_ICON;
@@ -183,7 +186,7 @@ function rowHtml(r: WRow, s: MonitorSettings, f: MonitorFrame): string {
     const uptime = monitorShows(s, 'row_uptime') && f.w >= 4
         ? `<span class="v${r.uptime_pct >= 0 ? level(r.uptime_pct) : ''}" dir="ltr">${r.uptime_pct >= 0 ? `${e(percent(r.uptime_pct, f))} %` : '—'}</span>` : '';
     const latency = monitorShows(s, 'row_latency') && f.w >= 2
-        ? `<span class="v" dir="ltr">${r.status === 'up' && r.latency_ms != null ? `${e(f.num(r.latency_ms))} ms` : '—'}</span>` : '';
+        ? `<span class="v" dir="ltr" style="--col:${col}ch">${e(latencyText(r, f))}</span>` : '';
     const said = f.t(r.status === 'down' ? 'status.unreachable' : r.status === 'up' ? 'status.online' : 'monitorpage.no_checks');
     return `<button type="button" class="row ${tone}" data-sel="${r.item_id}"><span class="ic" title="${e(said)}">${face}</span>`
         + `<span class="n" title="${e(r.name)}">${e(r.name) || '—'}</span>${drawn}${uptime}${latency}</button>`;
@@ -225,8 +228,9 @@ export function monitorHtml(rows: WRow[], s: MonitorSettings, f: MonitorFrame): 
     const list = monitorShows(s, 'services');
     const figures = (f.w >= 4 && f.h >= 3) || !list;
     const head = figures ? `<div class="kpis${list ? ' under' : ' mid'}">${figuresHtml(s, k, f)}</div>` : pillsHtml(s, k, f);
+    const col = Math.max(0, ...shown.map(r => latencyText(r, f).length));
     const body = !list ? '' : viewOf(f) === 'grid' ? `<div class="cells">${shown.map(r => cellHtml(r, f)).join('')}</div>`
-        : `<div class="rows">${shown.map(r => rowHtml(r, s, f)).join('')}</div>`;
+        : `<div class="rows">${shown.map(r => rowHtml(r, s, f, col)).join('')}</div>`;
     return `<div class="w"${list ? ` data-views="${MONITOR_VIEWS.join(' ')}"` : ''}>${head}${body}${footHtml(s, k, f)}</div>`;
 }
 

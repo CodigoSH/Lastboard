@@ -123,3 +123,10 @@ describe('the views', () => {
         expect(html).toContain('data-views="bars grid"');
     });
 });
+
+test('every column of readings is as wide as its longest one, so the bars of all the rows are as long', () => {
+    const reading = (text: string, tag?: string) => ({ text, title: 't', tag });
+    const rows = [row({ values: [reading('3 %'), reading('512 MB')] }), row({ sel: 'h/b', values: [reading('100 %'), reading('1,023 MB', 'mem')] })];
+    const cols = [...draw(5, 3, { rows }).matchAll(/style="--col:(\d+)ch">/g)].map(m => m[1]);
+    expect(cols).toEqual(['5', '12', '5', '12']);
+});

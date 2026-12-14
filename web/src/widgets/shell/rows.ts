@@ -18,7 +18,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .row:focus-visible, .open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .row .n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row.o .n { color: var(--text-dim); }
-.row .v { flex: none; min-width: 48px; text-align: end; font: 600 calc(11px * var(--fs, 1))/1 var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.row .v { flex: none; min-width: max(48px, var(--col, 0ch)); text-align: end; font: 600 calc(11px * var(--fs, 1))/1 var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .row .v.warn { color: var(--warn); } .row .v.bad { color: var(--danger); }
 .ic { flex: none; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 5px; overflow: hidden; border: 1px solid var(--border); background: var(--track); }
 .ic img { width: 100%; height: 100%; object-fit: contain; }

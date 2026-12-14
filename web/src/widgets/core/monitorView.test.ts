@@ -172,3 +172,10 @@ describe('the views', () => {
         expect(draw(5, 1, {}, ROWS)).not.toContain('data-views');
     });
 });
+
+describe('the columns of figures', () => {
+    test('are all as wide as the longest latency, so the checks of every row start at the same place', () => {
+        const rows = [row({ latency_ms: 42 }), row({ item_id: 4, latency_ms: 30000 }), DOWN];
+        expect([...draw(4, 4, {}, rows).matchAll(/style="--col:(\d+)ch">/g)].map(m => m[1])).toEqual(['8', '8', '8']);
+    });
+});
