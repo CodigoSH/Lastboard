@@ -195,7 +195,7 @@ class WidgetConfigModal extends HTMLElement {
         this._lookForm = null;
         if (this.currentItem?.type === 'widget') {
             const { widgetId } = WidgetContentHelper.parse(this.currentItem.content);
-            this._lookForm = initLookForm(this.shadowRoot, this.currentItem.id, widgetId, this._look, look => void this.copyLook(look));
+            this._lookForm = initLookForm(this.shadowRoot, this.currentItem.id, widgetId, this._look, look => void this.copyLook(look), () => this.draftContent());
         }
 
         // Widget-specific bindings
@@ -538,12 +538,39 @@ class WidgetConfigModal extends HTMLElement {
         this.storeShown(newContent, 'note-show', MARKDOWN_PARTS);
     }
 
-    private async readClock(newContent: Record<string, any>, oldContent: Record<string, any>): Promise<void> {
-        const cityInput = this.shadowRoot?.getElementById('clock-city') as HTMLInputElement;
+    /** What the clock's form says, without asking anything of anyone: the zone and the places are the ones already known. */
+    private readClockFields(newContent: Record<string, any>, oldContent: Record<string, any>): void {
         const checked = (id: string) => !!(this.shadowRoot?.getElementById(id) as HTMLInputElement | null)?.checked;
-        const saveBtn = this.shadowRoot?.getElementById('save-btn') as any;
+        const chosen = (id: string) => (this.shadowRoot?.getElementById(id) as AppSelect | null)?.value ?? '';
+        newContent.city = (this.shadowRoot?.getElementById('clock-city') as HTMLInputElement | null)?.value || '';
+        newContent.hour12 = checked('clock-12h');
+        newContent.showDate = checked('clock-date');
+        newContent.showCity = checked('clock-show-city');
+        newContent.showSeconds = checked('clock-seconds');
+        if (checked('clock-foot')) delete newContent.showFoot; else newContent.showFoot = false;
+        if (checked('clock-sun')) newContent.showSun = true; else delete newContent.showSun;
+        const dateFormat = chosen('clock-date-format');
+        if (dateFormat === 'short' || dateFormat === 'numeric') newContent.date_format = dateFormat; else delete newContent.date_format;
+        const face = chosen('clock-face');
+        if (face === 'numbers' || face === 'minimal') newContent.face = face; else delete newContent.face;
+        if (checked('clock-backdrop')) newContent.backdrop = true; else delete newContent.backdrop;
+        const countdown = clockCountdown((this.shadowRoot?.getElementById('clock-countdown-at') as HTMLInputElement | null)?.value ?? '',
+            checked('clock-countdown-yearly'), oldContent.countdown, Date.now());
+        if (countdown) newContent.countdown = countdown; else delete newContent.countdown;
+        this.takeZoneOrder();
+        if (this._clockZones.length) newContent.zones = this._clockZones; else delete newContent.zones;
+        const picked = this._clockPicked;
+        if (picked) {
+            newContent.timezone = picked.timezone;
+            newContent.latitude = picked.latitude;
+            newContent.longitude = picked.longitude;
+        }
+    }
 
-        const city = cityInput?.value || '';
+    private async readClock(newContent: Record<string, any>, oldContent: Record<string, any>): Promise<void> {
+        const saveBtn = this.shadowRoot?.getElementById('save-btn') as any;
+        this.readClockFields(newContent, oldContent);
+        const city = newContent.city as string;
 
         // Show loading state
         if (saveBtn) {
@@ -558,25 +585,8 @@ class WidgetConfigModal extends HTMLElement {
             picked: this._clockPicked?.timezone || null,
             language: i18n.getLocale().code,
         });
-
-        newContent.city = city;
         newContent.timezone = timezone;
-        newContent.hour12 = checked('clock-12h');
-        newContent.showDate = checked('clock-date');
-        newContent.showCity = checked('clock-show-city');
-        newContent.showSeconds = checked('clock-seconds');
-        if (checked('clock-foot')) delete newContent.showFoot; else newContent.showFoot = false;
-        if (checked('clock-sun')) newContent.showSun = true; else delete newContent.showSun;
-        const chosen = (id: string) => (this.shadowRoot?.getElementById(id) as AppSelect | null)?.value ?? '';
-        const dateFormat = chosen('clock-date-format');
-        if (dateFormat === 'short' || dateFormat === 'numeric') newContent.date_format = dateFormat; else delete newContent.date_format;
-        const face = chosen('clock-face');
-        if (face === 'numbers' || face === 'minimal') newContent.face = face; else delete newContent.face;
-        if (checked('clock-backdrop')) newContent.backdrop = true; else delete newContent.backdrop;
-        const countdown = clockCountdown((this.shadowRoot?.getElementById('clock-countdown-at') as HTMLInputElement | null)?.value ?? '',
-            checked('clock-countdown-yearly'), oldContent.countdown, Date.now());
-        if (countdown) newContent.countdown = countdown; else delete newContent.countdown;
-        this.takeZoneOrder();
+
         // A zone keeps where its city is, for its day and night in the world view: known when it was picked, looked up for one that never said.
         this._clockZones = await Promise.all(this._clockZones.map(async z => Number.isFinite(z.latitude) ? z
             : { ...z, ...(await cityPlace(z.city, z.timezone, i18n.getLocale().code) ?? {}) }));
@@ -601,6 +611,26 @@ class WidgetConfigModal extends HTMLElement {
             saveBtn.disabled = false;
             saveBtn.textContent = i18n.t('general.save');
         }
+    }
+
+    /** The content as Save would write it now, with nothing written and nothing asked: what the preview is drawn from. */
+    private draftContent(): Record<string, any> | undefined {
+        const root = this.shadowRoot;
+        if (!root || this.currentItem?.type !== 'widget') return undefined;
+        const saved = typeof this.currentItem.content === 'string' ? JSON.parse(this.currentItem.content) : this.currentItem.content;
+        const next = structuredClone(saved) as Record<string, any>;
+        const widgetId = saved.widgetId;
+        if (widgetId === 'clock') this.readClockFields(next, saved);
+        else if (widgetId === 'weather') this.readWeather(next);
+        else if (widgetId === 'api') readApiForm(root, next, this._savedHeaderNames());
+        else if (widgetId === 'service') Object.assign(next, readServiceForm(root, next as any)?.content);
+        else if (widgetId === 'proxmox') this.readProxmox(next);
+        else if (widgetId === 'monitor') this.readMonitor(next);
+        else if (widgetId === 'docker') this.readDocker(next);
+        else if (widgetId === 'notepad' || widgetId === 'markdown') this.readNote(next, widgetId);
+        else if (widgetId === 'telemetry') this.readTelemetryFields(next);
+        this._writeTitle(next);
+        return next;
     }
 
     /** Keeps only what was turned off, so what a widget learns to show later is on for everyone. */
@@ -769,22 +799,26 @@ class WidgetConfigModal extends HTMLElement {
         }
     }
 
-    /** False when a secret would not save and nothing is to be written. */
-    private async readTelemetry(newContent: Record<string, any>): Promise<boolean> {
+    private readTelemetryFields(newContent: Record<string, any>): ReturnType<typeof readSourceSettings> {
         for (const k of ['source', 'url', 'username', 'header_name', 'cpu_path', 'ram_path', 'ram_used_path', 'ram_total_path', 'temp_path', 'link']) delete newContent[k];
         const root = this.shadowRoot!;
         const settings = readSourceSettings(root);
         Object.assign(newContent, settings);
-        const changes = secretChanges(root);
-        const keep = remoteKeep(settings, changes, savedSecretBoxes(root));
-        if (!await this._saveSecrets(secretsSave(secretsPatch(changes), keep, settings.url || ''))) return false;
-        const intervalInput = this.shadowRoot?.getElementById('telemetry-interval') as HTMLSelectElement;
+        const intervalInput = root.getElementById('telemetry-interval') as HTMLSelectElement;
         newContent.interval = intervalInput ? telemetryInterval(intervalInput.value) : DEFAULT_TELEMETRY_INTERVAL;
-
         const on = (id: string) => !!(root.getElementById(id) as HTMLInputElement | null)?.checked;
         newContent.metrics = METRICS.filter(m => on(`metric-${m}`));
         newContent.show = Object.fromEntries(TELEMETRY_PARTS.map(p => [p, on(`telemetry-show-${p}`)]));
-        return true;
+        return settings;
+    }
+
+    /** False when a secret would not save and nothing is to be written. */
+    private async readTelemetry(newContent: Record<string, any>): Promise<boolean> {
+        const settings = this.readTelemetryFields(newContent);
+        const root = this.shadowRoot!;
+        const changes = secretChanges(root);
+        const keep = remoteKeep(settings, changes, savedSecretBoxes(root));
+        return this._saveSecrets(secretsSave(secretsPatch(changes), keep, settings.url || ''));
     }
 
     /** A widget offers a title; a section has its own field and nothing else does. */
@@ -839,7 +873,7 @@ class WidgetConfigModal extends HTMLElement {
 
         this.shadowRoot.innerHTML = `
             <style>${css}</style>
-            <dialog class="dialog-base" id="modal" aria-label="${i18n.t('widget.add_title') || 'Widget'}">
+            <dialog class="dialog-base${formData.show !== undefined ? ' dialog--cols' : ''}" id="modal" aria-label="${i18n.t('widget.add_title') || 'Widget'}">
                 <div class="modal-header">
                     <div class="integrated-tabs">
                         <button class="tab-btn active" data-tab="general">${widgetId === 'service' ? i18n.t('widget.service.tab_connection') : i18n.t('general.general')}</button>

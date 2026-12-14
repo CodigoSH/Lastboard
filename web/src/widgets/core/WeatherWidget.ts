@@ -219,9 +219,12 @@ class WeatherWidget extends HTMLElement {
     private shape(): Shape { return this._tried ?? readLook(this._config); }
 
     /** The tile as it would be with another look, for the settings to show before it is saved. */
-    drawnWith(shape: Shape): string {
+    drawnWith(shape: Shape, draft?: object): string {
+        const saved = this._config;
+        // What was read is the saved place's weather: another place shows once it is saved.
+        if (draft) this._config = { ...draft as typeof saved, city: saved.city, latitude: saved.latitude, longitude: saved.longitude };
         this._tried = shape;
-        try { return this.body(); } finally { this._tried = null; }
+        try { return this.body(); } finally { this._tried = null; this._config = saved; }
     }
 
     private body(): string {

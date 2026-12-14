@@ -2,6 +2,7 @@ import boardCss from '../../dashboard/BookmarkGrid/BookmarkGrid.css' with { type
 import { escapeHtml as esc } from '../../../services/escape';
 import { i18n } from '../../../services/i18n';
 import { userStore } from '../../../store/userStore';
+import { noteFontSize, noteShows } from '../../../widgets/shell/noteFrame';
 import { falling, marksIn, shownLimit, typedPair, type LimitMark } from '../../../widgets/shell/limits';
 import {
     insideStyle, LOOK_COLOURS, lookParts, PLAIN_LOOK, presetLook, presetsOf, sameLook, tileClass, tileStyle, TINT_MAX, TINT_MIN, VIEWS,
@@ -118,14 +119,15 @@ interface LookForm {
 }
 
 /** Wires the tab. `copy` takes the look to the rest of the board. */
-export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown, start: Look, copy: (look: Look) => void): LookForm {
+export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown, start: Look, copy: (look: Look) => void,
+    draft: () => Record<string, unknown> | undefined = () => undefined): LookForm {
     let look: Look = { ...start };
     const box = root.querySelector<HTMLElement>('.look');
     const form = { look: () => look, check: () => true, shown: () => {} };
     if (!box) return form;
     const range = root.getElementById('look-tint') as HTMLInputElement;
     const levels = root.getElementById('look-levels') as HTMLInputElement;
-    const preview = tilePreview(root.getElementById('look-tile')!, itemId);
+    const preview = tilePreview(root.getElementById('look-tile')!, itemId, draft);
 
     /** Only what would be seen on this tile is offered: a ring needs a share, and a small line, a past. */
     const offer = () => {
@@ -310,14 +312,37 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
     return { look: () => look, check, shown: () => { preview.take(); draw(); } };
 }
 
+/** The pill on the tile's border with the name being written: added, renamed or taken away. */
+function titled(card: HTMLElement, value: unknown): void {
+    const name = typeof value === 'string' ? value : '';
+    let pill = card.querySelector<HTMLElement>(':scope > .widget-title');
+    if (!name && !pill) return;
+    if (name && !pill) {
+        pill = document.createElement('span');
+        pill.className = 'widget-title';
+        card.prepend(pill);
+        card.dataset.top = '12px';
+        card.dataset.kind = ' has-title';
+    }
+    if (!name) {
+        pill!.remove();
+        card.dataset.top = '0px';
+        card.dataset.kind = '';
+        return;
+    }
+    const icon = pill!.querySelector('img');
+    pill!.textContent = name;
+    if (icon) pill!.prepend(icon);
+}
+
 /**
  * The widget as the board has it now, copied: its markup and its styles, not a second widget, which would read
  * its data again and, in a note, open a second editor of the same text. It is drawn with the board's own rules.
  */
-function tilePreview(host: HTMLElement, itemId: number) {
+function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<string, unknown> | undefined) {
     let card: HTMLElement | null = null;
     let inside: HTMLElement | null = null;
-    let source: (HTMLElement & { drawnWith?(look: Look): string }) | null = null;
+    let source: (HTMLElement & { drawnWith?(look: Look, content?: object): string }) | null = null;
 
     const take = () => {
         const tile = document.querySelector('bookmark-grid')?.shadowRoot?.querySelector<HTMLElement>(`.bookmark-grid__card[data-id="${itemId}"]`);
@@ -362,13 +387,22 @@ function tilePreview(host: HTMLElement, itemId: number) {
     const paint = (look: Look, widgetId: unknown) => {
         last = [look, widgetId];
         if (!card || !inside) return;
+        // The preview is of the widget as it would be saved: what the other tabs hold, not only the look.
+        const content = draft();
+        if (content) {
+            titled(card, content.title);
+            if (widgetId === 'notepad' || widgetId === 'markdown') {
+                inside.setAttribute('data-font', noteFontSize(content.fontSize));
+                if (widgetId === 'markdown') inside.toggleAttribute('data-sans', !noteShows(content, 'mono'));
+            }
+        }
         card.className = `bookmark-grid__card${card.dataset.kind}${tileClass(look, false)}`;
         card.style.cssText = `padding: ${card.dataset.top} 0 0 !important; position: absolute; left: 0; top: 0; transform-origin: 0 0; transform: scale(${card.dataset.scale}); ${tileStyle(look, false)}`;
         inside.style.cssText = insideStyle(look, false, widgetId);
         inside.toggleAttribute('data-lined', look.view === 'lined');
         // What is drawn changes too, so the widget itself is asked for it: it has the readings.
         const body = source?.drawnWith && inside.shadowRoot!.querySelector('.root');
-        if (body) body.innerHTML = source!.drawnWith!(look);
+        if (body) body.innerHTML = source!.drawnWith!(look, content);
     };
 
     /** What of this tile can be drawn otherwise, as its widget marks it. */

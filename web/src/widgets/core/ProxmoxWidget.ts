@@ -103,7 +103,11 @@ class ProxmoxWidget extends HTMLElement {
     }
 
     /** The tile as it would be with another look, for the settings to show before it is saved. */
-    drawnWith(shape: Shape): string { return this._tile.drawnWith(shape); }
+    drawnWith(shape: Shape, draft?: object): string {
+        const saved = this._config;
+        if (draft) this._config = this.parseConfig(draft);
+        try { return this._tile.drawnWith(shape); } finally { this._config = saved; }
+    }
 
     connectedCallback() {
         arrive(this);

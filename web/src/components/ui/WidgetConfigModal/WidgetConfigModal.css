@@ -1388,6 +1388,37 @@ dialog.dialog--look {
     width: min(92vw, 880px);
 }
 
+/* A widget that says what it shows has many groups: it takes the same width on every tab, so the window
+   does not jump from one to the next, and sets the groups two abreast where the screen has the room. */
+dialog.dialog--cols {
+    width: min(92vw, 880px);
+}
+
+dialog.dialog--cols .actions app-button {
+    max-width: 260px;
+}
+
+/* A short form of its own does not stretch across all of it; hosts and long fields do. */
+dialog.dialog--cols:not(.dialog--wide) #tab-general {
+    width: 100%;
+    max-width: 600px;
+    box-sizing: border-box;
+    margin-inline: auto;
+}
+
+@media (min-width: 900px) {
+    dialog.dialog--cols #tab-show .svc-form {
+        display: block;
+        columns: 2;
+        column-gap: 16px;
+    }
+
+    dialog.dialog--cols #tab-show .svc-form > * {
+        break-inside: avoid;
+        margin-bottom: 18px;
+    }
+}
+
 dialog.dialog--look .actions app-button {
     max-width: 260px;
 }
