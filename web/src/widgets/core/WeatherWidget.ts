@@ -305,7 +305,7 @@ ${CONTROLS_CSS}
 .sky svg { display: block; width: 100%; height: 100%; }
 .sky.now { width: 30px; height: 30px; margin: 0; align-self: center; color: var(--accent); }
 /* Two figures of one number each are wider than one, and take the room the others leave. */
-.kpi.pair { flex: 1.6; }
+.kpi.pair { flex-grow: 1.6; }
 .foot .hl { flex: none; color: var(--text-main); }
 
 /* Each day a row: its lowest and highest on one scale for the whole week. */

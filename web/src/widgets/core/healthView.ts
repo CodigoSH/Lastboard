@@ -669,11 +669,25 @@ export const HEALTH_CSS = `
 @container hrow (max-width: 220px) {
     .mcs.one .mc { padding: 0 6px; }
 }
+/* Four cells in a tile this narrow have no room to spare on their sides: a full "100" is not cut. */
+@container hrow (max-width: 250px) {
+    .mcs.one .mc { padding: 0 2px; }
+}
 @container hcell (max-width: 92px) {
     .mcs.one .mc b { font-size: calc(24px * var(--fs, 1)); }
 }
 @container hcell (max-width: 64px) {
     .mcs.one .mc b { font-size: calc(17px * var(--fs, 1)); }
+}
+
+/* The row of cells above a chart, by its own width: a full "100" is not cut in a narrow tile. */
+.mcs:not(.one) { container: hcells / inline-size; }
+@container hcells (max-width: 320px) {
+    .mcs:not(.one) .mc { padding: 0 3px; }
+    .mcs:not(.one) .mc b { font-size: calc(22px * var(--fs, 1)); }
+}
+@container hcells (max-width: 250px) {
+    .mcs:not(.one) .mc b { font-size: calc(19px * var(--fs, 1)); }
 }
 
 /* Narrow tiles: smaller figures. */

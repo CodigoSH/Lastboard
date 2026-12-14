@@ -241,9 +241,9 @@ export const MONITOR_CSS = `
 .pl.ok { color: var(--ok); border-color: rgba(var(--ok-rgb), .4); }
 .pl.er { color: var(--danger); border-color: rgba(var(--danger-rgb), .4); }
 /* Time runs left to right in every language: the last reading is at the right. */
-/* A figure is never cut: in a tile short of room its label is, and the others give it theirs. */
-:is(.kpis, .mini) > .kpi, :is(.kpis, .mini) > .kpi.ringed .tx { min-width: min-content; }
-.kpi i { contain: inline-size; }
+/* Beside a ring a figure is not cut either: the ring's own room is what gives. */
+.kpi.ringed .tx { min-width: min-content; }
+.kpi.ringed i { contain: inline-size; }
 /* Four figures are cut short in a narrow tile: the average latency goes, which every row says for itself. */
 .w { container-type: inline-size; }
 @container (max-width: 340px) { :is(.kpis, .mini):has(> :nth-child(4)) > .avg { display: none; } }
