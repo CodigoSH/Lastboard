@@ -510,6 +510,8 @@
   "settings.factory_reset": "Hapus Semua",
   "settings.github": "Kode Sumber",
   "settings.grid_columns": "Jumlah Kolom",
+  "settings.columns_fewer": "Kurangi kolom",
+  "settings.columns_more": "Tambah kolom",
   "settings.import_db": "Pulihkan",
   "settings.language": "Bahasa",
   "settings.light": "Terang",

@@ -510,6 +510,8 @@
   "settings.factory_reset": "پاک کردن همه",
   "settings.github": "کد منبع",
   "settings.grid_columns": "تعداد ستون‌ها",
+  "settings.columns_fewer": "ستون‌های کمتر",
+  "settings.columns_more": "ستون‌های بیشتر",
   "settings.import_db": "بازیابی",
   "settings.language": "زبان",
   "settings.light": "روشن",

@@ -510,6 +510,8 @@
   "settings.factory_reset": "सब कुछ मिटाएं",
   "settings.github": "स्रोत कोड",
   "settings.grid_columns": "Column Count",
+  "settings.columns_fewer": "कम कॉलम",
+  "settings.columns_more": "अधिक कॉलम",
   "settings.import_db": "पुनर्स्थापित करें",
   "settings.language": "भाषा",
   "settings.light": "लाइट",

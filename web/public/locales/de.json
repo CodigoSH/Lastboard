@@ -510,6 +510,8 @@
   "settings.factory_reset": "Alles löschen",
   "settings.github": "Quellcode",
   "settings.grid_columns": "Spalten",
+  "settings.columns_fewer": "Weniger Spalten",
+  "settings.columns_more": "Mehr Spalten",
   "settings.import_db": "Wiederherstellen",
   "settings.language": "Sprache",
   "settings.light": "Hell",

@@ -510,6 +510,8 @@
   "settings.factory_reset": "سب کچھ مٹائیں",
   "settings.github": "سورس کوڈ",
   "settings.grid_columns": "Column Count",
+  "settings.columns_fewer": "کم کالم",
+  "settings.columns_more": "زیادہ کالم",
   "settings.import_db": "بحال کریں",
   "settings.language": "زبان",
   "settings.light": "لائٹ",

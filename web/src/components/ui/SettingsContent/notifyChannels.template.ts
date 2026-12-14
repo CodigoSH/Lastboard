@@ -97,11 +97,11 @@ export function channelsCardHtml(v: CardView, t: T, ctx: RowContext): string {
     const canAddAny = addableTypes(v.channels, v.max).length > 0;
     return `
         <div class="bento-card">
-            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; margin-bottom:20px; gap:12px;">
-                <h3 class="settings-content__title" style="margin:0;">${esc(t('settings.notifications'))}</h3>
+            <div class="settings-content__card-head" style="margin-bottom:16px;">
+                <h3 class="settings-content__title">${esc(t('settings.notifications'))}</h3>
                 ${canAddAny ? `<app-button variant="primary" data-action="add-channel" style="width:auto;">+ ${esc(t('notify.add'))}</app-button>` : ''}
             </div>
-            <p class="settings-content__text-dim" style="font-size: 13px; margin: -12px 0 16px;">${esc(t('notify.desc'))}</p>
+            <p class="settings-content__text-dim" style="font-size: 13px; margin: 0 0 16px;">${esc(t('notify.desc'))}</p>
             ${!v.monitoringOn ? `
             <div class="settings-content__action-row" style="margin-bottom:16px;">
                 <div class="settings-content__action-info"><p>${esc(t('settings.alerts_requires_247'))}</p></div>

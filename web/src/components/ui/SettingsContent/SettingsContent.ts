@@ -11,7 +11,7 @@ import { apiService } from '../../../services/apiService';
 import { importService } from '../../../services/importService';
 import { ImportTooLargeError } from '../../../services/importPlan';
 import { attentionCardHtml, attentionListHtml, serverDialogHtml, supportText, type AttentionItem, type ServerDetails } from './aboutPanel.template';
-import { aboutFmt, aboutT, accountTemplate, deviceName, sessionsListTemplate, type SessionsView, type TwoFactorView, twoFactorIdle, type PasskeysView, passkeysIdle, themeTemplate, personalizationTemplate, usersTemplate, advancedTemplate, dataTemplate, monitoringTemplate, notificationsTemplate, proxmoxTemplate, dockerTemplate, aboutTemplate, updateZoneTemplate, type PxSettingsHost, type PxHostStatus, type DockerRowStatus } from './SettingsContent.template';
+import { aboutFmt, aboutT, accountTemplate, deviceName, sessionsListTemplate, type SessionsView, type TwoFactorView, twoFactorIdle, type PasskeysView, passkeysIdle, themeTemplate, personalizationTemplate, columnsShare, MIN_COLUMNS, MAX_COLUMNS, usersTemplate, advancedTemplate, dataTemplate, monitoringTemplate, notificationsTemplate, proxmoxTemplate, dockerTemplate, aboutTemplate, updateZoneTemplate, type PxSettingsHost, type PxHostStatus, type DockerRowStatus } from './SettingsContent.template';
 import { askProxmox } from '../../../services/proxmoxApi';
 import { sameHostUrl } from '../../../services/proxmoxMatch';
 import { User, UserPreferences } from '../../../types';
@@ -283,6 +283,9 @@ class SettingsContent extends HTMLElement {
                     break;
                 case 'set-accent':
                     this.savePrefs({ accent_color: el.dataset.color! });
+                    break;
+                case 'step-columns':
+                    this.stepColumns(Number(el.dataset.step));
                     break;
                 case 'set-theme':
                     this.savePrefs({ theme: el.dataset.theme! });
@@ -1873,7 +1876,25 @@ class SettingsContent extends HTMLElement {
     updateColumns(value: string) {
         const valSpan = this.shadowRoot!.getElementById('val-grid_columns');
         if (valSpan) valSpan.textContent = value;
+        const control = this.shadowRoot!.getElementById('grid-ctl');
+        control?.style.setProperty('--cols', value);
+        control?.style.setProperty('--fill', columnsShare(Number(value)));
+        control?.querySelectorAll('.grid-ctl__ticks span').forEach(tick => tick.classList.toggle('on', tick.textContent === value));
+        control?.querySelectorAll<HTMLButtonElement>('.grid-ctl__step').forEach(button => {
+            button.disabled = Number(value) === (button.dataset.step === '-1' ? MIN_COLUMNS : MAX_COLUMNS);
+        });
         document.documentElement.style.setProperty('--user-preferred-columns', value);
+    }
+
+    /** One column fewer or more, from the buttons beside the slider. */
+    stepColumns(step: number) {
+        const input = this.shadowRoot!.getElementById('grid-columns-input') as HTMLInputElement | null;
+        if (!input) return;
+        const value = String(Math.min(MAX_COLUMNS, Math.max(MIN_COLUMNS, Number(input.value) + step)));
+        if (value === input.value) return;
+        input.value = value;
+        this.updateColumns(value);
+        void this.commitColumns(value);
     }
 
     // Saved without going through savePrefs on purpose: that re-renders the

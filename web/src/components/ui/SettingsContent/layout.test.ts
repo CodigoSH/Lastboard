@@ -19,13 +19,15 @@ describe('Preferences on a narrow screen', () => {
         }
     });
 
-    it('a title with an add button beside it lets the button drop below it', () => {
+    it('the name of a card with an add button sits on its border, leaving the button a row of its own', () => {
         // "Notificaciones" and its button did not fit side by side at 375px.
         const headers = sources.flatMap(({ code }) =>
-            code.match(/<div style="display:\s*flex;[^"]*">\s*<h3[^\n]*\n[^\n]*<app-button[^>]*data-action="(?:add-|open-add-)[^"]*"/g) ?? []);
+            code.match(/<div class="settings-content__card-head"[^>]*>\s*<h3 class="settings-content__title">[^\n]*\n[^\n]*<app-button[^>]*data-action="(?:add-|open-add-)[^"]*"/g) ?? []);
         // Users, Proxmox, Docker and the alert channels: finding fewer means the pattern stopped matching.
         expect(headers.length).toBe(4);
-        for (const h of headers) expect({ h: h.slice(0, 120), wraps: /flex-wrap:\s*wrap/.test(h) }).toEqual({ h: h.slice(0, 120), wraps: true });
+        const css = readFileSync(join(import.meta.dir, 'SettingsContent.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+        expect(css).toMatch(/\.bento-card \.settings-content__title \{[^}]*position: absolute;/);
+        expect(css).toMatch(/\.settings-content__card-head \{[^}]*flex-wrap: wrap;/);
     });
 });
 

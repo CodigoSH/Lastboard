@@ -510,6 +510,8 @@
   "settings.factory_reset": "모두 지우기",
   "settings.github": "소스 코드",
   "settings.grid_columns": "열 수",
+  "settings.columns_fewer": "열 줄이기",
+  "settings.columns_more": "열 늘리기",
   "settings.import_db": "복원",
   "settings.language": "언어",
   "settings.light": "라이트",

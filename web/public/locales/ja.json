@@ -510,6 +510,8 @@
   "settings.factory_reset": "すべて消去",
   "settings.github": "ソースコード",
   "settings.grid_columns": "列数",
+  "settings.columns_fewer": "列を減らす",
+  "settings.columns_more": "列を増やす",
   "settings.import_db": "复元",
   "settings.language": "言語",
   "settings.light": "ライト",

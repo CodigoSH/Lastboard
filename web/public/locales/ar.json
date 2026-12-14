@@ -510,6 +510,8 @@
   "settings.factory_reset": "مسح كل شيء",
   "settings.github": "كود المصدر",
   "settings.grid_columns": "عدد الأعمدة",
+  "settings.columns_fewer": "أعمدة أقل",
+  "settings.columns_more": "أعمدة أكثر",
   "settings.import_db": "استعادة",
   "settings.language": "اللغة",
   "settings.light": "فاتح",

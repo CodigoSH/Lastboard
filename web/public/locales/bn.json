@@ -510,6 +510,8 @@
   "settings.factory_reset": "সব মুছে ফেলুন",
   "settings.github": "উৎস কোড",
   "settings.grid_columns": "Column Count",
+  "settings.columns_fewer": "কম কলাম",
+  "settings.columns_more": "বেশি কলাম",
   "settings.import_db": "পুনরুদ্ধার করুন",
   "settings.language": "ভাষা",
   "settings.light": "ডার্ক",

@@ -251,7 +251,7 @@ const twoFactorBody = (v: TwoFactorView) => {
 
 export const twoFactorCardTemplate = (v: TwoFactorView) => `
         <div class="bento-card" id="two-factor-card">
-            <div class="two-factor__head">
+            <div class="settings-content__card-head">
                 <h3 class="settings-content__title">${i18n.t('two_factor.title')}</h3>
                 ${v.status === 'ready' && v.enabled && v.step === 'state' ? `<span class="user-role-tag">${i18n.t('two_factor.on')}</span>` : ''}
             </div>
@@ -339,20 +339,16 @@ export const themeTemplate = (prefs: Prefs, colorMap: Record<string, string>, co
              <h3 class="settings-content__title">${i18n.t('settings.appearance')}</h3>
              <label class="settings-content__label">${i18n.t('settings.studio_accent')}</label>
              <div class="settings-content__color-grid">
-                ${colors.map(c => `
-                    <div class="settings-content__color-swatch ${prefs.accent_color === c ? 'settings-content__color-swatch--active' : ''}"
-                         style="background-color: ${colorMap[c]}"
-                         data-action="set-accent" data-color="${esc(c)}">
-                         ${prefs.accent_color === c ? '<svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.42L9 19 21 7l-1.42-1.42z"/></svg>' : ''}
-                    </div>
+                ${colors.map((c, i) => `
+                    <button type="button" class="settings-content__color-swatch ${prefs.accent_color === c ? 'settings-content__color-swatch--active' : ''}"
+                         style="background-color: ${colorMap[c]}" aria-pressed="${prefs.accent_color === c}"
+                         aria-label="${i18n.t('settings.studio_accent')} ${i + 1}"
+                         data-action="set-accent" data-color="${esc(c)}"></button>
                 `).join('')}
-                <div class="settings-content__color-swatch settings-content__color-swatch--custom ${prefs.accent_color.startsWith('#') ? 'settings-content__color-swatch--active' : ''}" 
-                     style="background-color: ${prefs.accent_color.startsWith('#') ? prefs.accent_color : 'transparent'}">
-                     <svg viewBox="0 0 24 24" style="z-index: 5; fill: white; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5)); pointer-events: none;">
-                        <path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5 9c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm3-3c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm5 0c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm3 3c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/>
-                     </svg>
-                     <app-color-picker class="settings-content__swatch-picker" trigger-opacity="0" value="${prefs.accent_color.startsWith('#') ? prefs.accent_color : '#e8520e'}"
-                            data-change="accent-picker"></app-color-picker>
+                <div class="settings-content__color-swatch settings-content__color-swatch--custom ${prefs.accent_color.startsWith('#') ? 'settings-content__color-swatch--active' : ''}"
+                     ${prefs.accent_color.startsWith('#') ? `style="background-color: ${esc(prefs.accent_color)}"` : ''}>
+                     <app-color-picker class="settings-content__swatch-picker" trigger-opacity="0" value="${prefs.accent_color.startsWith('#') ? esc(prefs.accent_color) : '#e8520e'}"
+                            aria-label="${i18n.t('widget.look.other_colour')}" data-change="accent-picker"></app-color-picker>
                 </div>
              </div>
 
@@ -403,6 +399,45 @@ export const themeTemplate = (prefs: Prefs, colorMap: Record<string, string>, co
     </div>
 `;
 
+export const MIN_COLUMNS = 3;
+export const MAX_COLUMNS = 16;
+
+/** A few tiles of fixed widths over three rows: with more columns they take less of the board, as real ones do. */
+const PREVIEW_TILES = [3, 3, 2, 1, 1, 1, 1].map(w => `<i class="grid-ctl__tile" style="grid-column: span ${w}"></i>`).join('')
+    + '<i></i>'.repeat(3 * MAX_COLUMNS);
+
+export const columnsShare = (columns: number) => `${((columns - MIN_COLUMNS) / (MAX_COLUMNS - MIN_COLUMNS)) * 100}%`;
+
+const stepButton = (step: -1 | 1, columns: number) => `
+    <button type="button" class="grid-ctl__step" data-action="step-columns" data-step="${step}"
+            aria-label="${i18n.t(step < 0 ? 'settings.columns_fewer' : 'settings.columns_more')}"
+            ${columns === (step < 0 ? MIN_COLUMNS : MAX_COLUMNS) ? 'disabled' : ''}>${step < 0 ? '−' : '+'}</button>`;
+
+const gridControl = (stored: number) => {
+    const columns = Math.min(MAX_COLUMNS, Math.max(MIN_COLUMNS, Math.round(Number(stored)) || 12));
+    return `
+            <div class="grid-ctl" id="grid-ctl" style="--cols: ${columns}; --fill: ${columnsShare(columns)}">
+                <div class="grid-ctl__board" aria-hidden="true"><div class="grid-ctl__cells">${PREVIEW_TILES}</div></div>
+                <div class="grid-ctl__row">
+                    <div class="grid-ctl__num">
+                        <strong id="val-grid_columns">${columns}</strong>
+                        <label for="grid-columns-input">${i18n.t('settings.grid_columns')}</label>
+                    </div>
+                    ${stepButton(-1, columns)}
+                    <div class="grid-ctl__track">
+                        <input type="range" id="grid-columns-input"
+                               min="${MIN_COLUMNS}" max="${MAX_COLUMNS}" step="1"
+                               value="${columns}"
+                               data-input="update-columns"
+                               data-change="commit-columns">
+                        <div class="grid-ctl__ticks" aria-hidden="true">${Array.from({ length: MAX_COLUMNS - MIN_COLUMNS + 1 }, (_, i) =>
+                            `<span class="${i + MIN_COLUMNS === columns ? 'on' : ''}">${i + MIN_COLUMNS}</span>`).join('')}</div>
+                    </div>
+                    ${stepButton(1, columns)}
+                </div>
+            </div>`;
+};
+
 // One card per topic, each titled after what it holds: the panel's identity,
 // its language/units, and its grid.
 export const personalizationTemplate = (prefs: Prefs) => `
@@ -450,21 +485,9 @@ export const personalizationTemplate = (prefs: Prefs) => `
         <div class="bento-card">
             <h3 class="settings-content__title">${i18n.t('settings.grid_layout')}</h3>
 
-            <div class="settings-content__personalization-grid">
-                <div class="settings-content__slider-group">
-                    <div class="settings-content__slider-header">
-                        <label class="settings-content__slider-label" for="grid-columns-input">${i18n.t('settings.grid_columns')}</label>
-                        <span class="settings-content__slider-value" id="val-grid_columns">${prefs.grid_columns || 12}</span>
-                    </div>
-                    <input type="range" id="grid-columns-input"
-                           min="3" max="16" step="1"
-                           value="${prefs.grid_columns || 12}"
-                           data-input="update-columns"
-                           data-change="commit-columns">
-                </div>
-            </div>
-            
-            <p class="settings-content__text-dim" style="font-size: 11px; margin-top: 24px; font-family: var(--font-mono);">
+            ${gridControl(prefs.grid_columns || 12)}
+
+            <p class="settings-content__text-dim" style="font-size: 11px; margin-top: 12px;">
                 ${i18n.t('settings.density_desc')}
             </p>
         </div>
@@ -474,8 +497,8 @@ export const personalizationTemplate = (prefs: Prefs) => `
 export const usersTemplate = (users: any[]) => `
     <div class="bento-grid">
         <div class="bento-card">
-            <div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-                <h3 class="settings-content__title" style="margin: 0;">${i18n.t('settings.users')}</h3>
+            <div class="settings-content__card-head" style="margin-bottom:16px;">
+                <h3 class="settings-content__title">${i18n.t('settings.users')}</h3>
                 <app-button variant="primary" data-action="open-add-user" style="width: auto;">+ ${i18n.t('action.add_user')}</app-button>
             </div>
 
@@ -796,11 +819,11 @@ export const proxmoxTemplate = (
     return `
     <div class="bento-grid">
         <div class="bento-card">
-            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; margin-bottom:20px; gap:12px;">
-                <h3 class="settings-content__title" style="margin:0;">${i18n.t('widget.proxmox.name')}</h3>
+            <div class="settings-content__card-head" style="margin-bottom:16px;">
+                <h3 class="settings-content__title">${i18n.t('widget.proxmox.name')}</h3>
                 <app-button variant="primary" data-action="add-proxmox-host" style="width:auto;">+ ${i18n.t('settings.proxmox_add')}</app-button>
             </div>
-            <p class="settings-content__text-dim" style="font-size: 13px; margin: -12px 0 16px;">${i18n.t('settings.proxmox_desc')}</p>
+            <p class="settings-content__text-dim" style="font-size: 13px; margin: 0 0 16px;">${i18n.t('settings.proxmox_desc')}</p>
 
             <div class="settings-content__user-list">
                 ${hosts.map((h, i) => proxmoxRow(h, i, status[h.id || String(i)])).join('')}
@@ -946,11 +969,11 @@ export const dockerTemplate = (
     return `
     <div class="bento-grid">
         <div class="bento-card">
-            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; margin-bottom:20px; gap:12px;">
-                <h3 class="settings-content__title" style="margin:0;">${i18n.t('widget.docker.name')}</h3>
+            <div class="settings-content__card-head" style="margin-bottom:16px;">
+                <h3 class="settings-content__title">${i18n.t('widget.docker.name')}</h3>
                 <app-button variant="primary" data-action="add-docker-host" style="width:auto;">+ ${i18n.t('docker.add_new_host')}</app-button>
             </div>
-            <p class="settings-content__text-dim" style="font-size: 13px; margin: -12px 0 16px;">${i18n.t('settings.docker_hosts_desc')}</p>
+            <p class="settings-content__text-dim" style="font-size: 13px; margin: 0 0 16px;">${i18n.t('settings.docker_hosts_desc')}</p>
             ${dk.admin ? '' : `<p class="settings-content__text-dim" style="font-size: 13px; margin: 0 0 16px;">${i18n.t('settings.docker_member_note')}</p>`}
 
             <div class="settings-content__user-list">

@@ -510,6 +510,8 @@
   "settings.factory_reset": "Διαγραφή όλων",
   "settings.github": "Πηγαίος κώδικας",
   "settings.grid_columns": "Αριθμός Στηλών",
+  "settings.columns_fewer": "Λιγότερες στήλες",
+  "settings.columns_more": "Περισσότερες στήλες",
   "settings.import_db": "Επαναφορά",
   "settings.language": "Γλώσσα",
   "settings.light": "Φωτεινό",

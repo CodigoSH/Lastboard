@@ -510,6 +510,8 @@
   "settings.factory_reset": "Стереть всё",
   "settings.github": "Исходный код",
   "settings.grid_columns": "Количество столбцов",
+  "settings.columns_fewer": "Меньше столбцов",
+  "settings.columns_more": "Больше столбцов",
   "settings.import_db": "Восстановить",
   "settings.language": "Язык",
   "settings.light": "Светлая",

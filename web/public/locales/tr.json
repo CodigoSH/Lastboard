@@ -510,6 +510,8 @@
   "settings.factory_reset": "Her Şeyi Sil",
   "settings.github": "Kaynak Kodu",
   "settings.grid_columns": "Sütun Sayısı",
+  "settings.columns_fewer": "Daha az sütun",
+  "settings.columns_more": "Daha çok sütun",
   "settings.import_db": "Geri Yükle",
   "settings.language": "Dil",
   "settings.light": "Açık",

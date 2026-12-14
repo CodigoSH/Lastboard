@@ -510,6 +510,8 @@
   "settings.factory_reset": "Wymaż wszystko",
   "settings.github": "Kod źródłowy",
   "settings.grid_columns": "Liczba kolumn",
+  "settings.columns_fewer": "Mniej kolumn",
+  "settings.columns_more": "Więcej kolumn",
   "settings.import_db": "Przywróć",
   "settings.language": "Język",
   "settings.light": "Jasny",

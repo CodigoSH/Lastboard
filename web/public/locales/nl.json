@@ -510,6 +510,8 @@
   "settings.factory_reset": "Alles wissen",
   "settings.github": "Broncode",
   "settings.grid_columns": "Kolommen",
+  "settings.columns_fewer": "Minder kolommen",
+  "settings.columns_more": "Meer kolommen",
   "settings.import_db": "Herstellen",
   "settings.language": "Taal",
   "settings.light": "Licht",

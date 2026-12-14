@@ -510,6 +510,8 @@
   "settings.factory_reset": "清除所有数据",
   "settings.github": "源代码",
   "settings.grid_columns": "列数",
+  "settings.columns_fewer": "减少列数",
+  "settings.columns_more": "增加列数",
   "settings.import_db": "恢复",
   "settings.language": "语言",
   "settings.light": "浅色",

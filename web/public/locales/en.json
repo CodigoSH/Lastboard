@@ -510,6 +510,8 @@
   "settings.factory_reset": "Wipe Everything",
   "settings.github": "Source Code",
   "settings.grid_columns": "Columns",
+  "settings.columns_fewer": "Fewer columns",
+  "settings.columns_more": "More columns",
   "settings.import_db": "Restore",
   "settings.language": "Language",
   "settings.light": "Light",
