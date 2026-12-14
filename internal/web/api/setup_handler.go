@@ -123,7 +123,7 @@ func (h *SetupHandler) SetupSystem(w http.ResponseWriter, r *http.Request) {
 	// Assign seeded dashboard items to the new admin
 	var adminID int
 	if err := tx.QueryRowContext(r.Context(), "SELECT id FROM users WHERE username = ?", input.Username).Scan(&adminID); err == nil {
-		if err := SeedDefaultItems(tx, adminID); err != nil {
+		if err := SeedDefaultItems(tx, adminID, true); err != nil {
 			slog.Warn("Setup: failed to seed default items", "admin_id", adminID, "error", err)
 		}
 	}

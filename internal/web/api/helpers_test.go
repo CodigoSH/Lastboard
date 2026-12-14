@@ -82,7 +82,7 @@ func TestSeedDefaultItems(t *testing.T) {
 	if err != nil {
 		t.Fatalf("begin tx: %v", err)
 	}
-	if err := SeedDefaultItems(tx, userID); err != nil {
+	if err := SeedDefaultItems(tx, userID, true); err != nil {
 		tx.Rollback()
 		t.Fatalf("SeedDefaultItems: %v", err)
 	}
@@ -152,7 +152,7 @@ func TestSeedDefaultItems_Idempotent(t *testing.T) {
 
 	for i := 0; i < 2; i++ {
 		tx, _ := db.Begin()
-		if err := SeedDefaultItems(tx, userID); err != nil {
+		if err := SeedDefaultItems(tx, userID, true); err != nil {
 			tx.Rollback()
 			t.Fatalf("SeedDefaultItems call %d: %v", i+1, err)
 		}

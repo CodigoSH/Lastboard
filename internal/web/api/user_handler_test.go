@@ -250,6 +250,41 @@ func TestCreateUser_Success(t *testing.T) {
 	}
 }
 
+// An account that may not change its board is not told to open edit mode.
+func TestCreateUser_StarterTextFollowsWhatTheAccountMayDo(t *testing.T) {
+	server, db, cleanup := setupFullServer(t)
+	defer cleanup()
+
+	createUser(t, db.DB, "admin", "password", "admin")
+	s := doLogin(t, server.URL, "admin", "password")
+
+	for profile, mentions := range map[string]bool{"viewer": false, "standard": true} {
+		body := fmt.Sprintf(`{"username":"%s1","password":"securepass","admin_password":"password","profile":%q}`, profile, profile)
+		req, _ := http.NewRequest("POST", server.URL+"/api/users", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		s.attach(req)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatalf("request failed: %v", err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusCreated {
+			t.Fatalf("%s: expected 201, got %d", profile, resp.StatusCode)
+		}
+		var texts, editing int
+		if err := db.DB.QueryRow(`
+			SELECT COUNT(*), COALESCE(SUM(instr(lower(json_extract(i.content, '$.text')), 'edit mode') > 0), 0)
+			FROM items i JOIN users u ON u.id = i.user_id
+			WHERE u.username = ? AND json_extract(i.content, '$.widgetId') IN ('markdown', 'notepad')`,
+			profile+"1").Scan(&texts, &editing); err != nil {
+			t.Fatalf("%s: %v", profile, err)
+		}
+		if texts != 2 || (editing > 0) != mentions {
+			t.Errorf("%s: %d starter texts, %d mention edit mode (want a mention: %v)", profile, texts, editing, mentions)
+		}
+	}
+}
+
 func TestCreateUser_DuplicateUsername(t *testing.T) {
 	server, db, cleanup := setupFullServer(t)
 	defer cleanup()

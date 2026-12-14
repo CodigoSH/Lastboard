@@ -88,6 +88,16 @@ const seedNotepadHTML = "<div><b>Quick notes</b> ✍️</div><div><br></div>" +
 	"<div>• Drag any tile to rearrange it</div>" +
 	"<div>• Add your own bookmarks &amp; widgets</div>"
 
+// The same two tiles for an account that may not change its board: it has no
+// edit mode to be sent to, and could not rewrite a note that said so.
+const seedViewerWelcomeMarkdown = "# Welcome 👋\n" +
+	"Your services and widgets, one click away.\n" +
+	"[Read the docs →](https://codigosh.com/docs/lastboard/)"
+
+const seedViewerNotepadHTML = "<div><b>Quick notes</b> ✍️</div><div><br></div>" +
+	"<div>• Click a tile to open its service</div>" +
+	"<div>• Search from the top bar</div>"
+
 // SeedDefaultItems inserts the default dashboard items for a new user.
 //
 // This is the starter board of a new install and of a new account: one board
@@ -96,17 +106,25 @@ const seedNotepadHTML = "<div><b>Quick notes</b> ✍️</div><div><br></div>" +
 // with web/src/widgets/registry.ts — a stale seed is how new installs ended up
 // with a 2x1 telemetry widget.
 //
+// canEdit is whether the account may change its board; it decides what the
+// welcome and the notes say.
+//
 // Items are inserted with a NULL dashboard_id on purpose: they are adopted by
 // the user's default dashboard the first time the dashboard list is requested.
-func SeedDefaultItems(tx *sql.Tx, userID int) error {
+func SeedDefaultItems(tx *sql.Tx, userID int, canEdit bool) error {
+	welcome, notes := seedWelcomeMarkdown, seedNotepadHTML
+	if !canEdit {
+		welcome, notes = seedViewerWelcomeMarkdown, seedViewerNotepadHTML
+	}
+
 	// ── Widgets (row 1-2) ────────────────────────────────────────────────
 	widgets := []struct {
 		x, y, w, h int
 		content    string
 	}{
-		{1, 1, 4, 2, `{"widgetId":"markdown","text":` + jsonString(seedWelcomeMarkdown) + `}`},
+		{1, 1, 4, 2, `{"widgetId":"markdown","text":` + jsonString(welcome) + `}`},
 		{5, 1, 3, 2, `{"widgetId":"weather","city":"Madrid","latitude":40.4168,"longitude":-3.7038,"unit":"celsius","showForecast":true,"forecastDays":6}`},
-		{8, 1, 2, 2, `{"widgetId":"notepad","text":` + jsonString(seedNotepadHTML) + `}`},
+		{8, 1, 2, 2, `{"widgetId":"notepad","text":` + jsonString(notes) + `}`},
 		{10, 1, 2, 1, `{"widgetId":"clock","city":"Madrid","timezone":"Europe/Madrid","hour12":false,"showDate":true,"showSeconds":true,"showCity":true}`},
 		{10, 2, 3, 1, `{"widgetId":"telemetry","interval":5000}`},
 	}
