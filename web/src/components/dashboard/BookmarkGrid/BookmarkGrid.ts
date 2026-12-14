@@ -343,10 +343,10 @@ class BookmarkGrid extends HTMLElement {
         root.removeEventListener('click', this._boundActionClick);
         root.addEventListener('click', this._boundActionClick);
 
-        root.removeEventListener('mouseover', this._boundStatusOver);
-        root.addEventListener('mouseover', this._boundStatusOver);
-        root.removeEventListener('mouseout', this._boundStatusOut);
-        root.addEventListener('mouseout', this._boundStatusOut);
+        root.removeEventListener('pointerover', this._boundStatusOver);
+        root.addEventListener('pointerover', this._boundStatusOver);
+        root.removeEventListener('pointerout', this._boundStatusOut);
+        root.addEventListener('pointerout', this._boundStatusOut);
     }
 
     // --- Status dot hover tooltip (quick glance; click opens the full drawer) ---
@@ -358,6 +358,8 @@ class BookmarkGrid extends HTMLElement {
     private static readonly TIP_TTL = 30000; // ms
 
     private _onStatusOver(e: Event) {
+        // A finger has nothing to hover with: its press opens the panel, and a tip would land on top of it.
+        if ((e as PointerEvent).pointerType !== 'mouse') return;
         const dot = (e.target as HTMLElement)?.closest?.('.status-indicator');
         if (!dot) return;
         const card = dot.closest('[data-id]') as HTMLElement | null;
@@ -385,6 +387,11 @@ class BookmarkGrid extends HTMLElement {
         // Ignore moves within the same dot.
         const to = (e as MouseEvent).relatedTarget as Node | null;
         if (to && dot.contains(to)) return;
+        this._dropStatusTip();
+    }
+
+    /** Takes the tip away, and with it the one still waiting to show. */
+    private _dropStatusTip() {
         this._tipHoverId = 0;
         if (this._tipTimer) { clearTimeout(this._tipTimer); this._tipTimer = null; }
         hideStatusTip();
@@ -452,7 +459,7 @@ class BookmarkGrid extends HTMLElement {
         if (statusDot && this._mayMonitor()) {
             e.preventDefault();
             e.stopPropagation();
-            hideStatusTip();
+            this._dropStatusTip();
             const card = statusDot.closest('[data-id]') as HTMLElement | null;
             const id = parseInt(card?.dataset.id || '0');
             if (id) {
