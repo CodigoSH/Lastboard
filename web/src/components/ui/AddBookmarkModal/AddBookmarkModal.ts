@@ -18,6 +18,11 @@ import '../IconSelectionModal/IconSelectionModal'; // Import the new modal
 import '../ColorPicker/ColorPicker';
 import '../Select/Select';
 import css from './AddBookmarkModal.css' with { type: 'text' };
+import lookCss from '../WidgetConfigModal/look.css' with { type: 'text' };
+import { initLookForm, lookFormTemplate, lookSideTemplate } from '../WidgetConfigModal/LookForm';
+import { copyItemLook, itemPreview } from '../WidgetConfigModal/itemLook';
+import { PLAIN_LOOK, readLook, type Look } from '../../../services/widgetLook';
+import type { GridItem } from '../../../types';
 
 /** Each button that opens a dropdown, and the menu it opens. */
 const DROPDOWNS: [button: string, menu: string][] = [
@@ -25,11 +30,6 @@ const DROPDOWNS: [button: string, menu: string][] = [
     ['#status-pos-btn', 'status-pos-menu'],
     ['#touch-pos-btn', 'touch-pos-menu'],
     ['#protocol-btn', 'protocol-menu'],
-];
-
-const premiumColors = [
-    '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
-    '#ec4899', '#64748b', '#f8fafc', '#1e293b', '#333333'
 ];
 
 class AddBookmarkModal extends HTMLElement {
@@ -45,12 +45,14 @@ class AddBookmarkModal extends HTMLElement {
     private description: string = '';
     private protocol: string = 'http://';
     private selectedIconName: string | null = null;
-    private color: string = '';
     private statusPosition: string = 'top-right';
     private checkStatus: boolean = false;
     private labelPosition: string = 'bottom';
     private visibleTouch: boolean = true;
-    private borderWidth: number = 1;
+    /** How its tile looks; the look tab keeps it while the form is open. */
+    private look: Look = { ...PLAIN_LOOK };
+    private lookForm: ReturnType<typeof initLookForm> | null = null;
+    private redraw = 0;
     /** How the status is checked, and the HTTP codes that count as up. */
     private checkType: '' | 'http' | 'tcp' = '';
     private okCodes: string = '';
@@ -143,24 +145,6 @@ class AddBookmarkModal extends HTMLElement {
                 this.closeAllDropdowns();
             }
 
-            // Premium Color Swatch Selection
-            const premiumSwatch = target.closest('.premium-color-swatch');
-            if (premiumSwatch && !premiumSwatch.classList.contains('premium-color-swatch--custom')) {
-                e.preventDefault();
-                this.color = (premiumSwatch as HTMLElement).dataset.color!;
-                this.updateTriggers();
-                return;
-            }
-
-            // Border Width Selection
-            const widthBtn = target.closest('.border-width-btn');
-            if (widthBtn) {
-                e.preventDefault();
-                this.borderWidth = parseInt((widthBtn as HTMLElement).dataset.width!);
-                this.updateTriggers();
-                return;
-            }
-
             // Dropdown Selection
             const dropdownItem = target.closest('.dropdown-item');
             if (dropdownItem) {
@@ -208,10 +192,6 @@ class AddBookmarkModal extends HTMLElement {
                 } else {
                     this.url = value;
                 }
-            }
-            if (target.id === 'bookmark-borderColor') {
-                this.color = target.value;
-                this.updateTriggers();
             }
         };
 
@@ -268,22 +248,7 @@ class AddBookmarkModal extends HTMLElement {
             const editing = this.isEditMode ? this.currentItemId : null;
             const board = dashboardStore.getState().currentDashboardId;
             const iconSource = resolveIconUrl(this.selectedIconName);
-            const fields = {
-                label: this.bookmarkTitle.trim(),
-                url: this.protocol + this.url.replace(/^https?:\/\//, ''),
-                description: this.description,
-                iconName: this.selectedIconName,
-                statusCheck: this.checkStatus,
-                checkType: this.checkType,
-                okCodes: this.okCodes,
-                proxmox: this.proxmox,
-                docker: this.docker,
-                statusPos: this.statusPosition,
-                visibleTouch: this.visibleTouch,
-                labelPos: this.labelPosition,
-                color: this.color,
-                borderWidth: this.borderWidth,
-            };
+            const fields = this.fields();
             this.savingForm = form;
             this.showSaving(true);
 
@@ -435,44 +400,6 @@ class AddBookmarkModal extends HTMLElement {
             });
         }
 
-        // Update Border Width Selection
-        root.querySelectorAll('.border-width-btn').forEach(btn => {
-            const w = parseInt((btn as HTMLElement).dataset.width!);
-            btn.classList.toggle('active', w === this.borderWidth);
-        });
-
-        // Update Color Grid Selection
-        root.querySelectorAll('.premium-color-swatch').forEach(swatch => {
-            const el = swatch as HTMLElement;
-            const color = el.dataset.color;
-
-            if (color) {
-                // Preset Swatch
-                if (color === this.color) {
-                    el.classList.add('active');
-                    if (!el.querySelector('svg')) {
-                        el.innerHTML += '<svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.42L9 19 21 7l-1.42-1.42z"/></svg>';
-                    }
-                } else {
-                    el.classList.remove('active');
-                    const svg = el.querySelector('svg');
-                    if (svg) svg.remove();
-                }
-            } else if (el.classList.contains('premium-color-swatch--custom')) {
-                // Custom Swatch
-                const isCustom = !premiumColors.includes(this.color) && this.color !== '';
-                el.classList.toggle('active', isCustom);
-
-                const svg = el.querySelector('svg');
-                if (svg) svg.style.fill = isCustom ? '#fff' : 'rgba(255,255,255,0.4)';
-
-                const input = root.getElementById('bookmark-borderColor') as HTMLInputElement;
-                if (input && isCustom) input.value = this.color;
-
-                if (isCustom) el.style.backgroundColor = this.color;
-                else el.style.backgroundColor = '#333';
-            }
-        });
     }
 
     updateIconPreview() {
@@ -516,7 +443,7 @@ class AddBookmarkModal extends HTMLElement {
     }
 
     closeAllDropdowns(exceptId: string | null = null) {
-        const ids = ['label-pos-menu', 'status-pos-menu', 'touch-pos-menu', 'protocol-menu', 'color-menu'];
+        const ids = ['label-pos-menu', 'status-pos-menu', 'touch-pos-menu', 'protocol-menu'];
         ids.forEach(id => {
             if (id !== exceptId) {
                 const menu = this.shadowRoot!.getElementById(id);
@@ -554,20 +481,22 @@ class AddBookmarkModal extends HTMLElement {
 
     render() {
         const wasOpen = this.dialog?.open;
+        // Drawn again with the dialog up (a change of language): what was chosen stays.
+        if (this.lookForm) this.look = this.lookForm.look();
 
         this.shadowRoot!.innerHTML = `
-            <style>${css}</style>
+            <style>${css}${lookCss}</style>
             ${template({
             title: this.bookmarkTitle,
             url: this.url,
             protocol: this.protocol,
             selectedIcon: this.selectedIconName,
-            color: this.color,
             statusPosition: this.statusPosition,
             checkStatus: this.checkStatus,
             labelPosition: this.labelPosition,
             visibleTouch: this.visibleTouch,
-            borderWidth: this.borderWidth,
+            lookTab: lookFormTemplate('bookmark'),
+            lookSide: lookSideTemplate('bookmark'),
             // The up/down dot is the account's to use or not.
             canWatch: accessAllows(userStore.getUser(), 'watch_status')
         })}
@@ -581,6 +510,9 @@ class AddBookmarkModal extends HTMLElement {
         root.addEventListener('click', this.clickHandler);
         root.addEventListener('submit', this.submitHandler);
         root.addEventListener('input', this.inputHandler);
+        for (const type of ['input', 'change', 'click', 'pointerup']) root.addEventListener(type, this.redrawPreview);
+        this.lookForm = initLookForm(root, this.currentItemId ?? 0, 'bookmark', this.look, look => void this.copyLook(look),
+            () => undefined, host => itemPreview(host, 'bookmark', () => this.draftItem()));
 
         this.pxReady = this.dkReady = false;
         this.fillProxmoxChoices();
@@ -726,6 +658,45 @@ class AddBookmarkModal extends HTMLElement {
         if (hint) hint.textContent = i18n.t(`bookmark.runs_on_${kind}_hint`);
     }
 
+    /** The bookmark as the form has it now. */
+    private fields() {
+        return {
+            label: this.bookmarkTitle.trim(),
+            url: this.protocol + this.url.replace(/^https?:\/\//, ''),
+            description: this.description,
+            iconName: this.selectedIconName,
+            statusCheck: this.checkStatus,
+            checkType: this.checkType,
+            okCodes: this.okCodes,
+            proxmox: this.proxmox,
+            docker: this.docker,
+            statusPos: this.statusPosition,
+            visibleTouch: this.visibleTouch,
+            labelPos: this.labelPosition,
+            look: this.lookForm?.look() ?? this.look,
+        };
+    }
+
+    /** The bookmark as it would be saved, for the preview. */
+    private draftItem() {
+        const stored = dashboardStore.getState().items?.find(i => i.id === this.currentItemId);
+        const item = {
+            id: this.currentItemId ?? 0, type: 'bookmark', x: 1, y: 1, w: 1, h: 1, status: stored?.status,
+            content: bookmarkContent({ ...this.fields(), icon: resolveIconUrl(this.selectedIconName) }),
+        } as GridItem;
+        return { item };
+    }
+
+    /** The preview follows what is written or chosen, once the form has taken it in. */
+    private redrawPreview = () => {
+        clearTimeout(this.redraw);
+        this.redraw = window.setTimeout(() => this.lookForm?.redraw(), 0);
+    };
+
+    private async copyLook(look: Look) {
+        if (!await copyItemLook(look, 'bookmark')) window.notifier?.show(i18n.t('general.error'), 'error');
+    }
+
     open() {
         this.resetState();
         this.isEditMode = false;
@@ -754,10 +725,9 @@ class AddBookmarkModal extends HTMLElement {
         // Text only: the export would leave out a bookmark whose description were anything else.
         this.description = typeof content.description === 'string' ? content.description : '';
         this.selectedIconName = iconForEdit(content);
-        this.color = content.borderColor || '';
+        this.look = readLook(content);
         this.labelPosition = content.labelPos || 'bottom';
         this.visibleTouch = (content.visibleTouch !== false);
-        this.borderWidth = content.borderWidth || 1;
         this.checkType = content.checkType === 'http' || content.checkType === 'tcp' ? content.checkType : '';
         this.okCodes = typeof content.okCodes === 'string' ? content.okCodes : '';
         this.proxmox = (content.proxmox && content.proxmox.vmid)
@@ -807,12 +777,12 @@ class AddBookmarkModal extends HTMLElement {
         this.description = '';
         this.protocol = 'http://';
         this.selectedIconName = null;
-        this.color = '';
+        this.look = { ...PLAIN_LOOK };
+        this.lookForm = null;
         this.statusPosition = 'top-right';
         this.checkStatus = false;
         this.labelPosition = 'bottom';
         this.visibleTouch = true;
-        this.borderWidth = 1;
         this.checkType = '';
         this.okCodes = '';
         this.currentItemId = null;

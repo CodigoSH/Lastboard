@@ -9,8 +9,14 @@ import { accessAllows, widgetAllowed } from '../../../services/access';
 import { statusCorner } from '../../../services/bookmarkContent';
 import { resolveIconUrl } from '../../../services/iconUrl';
 import { userStore } from '../../../store/userStore';
-import { insideStyle, readLook, tileClass, tileStyle } from '../../../services/widgetLook';
+import { insideStyle, itemStyle, readLook, tileClass, tileStyle } from '../../../services/widgetLook';
 import { cleanWidgetTitle, widgetTakesPill } from '../../../services/widgetTitle';
+
+/** A bookmark's or a section's look: its border, then what else its owner chose. */
+const itemLook = (data: any, isEditing: boolean) => {
+    const look = readLook(data);
+    return { css: `${borderStyle(data ?? {}, isEditing)} ${itemStyle(look, isEditing)}`, side: tileClass(look, isEditing) };
+};
 
 /**
  * The border an item was given, as the variables its edge is drawn from: its own border and its pill's read the
@@ -106,13 +112,14 @@ export const template = ({ bookmarks, isEditing, isLoading, isSearching, isTouch
         if (isSection) {
             const children = getChildren(b.id);
             const title = (data.title || '').trim();
+            const look = itemLook(data, isEditing);
 
             return `
-            <fieldset class="bookmark-grid__section${sel.has(b.id) ? ' is-selected' : ''}"
+            <fieldset class="bookmark-grid__section${look.side}${sel.has(b.id) ? ' is-selected' : ''}"
                data-id="${b.id}"
                data-orig-x="${b.x}" data-orig-y="${b.y}"
                draggable="${isEditing && !isTouchDevice}"
-               style="--x: ${vPos.x}; --y: ${vPos.y}; --w: ${clampedW}; --h: ${displayH}; ${borderStyle(data, isEditing)}">
+               style="--x: ${vPos.x}; --y: ${vPos.y}; --w: ${clampedW}; --h: ${displayH}; ${look.css}">
                ${cardControl(b.id, isEditing, selecting, sel.has(b.id))}
                ${title ? `<legend class="section-title">${esc(title)}</legend>` : ''}
                <div class="bookmark-grid__nested-content" style="width: 100%; height: 100%;">
@@ -186,13 +193,15 @@ function renderBookmarkCard(b: GridItem, data: any, isEditing: boolean, vPos: { 
     const dotCorner = statusCorner(data.statusPos);
     const labelPosClass = data.labelPos === 'top' ? 'label-top' : (data.labelPos === 'section' ? 'label-section' : (data.labelPos === 'off' ? 'label-off' : ''));
 
+    const look = itemLook(data, isEditing);
+
     return `
-        <a ${hrefAttr} class="bookmark-grid__card ${labelPosClass}${selected ? ' is-selected' : ''}"
+        <a ${hrefAttr} class="bookmark-grid__card ${labelPosClass}${look.side}${selected ? ' is-selected' : ''}"
            draggable="${isEditing && !isTouchDevice}"
            data-id="${b.id}"
            data-type="${b.type}"
            data-orig-x="${b.x}" data-orig-y="${b.y}"
-           style="${vPosStyle} ${borderStyle(data, isEditing)}">
+           style="${vPosStyle} ${look.css}">
 
             ${cardControl(b.id, isEditing, selecting, selected)}
 

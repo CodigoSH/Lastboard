@@ -88,6 +88,19 @@ The first of each widget is the one it shows while nobody chooses another.
 
 Each color row has ten colors and, at the end, one that opens your device's own color picker. The first one, split in two, goes back to the theme's.
 
+## Bookmarks and sections
+
+A [bookmark](../getting-started/bookmarks.md) and a section have the same tab, with what applies to them. Their settings show on the side the one you are editing, drawn with what you pick and write, and nothing changes on the board until you press **Save Changes**.
+
+| Option | What it does |
+| :--- | :--- |
+| **Quick style** | **Normal**, **Tinted**, **Solid**, **Line** or **Clean**, as [above](#quick-style). |
+| **Title color** | The name under, over or inside a bookmark, and the title of a section. |
+| **Background**, **Background color**, **Strength** | As on a widget. |
+| **Border Color**, **Border Width**, **Style**, **Corners**, **Letter size** | As on a widget. The letter size is that of the title. |
+
+**Copy to the other bookmarks…** and **Copy to the other sections…** give what is on screen to every other one of the same kind on the dashboard, after asking. **Back to the original** puts them as the theme draws them.
+
 ## Good to know
 
 - **Text stays readable.** Over a plain color the widget writes in white or in near-black, whichever reads better, in the light theme and in the dark one.
@@ -97,6 +110,6 @@ Each color row has ten colors and, at the end, one that opens your device's own 
 
 ## The same look on the whole dashboard
 
-**Copy to the other widgets…** gives what is on screen to every widget of the dashboard, after asking. It takes the place of the look each one had, except the view of a different kind of widget, and there is no undo. Their data and their options are not touched, and neither are bookmarks and sections, which have [their own border](../getting-started/bookmarks.md).
+**Copy to the other widgets…** gives what is on screen to every widget of the dashboard, after asking. It takes the place of the look each one had, except the view of a different kind of widget, and there is no undo. Their data and their options are not touched, and neither are bookmarks and sections.
 
 **Back to the original** puts every option of the tab back to its default. Press **Save Changes** to keep it.

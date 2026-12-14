@@ -240,6 +240,30 @@ export function tileStyle(look: Look, isEditing: boolean): string {
     ].filter(Boolean).join(' ');
 }
 
+/**
+ * What a bookmark or a section has on top of its border: its ground, the line of its edge, its corners, and the
+ * colour and size of its name. Only what was chosen is written, so one nobody has touched is drawn by the sheet.
+ * The border's colour and width are read by the board itself, as they always were.
+ */
+export function itemStyle(look: Look, isEditing: boolean): string {
+    if (isEditing) return '';
+    const bare = look.bg === 'none';
+    const ground = look.bg === 'tint' ? `color-mix(in srgb, ${look.bgColor} ${look.tint}%, var(--surface))`
+        : look.bg === 'solid' ? look.bgColor : bare ? 'transparent' : '';
+    // Over a colour of its own, the words take the ink that reads on it.
+    const ink = look.bg === 'solid' ? `${INK[takesLightInk(look.bgColor) ? 'light' : 'dark']} --surface-solid: ${look.bgColor};`
+        : look.bg === 'tint' ? '--text-dim: color-mix(in srgb, var(--text-main) 74%, transparent);' : '';
+    return [
+        look.line === 'dashed' ? '--edge-style: dashed;' : '',
+        ground ? `--tile-bg: ${ground};` : '',
+        bare ? '--item-shadow: 0 0 #0000; --tile-blur: none;' : '',
+        look.corners === 'square' ? '--tile-r: 0px;' : look.corners === 'round' ? '--tile-r: 16px;' : '',
+        ink,
+        look.accent ? `--name: ${legible(look.accent)};` : '',
+        look.text !== 'normal' ? `--name-size: ${look.text === 'small' ? 0.9 : 1.15};` : '',
+    ].filter(Boolean).join(' ');
+}
+
 /** The letters of a figure: the round one most widgets have, the one of fixed width, or a thin one. */
 const DIGITS: Record<Exclude<Look['digits'], ''>, string> = {
     round: '--fig-font: var(--font-sans); --fig-weight: 600; --fig-spacing: -.02em;',

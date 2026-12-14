@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { install, StandIns } from '../../../testing/standIns';
+import { PLAIN_LOOK } from '../../../services/widgetLook';
 
 // Saving a bookmark waits while the server stores its icon. In that wait the form can be sent again, closed,
 // or filled with another bookmark, and none of it may change what was sent.
@@ -168,6 +169,19 @@ describe('the description of a bookmark', () => {
         expect(w.updated[0]).toMatchObject({ id: 11, content: { description: 'About Alpha' } });
     });
 
+    test('keeps the look it was given when it is edited, and a new one has the theme\'s', async () => {
+        const w = await opened();
+        const look = { bg: 'tint', bgColor: '#60a5fa', tint: 20, corners: 'round' };
+        w.modal.openForEdit(stored('Alpha', { borderColor: '#4ade80', borderWidth: 3, look }));
+        await save(w);
+        expect(w.updated[0]!.content).toMatchObject({ borderColor: '#4ade80', borderWidth: 3, look });
+        w.modal.open();
+        w.type('Gamma');
+        await save(w);
+        expect(w.added[0]!.content).toMatchObject({ borderColor: '', borderWidth: 1 });
+        expect(w.added[0]!.content.look).toBeUndefined();
+    });
+
     // The export reads it as text: anything else would leave the whole bookmark out of the file.
     test('that is not text is left empty', async () => {
         const w = await opened();
@@ -224,9 +238,10 @@ describe('saving a bookmark while its icon is on the way', () => {
     test('saves what was in the form when it was sent', async () => {
         const w = await opened();
         w.type('Alpha');
-        w.modal.color = '#111111';
+        const edged = (edge: string) => ({ look: () => ({ ...PLAIN_LOOK, edge }), redraw() {} });
+        w.modal.lookForm = edged('#111111');
         const sent = w.send();
-        w.modal.color = '#222222';
+        w.modal.lookForm = edged('#222222');
         w.modal.bookmarkTitle = 'Later';
         w.modal.url = 'later.test';
         w.modal.selectedIconName = 'https://icons.test/Later.png';

@@ -77,6 +77,9 @@ const sample = (name: string) => {
         <i class="${tileClass(look, false).trim()}" style="${tileStyle(look, false)} ${insideStyle(look, false, 'service')}"></i>${esc(t(`widget.look.${name}`))}</button>`;
 };
 
+/** A bookmark or a section: it has no figures, and its accent is the colour of its name. */
+const isItem = (widgetId: unknown) => widgetId === 'bookmark' || widgetId === 'section';
+
 export function lookFormTemplate(widgetId: unknown): string {
     // What any of its views can colour: each is shown while the view on screen has a use for it.
     const parts = { accent: lookParts(widgetId, 'any').accent, second: lookParts(widgetId, 'rain').second, text: lookParts(widgetId).text };
@@ -94,7 +97,7 @@ export function lookFormTemplate(widgetId: unknown): string {
                     <label class="svc-ck" id="look-threshold-row"><input type="checkbox" class="tick" id="look-threshold">${esc(t('widget.look.threshold'))}</label>
                 </div>
                 ${parts.text ? choice('digits', 'widget.look.digits') : ''}`)}</div>
-            ${parts.accent ? group('widget.look.colours', colours('accent', 'widget.look.accent') + (parts.second ? colours('second', 'widget.look.second') : '')) : ''}
+            ${parts.accent ? group('widget.look.colours', colours('accent', isItem(widgetId) ? 'widget.look.name_colour' : 'widget.look.accent') + (parts.second ? colours('second', 'widget.look.second') : '')) : ''}
             ${group('widget.look.background', `${choice('bg', 'widget.look.background')}${colours('bgColor', 'widget.look.bg_colour')}
                 <label class="look-opt" id="look-tint-row"><span class="look-lab">${esc(t('widget.look.strength'))} <output id="look-tint-value" dir="ltr"></output></span>
                     <input type="range" id="look-tint" min="${TINT_MIN}" max="${TINT_MAX}"></label>`)}
@@ -109,11 +112,12 @@ export function lookFormTemplate(widgetId: unknown): string {
  * What stays beside the form on every tab: the widget drawn as it would be saved, and the two buttons that act on
  * its whole look.
  */
-export function lookSideTemplate(): string {
+export function lookSideTemplate(widgetId?: unknown): string {
+    const copy = widgetId === 'bookmark' ? 'widget.look.copy_bookmarks' : widgetId === 'section' ? 'widget.look.copy_sections' : 'widget.look.copy';
     return `
         <div class="look-stage" role="img" aria-label="${esc(t('widget.look.preview'))}"><div class="look-tile" id="look-tile" inert></div></div>
         <div class="look-foot">
-            <button type="button" class="look-btn" id="look-copy">${esc(t('widget.look.copy'))}</button>
+            <button type="button" class="look-btn" id="look-copy">${esc(t(copy))}</button>
             <button type="button" class="look-btn" id="look-reset">${esc(t('widget.look.reset'))}</button>
         </div>`;
 }
@@ -128,20 +132,35 @@ interface LookForm {
     redraw(): void;
 }
 
+/** What is drawn beside the form, and what of it can be drawn otherwise; null for one with only its look. */
+export interface LookPreview {
+    take(): void;
+    paint(look: Look, widgetId: unknown): void;
+    can(widgetId: unknown): ReturnType<ReturnType<typeof tilePreview>['can']> | null;
+}
+
 /** Wires the tab. `copy` takes the look to the rest of the board. */
 export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown, start: Look, copy: (look: Look) => void,
-    draft: () => Record<string, unknown> | undefined = () => undefined): LookForm {
+    draft: () => Record<string, unknown> | undefined = () => undefined,
+    drawWith?: (host: HTMLElement) => LookPreview): LookForm {
     let look: Look = { ...start };
     const box = root.querySelector<HTMLElement>('.look');
     const form = { look: () => look, check: () => true, shown: () => {}, redraw: () => {} };
     if (!box) return form;
     const range = root.getElementById('look-tint') as HTMLInputElement;
     const levels = root.getElementById('look-levels') as HTMLInputElement;
-    const preview = tilePreview(root.getElementById('look-tile')!, itemId, draft);
+    const host = root.getElementById('look-tile')!;
+    const preview: LookPreview = drawWith?.(host) ?? tilePreview(host, itemId, draft);
 
     /** Only what would be seen on this tile is offered: a ring needs a share, and a small line, a past. */
     const offer = () => {
-        const { share, spark, level, figures, shapes, chart, limit, ownSmooth, ownThreshold, smoothable, views, marks } = preview.can(widgetId);
+        const can = preview.can(widgetId);
+        // A bookmark or a section has nothing drawn inside to choose a shape for.
+        if (!can) {
+            root.getElementById('look-shape')!.hidden = true;
+            return;
+        }
+        const { share, spark, level, figures, shapes, chart, limit, ownSmooth, ownThreshold, smoothable, views, marks } = can;
         offerLimits(marks);
         const row = (key: Choice, on: boolean) => {
             const el = box.querySelector<HTMLElement>(`[data-choice="${key}"]`);

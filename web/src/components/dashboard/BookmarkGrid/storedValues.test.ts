@@ -8,14 +8,12 @@ import { install, StandIns } from '../../../testing/standIns';
 let browser: StandIns;
 let draw: (state: any) => string;
 let editor: (data: any) => string;
-let appearance: (presets: string[], color: any, width: number) => string;
 let users: any;
 
 beforeAll(async () => {
     browser = install();
     ({ template: draw } = await import('./BookmarkGrid.template'));
     ({ template: editor } = await import('../../ui/AddBookmarkModal/AddBookmarkModal.template'));
-    ({ appearanceControlsTemplate: appearance } = await import('../../ui/WidgetConfigModal/WidgetConfigModal.template'));
     ({ userStore: users } = await import('../../../store/userStore'));
     // The store schedules an update check two seconds on; the stand-ins run it at once, and it has to finish while they are in place.
     await browser.updateCheckDone();
@@ -76,6 +74,23 @@ describe('the border of what is on the board', () => {
             expect(styled({ borderWidth })).not.toContain('--edge-w:');
         }
     });
+
+    for (const [kind, items] of KINDS.filter(([k]) => k !== 'a widget')) {
+        test(`the look of ${kind} is written as it was chosen, and nothing else is`, () => {
+            const html = board(items({ borderColor: '#4ade80', borderWidth: 3, look: { bg: 'solid', bgColor: '#1f2937', corners: 'square', line: 'side', accent: '#60a5fa', text: 'large' } }));
+            for (const part of ['--edge: #4ade80;', '--edge-w: 3px;', '--tile-bg: #1f2937;', '--tile-r: 0px;', '--name: color-mix(in srgb, #60a5fa', '--name-size: 1.15;', ' edge-side']) {
+                expect(html).toContain(part);
+            }
+            for (const evil of HOSTILE) expect(board(items({ look: { bg: 'solid', bgColor: evil, accent: evil, line: evil, text: evil } }))).not.toContain('evil.test');
+        });
+
+        test(`${kind} nobody has touched gets no look, and none while editing`, () => {
+            const look = { bg: 'none', accent: '#60a5fa', corners: 'round' };
+            for (const html of [board(items({})), board(items({ look }), true)]) {
+                for (const part of ['--tile-bg', '--tile-r', '--name', '--edge-style', '--item-shadow', ' edge-side']) expect(html).not.toContain(part);
+            }
+        });
+    }
 
     test('a widget\'s look is written as it was chosen, and nothing else is', () => {
         const widget = (look: object, isEditing = false) => board([item('widget', { widgetId: 'api', look })], isEditing);
@@ -150,13 +165,11 @@ const EDITOR = {
 };
 
 describe('the window that edits a bookmark', () => {
-    for (const field of ['title', 'labelPosition', 'color']) {
+    for (const field of ['title', 'labelPosition']) {
         test(`${field} adds neither markup nor styles of its own`, () => {
             for (const value of HOSTILE) {
                 const html = editor({ ...EDITOR, [field]: value });
                 expect(html).not.toContain('<form action');
-                // Only the colour goes into a style; the others are text, which may say anything inside its quotes.
-                if (field === 'color') expect(html).not.toContain('background-image: url(');
             }
         });
     }
@@ -165,25 +178,5 @@ describe('the window that edits a bookmark', () => {
         const html = editor({ ...EDITOR, title: 'Disk "NAS" <1> & 2' });
         expect(html).toContain('value="Disk &quot;NAS&quot; &lt;1&gt; &amp; 2"');
     });
-
-    test('shows a colour of its own as the custom one', () => {
-        const html = editor({ ...EDITOR, color: '#123456' });
-        expect(html).toContain('id="bookmark-borderColor" trigger-opacity="0" value="#123456"');
-        expect(html).toContain('background-color: #123456');
-    });
 });
 
-describe('the window that edits a widget or section', () => {
-    test('the stored colour adds neither markup nor styles of its own', () => {
-        for (const value of HOSTILE) {
-            const html = appearance(['#ef4444'], value, 1);
-            expect(html).not.toContain('evil.test');
-        }
-    });
-
-    test('shows a colour of its own as the custom one', () => {
-        const html = appearance(['#ef4444'], '#123456', 1);
-        expect(html).toContain('id="widget-borderColor" trigger-opacity="0" value="#123456"');
-        expect(html).toContain('background-color: #123456');
-    });
-});

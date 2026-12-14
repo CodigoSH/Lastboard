@@ -46,10 +46,7 @@ A dialog opens with two tabs, **General** and **Personalize**.
 
 ## Personalize Options
 
-The **Personalize** tab controls the tile's appearance:
-
-- **Border Color**: The accent/border color of the tile.
-- **Border Width**: How thick the tile's border is — **Thin**, **Regular** or **Thick**. A label on the top border takes the same color and width.
+The **Personalize** tab controls the tile's appearance: a [quick style](../widgets/personalize.md#quick-style), the color of the title, the background, the border and the size of the letters. Beside the form, on both tabs, is the bookmark as it will be. See [Bookmarks and sections](../widgets/personalize.md#bookmarks-and-sections) for each option.
 
 ### Choosing an icon
 
@@ -81,7 +78,7 @@ Nothing to do: when Lastboard starts it brings in any icon that is still fetched
 
 ## Sections
 
-A **Section** is a container that groups related bookmarks, and widgets, together under a title. Create one from the **Add** menu, then drag bookmarks or widgets into it to nest them. Sections keep large dashboards organized and can be resized like any other item.
+A **Section** is a container that groups related bookmarks, and widgets, together under a title. Create one from the **Add** menu, then drag bookmarks or widgets into it to nest them. Sections keep large dashboards organized and can be resized like any other item. A section's settings have a **Personalize** tab of their own, with [the same options as a bookmark](../widgets/personalize.md#bookmarks-and-sections).
 
 > Bookmarks and sections can also be **moved to another dashboard** — individually or in bulk. See [Dashboards](../using/dashboards.md#moving-items-between-dashboards).
 

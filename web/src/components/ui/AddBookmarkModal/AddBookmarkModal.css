@@ -93,12 +93,13 @@ dialog[open] {
     overflow: hidden;
 }
 
-.modal-form {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
-    overflow: hidden;
+/* The form holds the whole window, whose parts stand in the dialog's own columns. */
+.sheet-form {
+    display: contents;
+}
+
+.dialog--side > icon-selection-modal {
+    position: absolute;
 }
 
 .tab-content {
@@ -142,11 +143,9 @@ dialog[open] {
 .seg button[aria-pressed="true"] { background: var(--surface-active); color: var(--text-main); }
 
 .form-group label {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
     color: var(--label-text);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
 }
 
 .form-group input,
@@ -513,126 +512,3 @@ dialog[open] {
 .btn:active {
     transform: translateY(1px);
 }
-
-/* --- Color Picker Styles --- */
-.color-menu {
-    border-radius: var(--radius);
-    overflow: visible;
-}
-
-/* Force dark check for light presets */
-/* Premium Color Grid */
-.premium-color-grid {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    padding: 4px;
-}
-
-.premium-color-swatch {
-    width: 32px;
-    height: 32px;
-    border-radius: 4px;
-    cursor: pointer;
-    position: relative;
-    transition: all 0.15s var(--ease-standard);
-    border: 2px solid rgba(255, 255, 255, 0.05);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-clip: padding-box;
-}
-
-.premium-color-swatch:hover {
-    transform: scale(1.1);
-    border-color: rgba(255, 255, 255, 0.2);
-    z-index: 2;
-}
-
-.premium-color-swatch.active {
-    border-color: #fff;
-    box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
-    transform: scale(1.05);
-}
-
-.premium-color-swatch svg {
-    width: 18px;
-    height: 18px;
-    fill: #fff;
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
-}
-
-.premium-color-swatch--custom {
-    background: conic-gradient(from 0deg, red, yellow, lime, aqua, blue, magenta, red);
-    overflow: visible;
-    position: relative;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.premium-color-swatch--custom.active {
-    opacity: 1;
-    background-image: none;
-    border-color: #fff;
-    box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
-}
-
-.premium-swatch-picker {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: pointer;
-    border: none;
-    padding: 0;
-    /* Above the swatch it covers, so the click reaches the colour input. */
-    z-index: 10;
-}
-
-/* --- Segmented Control (Border Width) --- */
-.segmented-control {
-    display: flex;
-    background: var(--segmented-bg);
-    padding: 4px;
-    border-radius: 8px;
-    margin-top: 8px;
-    gap: 4px;
-    border: 1px solid var(--border);
-}
-
-.border-width-btn {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 8px;
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    color: var(--text-dim);
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.border-width-btn:hover {
-    background: var(--surface-hover);
-    color: var(--text-main);
-}
-
-.border-width-btn.active {
-    background: var(--surface-active);
-    color: var(--accent);
-    border-color: var(--accent);
-    box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.1);
-}
-
-.border-width-btn span {
-    font-size: 11px;
-    font-weight: 500;
-}
-
-/* Rainbow swatch correction */
-/* Ensure hidden input covers the whole area for clicking */

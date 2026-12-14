@@ -7,24 +7,20 @@ interface AddBookmarkModalData {
     url: string;
     protocol: string;
     selectedIcon: string | null;
-    color: string;
     statusPosition: string;
     checkStatus: boolean;
     labelPosition: string;
     visibleTouch: boolean;
-    borderWidth: number;
+    /** The look tab and what stands beside the form, drawn by the look form itself. */
+    lookTab?: string;
+    lookSide?: string;
     /** Whether the account may have the up/down dot; without it the control is left out. */
     canWatch?: boolean;
 }
 
 import { i18n } from '../../../services/i18n';
-import { escapeHtml, safeColor, safeImageSrc } from '../../../services/escape';
+import { escapeHtml, safeImageSrc } from '../../../services/escape';
 import { resolveIconUrl } from '../../../services/iconUrl';
-
-const premiumColors = [
-    '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
-    '#ec4899', '#64748b', '#f8fafc', '#1e293b', '#333333'
-];
 
 const renderIconPreview = (selectedIcon: string | null) => {
     if (!selectedIcon) {
@@ -34,79 +30,32 @@ const renderIconPreview = (selectedIcon: string | null) => {
     return `<img src="${safeImageSrc(iconUrl)}" alt="icon" style="width: 36px; height: 36px; object-fit: contain;">`;
 };
 
-const renderAppearanceControls = (storedColor: string, borderWidth: number) => {
-    const color = safeColor(storedColor);
-    // Check if color is in presets (ignoring case usually, but here exact strings)
-    const isCustom = !premiumColors.includes(color) && color !== '';
-
-    return `
-    <div class="form-group" style="border-top: 1px solid var(--border); padding-top: 8px; margin-top: 0;">
-        <label>${i18n.t('bookmark.border_color') || 'Border Color'}</label>
-        <div class="premium-color-grid">
-            ${premiumColors.map(c => `
-                <div class="premium-color-swatch ${color === c ? 'active' : ''}" 
-                     style="background-color: ${c}"
-                     data-color="${c}">
-                     ${color === c ? '<svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.42L9 19 21 7l-1.42-1.42z"/></svg>' : ''}
-                </div>
-            `).join('')}
-            
-             <div class="premium-color-swatch premium-color-swatch--custom ${isCustom ? 'active' : ''}" 
-                 style="background-color: ${isCustom ? color : 'transparent'}">
-                 <svg viewBox="0 0 24 24" style="z-index: 5; fill: white; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5)); pointer-events: none;">
-                    <path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5 9c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm3-3c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm5 0c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm3 3c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/>
-                 </svg>
-                 <app-color-picker class="premium-swatch-picker" id="bookmark-borderColor" trigger-opacity="0" value="${isCustom ? color : '#e8520e'}"></app-color-picker>
-            </div>
-        </div>
-    </div>
-
-    <div class="form-group">
-        <label>${i18n.t('bookmark.border_width') || 'Border Width'}</label>
-        <div class="segmented-control">
-            <button type="button" class="border-width-btn ${borderWidth === 1 ? 'active' : ''}" data-width="1">
-                <div style="height: 1px; width: 24px; background: currentColor; opacity: 0.8;"></div>
-                <span>${i18n.t('general.thin') || 'Thin'}</span>
-            </button>
-            <button type="button" class="border-width-btn ${borderWidth === 2 ? 'active' : ''}" data-width="2">
-                <div style="height: 2px; width: 24px; background: currentColor; opacity: 0.8;"></div>
-                <span>${i18n.t('general.regular') || 'Regular'}</span>
-            </button>
-            <button type="button" class="border-width-btn ${borderWidth === 3 ? 'active' : ''}" data-width="3">
-                <div style="height: 3px; width: 24px; background: currentColor; opacity: 0.8;"></div>
-                <span>${i18n.t('general.thick') || 'Thick'}</span>
-            </button>
-        </div>
-    </div>
-    `;
-};
-
 export const template = ({
     title,
     url,
     protocol,
     selectedIcon,
-    color,
     statusPosition,
     checkStatus,
     labelPosition,
     visibleTouch,
-    borderWidth,
-    canWatch = true
+    canWatch = true,
+    lookTab = '',
+    lookSide = ''
 }: AddBookmarkModalData) => `
-    <dialog class="dialog-base" id="modal" aria-label="${i18n.t('bookmark.add')}">
+    <dialog class="dialog-base dialog--side" id="modal" aria-label="${i18n.t('bookmark.add')}">
+        <form class="sheet-form" id="bookmark-form">
         <div class="modal-header">
             <div class="integrated-tabs">
-                <button class="tab-btn active" data-tab="general">${i18n.t('general.general')}</button>
-                <button class="tab-btn" data-tab="customization">${i18n.t('general.customization')}</button>
+                <button type="button" class="tab-btn active" data-tab="general">${i18n.t('general.general')}</button>
+                <button type="button" class="tab-btn" data-tab="customization">${i18n.t('general.customization')}</button>
             </div>
-            <button class="modal-close" id="modal-close" aria-label="${i18n.t('general.close')}">
+            <button type="button" class="modal-close" id="modal-close" aria-label="${i18n.t('general.close')}">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
             </button>
         </div>
         
         <div class="tab-container">
-            <form class="modal-form" id="bookmark-form">
                 <!-- TAB: GENERAL -->
                 <div id="tab-general" class="tab-content active">
                     <div class="form-row" style="display: flex; gap: 12px; align-items: flex-end;">
@@ -235,16 +184,16 @@ export const template = ({
 
                 <!-- TAB: CUSTOMIZATION -->
                 <div id="tab-customization" class="tab-content">
-                    <!-- Appearance Controls -->
-                    ${renderAppearanceControls(color, borderWidth)}
+                    ${lookTab}
                 </div>
-
-                <div class="actions">
-                    <app-button variant="primary" type="submit">${i18n.t('general.save')}</app-button>
-                </div>
-            </form>
         </div>
-        
+        <div class="side">${lookSide}</div>
+
+        <div class="actions">
+            <app-button variant="primary" type="submit">${i18n.t('general.save')}</app-button>
+        </div>
+        </form>
+
         <icon-selection-modal id="icon-modal-component"></icon-selection-modal>
 
         <!-- Dropdown Menu Overlay -->

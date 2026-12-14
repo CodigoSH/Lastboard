@@ -94,7 +94,7 @@
 
 /* Label — fills remaining space, left-aligned */
 :host(.touch-mode) .bookmark-grid__label {
-    font-size: 14px;
+    font-size: calc(14px * var(--name-size, 1));
     text-align: start;
     padding: 0;
     flex: 1;
@@ -127,6 +127,11 @@
     /* The ground and the corners its owner chose for a widget; empty is the theme's. */
     --tile-bg: initial;
     --tile-r: initial;
+    /* The colour and size of its name, when its owner chose them. */
+    --name: initial;
+    --name-size: 1;
+    /* Set when its owner took the background away: the lift goes with it. */
+    --item-shadow: initial;
 
     /* Items positioned by Coordinates (Strict) */
     grid-column: var(--x, auto) / span var(--w, 1);
@@ -135,7 +140,7 @@
     width: 100%;
     background: var(--tile-bg, var(--surface));
     border: var(--edge-w) var(--edge-style) var(--edge, var(--card-border, transparent));
-    box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent), var(--card-shadow);
+    box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent), var(--item-shadow, var(--card-shadow));
     border-radius: var(--tile-r, var(--radius));
 
     /* Responsive Padding */
@@ -227,13 +232,13 @@
     padding: 2px 8px;
     /* EXACT MATCH */
 
-    font-size: 0.65rem;
+    font-size: calc(0.65rem * var(--name-size, 1));
     /* EXACT MATCH */
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     /* EXACT MATCH */
-    color: var(--text-dim);
+    color: var(--name, var(--text-dim));
     line-height: 1.4;
     /* EXACT MATCH */
 
@@ -353,6 +358,7 @@
 }
 
 /* A border on one side only, the one a line of text starts from. */
+.bookmark-grid__section.edge-side,
 .bookmark-grid__card.edge-side:not(:has(> [writing])) {
     border-style: none;
     border-inline-start-style: var(--edge-style);
@@ -595,7 +601,7 @@
     /* wrapper restored */
     /* Responsive Font Size: Controlled scaling for elegance */
     /* Never smaller than 11px, never larger than 18px (standard desktop icon size) */
-    font-size: clamp(11px, 11cqi, 18px);
+    font-size: calc(clamp(11px, 11cqi, 18px) * var(--name-size, 1));
 
     font-weight: 500;
     text-align: center;
@@ -617,13 +623,13 @@
     /* Typography Polish */
     font-family: var(--font-sans);
     letter-spacing: -0.01em;
-    color: var(--text-dim);
+    color: var(--name, var(--text-dim));
     transition: color 0.2s;
 }
 
 /* Highlight label on hover */
 .bookmark-grid__card:hover .bookmark-grid__label {
-    color: var(--text-main);
+    color: var(--name, var(--text-main));
 }
 
 .bookmark-grid__icon-svg {
@@ -670,13 +676,20 @@
     --edge-w: 1px;
     --edge-style: solid;
     --edge-ring: 0px;
+    --tile-bg: initial;
+    --tile-r: initial;
+    --tile-blur: initial;
+    --name: initial;
+    --name-size: 1;
+    /* Set when its owner took the background away: the lift goes with it. */
+    --item-shadow: initial;
 
-    background: var(--surface);
-    backdrop-filter: var(--glass-blur);
-    -webkit-backdrop-filter: var(--glass-blur);
+    background: var(--tile-bg, var(--surface));
+    backdrop-filter: var(--tile-blur, var(--glass-blur));
+    -webkit-backdrop-filter: var(--tile-blur, var(--glass-blur));
     border: var(--edge-w) var(--edge-style) var(--edge, var(--card-border, transparent));
-    box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent), 0 4px 24px rgba(0, 0, 0, 0.05);
-    border-radius: var(--radius);
+    box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent), var(--item-shadow, var(--card-shadow-own, 0 4px 24px rgba(0, 0, 0, 0.05)));
+    border-radius: var(--tile-r, var(--radius));
     grid-column: var(--x) / span var(--w);
     grid-row: var(--y) / span var(--h);
     padding: 12px;
@@ -709,8 +722,8 @@
     width: fit-content;
     z-index: 2;
 
-    color: var(--text-dim);
-    font-size: 0.65rem;
+    color: var(--name, var(--text-dim));
+    font-size: calc(0.65rem * var(--name-size, 1));
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.1em;
@@ -746,14 +759,14 @@
 /* Hover state for title to match section consistency */
 .bookmark-grid__section:hover .section-title {
     border-color: var(--edge, rgba(var(--accent-rgb), 0.3));
-    color: var(--text-dim);
+    color: var(--name, var(--text-dim));
     background: var(--surface-solid);
     box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent), 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 .bookmark-grid__section:hover .section-title:hover {
     /* Allow individual highlight if interacting directly */
-    color: var(--text-main);
+    color: var(--name, var(--text-main));
     border-color: var(--edge, rgba(var(--accent-rgb), 0.5));
 }
 
@@ -805,7 +818,7 @@
    ═══════════════════════════════════════════════════════════════ */
 .bookmark-grid__nested-content .bookmark-grid__card {
     padding: 6% 4% !important;
-    background: transparent;
+    background: var(--tile-bg, transparent);
     box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -816,7 +829,7 @@
 }
 
 .bookmark-grid__nested-content .bookmark-grid__card:hover {
-    background: var(--surface-solid);
+    background: var(--tile-bg, var(--surface-solid));
     box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent), var(--shadow-sm);
 }
 

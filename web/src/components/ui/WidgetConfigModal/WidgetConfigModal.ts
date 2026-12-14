@@ -16,10 +16,12 @@ import '../Select/Select';
 import type { AppSelect } from '../Select/Select';
 import '../ColorPicker/ColorPicker';
 import css from './WidgetConfigModal.css' with { type: 'text' };
+import lookCss from './look.css' with { type: 'text' };
 import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { WidgetContentHelper } from '../../../services/widgetContentHelper';
 import { initLookForm, lookFormTemplate, lookSideTemplate } from './LookForm';
-import { appearanceControlsTemplate, widgetTitleField } from './WidgetConfigModal.template';
+import { widgetTitleField } from './WidgetConfigModal.template';
+import { copyItemLook, itemPreview } from './itemLook';
 import { lookFor, PLAIN_LOOK, readLook, sameLook, writeLook, type Look } from '../../../services/widgetLook';
 import { METRICS, TELEMETRY_PARTS } from '../../../widgets/core/telemetryView';
 import { PLAIN_FORMS, SHOW_FORMS, zoneRows, sectionForm } from './WidgetConfigModal.forms.template';
@@ -76,8 +78,6 @@ class WidgetConfigModal extends HTMLElement {
     private _pickedCity = '';
     /** The clock's other zones, as this edit has them. */
     private _clockZones: ClockZone[] = [];
-    private _selectedColor: string = '#333333';
-    private _selectedBorderWidth: number = 1;
     /** How a widget's tile looks, as it was and as its tab has it now. A section keeps the two above. */
     private _look: Look = { ...PLAIN_LOOK };
     private _lookForm: ReturnType<typeof initLookForm> | null = null;
@@ -86,10 +86,6 @@ class WidgetConfigModal extends HTMLElement {
     /** What the widget on screen keeps secret is not known yet, so it cannot be saved. */
     private _savedUnknown = false;
 
-    private readonly premiumColors = [
-        '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
-        '#ec4899', '#64748b', '#f8fafc', '#1e293b', '#333333'
-    ];
 
     constructor() {
         super();
@@ -130,8 +126,6 @@ class WidgetConfigModal extends HTMLElement {
         } catch (e) {
             console.error('Failed to parse content', e);
         }
-        this._selectedColor = content.borderColor || '';
-        this._selectedBorderWidth = content.borderWidth || 1;
         this._look = readLook(content);
         this._widgetTitle = cleanWidgetTitle(content.title);
 
@@ -197,6 +191,11 @@ class WidgetConfigModal extends HTMLElement {
         if (this.currentItem?.type === 'widget') {
             const { widgetId } = WidgetContentHelper.parse(this.currentItem.content);
             this._lookForm = initLookForm(this.shadowRoot, this.currentItem.id, widgetId, this._look, look => void this.copyLook(look), () => this.draftContent());
+        } else if (this.currentItem?.type === 'section') {
+            this._lookForm = initLookForm(this.shadowRoot, this.currentItem.id, 'section', this._look, look => void this.copySectionLook(look),
+                () => undefined, host => itemPreview(host, 'section', () => this.sectionDraft()));
+        }
+        if (this._lookForm) {
             // The dialog is made anew each time the form is, so these go with it. A row dragged or a button
             // pressed changes the form without an input event.
             const dialog = this.shadowRoot.getElementById('modal');
@@ -264,77 +263,6 @@ class WidgetConfigModal extends HTMLElement {
                 initApiForm(this.shadowRoot, content, { convert: (service, ask, name) => void this.convertToService(service, ask, name) });
             }
         }
-
-        // Appearance Controls Listeners
-        this.shadowRoot.querySelectorAll('.premium-color-swatch').forEach(swatch => {
-            swatch.addEventListener('click', (e) => {
-                const el = e.currentTarget as HTMLElement;
-                if (el.classList.contains('premium-color-swatch--custom')) return; // handled by input
-
-                this._selectedColor = el.dataset.color!;
-                this.updateAppearanceUI();
-            });
-        });
-
-        const colorInput = this.shadowRoot.getElementById('widget-borderColor') as HTMLInputElement;
-        if (colorInput) {
-            colorInput.addEventListener('input', (e) => {
-                this._selectedColor = (e.target as HTMLInputElement).value;
-                this.updateAppearanceUI();
-            });
-        }
-
-        this.shadowRoot.querySelectorAll('.border-width-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                const el = e.currentTarget as HTMLElement;
-                this._selectedBorderWidth = parseInt(el.dataset.width!);
-                this.updateAppearanceUI();
-            });
-        });
-    }
-
-    private updateAppearanceUI() {
-        if (!this.shadowRoot) return;
-
-        // Update Swatches
-        this.shadowRoot.querySelectorAll('.premium-color-swatch').forEach(swatch => {
-            const el = swatch as HTMLElement;
-            const color = el.dataset.color;
-            const isCustom = el.classList.contains('premium-color-swatch--custom');
-
-            if (color) {
-                // Preset
-                if (color === this._selectedColor) {
-                    el.classList.add('active');
-                    if (!el.querySelector('svg')) {
-                        el.innerHTML += '<svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.42L9 19 21 7l-1.42-1.42z"/></svg>';
-                    }
-                } else {
-                    el.classList.remove('active');
-                    const svg = el.querySelector('svg');
-                    if (svg) svg.remove();
-                }
-            } else if (isCustom) {
-                // Custom
-                const isCustomColor = !this.premiumColors.includes(this._selectedColor) && this._selectedColor !== '';
-                el.classList.toggle('active', isCustomColor);
-
-                const svg = el.querySelector('svg');
-                if (svg) svg.style.fill = isCustomColor ? '#fff' : 'rgba(255,255,255,0.4)';
-
-                const input = this.shadowRoot?.getElementById('widget-borderColor') as HTMLInputElement;
-                if (input && isCustomColor) input.value = this._selectedColor;
-
-                if (isCustomColor) el.style.backgroundColor = this._selectedColor;
-                else el.style.backgroundColor = '#333';
-            }
-        });
-
-        // Update Width Buttons
-        this.shadowRoot.querySelectorAll('.border-width-btn').forEach(btn => {
-            const w = parseInt((btn as HTMLElement).dataset.width!);
-            btn.classList.toggle('active', w === this._selectedBorderWidth);
-        });
     }
 
     private switchTab(tabName: string) {
@@ -419,12 +347,7 @@ class WidgetConfigModal extends HTMLElement {
         }
 
         // Persist Appearance
-        if (this.currentItem.type === 'widget') {
-            writeLook(newContent, this._lookForm?.look() ?? this._look);
-        } else {
-            newContent.borderColor = this._selectedColor;
-            newContent.borderWidth = this._selectedBorderWidth;
-        }
+        writeLook(newContent, this._lookForm?.look() ?? this._look);
         this._writeTitle(newContent);
 
         // Optimistic / Store update
@@ -644,6 +567,24 @@ class WidgetConfigModal extends HTMLElement {
         else if (widgetId === 'telemetry') this.readTelemetryFields(next);
         this._writeTitle(next);
         return next;
+    }
+
+    /** The section with the title as it is written, and what is inside it. */
+    private sectionDraft() {
+        const item = this.currentItem;
+        if (!item) return null;
+        const content = typeof item.content === 'string' ? JSON.parse(item.content) : { ...(item.content as object) };
+        const title = this.shadowRoot?.getElementById('section-title') as HTMLInputElement | null;
+        if (title) content.title = title.value;
+        return {
+            item: { ...item, content: JSON.stringify(content) },
+            children: dashboardStore.getState().items.filter(i => i.parent_id === item.id),
+        };
+    }
+
+    private async copySectionLook(look: Look) {
+        this._showSaveError('');
+        if (!await copyItemLook(look, 'section')) this._showSaveError(i18n.t('general.error'));
     }
 
     /** Keeps only what was turned off, so what a widget learns to show later is on for everyone. */
@@ -873,7 +814,7 @@ class WidgetConfigModal extends HTMLElement {
 
             const plain = PLAIN_FORMS.get(widgetId);
             if (plain) return { general: plain(content), show: SHOW_FORMS.get(widgetId)?.(content), customization: appearance() };
-            if (this.currentItem.type === 'section') return { general: sectionForm(content), customization: appearanceControlsTemplate(this.premiumColors, this._selectedColor, this._selectedBorderWidth) };
+            if (this.currentItem.type === 'section') return { general: sectionForm(content), customization: lookFormTemplate('section') };
             if (widgetId === 'proxmox') return this.renderProxmoxForm(content);
             if (widgetId === 'monitor') return this.renderMonitorForm(content);
             if (widgetId === 'docker') return this.renderDockerForm(content);
@@ -883,11 +824,12 @@ class WidgetConfigModal extends HTMLElement {
 
 
         const formData = renderForm();
-        // A widget has its preview beside the form on every tab; a section has only its form.
-        const side = this.currentItem?.type === 'widget' && formData.customization !== '';
+        // A widget or a section has its preview beside the form on every tab.
+        const isSection = this.currentItem?.type === 'section';
+        const side = (this.currentItem?.type === 'widget' || isSection) && formData.customization !== '';
 
         this.shadowRoot.innerHTML = `
-            <style>${css}</style>
+            <style>${css}${lookCss}</style>
             <dialog class="dialog-base${side ? ' dialog--side' : ''}" id="modal" aria-label="${i18n.t('widget.add_title') || 'Widget'}">
                 <div class="modal-header">
                     <div class="integrated-tabs">
@@ -915,7 +857,7 @@ class WidgetConfigModal extends HTMLElement {
                         </div>
                     </div>
                 </div>
-                ${side ? `<div class="side">${lookSideTemplate()}</div>` : ''}
+                ${side ? `<div class="side">${lookSideTemplate(isSection ? 'section' : widgetId)}</div>` : ''}
 
                 <p class="save-error" id="save-error" role="alert" hidden></p>
 

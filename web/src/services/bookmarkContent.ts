@@ -8,6 +8,8 @@
  * opening the editor and pressing save.
  */
 
+import { writeLook, type Look } from './widgetLook';
+
 export interface BookmarkContentInput {
     label: string;
     url: string;
@@ -31,6 +33,8 @@ export interface BookmarkContentInput {
     labelPos?: string;
     color?: string;
     borderWidth?: number;
+    /** How its tile looks, when its owner chose; it has the border's colour and width too. */
+    look?: Look;
 }
 
 const STATUS_CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
@@ -74,7 +78,7 @@ export function bookmarkContent(i: BookmarkContentInput): string {
     const kind = checks ? (i.checkType ?? '') : '';
     // A port check asks for no HTTP answer, so it has no codes to accept.
     const codes = checks && kind !== 'tcp' ? (i.okCodes ?? '').trim() : '';
-    return JSON.stringify({
+    const content: Record<string, unknown> = {
         label: i.label,
         url: i.url,
         description: i.description ?? '',
@@ -94,5 +98,7 @@ export function bookmarkContent(i: BookmarkContentInput): string {
         labelPos: i.labelPos ?? 'bottom',
         borderColor: i.color ?? '',
         borderWidth: i.borderWidth ?? 1,
-    });
+    };
+    if (i.look) writeLook(content, i.look);
+    return JSON.stringify(content);
 }
