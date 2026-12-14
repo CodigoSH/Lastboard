@@ -68,6 +68,12 @@ describe('the demo answers for the API', () => {
         expect((await a.get<{ keys: string[] }>('/api/detect/dismissed')).keys).toEqual(['p:demo/pve|100']);
     });
 
+    test('a saved style is remembered for the visit', async () => {
+        const a = await api();
+        await a.put('/api/look-styles', { styles: [{ name: 'Mine', content: {} }] });
+        expect(await a.get('/api/look-styles')).toEqual({ styles: [{ name: 'Mine', content: {} }] });
+    });
+
     test('a health check is up, and clearing monitor history deletes nothing', async () => {
         const a = await api();
         expect(await a.get('/api/dashboard/health?url=x')).toEqual({ status: 'up' });

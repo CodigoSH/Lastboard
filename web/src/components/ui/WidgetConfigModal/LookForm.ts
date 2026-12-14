@@ -5,9 +5,10 @@ import { userStore } from '../../../store/userStore';
 import { noteFontSize, noteShows } from '../../../widgets/shell/noteFrame';
 import { falling, marksIn, shownLimit, typedPair, type LimitMark } from '../../../widgets/shell/limits';
 import {
-    insideStyle, LOOK_COLOURS, lookParts, PLAIN_LOOK, presetLook, presetsOf, sameLook, tileClass, tileStyle, TINT_MAX, TINT_MIN, VIEWS,
-    type Look,
+    ALPHA_MAX, insideStyle, LOOK_COLOURS, lookParts, PLAIN_LOOK, presetLook, presetsOf, sameLook, styledLook, tileClass, tileStyle,
+    TINT_MAX, TINT_MIN, VIEWS, type Look,
 } from '../../../services/widgetLook';
+import { openLookStyles } from '../LookStylesModal/LookStylesModal';
 
 /**
  * The Personalize tab of a widget: one-click styles, colours, background, border and letters, with the widget
@@ -16,8 +17,8 @@ import {
 
 const t = (key: string, params?: Record<string, string>) => i18n.t(key, params);
 
-type Choice = 'bg' | 'width' | 'line' | 'corners' | 'text' | 'figures' | 'digits' | 'chart' | 'view';
-type Colour = 'accent' | 'second' | 'bgColor' | 'edge';
+type Choice = 'bg' | 'width' | 'line' | 'corners' | 'text' | 'figures' | 'digits' | 'chart' | 'view' | 'pill' | 'shadow' | 'density';
+type Colour = 'accent' | 'second' | 'bgColor' | 'edge' | 'ink' | 'pillColour';
 
 const CHOICES: Record<Exclude<Choice, 'view'>, [value: string, label: string][]> = {
     bg: [['theme', 'widget.look.of_theme'], ['tint', 'widget.look.bg_tint'], ['solid', 'widget.look.bg_solid'], ['none', 'widget.look.bg_none']],
@@ -29,6 +30,9 @@ const CHOICES: Record<Exclude<Choice, 'view'>, [value: string, label: string][]>
     digits: [['round', 'widget.look.digits_round'], ['mono', 'widget.look.digits_mono'], ['thin', 'widget.look.digits_thin']],
     chart: [['line', 'widget.look.chart_line'], ['area', 'widget.look.chart_area'], ['bars', 'widget.look.chart_bars'],
         ['steps', 'widget.look.chart_steps'], ['dots', 'widget.look.chart_dots'], ['heat', 'widget.look.chart_heat']],
+    pill: [['', 'widget.look.pill_edge'], ['fill', 'widget.look.pill_fill'], ['bare', 'widget.look.pill_bare'], ['none', 'widget.look.pill_none']],
+    shadow: [['none', 'widget.look.shadow_none'], ['', 'widget.look.shadow_soft'], ['strong', 'widget.look.shadow_strong']],
+    density: [['tight', 'widget.look.density_tight'], ['', 'widget.look.density_normal'], ['loose', 'widget.look.density_loose']],
 };
 
 /** The same few readings in each way of drawing a chart, for its button. */
@@ -97,28 +101,38 @@ export function lookFormTemplate(widgetId: unknown): string {
                     <label class="svc-ck" id="look-threshold-row"><input type="checkbox" class="tick" id="look-threshold">${esc(t('widget.look.threshold'))}</label>
                 </div>
                 ${parts.text ? choice('digits', 'widget.look.digits') : ''}`)}</div>
-            ${parts.accent ? group('widget.look.colours', colours('accent', isItem(widgetId) ? 'widget.look.name_colour' : 'widget.look.accent') + (parts.second ? colours('second', 'widget.look.second') : '')) : ''}
+            ${group('widget.look.colours', (parts.accent ? colours('accent', isItem(widgetId) ? 'widget.look.name_colour' : 'widget.look.accent') : '')
+                + (parts.second ? colours('second', 'widget.look.second') : '') + colours('ink', 'widget.look.ink'))}
+            ${widgetId === 'bookmark' ? '' : `<div id="look-name">${group('widget.title_label', choice('pill', 'widget.look.pill') + (isItem(widgetId) ? '' : colours('pillColour', 'widget.look.name_colour')))}</div>`}
             ${group('widget.look.background', `${choice('bg', 'widget.look.background')}${colours('bgColor', 'widget.look.bg_colour')}
                 <label class="look-opt" id="look-tint-row"><span class="look-lab">${esc(t('widget.look.strength'))} <output id="look-tint-value" dir="ltr"></output></span>
-                    <input type="range" id="look-tint" min="${TINT_MIN}" max="${TINT_MAX}"></label>`)}
+                    <input type="range" id="look-tint" min="${TINT_MIN}" max="${TINT_MAX}"></label>
+                <label class="look-opt" id="look-alpha-row"><span class="look-lab">${esc(t('widget.look.alpha'))} <output id="look-alpha-value" dir="ltr"></output></span>
+                    <input type="range" id="look-alpha" min="0" max="${ALPHA_MAX}" step="5"></label>
+                ${choice('shadow', 'widget.look.shadow')}`)}
             ${group('widget.look.border', colours('edge', 'bookmark.border_color') + choice('width', 'bookmark.border_width')
                 + choice('line', 'widget.look.line_kind') + choice('corners', 'widget.look.corners')
+                + (isItem(widgetId) ? '' : choice('density', 'widget.look.density'))
                 + (parts.text ? choice('text', 'widget.note.font_size') : ''))}
         </div>
     </div>`;
 }
 
+const footButton = (id: string, label: string, drawing: string) =>
+    `<button type="button" class="look-btn" id="${id}" title="${esc(t(label))}" aria-label="${esc(t(label))}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${drawing}</svg></button>`;
+
 /**
- * What stays beside the form on every tab: the widget drawn as it would be saved, and the two buttons that act on
- * its whole look.
+ * What stays beside the form on every tab: the widget drawn as it would be saved, and the buttons that act on its
+ * whole look: save it as a style, open the saved ones, go back to the original.
  */
-export function lookSideTemplate(widgetId?: unknown): string {
-    const copy = widgetId === 'bookmark' ? 'widget.look.copy_bookmarks' : widgetId === 'section' ? 'widget.look.copy_sections' : 'widget.look.copy';
+export function lookSideTemplate(): string {
     return `
         <div class="look-stage" role="img" aria-label="${esc(t('widget.look.preview'))}"><div class="look-tile" id="look-tile" inert></div></div>
         <div class="look-foot">
-            <button type="button" class="look-btn" id="look-copy">${esc(t(copy))}</button>
-            <button type="button" class="look-btn" id="look-reset">${esc(t('widget.look.reset'))}</button>
+            ${footButton('look-save', 'widget.look.styles_save', '<path d="M12 5v14M5 12h14"/>')}
+            ${footButton('look-styles', 'widget.look.styles', '<circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.7-1.6h2c3 0 5.5-2.5 5.5-5.5C22 6 17.5 2 12 2z"/>')}
+            ${footButton('look-reset', 'widget.look.reset', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>')}
         </div>`;
 }
 
@@ -137,10 +151,12 @@ export interface LookPreview {
     take(): void;
     paint(look: Look, widgetId: unknown): void;
     can(widgetId: unknown): ReturnType<ReturnType<typeof tilePreview>['can']> | null;
+    /** Whether the tile has a name on it to place and colour. */
+    named(): boolean;
 }
 
-/** Wires the tab. `copy` takes the look to the rest of the board. */
-export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown, start: Look, copy: (look: Look) => void,
+/** Wires the tab. `copy` gives a saved style to the rest of the board, and says whether it did. */
+export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown, start: Look, copy: (style: Look) => Promise<boolean>,
     draft: () => Record<string, unknown> | undefined = () => undefined,
     drawWith?: (host: HTMLElement) => LookPreview): LookForm {
     let look: Look = { ...start };
@@ -148,6 +164,8 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
     const form = { look: () => look, check: () => true, shown: () => {}, redraw: () => {} };
     if (!box) return form;
     const range = root.getElementById('look-tint') as HTMLInputElement;
+    const alpha = root.getElementById('look-alpha') as HTMLInputElement;
+    const kind = widgetId === 'bookmark' || widgetId === 'section' ? widgetId : 'widget';
     const levels = root.getElementById('look-levels') as HTMLInputElement;
     const host = root.getElementById('look-tile')!;
     const preview: LookPreview = drawWith?.(host) ?? tilePreview(host, itemId, draft);
@@ -155,6 +173,8 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
     /** Only what would be seen on this tile is offered: a ring needs a share, and a small line, a past. */
     const offer = () => {
         const can = preview.can(widgetId);
+        const air = box.querySelector<HTMLElement>('[data-choice="density"]');
+        if (air) air.hidden = !can?.air;
         // A bookmark or a section has nothing drawn inside to choose a shape for.
         if (!can) {
             root.getElementById('look-shape')!.hidden = true;
@@ -190,8 +210,6 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
             const el = box.querySelector<HTMLElement>(`[data-colour="${key}"]`);
             if (el) el.hidden = !on;
         }
-        const colours = box.querySelector<HTMLElement>('[data-colour="accent"]')?.closest('fieldset');
-        if (colours) colours.hidden = !parts.accent;
         own = { figures, shapes, chart, smooth: ownSmooth, threshold: ownThreshold };
         tickMarks();
     };
@@ -275,6 +293,15 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
     const draw = () => {
         preview.paint(look, widgetId);
         offer();
+        const name = root.getElementById('look-name');
+        if (name) {
+            name.hidden = !preview.named();
+            // A section's name is its frame's own label: it cannot go inside it.
+            name.querySelector<HTMLElement>('[data-value="bare"]')!.hidden = widgetId === 'section';
+            // A section has one colour for its title, under Colours.
+            const colour = name.querySelector<HTMLElement>('[data-colour="pillColour"]');
+            if (colour) colour.hidden = look.pill === 'none';
+        }
         box.querySelectorAll<HTMLElement>('[data-look]').forEach(b => {
             const key = b.dataset.look as keyof Look;
             // A shape chosen in another view, which this one cannot draw, leaves its own lit.
@@ -296,9 +323,16 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
         root.getElementById('look-tint-row')!.hidden = look.bg !== 'tint';
         range.value = String(look.tint);
         root.getElementById('look-tint-value')!.textContent = `${look.tint} %`;
+        root.getElementById('look-alpha-row')!.hidden = look.bg === 'none';
+        alpha.value = String(look.alpha);
+        root.getElementById('look-alpha-value')!.textContent = `${look.alpha} %`;
+        // The filled part of a slider's groove follows its thumb.
+        for (const slider of [range, alpha]) {
+            slider.style.setProperty('--fill', `${(Number(slider.value) - Number(slider.min)) / (Number(slider.max) - Number(slider.min)) * 100}%`);
+        }
     };
     const choose = (key: string, value: string) => {
-        look = { ...look, [key]: key === 'width' || key === 'tint' ? Number(value) : value };
+        look = { ...look, [key]: key === 'width' || key === 'tint' || key === 'alpha' ? Number(value) : value };
         // A colour or a shape for a border that is not there would change nothing: it is wanted, so it is drawn.
         if ((key === 'edge' && value || key === 'line') && look.width === 0) look.width = 1;
         draw();
@@ -329,11 +363,23 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
     });
     // These two stand under the preview, outside the tab.
     root.getElementById('look-reset')!.addEventListener('click', () => { look = { ...PLAIN_LOOK }; shownMarks = []; draw(); });
-    root.getElementById('look-copy')!.addEventListener('click', () => copy(look));
+    const styles = (adding: boolean) => openLookStyles({
+        kind, adding, current: look,
+        apply: style => { look = styledLook(style, look); draw(); },
+        applyAll: async style => {
+            if (!await copy(style)) return false;
+            look = styledLook(style, look);
+            draw();
+            return true;
+        },
+    });
+    root.getElementById('look-save')!.addEventListener('click', () => styles(true));
+    root.getElementById('look-styles')!.addEventListener('click', () => styles(false));
     box.addEventListener('input', e => {
         const el = e.target as HTMLInputElement;
         if (el.closest('#look-limits')) return;
         if (el === range) choose('tint', el.value);
+        else if (el === alpha) choose('alpha', el.value);
         else if (el === levels) { look = { ...look, levels: levels.checked }; draw(); }
         else if (MARKS.includes(el.id.slice(5) as typeof MARKS[number])) { mark(el.id.slice(5) as typeof MARKS[number], el.checked); draw(); }
         else if (el.dataset.pick) choose(el.dataset.pick, el.value.toLowerCase());
@@ -433,7 +479,9 @@ function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<stri
             }
         }
         card.className = `bookmark-grid__card${card.dataset.kind}${tileClass(look, false)}`;
-        card.style.cssText = `padding: ${card.dataset.top} 0 0 !important; position: absolute; left: 0; top: 0; transform-origin: 0 0; transform: scale(${card.dataset.scale}); ${tileStyle(look, false)}`;
+        // A name inside the tile, or none, leaves no room for a pill above.
+        const top = look.pill === 'bare' || look.pill === 'none' ? '0px' : card.dataset.top;
+        card.style.cssText = `padding: ${top} 0 0 !important; position: absolute; left: 0; top: 0; transform-origin: 0 0; transform: scale(${card.dataset.scale}); ${tileStyle(look, false)}`;
         inside.style.cssText = insideStyle(look, false, widgetId);
         inside.toggleAttribute('data-lined', look.view === 'lined');
         // What is drawn changes too, so the widget itself is asked for it: it has the readings.
@@ -463,7 +511,9 @@ function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<stri
             ownThreshold: !!drawn?.hasAttribute('data-own-threshold'),
             smoothable: !!chart || (shapes ? !!tile?.querySelector('.spk') : any('spark')),
             marks: marksIn(tile),
+            air: !!tile?.querySelector('.kpis, .chart, .rows, .cells, .mcs, .gauges, .cores, .dks'),
         };
     };
-    return { take, paint, can };
+    const named = () => (card ? !!card.querySelector(':scope > .widget-title') : !!draft()?.title);
+    return { take, paint, can, named };
 }

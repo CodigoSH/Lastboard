@@ -496,7 +496,7 @@ class AddBookmarkModal extends HTMLElement {
             labelPosition: this.labelPosition,
             visibleTouch: this.visibleTouch,
             lookTab: lookFormTemplate('bookmark'),
-            lookSide: lookSideTemplate('bookmark'),
+            lookSide: lookSideTemplate(),
             // The up/down dot is the account's to use or not.
             canWatch: accessAllows(userStore.getUser(), 'watch_status')
         })}
@@ -511,7 +511,7 @@ class AddBookmarkModal extends HTMLElement {
         root.addEventListener('submit', this.submitHandler);
         root.addEventListener('input', this.inputHandler);
         for (const type of ['input', 'change', 'click', 'pointerup']) root.addEventListener(type, this.redrawPreview);
-        this.lookForm = initLookForm(root, this.currentItemId ?? 0, 'bookmark', this.look, look => void this.copyLook(look),
+        this.lookForm = initLookForm(root, this.currentItemId ?? 0, 'bookmark', this.look, style => copyItemLook(style, 'bookmark'),
             () => undefined, host => itemPreview(host, 'bookmark', () => this.draftItem()));
 
         this.pxReady = this.dkReady = false;
@@ -692,10 +692,6 @@ class AddBookmarkModal extends HTMLElement {
         clearTimeout(this.redraw);
         this.redraw = window.setTimeout(() => this.lookForm?.redraw(), 0);
     };
-
-    private async copyLook(look: Look) {
-        if (!await copyItemLook(look, 'bookmark')) window.notifier?.show(i18n.t('general.error'), 'error');
-    }
 
     open() {
         this.resetState();

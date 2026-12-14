@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
-    insideStyle, LOOK_PRESETS, lookFor, lookParts, PLAIN_LOOK, presetLook, presetsOf, readLook, sameLook, takesLightInk, tileClass, tileStyle, writeLook, type Look,
+    insideStyle, itemStyle, LOOK_PRESETS, lookParts, PLAIN_LOOK, presetLook, presetsOf, readLook, sameLook, styledLook, takesLightInk, tileClass, tileStyle, writeLook, type Look,
 } from './widgetLook';
 
 const look = (more: Partial<Look> = {}): Look => ({ ...PLAIN_LOOK, ...more });
@@ -135,11 +135,8 @@ describe('a view', () => {
         expect(stored({ view: '' })).toEqual({ borderColor: '', borderWidth: 1 });
     });
 
-    test('goes with a look only to widgets of the same kind', () => {
-        const mine = look({ edge: '#EF4444', view: 'grid' });
-        const theirs = look({ view: 'analog' });
-        expect(lookFor(mine, 'monitor', 'monitor', theirs).view).toBe('grid');
-        expect(lookFor(mine, 'monitor', 'clock', theirs)).toEqual({ ...mine, view: 'analog' });
+    test('is not carried by a saved style', () => {
+        expect(styledLook(look({ view: 'grid' }), look({ view: 'analog' })).view).toBe('analog');
     });
 
     test('survives a quick style', () => {
@@ -165,11 +162,9 @@ describe("the limits of a widget's figures", () => {
         expect(sameLook(look({ limits: { cpu: [10, 20] } }), look({}))).toBe(false);
     });
 
-    test('go with a look only to widgets of the same kind', () => {
-        const mine = look({ limits: { cpu: [10, 20] } });
-        const theirs = look({ limits: { mem: [50, 60] } });
-        expect(lookFor(mine, 'docker', 'docker', theirs).limits).toEqual({ cpu: [10, 20] });
-        expect(lookFor(mine, 'docker', 'proxmox', theirs).limits).toEqual({ mem: [50, 60] });
+    test('are not carried by a saved style', () => {
+        const given = styledLook(look({ limits: { cpu: [10, 20] } }), look({ limits: { mem: [50, 60] } }));
+        expect(given.limits).toEqual({ mem: [50, 60] });
     });
 });
 
@@ -197,5 +192,61 @@ describe('the letters of the figures', () => {
     });
     test('mean nothing to a note, which has no figures', () => {
         expect(insideStyle(look({ digits: 'mono' }), false, 'notepad')).not.toContain('--fig-font');
+    });
+});
+
+describe('the words, the name, the air and the saved styles', () => {
+    test('nothing is kept while they are left alone', () => {
+        const content: Record<string, unknown> = {};
+        writeLook(content, PLAIN_LOOK);
+        expect(content.look).toBeUndefined();
+    });
+
+    test('what was chosen comes back', () => {
+        const chosen = look({ ink: '#ffffff', pill: 'fill', pillColour: '#facc15', alpha: 30, shadow: 'strong', density: 'loose' });
+        const content: Record<string, unknown> = {};
+        writeLook(content, chosen);
+        expect(readLook(content)).toEqual(chosen);
+    });
+
+    test('what cannot be read is left at the theme’s', () => {
+        const read = readLook({ look: { ink: 'red; }', pill: 'side', pillColour: 4, alpha: 100, shadow: 'x', density: 'huge' } });
+        expect(read).toEqual(PLAIN_LOOK);
+    });
+
+    test('a tile takes the ground, the shadow and the name', () => {
+        const css = tileStyle(look({ alpha: 40, shadow: 'strong', pill: 'fill', pillColour: '#facc15' }), false);
+        expect(css).toContain('--tile-bg: color-mix(in srgb, var(--surface) 60%, transparent);');
+        expect(css).toContain('--card-shadow: 0 14px 32px');
+        expect(css).toContain('--pill-fill: #facc15; --pill-on: #0f172a;');
+        expect(tileClass(look({ pill: 'bare', line: 'side' }), false)).toBe(' edge-side pill-bare');
+        expect(tileClass(look({ pill: 'bare' }), true)).toBe('');
+    });
+
+    test('no background stays without one, whatever its transparency', () => {
+        expect(tileStyle(look({ bg: 'none', alpha: 50 }), false)).toContain('--tile-bg: transparent;');
+    });
+
+    test('a plain colour the board shows through keeps the theme’s ink', () => {
+        const through = look({ bg: 'solid', bgColor: '#60a5fa', alpha: 30 });
+        expect(insideStyle(through, false, 'clock')).not.toContain('--text-main');
+        expect(itemStyle(through, false)).not.toContain('--text-main');
+        expect(insideStyle({ ...through, alpha: 25 }, false, 'clock')).toContain('--text-main');
+    });
+
+    test('the words take the colour chosen, over the ink of a plain background', () => {
+        const css = insideStyle(look({ bg: 'solid', bgColor: '#000000', ink: '#4ade80' }), false, 'telemetry');
+        expect(css.lastIndexOf('--text-main: #4ade80')).toBeGreaterThan(css.indexOf('--text-main: #ffffff'));
+        expect(itemStyle(look({ ink: '#4ade80' }), false)).toContain('--text-main: #4ade80;');
+    });
+
+    test('an item’s name takes its own colour over a pill’s', () => {
+        expect(itemStyle(look({ accent: '#60a5fa', pill: 'fill', pillColour: '#facc15' }), false)).toContain('--pill-fill: #60a5fa;');
+        expect(itemStyle(look({ pill: 'fill', pillColour: '#facc15' }), false)).toContain('--pill-fill: #facc15;');
+    });
+
+    test('a saved style gives the rest of its look', () => {
+        const style = look({ accent: '#f87171', bg: 'tint', density: 'tight', text: 'small', figures: 'bar' });
+        expect(styledLook(style, look({ text: 'large', figures: 'ring', chart: 'bars' }))).toEqual(style);
     });
 });

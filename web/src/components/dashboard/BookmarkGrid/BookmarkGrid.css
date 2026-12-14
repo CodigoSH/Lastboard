@@ -317,7 +317,7 @@
     text-transform: uppercase;
     letter-spacing: 0.1em;
     line-height: 1.4;
-    color: var(--text-dim);
+    color: var(--pill-ink, var(--text-dim));
 
     box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent), 0 1px 3px rgba(0, 0, 0, 0.05);
     z-index: 5;
@@ -347,14 +347,57 @@
 
 .bookmark-grid__card[data-type="widget"].has-title:hover .widget-title {
     border-color: var(--edge, rgba(var(--accent-rgb), 0.3));
-    color: var(--text-dim);
+    color: var(--pill-ink, var(--text-dim));
     background: var(--surface-solid);
     box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent), 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 .bookmark-grid__card[data-type="widget"].has-title:hover .widget-title:hover {
-    color: var(--text-main);
+    color: var(--pill-ink, var(--text-main));
     border-color: var(--edge, rgba(var(--accent-rgb), 0.5));
+}
+
+/* Where the name goes, when its owner said. Filled: the pill takes a colour, hovered or not. */
+.bookmark-grid__card.pill-fill.pill-fill .widget-title,
+.bookmark-grid__section.pill-fill.pill-fill .section-title {
+    background: var(--pill-fill, var(--accent));
+    border-color: transparent;
+    color: var(--pill-on, #ffffff);
+}
+
+.bookmark-grid__card.pill-none .widget-title,
+.bookmark-grid__section.pill-none .section-title {
+    display: none;
+}
+
+.bookmark-grid__card[data-type="widget"].pill-none.has-title {
+    padding-top: 0 !important;
+}
+
+/* Inside the tile: a line of its own over the widget, which takes what is left. */
+.bookmark-grid__card[data-type="widget"].pill-bare.has-title {
+    display: flex;
+    flex-direction: column;
+    padding-top: 0 !important;
+    overflow: hidden;
+}
+
+.bookmark-grid__card.pill-bare.pill-bare.has-title .widget-title {
+    position: static;
+    order: -1;
+    flex: none;
+    align-self: flex-start;
+    transform: none;
+    margin: 8px 14px 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.bookmark-grid__card[data-type="widget"].pill-bare.has-title > [item-id] {
+    flex: 1;
+    min-height: 0;
 }
 
 /* A border on one side only, the one a line of text starts from. */
@@ -722,7 +765,7 @@
     width: fit-content;
     z-index: 2;
 
-    color: var(--name, var(--text-dim));
+    color: var(--pill-ink, var(--name, var(--text-dim)));
     font-size: calc(0.65rem * var(--name-size, 1));
     font-weight: 700;
     text-transform: uppercase;
@@ -759,14 +802,14 @@
 /* Hover state for title to match section consistency */
 .bookmark-grid__section:hover .section-title {
     border-color: var(--edge, rgba(var(--accent-rgb), 0.3));
-    color: var(--name, var(--text-dim));
+    color: var(--pill-ink, var(--name, var(--text-dim)));
     background: var(--surface-solid);
     box-shadow: 0 0 0 var(--edge-ring) var(--edge, transparent), 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 .bookmark-grid__section:hover .section-title:hover {
     /* Allow individual highlight if interacting directly */
-    color: var(--name, var(--text-main));
+    color: var(--pill-ink, var(--name, var(--text-main)));
     border-color: var(--edge, rgba(var(--accent-rgb), 0.5));
 }
 

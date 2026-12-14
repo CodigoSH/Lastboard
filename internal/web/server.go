@@ -410,6 +410,10 @@ func (s *Server) routes() {
 	s.Router.Handle("GET /api/detect/dismissed", protect(need(access.BoardEdit, detectHandler.Get)))
 	s.Router.Handle("POST /api/detect/dismissed", protect(need(access.BoardEdit, detectHandler.Change)))
 
+	lookStyles := api.NewLookStylesHandler(api.NewUserSettings(s.DB))
+	s.Router.Handle("GET /api/look-styles", protect(need(access.BoardEdit, lookStyles.Get)))
+	s.Router.Handle("PUT /api/look-styles", protect(need(access.BoardEdit, lookStyles.Put)))
+
 	// Docker API
 	dockerHandler := api.NewDockerHandler(s.DB)
 	// The account's own list of hosts, as Proxmox keeps its hypervisors.

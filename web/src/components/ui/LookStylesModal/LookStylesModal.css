@@ -1,0 +1,151 @@
+/* The window of the saved styles: a list like the dashboard manager's, over the settings window it is opened from. */
+
+dialog {
+    width: min(92vw, 440px);
+    max-height: 80vh;
+    padding: 0;
+    border: 1px solid var(--card-border, var(--border));
+    border-radius: 12px;
+    background: var(--surface-solid);
+    color: var(--text-main);
+    box-shadow: var(--paper-shadow);
+    overflow: hidden;
+}
+
+dialog[open] { display: flex; flex-direction: column; }
+dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 16px 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+.header-title { font-size: 16px; font-weight: 600; }
+
+.btn-close {
+    display: flex;
+    padding: 4px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--text-dim);
+    cursor: pointer;
+}
+
+.btn-close:hover { color: var(--text-main); }
+.btn-close svg { width: 20px; height: 20px; }
+
+.list { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 0; }
+
+.item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 2px 8px;
+    padding: 6px 8px 6px 16px;
+    border-radius: 8px;
+}
+
+.swatch {
+    position: relative;
+    flex: none;
+    width: 30px;
+    height: 22px;
+    margin-inline-end: 8px;
+    border-radius: 5px;
+    border: 1px solid var(--edge, var(--card-border, var(--border)));
+    background: var(--tile-bg, var(--surface));
+}
+
+.swatch::after {
+    content: "";
+    position: absolute;
+    inset: 8px 6px auto;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line, var(--accent));
+}
+
+.item-name {
+    flex: 1;
+    min-width: 0;
+    margin-inline-end: 8px;
+    padding: 6px 0;
+    border: 0;
+    background: none;
+    color: var(--text-main);
+    font: inherit;
+    font-size: 14px;
+    text-align: start;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    unicode-bidi: plaintext;
+    cursor: pointer;
+}
+
+.item-name--asking { cursor: default; white-space: normal; }
+
+.item-action {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--text-dim);
+    cursor: pointer;
+}
+
+.item-action svg { width: 16px; height: 16px; }
+.item-action:hover { color: var(--accent); background: rgba(var(--accent-rgb), 0.1); }
+.item-action--danger:hover { color: #ef4444; background: rgba(239, 68, 68, 0.1); }
+
+@media (pointer: coarse) {
+    .item-action { width: 40px; height: 40px; }
+}
+
+.name {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--input-bg);
+    color: var(--input-text, var(--text-main));
+    font: 13px var(--font-sans);
+}
+
+.same {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 24px 8px;
+    font-size: 12px;
+    color: var(--text-dim);
+}
+
+.empty { margin: 0; padding: 16px 24px; font-size: 13px; color: var(--text-dim); }
+.note { margin: 0; padding: 0 16px 10px; font-size: 12px; color: var(--text-dim); }
+.note:empty { display: none; }
+
+.footer { display: flex; padding: 12px 16px; border-top: 1px solid var(--border); }
+
+.btn-cancel {
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: none;
+    color: var(--text-dim);
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.btn-cancel:hover { color: var(--text-main); border-color: var(--text-dim); }

@@ -185,11 +185,59 @@ dialog.dialog--side .actions app-button {
     stroke-linecap: round;
 }
 
+/* The house slider: a thin groove filled up to a ringed thumb. --fill is set by the form. */
 .look input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    --to: right;
     width: 100%;
+    height: 18px;
     margin: 0;
-    accent-color: var(--accent);
+    background: transparent;
     cursor: pointer;
+}
+
+.look input[type="range"]:dir(rtl) {
+    --to: left;
+}
+
+.look input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to var(--to), var(--accent) var(--fill, 0%), rgba(128, 128, 128, 0.22) var(--fill, 0%));
+}
+
+.look input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    margin-top: -6px;
+    border-radius: 50%;
+    border: 4px solid var(--accent);
+    background: var(--surface-solid);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.look input[type="range"]::-moz-range-track {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to var(--to), var(--accent) var(--fill, 0%), rgba(128, 128, 128, 0.22) var(--fill, 0%));
+}
+
+.look input[type="range"]::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 4px solid var(--accent);
+    background: var(--surface-solid);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.look input[type="range"]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
 }
 
 .look-sws {
@@ -289,19 +337,28 @@ dialog.dialog--side .actions app-button {
 
 .look-foot {
     display: flex;
-    flex-direction: column;
+    justify-content: center;
     flex: none;
     gap: 8px;
 }
 
 .look-btn {
-    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 34px;
+    padding: 0;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: transparent;
-    font: 500 12px/1.2 var(--font-sans);
     color: var(--text-main);
     cursor: pointer;
+}
+
+.look-btn svg {
+    width: 16px;
+    height: 16px;
 }
 
 .look-btn:hover {
@@ -352,10 +409,6 @@ dialog.dialog--side .actions app-button {
     .side .look-stage {
         flex: none;
         height: 160px;
-    }
-
-    .side .look-foot {
-        flex-direction: row;
     }
 }
 

@@ -22,10 +22,10 @@ export const BLOCKS_CSS = `
 .root { height: 100%; }
 .w { height: 100%; display: flex; flex-direction: column; overflow: hidden; border-radius: 0 0 var(--radius) var(--radius); }
 
-.kpis { display: flex; gap: 12px; padding: 8px 14px 10px; }
+.kpis { display: flex; gap: 12px; padding: calc(8px * var(--air, 1)) 14px calc(10px * var(--air, 1)); }
 .kpi { flex: 1; min-width: 0; }
 .kpi i { display: block; font: 400 calc(9.5px * var(--fs, 1))/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; font-style: normal; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kpi b { display: block; font-family: var(--fig-font, inherit); font-size: calc(19px * var(--fs, 1)); font-weight: var(--fig-weight, 650); letter-spacing: var(--fig-spacing, -.02em); margin-top: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi b { display: block; font-family: var(--fig-font, inherit); font-size: calc(19px * var(--fs, 1)); font-weight: var(--fig-weight, 650); letter-spacing: var(--fig-spacing, -.02em); margin-top: calc(5px * var(--air, 1)); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kpi b small { font-size: calc(11px * var(--fs, 1)); font-weight: 500; color: var(--text-dim); margin-inline-start: 2px; }
 .kpi b.acc { color: var(--accent); }
 .kpi .bar { height: 4px; border-radius: 99px; background: var(--track); margin-top: 6px; overflow: hidden; }
@@ -60,9 +60,9 @@ export const BLOCKS_CSS = `
 .arrow-dn { color: var(--ok); } .arrow-up { color: var(--accent); }
 .sep { border-top: 1px solid var(--border); }
 
-.chart { padding: 8px 14px 4px; flex: 1; min-height: 0; display: flex; flex-direction: column; min-width: 0; }
+.chart { padding: calc(8px * var(--air, 1)) 14px calc(4px * var(--air, 1)); flex: 1; min-height: 0; display: flex; flex-direction: column; min-width: 0; }
 /* With no foot under it, off the edge of the tile. */
-.w > .chart:last-child, .w > .cols:last-child .chart { padding-bottom: 12px; }
+.w > .chart:last-child, .w > .cols:last-child .chart { padding-bottom: calc(12px * var(--air, 1)); }
 .chart .head { display: flex; justify-content: space-between; gap: 10px; font: 400 calc(9.5px * var(--fs, 1))/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 6px; white-space: nowrap; }
 .chart .head > span:last-child { display: flex; gap: 10px; }
 .lg::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-inline-end: 4px; vertical-align: -1px; background: var(--c); }

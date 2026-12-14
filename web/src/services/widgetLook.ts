@@ -24,6 +24,18 @@ export interface Look {
     line: 'solid' | 'dashed' | 'side';
     corners: 'square' | 'theme' | 'round';
     text: 'small' | 'normal' | 'large';
+    /** The colour of the words; '' is the theme's, or what reads over a plain background. */
+    ink: string;
+    /** Where the name goes: '' on the top edge, filled with a colour there, inside the tile, or not shown. */
+    pill: '' | 'fill' | 'bare' | 'none';
+    /** The colour of the name; '' is the quiet grey, or the accent when it is filled. */
+    pillColour: string;
+    /** How much of the background lets the board through, in percent. */
+    alpha: number;
+    /** '' is the theme's soft shadow. */
+    shadow: '' | 'none' | 'strong';
+    /** How much air a widget leaves round its figures and rows; '' is its own. */
+    density: '' | 'tight' | 'loose';
     /** What goes with each figure; '' is what its widget draws by itself. */
     figures: '' | 'number' | 'bar' | 'ring' | 'gauge' | 'spark';
     /** The letters a figure is written in; '' is its widget's own. */
@@ -62,6 +74,8 @@ const OTHER_VIEWS = [...new Set(Object.values(VIEWS).flatMap(v => v.slice(1)))];
 
 export const TINT_MIN = 6;
 export const TINT_MAX = 40;
+/** All of it would be no background at all, which is a choice of its own. */
+export const ALPHA_MAX = 90;
 
 /** An option some widgets have on by themselves: its owner says 'on' or 'off', and '' leaves it to the widget. */
 export type Switch = '' | 'on' | 'off';
@@ -72,6 +86,7 @@ const switched = (v: unknown): Switch => (v === true || v === 'on' ? 'on' : v ==
 export const PLAIN_LOOK: Readonly<Look> = {
     accent: '', second: '', bg: 'theme', bgColor: '#60a5fa', tint: 14,
     edge: '', width: 1, line: 'solid', corners: 'theme', text: 'normal',
+    ink: '', pill: '', pillColour: '', alpha: 0, shadow: '', density: '',
     figures: '', digits: '', chart: '', smooth: '', extremes: false, threshold: '', levels: false, view: '', limits: {},
 };
 
@@ -107,6 +122,7 @@ export function readLook(content: object | null | undefined): Look {
     const c = (content ?? {}) as Record<string, unknown>;
     const l = (c.look && typeof c.look === 'object' ? c.look : {}) as Record<string, unknown>;
     const tint = Number(l.tint);
+    const alpha = Number(l.alpha);
     return {
         accent: hex(l.accent),
         second: hex(l.second),
@@ -118,6 +134,12 @@ export function readLook(content: object | null | undefined): Look {
         line: oneOf(l.line, ['solid', 'dashed', 'side'], 'solid'),
         corners: oneOf(l.corners, ['square', 'theme', 'round'], 'theme'),
         text: oneOf(l.text, ['small', 'normal', 'large'], 'normal'),
+        ink: hex(l.ink),
+        pill: oneOf(l.pill, ['fill', 'bare', 'none'], ''),
+        pillColour: hex(l.pillColour),
+        alpha: Number.isInteger(alpha) && alpha > 0 && alpha <= ALPHA_MAX ? alpha : 0,
+        shadow: oneOf(l.shadow, ['none', 'strong'], ''),
+        density: oneOf(l.density, ['tight', 'loose'], ''),
         figures: oneOf(l.figures, ['number', 'bar', 'ring', 'gauge', 'spark'], ''),
         digits: oneOf(l.digits, ['round', 'mono', 'thin'], ''),
         chart: oneOf(l.chart, ['line', 'area', 'bars', 'steps', 'dots', 'heat'], ''),
@@ -147,7 +169,7 @@ export function writeLook(content: Record<string, unknown>, look: Look): void {
     content.borderColor = look.edge;
     content.borderWidth = look.width;
     const kept: Record<string, unknown> = {};
-    for (const key of ['accent', 'second', 'bg', 'line', 'corners', 'text', 'figures', 'digits', 'chart', 'smooth', 'extremes', 'threshold', 'levels', 'view'] as const) {
+    for (const key of ['accent', 'second', 'bg', 'line', 'corners', 'text', 'ink', 'pill', 'pillColour', 'alpha', 'shadow', 'density', 'figures', 'digits', 'chart', 'smooth', 'extremes', 'threshold', 'levels', 'view'] as const) {
         if (look[key] !== PLAIN_LOOK[key]) kept[key] = look[key];
     }
     if (Object.keys(look.limits).length) kept.limits = look.limits;
@@ -156,18 +178,14 @@ export function writeLook(content: Record<string, unknown>, look: Look): void {
     if (Object.keys(kept).length) content.look = kept; else delete content.look;
 }
 
+/** A saved style over a tile's look: all of it, but what the tile shows and where its own figures turn amber. */
+export const styledLook = (style: Look, now: Look): Look => ({ ...style, view: now.view, limits: now.limits });
+
 /** A preset over the size of letters and the drawings there are. */
 export const presetLook = (name: string, now: Look): Look => ({
-    ...PLAIN_LOOK, ...(LOOK_PRESETS[name] ?? NOTE_PRESETS[name]), text: now.text, figures: now.figures, digits: now.digits, chart: now.chart,
+    ...PLAIN_LOOK, ...(LOOK_PRESETS[name] ?? NOTE_PRESETS[name]), text: now.text, density: now.density, figures: now.figures, digits: now.digits, chart: now.chart,
     smooth: now.smooth, extremes: now.extremes, threshold: now.threshold, levels: now.levels, view: now.view, limits: now.limits,
 });
-
-/**
- * A look given to another widget: the way of drawing a whole widget, and the limits of its figures, are of its
- * kind, so another kind keeps its own.
- */
-export const lookFor = (look: Look, from: unknown, to: unknown, theirs: Look): Look =>
-    ({ ...look, view: from === to ? look.view : theirs.view, limits: from === to ? look.limits : theirs.limits });
 
 /** Whether two looks draw the same: the colour of a background that is not shown does not count. */
 export function sameLook(a: Look, b: Look): boolean {
@@ -224,21 +242,49 @@ const hidesAccent = (ground: string): boolean => {
 /** A pale colour is deepened on a light ground (`--bright`, the theme's), where as it is nobody would read it. */
 const legible = (colour: string): string => luminance(colour) > 0.3 ? `color-mix(in srgb, ${colour} var(--bright, 100%), black)` : colour;
 
+/** What the background and the shadow come to, for a widget's tile and for an item alike. */
+function groundOf(look: Look): string {
+    if (look.bg === 'none') return 'transparent';
+    const own = look.bg === 'tint' ? `color-mix(in srgb, ${look.bgColor} ${look.tint}%, var(--surface))`
+        : look.bg === 'solid' ? look.bgColor : '';
+    return look.alpha ? `color-mix(in srgb, ${own || 'var(--surface)'} ${100 - look.alpha}%, transparent)` : own;
+}
+
+/** A tile with no background casts no shadow, unless one was asked for. */
+const shadowOf = (look: Look): string => look.shadow === 'strong' ? '0 14px 32px rgba(0, 0, 0, 0.45)'
+    : look.shadow === 'none' || look.bg === 'none' ? '0 0 #0000' : '';
+
+/** The name's colour, and what a filled one is filled with and written in. */
+function pillOf(look: Look): string {
+    const colour = look.pillColour ? legible(look.pillColour) : '';
+    const fill = look.pillColour || look.accent;
+    return [
+        colour ? `--pill-ink: ${colour};` : '',
+        look.pill === 'fill' && fill ? `--pill-fill: ${fill}; --pill-on: ${takesLightInk(fill) ? '#ffffff' : '#0f172a'};` : '',
+    ].filter(Boolean).join(' ');
+}
+
+/** The words in a colour of their own; the quiet ones are a fainter shade of it. */
+const wordsOf = (ink: string): string => ink ? `--text-main: ${ink}; --text-dim: color-mix(in srgb, ${ink} 72%, transparent);` : '';
+
 /** The tile's own variables: its ground, its edge and its corners. None while the board is being edited. */
 export function tileStyle(look: Look, isEditing: boolean): string {
     if (isEditing) return '';
-    const bare = look.bg === 'none' ? 'transparent' : '';
-    const ground = look.bg === 'tint' ? `color-mix(in srgb, ${look.bgColor} ${look.tint}%, var(--surface))`
-        : look.bg === 'solid' ? look.bgColor : bare;
+    const ground = groundOf(look);
+    const shadow = shadowOf(look);
     return [
         look.edge ? `--edge: ${look.edge};` : '',
         `--edge-w: ${look.width}px;`,
         look.line === 'dashed' ? '--edge-style: dashed;' : '',
         ground ? `--tile-bg: ${ground};` : '',
-        bare ? '--card-shadow: 0 0 #0000;' : '',
+        shadow ? `--card-shadow: ${shadow};` : '',
         look.corners === 'square' ? '--tile-r: 0px;' : look.corners === 'round' ? '--tile-r: 16px;' : '',
+        pillOf(look),
     ].filter(Boolean).join(' ');
 }
+
+/** A plain colour that is mostly still itself: past that the board shows through, and the theme's own ink reads better. */
+const plainGround = (look: Look): boolean => look.bg === 'solid' && look.alpha < 30;
 
 /**
  * What a bookmark or a section has on top of its border: its ground, the line of its edge, its corners, and the
@@ -248,17 +294,21 @@ export function tileStyle(look: Look, isEditing: boolean): string {
 export function itemStyle(look: Look, isEditing: boolean): string {
     if (isEditing) return '';
     const bare = look.bg === 'none';
-    const ground = look.bg === 'tint' ? `color-mix(in srgb, ${look.bgColor} ${look.tint}%, var(--surface))`
-        : look.bg === 'solid' ? look.bgColor : bare ? 'transparent' : '';
+    const ground = groundOf(look);
+    const shadow = shadowOf(look);
     // Over a colour of its own, the words take the ink that reads on it.
-    const ink = look.bg === 'solid' ? `${INK[takesLightInk(look.bgColor) ? 'light' : 'dark']} --surface-solid: ${look.bgColor};`
+    const ink = plainGround(look) ? `${INK[takesLightInk(look.bgColor) ? 'light' : 'dark']} --surface-solid: ${look.bgColor};`
         : look.bg === 'tint' ? '--text-dim: color-mix(in srgb, var(--text-main) 74%, transparent);' : '';
     return [
         look.line === 'dashed' ? '--edge-style: dashed;' : '',
         ground ? `--tile-bg: ${ground};` : '',
-        bare ? '--item-shadow: 0 0 #0000; --tile-blur: none;' : '',
+        shadow ? `--item-shadow: ${shadow};` : '',
+        bare ? '--tile-blur: none;' : '',
         look.corners === 'square' ? '--tile-r: 0px;' : look.corners === 'round' ? '--tile-r: 16px;' : '',
         ink,
+        wordsOf(look.ink),
+        // An item has one colour for its name; a style made on a widget brings the pill's, used when there is no other.
+        pillOf(look.accent ? { ...look, pillColour: '' } : look),
         look.accent ? `--name: ${legible(look.accent)};` : '',
         look.text !== 'normal' ? `--name-size: ${look.text === 'small' ? 0.9 : 1.15};` : '',
     ].filter(Boolean).join(' ');
@@ -271,8 +321,9 @@ const DIGITS: Record<Exclude<Look['digits'], ''>, string> = {
     thin: '--fig-font: var(--font-sans); --fig-weight: 200; --fig-spacing: -.03em;',
 };
 
-/** A border on the side a line starts from and on no other. */
-export const tileClass = (look: Look, isEditing: boolean): string => !isEditing && look.line === 'side' ? ' edge-side' : '';
+/** What a tile's look says that no variable can: a border on the side a line starts from, and where the name goes. */
+export const tileClass = (look: Look, isEditing: boolean): string => isEditing ? ''
+    : `${look.line === 'side' ? ' edge-side' : ''}${look.pill ? ` pill-${look.pill}` : ''}`;
 
 /**
  * What the widget inside is drawn with. Not on the tile: its edit and writing borders take the account's accent,
@@ -280,15 +331,17 @@ export const tileClass = (look: Look, isEditing: boolean): string => !isEditing 
  */
 export function insideStyle(look: Look, isEditing: boolean, widgetId: unknown): string {
     const parts = lookParts(widgetId, look.view);
-    const ink = isEditing ? '' : look.bg === 'solid' ? `${INK[takesLightInk(look.bgColor) ? 'light' : 'dark']} --surface-solid: ${look.bgColor};`
+    const ink = isEditing ? '' : plainGround(look) ? `${INK[takesLightInk(look.bgColor) ? 'light' : 'dark']} --surface-solid: ${look.bgColor};`
         : look.bg === 'tint' ? '--text-dim: color-mix(in srgb, var(--text-main) 74%, transparent);' : '';
-    const unseen = !isEditing && parts.accent && !look.accent && look.bg === 'solid' && hidesAccent(look.bgColor);
+    const unseen = !isEditing && parts.accent && !look.accent && plainGround(look) && hidesAccent(look.bgColor);
     return [
         ink,
+        isEditing ? '' : wordsOf(look.ink),
         unseen ? `--accent: var(--text-main); --accent-rgb: ${takesLightInk(look.bgColor) ? '255, 255, 255' : '15, 23, 42'};` : '',
         parts.accent && look.accent ? `--accent: ${legible(look.accent)}; --accent-rgb: ${channels(look.accent).join(', ')};` : '',
         parts.second && look.second ? `--second: ${legible(look.second)};` : '',
         parts.text && look.text !== 'normal' ? `--fs: ${look.text === 'small' ? 0.9 : 1.15};` : '',
         parts.text && look.digits ? DIGITS[look.digits] : '',
+        look.density ? `--air: ${look.density === 'tight' ? 0.4 : 1.5};` : '',
     ].filter(Boolean).join(' ');
 }

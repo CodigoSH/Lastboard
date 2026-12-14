@@ -1,8 +1,8 @@
 # Personalize a widget
 
-Every widget has a **Personalize** tab in its settings, where you choose its colors, its background, its border and the size of its letters. Nothing has to be chosen: a widget you leave alone looks like the rest of the board.
+Every widget has a **Personalize** tab in its settings, where you choose its colors, its title, its background, its border and the size of its letters. Nothing has to be chosen: a widget you leave alone looks like the rest of the board.
 
-Open it in edit mode: the tile's **⋮** menu, **Edit**, **Personalize**. Beside the form, on every tab, is your own widget with the data it has on the board, drawn with what you pick and write as you go, the title and **What to show** included. Under it are **Copy to the other widgets…** and **Back to the original**, and **Save Changes**. Nothing changes on the board until you press **Save Changes**. What has to be asked somewhere else — another city's weather, another server or service, another address — shows once it is saved.
+Open it in edit mode: the tile's **⋮** menu, **Edit**, **Personalize**. Beside the form, on every tab, is your own widget with the data it has on the board, drawn with what you pick and write as you go, the title and **What to show** included. Under it are three buttons, **Save as a style** (+), **My styles** (the palette) and **Back to the original** (the arrow), and **Save Changes**. Nothing changes on the board until you press **Save Changes**. What has to be asked somewhere else — another city's weather, another server or service, another address — shows once it is saved.
 
 ![The Personalize tab, with the widget drawn beside it](../assets/w-p-look.png)
 
@@ -56,7 +56,7 @@ Under **Color by value**, each figure with a percentage has its own pair of boxe
 - A box left empty keeps the usual value.
 - The arrow beside them says which way the figure gets worse. **↑** is the usual: amber comes before red as it climbs. **↓** is for a figure that is worse as it falls, such as a battery or the space that is left: amber is above red, and both have to be written.
 - A percentage goes from 0 to 100. The temperature is typed in the unit of your preferences.
-- **Copy to the other widgets** takes them only to widgets of the same kind: the figures of another kind are others.
+- A [saved style](#saved-styles) does not carry them: each widget keeps its own.
 
 ### Views
 
@@ -71,7 +71,7 @@ The first of each widget is the one it shows while nobody chooses another.
 | **Notepad** and **Markdown** | **Plain**; **Lined**, ruled like a notebook, each line of text on its line. |
 | **Server Health** | **Panel**, **Rings**, **Cores**, **Disks** and **Network**: see [its views](telemetry.md#views). |
 
-**Copy to the other widgets…** gives the view only to widgets of the same kind. The others keep their own.
+A [saved style](#saved-styles) does not carry the view: each widget keeps its own.
 
 ## Options
 
@@ -82,10 +82,16 @@ The first of each widget is the one it shows while nobody chooses another.
 | **Background** | The theme's | The theme's, **Tinted** with a color, a **Plain color**, or **None**. |
 | **Background color** | Blue | For a tinted or a plain background. |
 | **Strength** | 14 % | How much of the color a tinted background takes, from 6 to 40 %. |
+| **Transparency** | 0 % | How much of the board shows through the background, up to 90 %. Not with **None**. |
+| **Shadow** | Soft | **None**, the theme's **Soft** one, or **Strong**. |
+| **Text color** | The theme's | The words and figures of the tile. The quiet ones take a fainter shade of it. |
+| **Position**, under **Title** | On the border | The title **On the border**, **Filled** with a color there, **Inside** the tile, or **Hidden**. Offered when the widget has a title. |
+| **Title color** | Gray | The title, or what a **Filled** one is filled with: your main color until you choose. |
 | **Border Color** | The theme's | It goes round the name on the tile's top border too. |
 | **Border Width** | Thin | None, Thin, Regular or Thick. |
 | **Style** | Solid | Solid, Dashed, or One side only. |
 | **Corners** | The theme's | Square, the theme's, or Rounded. |
+| **Density** | Normal | **Compact**, **Normal** or **Roomy**: the air round the figures, charts and rows. Not on the Notepad and Markdown, or on views with neither. |
 | **Letter size** | Medium | Small, Medium or Large. The Notepad and Markdown have theirs in **General**. |
 
 Each color row has ten colors and, at the end, one that opens your device's own color picker. The first one, split in two, goes back to the theme's.
@@ -98,10 +104,12 @@ A [bookmark](../getting-started/bookmarks.md) and a section have the same tab, w
 | :--- | :--- |
 | **Quick style** | **Normal**, **Tinted**, **Solid**, **Line** or **Clean**, as [above](#quick-style). |
 | **Title color** | The name under, over or inside a bookmark, and the title of a section. |
-| **Background**, **Background color**, **Strength** | As on a widget. |
+| **Text color** | The words of the bookmark or the section. |
+| **Position**, under **Title** | On a section: its title **On the border**, **Filled** or **Hidden**. |
+| **Background**, **Background color**, **Strength**, **Transparency**, **Shadow** | As on a widget. |
 | **Border Color**, **Border Width**, **Style**, **Corners**, **Letter size** | As on a widget. The letter size is that of the title. |
 
-**Copy to the other bookmarks…** and **Copy to the other sections…** give what is on screen to every other one of the same kind on the dashboard, after asking. **Back to the original** puts them as the theme draws them.
+The three buttons under the preview are the same: [saved styles](#saved-styles) serve widgets, bookmarks and sections alike. **Back to the original** puts them as the theme draws them.
 
 ## Good to know
 
@@ -110,8 +118,16 @@ A [bookmark](../getting-started/bookmarks.md) and a section have the same tab, w
 - **While you edit the board** every tile wears the edit look. Yours comes back when you leave edit mode.
 - **When a widget appears**, its chart lines draw themselves and its rings, gauges and bars fill, once. Not when you have asked your system for less motion.
 
-## The same look on the whole dashboard
+## Saved styles
 
-**Copy to the other widgets…** gives what is on screen to every widget of the dashboard, after asking. It takes the place of the look each one had, except the view of a different kind of widget, and there is no undo. Their data and their options are not touched, and neither are bookmarks and sections.
+A style is the whole look on screen, kept under a name in your account: it is there on every dashboard and every device you sign in on, and your backup carries it.
+
+- **Save as a style** (+) keeps what is on screen. Name it and press Enter.
+- **My styles** (the palette) lists them. Click a name, or ✓, to put it on what you are editing; press **Save Changes** to keep it there.
+- **Copy to the other widgets…**, beside each style, gives it to every widget of the dashboard, this one included, after asking. From a bookmark or a section it goes to every bookmark or every section. It takes the place of the look each one had and there is no undo. It is saved at once.
+- **Edit** renames a style and, with **Also replace its look with the current one** ticked, changes it to what is on screen. Tiles that already wear it stay as they are.
+- **Delete** asks first. Tiles that wear it stay as they are.
+
+A style carries everything in the tab except the **View** and the **Warnings**, which belong to each widget. Its data and its options are never touched. You can keep up to 50.
 
 **Back to the original** puts every option of the tab back to its default. Press **Save Changes** to keep it.

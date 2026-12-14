@@ -205,6 +205,7 @@ var userSettingKeys = map[string]bool{
 	dockerHostsKey:     true,
 	dockerIconsKey:     true,
 	detectDismissedKey: true,
+	lookStylesKey:      true,
 
 	keyMonMode:      false,
 	keyMonInterval:  false,

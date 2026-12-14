@@ -13,7 +13,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .rows { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; padding-block: 2px; }
 /* With no foot under it, off the edge of the tile. */
 .w > .rows:last-child, .w > .cols:last-child .rows { padding-bottom: 8px; }
-.row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 14px; font-size: calc(12px * var(--fs, 1)); min-width: 0; transition: background .15s; }
+.row { display: flex; align-items: center; gap: 10px; width: 100%; padding: calc(4px * var(--air, 1)) 14px; font-size: calc(12px * var(--fs, 1)); min-width: 0; transition: background .15s; }
 .row:hover { background: rgba(var(--accent-rgb), .07); }
 .row:focus-visible, .open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .row .n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -27,8 +27,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .w-row .ic { border-color: rgba(var(--warn-rgb), .6); background: rgba(var(--warn-rgb), .16); }
 .r .ic { border-color: rgba(var(--danger-rgb), .6); background: rgba(var(--danger-rgb), .16); }
 /* Many things in little room: a cell each, its state the colour of the strip at its side. */
-.cells { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); align-content: start; gap: 6px; padding: 8px 14px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
-.cell { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: calc(11.5px * var(--fs, 1)); line-height: 1.2; background: rgba(var(--ok-rgb), .06); transition: border-color .15s; }
+.cells { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); align-content: start; gap: calc(6px * var(--air, 1)); padding: calc(8px * var(--air, 1)) 14px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.cell { display: flex; align-items: center; gap: 7px; min-width: 0; padding: calc(6px * var(--air, 1)) 8px; border: 1px solid var(--border); border-radius: 6px; font-size: calc(11.5px * var(--fs, 1)); line-height: 1.2; background: rgba(var(--ok-rgb), .06); transition: border-color .15s; }
 .cell i { flex: none; width: 3px; align-self: stretch; min-height: 13px; border-radius: 2px; background: var(--ok); }
 .cell span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cell.r { border-color: rgba(var(--danger-rgb), .5); background: rgba(var(--danger-rgb), .08); } .cell.r i { background: var(--danger); }

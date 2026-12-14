@@ -554,7 +554,7 @@ export function healthHtml(c: TelemetryConfig, r: Readings, points: HealthPoint[
 /* --------------------------------------------------------------- styles */
 
 export const HEALTH_CSS = `
-.mcs { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); padding: 12px 6px 4px; flex: none; }
+.mcs { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); padding: calc(12px * var(--air, 1)) 6px calc(4px * var(--air, 1)); flex: none; }
 .mcs.one { flex: 1; min-height: 0; padding: 4px 6px; }
 .mcs.one .mc { display: flex; flex-direction: column; justify-content: center; min-height: 0; }
 /* Each figure sits in the middle of its own share of the width, with its name over it. */
@@ -576,7 +576,7 @@ export const HEALTH_CSS = `
 .hv path.fill { stroke: none; }
 .hv path.glow { filter: drop-shadow(0 0 4px rgba(var(--accent-rgb), .55)); }
 
-.chart.el { padding: 6px 14px 4px; }
+.chart.el { padding: calc(6px * var(--air, 1)) 14px calc(4px * var(--air, 1)); }
 .chart.el .head { margin-bottom: 4px; }
 .mchart { width: 100%; height: 100%; display: block; }
 .mchart .grid { stroke: var(--text-dim); stroke-opacity: .16; stroke-dasharray: 2 4; vector-effect: non-scaling-stroke; }
@@ -590,7 +590,7 @@ export const HEALTH_CSS = `
 .foot .dot.live { animation: live 2.4s ease-in-out infinite; }
 @keyframes live { 50% { box-shadow: 0 0 0 5px transparent; } }
 
-.gauges { flex: 1; min-height: 0; display: flex; justify-content: space-around; align-items: center; gap: 6px; padding: 12px 10px 4px; container-type: size; }
+.gauges { flex: 1; min-height: 0; display: flex; justify-content: space-around; align-items: center; gap: 6px; padding: calc(12px * var(--air, 1)) 10px calc(4px * var(--air, 1)); container-type: size; }
 .gauge { position: relative; flex: none; width: min(112px, 30cqw, 100cqh); aspect-ratio: 1; container-type: inline-size; }
 .gauge svg { display: block; width: 100%; height: auto; fill: none; stroke-width: 7; stroke-linecap: round; }
 .gauge .tr { stroke: var(--track); }
@@ -600,22 +600,22 @@ export const HEALTH_CSS = `
 .gauge .rv b small { font-size: .42em; }
 .gauge .rv i { margin-top: 5cqw; max-width: 80%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 max(8px, 8cqw)/1 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--text-dim); font-style: normal; }
 .sub { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin: 8px 14px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: color-mix(in srgb, var(--text-main) 2%, transparent); }
-.sub > div { padding: 8px 10px; min-width: 0; }
+.sub > div { padding: calc(8px * var(--air, 1)) 10px; min-width: 0; }
 .sub > div + div { border-inline-start: 1px solid var(--border); }
 .sub i { display: block; font: 500 calc(9px * var(--fs, 1))/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-dim); font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sub b { display: block; margin-top: 6px; font: 300 calc(22px * var(--fs, 1))/1 var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.corehead, .nethead { display: flex; justify-content: center; text-align: center; gap: 28px; padding: 12px 16px 4px; flex: none; min-width: 0; }
+.corehead, .nethead { display: flex; justify-content: center; text-align: center; gap: 28px; padding: calc(12px * var(--air, 1)) 16px calc(4px * var(--air, 1)); flex: none; min-width: 0; }
 .corehead > div, .nethead > div { min-width: 0; }
 .corehead i { display: block; font: 500 calc(9.5px * var(--fs, 1))/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-dim); font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .corehead b, .nethead b { display: block; margin-top: 6px; font: 300 calc(28px * var(--fs, 1))/1 var(--font-sans); font-family: var(--fig-font, var(--font-sans)); font-weight: var(--fig-weight, 300); letter-spacing: -.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .corehead b.thin { font-size: calc(22px * var(--fs, 1)); }
 .corehead b.thin span { color: var(--text-dim); font-size: .75em; margin-inline-start: 8px; }
-.cores { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 6px; padding: 10px 16px 12px; }
+.cores { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: calc(6px * var(--air, 1)); padding: calc(10px * var(--air, 1)) 16px calc(12px * var(--air, 1)); }
 .core { position: relative; border-radius: 4px; background: var(--track); overflow: hidden; min-height: 6px; }
 .core i { position: absolute; inset-inline: 0; bottom: 0; height: var(--v); border-radius: 4px; background: linear-gradient(to top, color-mix(in srgb, var(--k) 45%, transparent), var(--k)); box-shadow: 0 0 10px color-mix(in srgb, var(--k) 40%, transparent); transform-origin: bottom; }
 
-.dks { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-around; gap: 6px; padding: 12px 16px 8px; }
+.dks { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-around; gap: calc(6px * var(--air, 1)); padding: calc(12px * var(--air, 1)) 16px calc(8px * var(--air, 1)); }
 .dk { display: grid; grid-template-columns: minmax(0, 92px) minmax(0, 1fr) auto; gap: 12px; align-items: center; }
 .dkl, .dkb { min-width: 0; }
 .dkl b { display: block; font: 500 calc(13px * var(--fs, 1))/1.2 var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
