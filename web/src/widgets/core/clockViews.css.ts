@@ -30,7 +30,14 @@ export const CLOCK_VIEWS_CSS = `
 .czs > span { display: inline-flex; gap: 6px; min-width: 0; }
 .czs i { font-style: normal; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .czs b { font-weight: 500; color: var(--text-main); font-variant-numeric: tabular-nums; }
-.czs em, .zt em { font-style: normal; font-weight: 500; font-size: .75em; opacity: .75; margin-inline-start: 3px; letter-spacing: 0; }
+.zt em { display: none; font-style: normal; font-weight: 500; font-size: .5em; opacity: .75; margin-inline-start: 3px; letter-spacing: 0; }
+
+/* Another zone's day, in a small pill, and how far off it is. */
+.zd { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 3px; font: 400 calc(10px * var(--fs, 1))/1.2 var(--font-sans); color: var(--text-dim); white-space: nowrap; }
+.zd > span { overflow: hidden; text-overflow: ellipsis; }
+.zday { flex: none; padding: 2px 6px; border-radius: 99px; font: 600 calc(8.5px * var(--fs, 1))/1.2 var(--font-mono); font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); background: color-mix(in srgb, var(--text-main) 8%, transparent); }
+.zday.back { color: var(--cold-text); background: color-mix(in srgb, var(--cold-text) 16%, transparent); }
+.zday.on { color: var(--warn, #f59e0b); background: color-mix(in srgb, var(--warn, #f59e0b) 16%, transparent); }
 
 /* One row: the time, and the day beside it. */
 .cmini { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 0 14px; }
@@ -43,7 +50,7 @@ export const CLOCK_VIEWS_CSS = `
 /* The world: every zone on the same line of the clock's own day, its day lit, its working hours marked. */
 .zw { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding: 10px 18px 6px; overflow: hidden; }
 .zbody { display: flex; flex-direction: column; gap: clamp(8px, 4cqh, 16px); min-height: 0; }
-.zr, .zax { display: grid; grid-template-columns: minmax(0, 7em) 4.6em minmax(0, 1fr); align-items: center; gap: 8px; }
+.zr, .zax { display: grid; grid-template-columns: minmax(0, 9.5em) 4.6em minmax(0, 1fr); align-items: center; gap: 8px; }
 .zn { min-width: 0; }
 .zn b { display: block; font: 500 calc(13px * var(--fs, 1))/1.2 var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .zn small { font: 400 calc(10px * var(--fs, 1))/1 var(--font-mono); color: var(--text-dim); }
@@ -80,7 +87,8 @@ export const CLOCK_VIEWS_CSS = `
 @container (max-width: 320px) {
     .zr, .zax { grid-template-columns: minmax(0, 5.4em) 3.8em minmax(0, 1fr); gap: 6px; }
     .zt { font-size: calc(18px * var(--fs, 1)); }
-    .zn small, .foot .lgw { display: none; }
+    .zn small, .zn .zd, .foot .lgw { display: none; }
+    .zt em { display: inline; }
     .cd, .cday { padding-inline: 14px; }
     .cdate { letter-spacing: .12em; }
 }

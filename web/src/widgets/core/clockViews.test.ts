@@ -139,7 +139,7 @@ describe('the day', () => {
     test('names the other zones under the time', () => {
         const html = draw({ ...MADRID, zones: ZONES });
         expect(html).toContain('class="czs"');
-        expect(html).toContain('<i title="Tokyo">Tokyo</i><b dir="ltr">06:05<em>+1</em></b>');
+        expect(html).toContain('<i title="Tokyo">Tokyo</i><b dir="ltr">06:05</b><i class="zday on">tomorrow</i></span>');
     });
 
     test('is one row when the tile is', () => {
@@ -160,6 +160,8 @@ describe('the world', () => {
         expect(html.match(/class="zr( home)?"/g)).toHaveLength(3);
         expect(html).toContain('<div class="zr home"><div class="zn"><b title="Madrid">Madrid</b>');
         expect(html).toContain('<b class="zt" dir="ltr">06:05<em>+1</em></b>');
+        expect(html).toContain('<b title="Tokyo">Tokyo</b><span class="zd"><i class="zday on">tomorrow</i>');
+        expect(html).toContain('<b title="Madrid">Madrid</b><small dir="ltr">UTC+1</small>');
     });
 
     test('draws now as a line at the hour of the clock\'s day', () => {

@@ -65,7 +65,7 @@ The city is written inside only when the widget's title does not already say it.
 | **Count to** | Empty | The day and time of **Countdown**, at the clock's own time zone. Its name is the widget's **Title**. |
 | **Repeat every year** | Off | When the day has passed, count to the same day the next year: a birthday, an anniversary. |
 | **Sunrise and sunset** | Off | Today's, in the foot of **With hands**, **Stacked**, **Date** and **Digital**, at the city's own time. **Day** always draws the sun's way. |
-| **Other time zones** | None | Up to six more cities. Each shows its time, and **+1** or **−1** when it is on another day; **World** shows them all. Drag a city by its grip, or move it with the arrow keys, to put them in the order you want. |
+| **Other time zones** | None | Up to six more cities. Each shows its time, and whether it is yesterday or tomorrow there; where the widget has the height, and in **World**, also today and how many hours behind or ahead it is. **World** shows them all. Drag a city by its grip, or move it with the arrow keys, to put them in the order you want. |
 
 The city and the **Title** are in the **General** tab, the rest in **What to show**. The **Personalize** tab is [how the widget looks](personalize.md). The title is a name shown on the tile's top border, like the one a section wears (leave it empty for none).
 

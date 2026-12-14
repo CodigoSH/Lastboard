@@ -105,7 +105,13 @@ class ClockWidget extends HTMLElement {
     private get faceId() { return `c${this._itemId}`; }
 
     /** The tile as it would be with another look, its face already drawn, for the settings to show before it is saved. */
-    drawnWith(shape: Shape): string {
+    drawnWith(shape: Shape, draft?: object): string {
+        const saved = this._config;
+        if (draft) this._config = draft as typeof saved;
+        try { return this.drawnNow(shape); } finally { this._config = saved; }
+    }
+
+    private drawnNow(shape: Shape): string {
         const now = Date.now();
         const view = shape.view ?? '';
         const html = this.body(now, view);
@@ -156,7 +162,14 @@ ${CLOCK_VIEWS_CSS}
 .one .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .04em; }
 .beside { grid-template-columns: 1.1fr 1fr; }
 .beside .zones { align-self: center; }
-.zones li b em { font-style: normal; font-weight: 500; opacity: .75; }
+.zones li { align-items: center; gap: 2px 10px; }
+.zones .zc { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zones li b { font-size: calc(13px * var(--fs, 1)); color: var(--text-main); }
+.zones.full li { padding: 6px 0; }
+.zones.full li + li { border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent); }
+.zones.full .zc { font-weight: 550; }
+.zones.full li b { font-size: calc(16px * var(--fs, 1)); font-weight: 550; letter-spacing: -.02em; }
+.zones:not(.full) li > span:first-child { display: flex; align-items: center; gap: 7px; }
 .foot .sun { display: inline-flex; align-items: center; gap: 5px; flex: none; }
 
 /* A face with hands: the room the city and the date leave, round whatever the tile. It grows from nothing,

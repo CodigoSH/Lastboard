@@ -1,8 +1,10 @@
 import { escapeHtml as e } from '../../services/escape';
 import { sunTimes } from '../../services/sunTimes';
 import { dayPeriodLabel, resolveTimeZone } from '../../services/timeZone';
-import { clock, clockHtml, clockZones, dateIn, dateLine, daysAhead, faceHtml, format, handsAt, utcOffset, type ClockFrame, type ClockSettings, type ClockZone } from './clockView';
+import { amount, clock, clockHtml, clockZones, dateIn, dateLine, daysAhead, faceHtml, format, handsAt, offsetMinutes, unitFormat, utcOffset, zoneNote, type ClockFrame, type ClockSettings, type ClockZone } from './clockView';
 import { cityInside } from './weatherView';
+
+export { amount, offsetMinutes };
 
 /**
  * The clock's new views: the day with its sun, the world on one line of hours, and a countdown. Pure, like the
@@ -35,15 +37,6 @@ export function drawnView(s: ClockSettings, view: string | undefined): ClockView
 }
 
 /* ------------------------------------------------------------- times and places */
-
-/** How far a zone is ahead of UTC, in minutes. */
-export function offsetMinutes(ms: number, timezone?: string): number {
-    const name = format('en-US', { timeZone: resolveTimeZone(timezone), timeZoneName: 'longOffset' }).formatToParts(ms)
-        .find(p => p.type === 'timeZoneName')?.value ?? '';
-    const m = /([+\-−])(\d{1,2}):?(\d{2})?/.exec(name);
-    if (!m) return 0;
-    return (m[1] === '+' ? 1 : -1) * (Number(m[2]) * 60 + Number(m[3] ?? 0));
-}
 
 /** The moment a zone's clocks show a given day and time. */
 export function zonedEpoch(y: number, month: number, d: number, h: number, min: number, timezone?: string): number {
@@ -97,22 +90,6 @@ export function skyClass(now: number, s: ClockSettings, place: Place | null): 'c
 }
 
 /* --------------------------------------------------------------------- words */
-
-const units = new Map<string, Intl.NumberFormat>();
-function unitFormat(locale: string, unit: string, long: boolean, pad: boolean): Intl.NumberFormat {
-    const key = `${locale}|${unit}|${long}|${pad}`;
-    let f = units.get(key);
-    if (!f) {
-        f = new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: long ? 'long' : 'short', ...(pad ? { minimumIntegerDigits: 2 } : {}) });
-        units.set(key, f);
-    }
-    return f;
-}
-
-/** A number with its unit, said and agreed as the language does it: "12 days", "4 hr". */
-export function amount(locale: string, unit: string, n: number, long = false): string {
-    return unitFormat(locale, unit, long, false).format(n);
-}
 
 /** The same, the number large and the unit small, in the order the language puts them. */
 function amountHtml(locale: string, unit: string, n: number, long: boolean, pad: boolean): string {
@@ -172,11 +149,11 @@ function arcHtml(now: number, s: ClockSettings, sun: { rise: number; set: number
         + `${up ? `<b style="left:${(x / 2).toFixed(1)}%;top:${(y / 0.4).toFixed(1)}%"></b>` : ''}</span><span dir="ltr">${MOON}${at(sun.set)}</span></div>`;
 }
 
-function zonesStrip(now: number, s: ClockSettings, locale: string): string {
+function zonesStrip(s: ClockSettings, f: ClockViewFrame): string {
     const zones = clockZones(s.zones);
     if (!zones.length) return '';
-    return `<div class="czs">${zones.map(z => `<span><i title="${e(z.city)}">${e(z.city)}</i><b dir="ltr">${e(clock(now, z.timezone, s.hour12, locale))}`
-        + `${ahead(daysAhead(now, z.timezone, s.timezone))}</b></span>`).join('')}</div>`;
+    return `<div class="czs">${zones.map(z => `<span><i title="${e(z.city)}">${e(z.city)}</i><b dir="ltr">${e(clock(f.now, z.timezone, s.hour12, f.locale))}</b>`
+        + `${zoneNote(f.now, z.timezone, s.timezone, f, true)}</span>`).join('')}</div>`;
 }
 
 function dayFoot(now: number, s: ClockSettings, f: ClockViewFrame, sun: { rise: number; set: number } | null): string {
@@ -196,7 +173,7 @@ function dayHtml(s: ClockSettings, f: ClockViewFrame, place: Place | null): stri
     const sun = sunOf(f.now, s.timezone, place);
     const date = s.showDate !== false ? `<span class="cdate">${e(dateLine(f.now, s, f.locale))}</span>` : '';
     return `<div class="cday">${date}<div class="big day" dir="ltr"></div><div class="csec"><i></i></div>`
-        + `${sun ? arcHtml(f.now, s, sun, f.locale) : ''}${zonesStrip(f.now, s, f.locale)}</div>${s.showFoot !== false ? dayFoot(f.now, s, f, sun) : ''}`;
+        + `${sun ? arcHtml(f.now, s, sun, f.locale) : ''}${zonesStrip(s, f)}</div>${s.showFoot !== false ? dayFoot(f.now, s, f, sun) : ''}`;
 }
 
 /** One row: the time large, the day and the city beside it. */
@@ -243,7 +220,7 @@ function worldHtml(s: ClockSettings, f: ClockViewFrame, place: Place | null): st
             if (sun) bands += band('day', onAxis(sun.rise, sun.set, start, length));
             bands += band('work', onAxis(zonedEpoch(zy, zm, zd, 9, 0, r.timezone), zonedEpoch(zy, zm, zd, 18, 0, r.timezone), start, length));
         }
-        return `<div class="zr${i ? '' : ' home'}"><div class="zn"><b title="${e(r.city)}">${e(r.city)}</b><small dir="ltr">${e(utcOffset(f.now, r.timezone))}</small></div>`
+        return `<div class="zr${i ? '' : ' home'}"><div class="zn"><b title="${e(r.city)}">${e(r.city)}</b>${i ? zoneNote(f.now, r.timezone, s.timezone, f) : `<small dir="ltr">${e(utcOffset(f.now, r.timezone))}</small>`}</div>`
             + `<b class="zt" dir="ltr">${e(clock(f.now, r.timezone, s.hour12, f.locale))}${ahead(i ? daysAhead(f.now, r.timezone, s.timezone) : 0)}</b>`
             + `<div class="ztr" dir="ltr">${bands}<i class="nw" style="left:${now.toFixed(2)}%"></i></div></div>`;
     }).join('');

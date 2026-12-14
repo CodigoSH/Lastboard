@@ -195,6 +195,60 @@ export function daysAhead(ms: number, there: string, here?: string): number {
     return Math.round((a - b) / 86400_000);
 }
 
+/** How far a zone is ahead of UTC, in minutes. */
+export function offsetMinutes(ms: number, timezone?: string): number {
+    const name = format('en-US', { timeZone: resolveTimeZone(timezone), timeZoneName: 'longOffset' }).formatToParts(ms)
+        .find(p => p.type === 'timeZoneName')?.value ?? '';
+    const m = /([+\-−])(\d{1,2}):?(\d{2})?/.exec(name);
+    if (!m) return 0;
+    return (m[1] === '+' ? 1 : -1) * (Number(m[2]) * 60 + Number(m[3] ?? 0));
+}
+
+const units = new Map<string, Intl.NumberFormat>();
+export function unitFormat(locale: string, unit: string, long: boolean, pad: boolean): Intl.NumberFormat {
+    const key = `${locale}|${unit}|${long}|${pad}`;
+    let f = units.get(key);
+    if (!f) {
+        f = new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: long ? 'long' : 'short', ...(pad ? { minimumIntegerDigits: 2 } : {}) });
+        units.set(key, f);
+    }
+    return f;
+}
+
+/** A number with its unit, said and agreed as the language does it: "12 days", "4 hr". */
+export function amount(locale: string, unit: string, n: number, long = false): string {
+    return unitFormat(locale, unit, long, false).format(n);
+}
+
+/**
+ * What sets a zone apart from the clock: the day it is there, and how many hours before or after. `brief`
+ * leaves out today and the hours, for where only another day is worth saying.
+ */
+export function zoneNote(now: number, there: string, here: string | undefined, f: Pick<ClockFrame, 'locale' | 't'>, brief = false): string {
+    const days = daysAhead(now, there, here);
+    if (brief && !days) return '';
+    const day = `<i class="zday${days < 0 ? ' back' : days > 0 ? ' on' : ''}">`
+        + `${e(dayWord(f.locale, days))}</i>`;
+    if (brief) return day;
+    const apart = offsetMinutes(now, there) - offsetMinutes(now, here);
+    const h = Math.floor(Math.abs(apart) / 60);
+    const m = Math.abs(apart) % 60;
+    const length = [h ? amount(f.locale, 'hour', h) : '', m ? amount(f.locale, 'minute', m) : ''].filter(Boolean).join(' ');
+    const hours = apart ? f.t(apart < 0 ? 'widget.clock.behind' : 'widget.clock.ahead').replace('{time}', length) : f.t('widget.clock.same_time');
+    return `<span class="zd">${day}<span>${e(hours)}</span></span>`;
+}
+
+const dayWords = new Map<string, Intl.RelativeTimeFormat>();
+/** "yesterday", "today", "tomorrow", as the language says them. */
+function dayWord(locale: string, days: number): string {
+    let f = dayWords.get(locale);
+    if (!f) {
+        f = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+        dayWords.set(locale, f);
+    }
+    return f.format(days, 'day');
+}
+
 /** The zone's distance from UTC: "UTC+1". */
 export function utcOffset(ms: number, timezone?: string): string {
     const name = format('en-US', { timeZone: resolveTimeZone(timezone), timeZoneName: 'shortOffset' }).formatToParts(ms)
@@ -236,12 +290,14 @@ export function clockHtml(s: ClockSettings, f: ClockFrame, views: readonly strin
 
     const zones = clockZones(s.zones);
     const place = zones.length ? zonesPlace(f.w, f.h) : '';
+    // Two lines a zone where the tile has the height for them; one line and only another day where it has not.
+    const full = zones.length * 40 + 30 <= f.h * (place === 'under' ? 50 : 85);
     const rows = place ? zones.map(z => {
-        const days = daysAhead(f.now, z.timezone, s.timezone);
-        return `<li><span title="${e(z.city)}">${e(z.city)}</span><b dir="ltr">${e(clock(f.now, z.timezone, s.hour12, f.locale))}`
-            + `${days ? ` <em>${days > 0 ? '+' : '−'}${Math.abs(days)}</em>` : ''}</b></li>`;
+        const name = `<span class="zc">${e(z.city)}</span>`;
+        return `<li><span title="${e(z.city)}">${name}${zoneNote(f.now, z.timezone, s.timezone, f, !full)}</span>`
+            + `<b dir="ltr">${e(clock(f.now, z.timezone, s.hour12, f.locale))}</b></li>`;
     }).join('') : '';
-    const list = place ? `<div class="lst zones"><h4>${e(f.t('widget.clock.other_zones'))}</h4><ol>${rows}</ol></div>` : '';
+    const list = place ? `<div class="lst zones${full ? ' full' : ''}"><h4>${e(f.t('widget.clock.other_zones'))}</h4><ol>${rows}</ol></div>` : '';
 
     const body = place === 'beside' ? `<div class="cols beside">${time}${list}</div>` : place ? `${time}<div class="sep"></div>${list}` : time;
     return `<div class="w${f.h <= 1 ? ' one' : ''}${sky ? ' cv' : ''}" data-views="${views.join(' ')}">${sky}${body}${f.h >= 2 && s.showFoot !== false ? footHtml(s, f) : ''}</div>`;

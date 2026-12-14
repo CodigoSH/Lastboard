@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { clockHtml, clockZones, daysAhead, faceHtml, MAX_ZONES, timeHtml, utcOffset, zonesPlace, type ClockSettings } from './clockView';
+import { clockHtml, clockZones, daysAhead, faceHtml, MAX_ZONES, timeHtml, utcOffset, zoneNote, zonesPlace, type ClockSettings } from './clockView';
 
 const NOW = Date.UTC(2026, 11, 9, 21, 5, 6);
 const MADRID: ClockSettings = { city: 'Madrid', title: 'Madrid', timezone: 'Europe/Madrid', latitude: 40.42, longitude: -3.7 };
@@ -73,10 +73,30 @@ describe('the tile', () => {
         expect(draw({ ...MADRID, showSun: true, showFoot: false }, 2, 2)).not.toContain('class="foot"');
     });
 
+    test('says how far off a zone is, and its day when it is another', () => {
+        const f = { locale: 'en', t: (k: string) => ({ 'widget.clock.behind': '{time} behind', 'widget.clock.ahead': '{time} ahead', 'widget.clock.same_time': 'same time' })[k] ?? k };
+        const of = (there: string, brief = false) => zoneNote(NOW, there, 'Europe/Madrid', f, brief);
+        expect(of('America/New_York')).toBe('<span class="zd"><i class="zday">today</i><span>6 hr behind</span></span>');
+        expect(of('Asia/Kolkata')).toContain('<span>4 hr 30 min ahead</span>');
+        expect(of('Europe/Paris')).toContain('<span>same time</span>');
+        expect(of('Asia/Tokyo')).toContain('<i class="zday on">tomorrow</i>');
+        expect(zoneNote(NOW, 'America/New_York', 'Asia/Tokyo', f, true)).toBe('<i class="zday back">yesterday</i>');
+        expect(of('America/New_York', true)).toBe('');
+    });
+
+    test('keeps a zone to one line where the tile has no height for two', () => {
+        const six = Array.from({ length: 6 }, () => ({ city: 'Tokyo', timezone: 'Asia/Tokyo' }));
+        const html = draw({ ...MADRID, zones: six }, 4, 2);
+        expect(html).toContain('<div class="lst zones">');
+        expect(html).not.toContain('class="zd"');
+        expect(html).toContain('<i class="zday on">tomorrow</i></span><b');
+    });
+
     test('lists the other zones with their time and the day they are on', () => {
         const html = draw({ ...MADRID, zones: ZONES }, 4, 2);
-        expect(html).toContain('<span title="New York">New York</span><b dir="ltr">16:05</b>');
-        expect(html).toContain('<b dir="ltr">06:05 <em>+1</em></b>');
+        expect(html).toContain('<div class="lst zones full">');
+        expect(html).toContain('<i class="zday">today</i><span>widget.clock.behind</span></span></span><b dir="ltr">16:05</b>');
+        expect(html).toContain('<i class="zday on">tomorrow</i><span>widget.clock.ahead</span></span></span><b dir="ltr">06:05</b>');
         expect(draw({ ...MADRID, zones: ZONES }, 2, 2)).not.toContain('Tokyo');
     });
 
