@@ -114,7 +114,7 @@ function figuresHtml(s: MonitorSettings, k: Totals, f: MonitorFrame): string {
     const online = figure(f, f.t('status.online'), `${f.num(k.up)}/${f.num(k.all)}`);
     const down = figure(f, f.t('monitorpage.down'), f.num(k.down), '', { tone: k.down > 0 ? 'acc' : '' });
     const uptime = monitorShows(s, 'uptime') && k.uptime !== null ? figure(f, f.t(f.w >= 5 ? 'monitorpage.kpi_availability' : 'monitorpage.sort_uptime'), percent(k.uptime, f), '%', { share: k.uptime }) : '';
-    const latency = monitorShows(s, 'latency') && k.latency !== null ? figure(f, f.t('widget.monitor.avg_latency'), f.num(Math.round(k.latency)), 'ms') : '';
+    const latency = monitorShows(s, 'latency') && k.latency !== null ? figure(f, f.t('widget.monitor.avg_latency'), f.num(Math.round(k.latency)), 'ms', { cls: 'avg' }) : '';
     const summary = monitorShows(s, 'summary');
     // A small tile says what is wrong before the averages; a wide one has room for everything.
     const all = f.h <= 1
@@ -241,6 +241,9 @@ export const MONITOR_CSS = `
 .pl.ok { color: var(--ok); border-color: rgba(var(--ok-rgb), .4); }
 .pl.er { color: var(--danger); border-color: rgba(var(--danger-rgb), .4); }
 /* Time runs left to right in every language: the last reading is at the right. */
+/* Four figures are cut short in a narrow tile: the average latency goes, which every row says for itself. */
+.w { container-type: inline-size; }
+@container (max-width: 340px) { :is(.kpis, .mini):has(> :nth-child(4)) > .avg { display: none; } }
 /* The name keeps its room: where a row is short of it, the oldest checks go first, then the uptime. */
 .rows { container-type: inline-size; }
 .row .n { min-width: 30%; }

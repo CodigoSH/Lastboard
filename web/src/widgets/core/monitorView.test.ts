@@ -179,3 +179,9 @@ describe('the columns of figures', () => {
         expect([...draw(4, 4, {}, rows).matchAll(/style="--col:(\d+)ch">/g)].map(m => m[1])).toEqual(['8', '8', '8']);
     });
 });
+
+describe('a narrow tile', () => {
+    test('can tell the average latency apart, to leave it out before the other figures are cut short', () => {
+        expect(draw(4, 4)).toMatch(/<div class="kpi avg"[^>]*>(?:(?!<\/div>).)*avg_latency/);
+    });
+});
