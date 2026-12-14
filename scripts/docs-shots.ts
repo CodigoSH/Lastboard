@@ -25,6 +25,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
+import { Database } from 'bun:sqlite';
 import { tmpdir } from 'node:os';
 
 // ── The look every screenshot shares ────────────────────────────────────────
@@ -95,6 +96,13 @@ type Shot = {
      * next time a tile is added.
      */
     fitHeight?: boolean;
+    /**
+     * Gives one widget another size or look for this picture alone. A starter
+     * tile is small on purpose, and a close-up of it shows little of what the
+     * widget does. It is moved under the board while it is photographed, so it
+     * covers nothing, and put back afterwards.
+     */
+    dress?: { widget: string; w: number; h: number; look?: Record<string, string> };
 };
 
 // Reaching into the app from outside: the pieces live in shadow roots, so the
@@ -298,9 +306,10 @@ const SHOTS: Shot[] = [
     // ── One widget per tile, framed the same way ────────────────────────
     // pad 0: any margin here catches the neighbouring tile, and the figure
     // frame in the docs supplies the breathing room anyway.
-    { name: 'w-time', exhibit: true, clip: tile('widget-clock'), pad: 0, dpr: 4 },
-    { name: 'w-weather', exhibit: true, clip: tile('widget-weather'), pad: 0, dpr: 4 },
-    { name: 'w-telemetry', exhibit: true, clip: tile('widget-telemetry'), pad: 0, dpr: 4 },
+    { name: 'w-time', exhibit: true, clip: tile('widget-clock'), pad: 0, dpr: 4, h: 2900, dress: { widget: 'clock', w: 4, h: 2 } },
+    { name: 'w-weather', exhibit: true, clip: tile('widget-weather'), pad: 0, dpr: 4, h: 2900, wait: 1500, dress: { widget: 'weather', w: 4, h: 3 } },
+    // Bars, not the mini chart: the hour of history it draws is not there yet on a server just started.
+    { name: 'w-telemetry', exhibit: true, clip: tile('widget-telemetry'), pad: 0, dpr: 4, h: 2900, wait: 1500, dress: { widget: 'telemetry', w: 3, h: 1, look: { figures: 'bar' } } },
     { name: 'w-notepad', exhibit: true, clip: tile('widget-notepad'), pad: 0, dpr: 4 },
     { name: 'w-markdown', exhibit: true, clip: tile('widget-markdown'), pad: 0, dpr: 4 },
 
@@ -546,6 +555,20 @@ const SHOTS: Shot[] = [
               await sleep(2200);`,
         // The picker lives inside the bookmark modal's shadow root, not in the document.
         clip: `document.querySelector('add-bookmark-modal').shadowRoot.querySelector('#icon-modal-component').shadowRoot.querySelector('dialog')`,
+    },
+
+    // The Personalize tab, with the widget drawn beside it.
+    {
+        name: 'w-p-look', w: 1500, h: 980, pad: 0, wait: 900,
+        act: `${TOPBAR}.querySelector('#edit-toggle').click(); await sleep(900);
+              const grid = document.querySelector('bookmark-grid').shadowRoot;
+              const card = grid.querySelector('widget-monitor').closest('.bookmark-grid__card');
+              card.querySelector('.kebab-btn').click(); await sleep(600);
+              grid.querySelector('#kebab-menu .menu-edit').click(); await sleep(1800);
+              const tab = document.querySelector('widget-config-modal').shadowRoot.querySelector('[data-tab="customization"]');
+              if (!tab) throw new Error('the settings have no Personalize tab');
+              tab.click(); await sleep(600);`,
+        clip: `document.querySelector('widget-config-modal').shadowRoot.querySelector('dialog')`,
     },
 
     // ── Widget settings, opened from the tile's own menu ─────────────────
@@ -1109,7 +1132,6 @@ async function seedLiveData(dbPath: string, token: string, csrf: string) {
         ],
     });
 
-    const { Database } = await import('bun:sqlite');
     const db = new Database(dbPath);
 
     // Boards. Two things are being fixed here, and both were caught by reading
@@ -1456,7 +1478,9 @@ async function main() {
 
     // 1. A throwaway instance, seeded with the starter board a new install gets.
     console.log('▶ starting a disposable instance…');
-    procs.push(spawn(BIN, [], {
+    // Under a host name of its own: the health widget says which machine it reads,
+    // and the pictures must not carry the name of whoever takes them.
+    procs.push(spawn('unshare', ['-U', '--map-current-user', '--uts', '--keep-caps', 'sh', '-c', `hostname homeserver && exec ${BIN}`], {
         env: { ...process.env, DB_FILE: join(WORK, 'shots.db'), PORT: String(PORT) },
         stdio: 'ignore', detached: false,
     }));
@@ -1646,8 +1670,27 @@ async function settleWidgets() {
 }
 
 /** Takes one shot: sets the viewport, reaches the state, frames and writes it. */
+/** Applies a shot's `dress` to the instance and returns what puts the widget back. */
+function dress(d: NonNullable<Shot['dress']>): () => void {
+    const db = new Database(join(WORK, 'shots.db'));
+    const row = db.query(`SELECT id, x, y, w, h, content FROM items
+        WHERE type = 'widget' AND json_extract(content, '$.widgetId') = ? ORDER BY id LIMIT 1`).get(d.widget) as
+        { id: number; x: number; y: number; w: number; h: number; content: string } | null;
+    if (!row) { db.close(); throw new Error(`no ${d.widget} widget to dress`); }
+    const content = JSON.parse(row.content);
+    if (d.look) content.look = d.look;
+    db.run('UPDATE items SET x = 1, y = 14, w = ?, h = ?, content = ? WHERE id = ?', [d.w, d.h, JSON.stringify(content), row.id]);
+    db.close();
+    return () => {
+        const back = new Database(join(WORK, 'shots.db'));
+        back.run('UPDATE items SET x = ?, y = ?, w = ?, h = ?, content = ? WHERE id = ?', [row.x, row.y, row.w, row.h, row.content, row.id]);
+        back.close();
+    };
+}
+
 async function capture(shot: Shot) {
-    {
+    const undress = shot.dress ? dress(shot.dress) : undefined;
+    try {
         const w = shot.w ?? 1600, h = shot.h ?? 900;
         const dpr = shot.dpr ?? DPR;
         // `?? 0` here, not `?? 1600`, quietly put every shot that does not name a
@@ -1722,6 +1765,8 @@ async function capture(shot: Shot) {
         const size = spawnSync('python3', ['-c',
             `import struct;d=open('${file}','rb').read(33);w,h=struct.unpack('>II',d[16:24]);print(f'{w}x{h}')`]).stdout.toString().trim();
         console.log(`  ✓ ${shot.name.padEnd(22)} ${size}`);
+    } finally {
+        undress?.();
     }
 }
 

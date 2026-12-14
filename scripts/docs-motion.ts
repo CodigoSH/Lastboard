@@ -187,7 +187,10 @@ async function main() {
     }
 
     log('▶ starting a disposable instance…');
-    procs.push(spawn(BIN, [], { env: { ...process.env, DB_FILE: join(WORK, 'motion.db'), PORT: String(PORT) }, stdio: 'ignore' }));
+    // Under a host name of its own: the health widget says which machine it reads,
+    // and the clip must not carry the name of whoever records it.
+    procs.push(spawn('unshare', ['-U', '--map-current-user', '--uts', '--keep-caps', 'sh', '-c', `hostname homeserver && exec ${BIN}`],
+        { env: { ...process.env, DB_FILE: join(WORK, 'motion.db'), PORT: String(PORT) }, stdio: 'ignore' }));
     for (let i = 0; i < 80; i++) { try { await fetch(APP); break; } catch { } await sleep(250); }
     await fetch(`${APP}api/setup`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },

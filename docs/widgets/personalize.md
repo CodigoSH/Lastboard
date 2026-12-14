@@ -4,6 +4,8 @@ Every widget has a **Personalize** tab in its settings, where you choose its col
 
 Open it in edit mode: the tile's **⋮** menu, **Edit**, **Personalize**. Beside the form, on every tab, is your own widget with the data it has on the board, drawn with what you pick and write as you go, the title and **What to show** included. Under it are **Copy to the other widgets…** and **Back to the original**, and **Save Changes**. Nothing changes on the board until you press **Save Changes**. What has to be asked somewhere else — another city's weather, another server or service, another address — shows once it is saved.
 
+![The Personalize tab, with the widget drawn beside it](../assets/w-p-look.png)
+
 ## Quick style
 
 Five styles that set the colors, the background and the border at once. They leave the letter size and what you chose under [Display](#display) as they are. Change anything you like afterwards. The Notepad and Markdown have two more: **Yellow paper** and **Blue paper**, a sheet of that color with dark letters.
