@@ -10,6 +10,7 @@ import { showsForecast, weatherShows, type WeatherPart } from '../../../widgets/
 import { dockerShows, type DockerPart } from '../../../services/dockerWidget';
 import { proxmoxShows, type ProxmoxPart } from '../../../services/proxmoxWidget';
 import { telemetrySourceTemplate } from './TelemetrySourceForm';
+import { SERVICE_PRESETS } from '../../../widgets/apiServicePresets';
 
 /**
  * The General tab of each widget whose form is plain markup: one function per
@@ -253,51 +254,37 @@ export function apiForm(content: any): string {
     const refreshSec = content.refreshSec || 60;
     const arrayPath = content.arrayPath || '';
     const viewMode = resolveViewMode(content);
-    const preset = content.preset || '';
-    const baseUrl = content.baseUrl || '';
-    const apiExtra = content.apiExtra || '';
     const headerNames: string[] = Array.isArray(content.secret_headers) ? content.secret_headers : [];
-    const headerRows = Array.from({ length: Math.max(3, headerNames.length) }, (_, n) => `
+    // Headers the widget holds itself name the key instead of carrying it, so they can be shown.
+    const held: [string, string][] = Object.entries(content.headers || {}).map(([name, value]) => [name, String(value)]);
+    const filled: [string, string?][] = [...held, ...headerNames.map((name): [string] => [name])];
+    const headerRows = Array.from({ length: Math.max(3, filled.length) }, (_, n) => {
+        const [name, value] = filled[n] || [''];
+        const plain = value === undefined ? '' : ` type="text" value="${attr(value)}" data-plain="${attr(value)}"`;
+        return `
         <div class="header-row">
-            <input type="text" class="api-header-name" value="${esc(headerNames[n] || '')}" placeholder="X-Api-Key" spellcheck="false" autocomplete="off" aria-label="${i18n.t('widget.api.header_name')}" />
-            <input type="password" class="api-header-value" value="" spellcheck="false" autocomplete="new-password" data-secret aria-label="${i18n.t('widget.api.header_value')}" />
-        </div>`).join('');
+            <input type="text" class="api-header-name" value="${esc(name)}" placeholder="X-Api-Key" spellcheck="false" autocomplete="off" aria-label="${i18n.t('widget.api.header_name')}" />
+            <input${plain || ' type="password" value=""'} class="api-header-value" spellcheck="false" autocomplete="new-password" data-secret aria-label="${i18n.t('widget.api.header_value')}" />
+        </div>`;
+    }).join('');
     const asText = (fields: any) => (Array.isArray(fields) ? fields : [])
         .map((m: any) => `${m.label || ''} = ${m.path || ''}${m.format ? ' | ' + m.format : ''}`).join('\n');
 
     return `
-        <div class="field-group row-aligned">
-            <label>${i18n.t('widget.api.preset_label') || 'Service'}</label>
-            <app-select id="api-preset" value="${esc(preset)}"></app-select>
-        </div>
-
-        <div id="api-simple" style="display:${preset ? 'block' : 'none'}">
-            <div class="svc-offer" id="api-service-offer" hidden>
-                <span id="api-service-offer-text"></span>
-                <app-button variant="ghost" id="api-service-convert">${i18n.t('widget.api.convert_button')}</app-button>
-            </div>
-            <div class="field-group">
-                <label>${i18n.t('widget.api.base_url_label') || 'Base URL'}</label>
-                <input type="text" id="api-baseurl" value="${esc(baseUrl)}" placeholder="http://10.0.0.5:8080" />
-                <small>${i18n.t('widget.api.base_url_hint') || 'Just the address of the service — the rest is filled in for you.'}</small>
-            </div>
-            <div class="field-group" id="api-key-group">
-                <label id="api-key-label">${i18n.t('widget.api.key_apikey') || 'API Key'}</label>
-                <input type="password" id="api-key" value="" spellcheck="false" autocomplete="new-password" data-secret />
-                <small id="api-key-hint"></small>
-            </div>
-            <div class="field-group" id="api-extra-group" style="display:none">
-                <label id="api-extra-label"></label>
-                <input type="text" id="api-extra" value="${esc(apiExtra)}" spellcheck="false" placeholder="" />
-                <small id="api-extra-hint"></small>
-            </div>
-        </div>
-
-        <div id="api-advanced" class="field-grid" style="display:${preset ? 'none' : 'grid'}">
+        ${SERVICE_PRESETS[content.preset] ? `<div class="svc-offer">
+            <span id="api-service-offer-text"></span>
+            <app-button variant="ghost" id="api-service-convert">${i18n.t('widget.api.convert_button')}</app-button>
+        </div>` : ''}
+        <div class="field-grid">
             <div class="field-group field-span">
                 <label>${i18n.t('widget.api.url_label') || 'Endpoint URL'}</label>
                 <input type="text" id="api-url" value="${esc(url)}" placeholder="http://10.0.0.5/admin/api.php?summary" />
                 <small>${i18n.t('widget.api.url_hint') || 'The server fetches this JSON URL for you (reaches private IPs, no CORS).'}</small>
+            </div>
+            <div class="field-group field-span">
+                <label>${i18n.t('widget.api.key_apikey')}</label>
+                <input type="password" id="api-key" value="" spellcheck="false" autocomplete="new-password" data-secret />
+                <small>${i18n.t('widget.api.key_hint')}</small>
             </div>
             <div class="field-group row-aligned">
                 <label>${i18n.t('widget.api.method_label') || 'Method'}</label>

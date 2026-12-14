@@ -111,6 +111,35 @@ func TestAdvancedHeadersBecomeSecretsAndKeepTheirNames(t *testing.T) {
 	}
 }
 
+// A header that names the key holds no secret: it stays in the widget, where
+// the server fills it in. Moved to the store it would be sent as written.
+func TestAHeaderThatNamesTheKeyStaysInTheWidget(t *testing.T) {
+	alone := `{"widgetId":"api","preset":"","url":"http://h/x","headers":{"Authorization":"Token {{key}}","X-B":"Basic {{key|base64}}"}}`
+	if next, secrets, ok := migrateAPIContent(alone); ok {
+		t.Fatalf("changed to %s, moving %v", next, secrets)
+	}
+
+	mixed := `{"widgetId":"api","url":"http://h/x","headers":{"Authorization":"Token {{key}}","X-Api-Key":"abc"}}`
+	next, secrets, ok := migrateAPIContent(mixed)
+	if !ok {
+		t.Fatal("nothing moved")
+	}
+	if len(secrets) != 1 || secrets["header.x-api-key"] != "abc" {
+		t.Errorf("secrets = %v", secrets)
+	}
+	var m struct {
+		Headers map[string]string `json:"headers"`
+		Names   []string          `json:"secret_headers"`
+	}
+	json.Unmarshal([]byte(next), &m)
+	if len(m.Headers) != 1 || m.Headers["Authorization"] != "Token {{key}}" || strings.Join(m.Names, ",") != "X-Api-Key" {
+		t.Errorf("content = %s", next)
+	}
+	if _, _, again := migrateAPIContent(next); again {
+		t.Error("not idempotent")
+	}
+}
+
 func TestOtherWidgetsAndBrokenContentAreLeftAlone(t *testing.T) {
 	for _, c := range []string{`{"widgetId":"clock"}`, `not json`, ``, `{"widgetId":"api","preset":"","headers":{}}`, `{"widgetId":"api","preset":"adguard"}`} {
 		if _, _, ok := migrateAPIContent(c); ok {

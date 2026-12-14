@@ -27,9 +27,8 @@ var presetServices = map[string]struct{ service, secret string }{
 //
 // An API widget saved with that service's preset keeps its address, its key
 // (with the server it was typed for), its place, its size and its title. One
-// that was not, a widget just added whose owner picked the preset, becomes the
-// service at the address sent, with no secret: whatever it kept was for the
-// API widget's own requests.
+// that was not becomes the service at the address sent, with no secret:
+// whatever it kept was for the API widget's own requests.
 func (h *ServiceWidgetHandler) Convert(w http.ResponseWriter, r *http.Request) {
 	if a, ok := accountFrom(r); !ok || !a.Allows(access.BoardEdit) {
 		http.Error(w, "error.forbidden", http.StatusForbidden)

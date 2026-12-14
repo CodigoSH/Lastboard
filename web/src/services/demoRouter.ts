@@ -187,8 +187,8 @@ export async function demoRequest<T>(url: string, options: RequestInit): Promise
                 if (m[2] === '/action' && method === 'POST') return demoAct(id, content, String(body.action || ''), String(body.value ?? '')) as any;
                 if (m[2] === '/convert' && method === 'POST' && item) {
                     // As the server does: the API widget becomes the service's, in its place, with its title.
-                    const { API_PRESETS } = await import('../widgets/apiPresets');
-                    const preset = API_PRESETS.find(p => p.id === content.preset && p.service === body.service);
+                    const { SERVICE_PRESETS } = await import('../widgets/apiServicePresets');
+                    const preset = SERVICE_PRESETS[content.preset]?.service === body.service;
                     const address = String((preset ? content.baseUrl : body.url) || '').trim().replace(/\/+$/, '');
                     const schema = demoSchemas().find(s => s.id === body.service);
                     const next: Record<string, unknown> = { widgetId: 'service', service: body.service, url: address, values: {}, show: {}, icon: content.icon || schema?.icon };

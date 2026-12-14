@@ -260,7 +260,7 @@ class WidgetConfigModal extends HTMLElement {
             } else if (widgetId === 'docker') {
                 this.setupDockerEvents();
             } else if (widgetId === 'api') {
-                initApiForm(this.shadowRoot, content, { convert: (service, ask, name) => void this.convertToService(service, ask, name) });
+                initApiForm(this.shadowRoot, content, { convert: (service, name) => void this.convertToService(service, name) });
             }
         }
     }
@@ -405,27 +405,24 @@ class WidgetConfigModal extends HTMLElement {
     /**
      * Makes this API widget the service's own widget, on the server: it keeps
      * its address, its key, its place and its size. Then the settings are the
-     * new widget's. ask: a widget that shows something already is asked first.
+     * new widget's.
      */
-    private async convertToService(service: string, ask: boolean, name = '') {
+    private async convertToService(service: string, name: string) {
         const item = this.currentItem;
         if (!item) return;
-        if (ask) {
-            const ok = await new Promise<boolean>(resolve => {
-                eventBus.emit(EVENTS.SHOW_CONFIRMATION, {
-                    title: i18n.t('widget.api.convert_title', { name }),
-                    message: i18n.t('widget.api.convert_text', { name }),
-                    confirmLabel: i18n.t('widget.api.convert_button'),
-                    onConfirm: () => resolve(true),
-                });
-                // A dialog closed without confirming never calls back; let the promise go.
-                window.setTimeout(() => resolve(false), 10 * 60_000);
+        const ok = await new Promise<boolean>(resolve => {
+            eventBus.emit(EVENTS.SHOW_CONFIRMATION, {
+                title: i18n.t('widget.api.convert_title', { name }),
+                message: i18n.t('widget.api.convert_text', { name }),
+                confirmLabel: i18n.t('widget.api.convert_button'),
+                onConfirm: () => resolve(true),
             });
-            if (!ok || this.currentItem !== item) return;
-        }
-        const url = (this.shadowRoot?.getElementById('api-baseurl') as HTMLInputElement | null)?.value.trim() || '';
+            // A dialog closed without confirming never calls back; let the promise go.
+            window.setTimeout(() => resolve(false), 10 * 60_000);
+        });
+        if (!ok || this.currentItem !== item) return;
         try {
-            await apiService.post(`/api/widget/${item.id}/service/convert`, { service, url });
+            await apiService.post(`/api/widget/${item.id}/service/convert`, { service });
         } catch (err) {
             this._showSaveError(saveErrorMessage(err, (key, params) => i18n.t(key, params)));
             return;
@@ -901,8 +898,7 @@ class WidgetConfigModal extends HTMLElement {
 
     /**
      * Shows which of the API widget's credentials are saved, as dots, and lets the first key replace them.
-     * The widget cannot be saved until that is known: a preset is rebuilt from what its key box holds, and an
-     * empty one would take the key out of what the widget sends.
+     * The widget cannot be saved until that is known.
      */
     private initApiSecrets() {
         this._savedUnknown = false;

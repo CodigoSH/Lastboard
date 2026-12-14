@@ -3,8 +3,7 @@ import { install, StandIns } from '../../../testing/standIns';
 import { SECRET_MASK } from '../../../services/secretField';
 
 // What a widget keeps secret is asked for once its settings window is open. Until the answer is in, the boxes are
-// empty whatever is saved, and a preset is rebuilt from what its key box holds: saving then would write a widget
-// that no longer sends its key. And an answer that comes late has to leave alone what was typed meanwhile, and
+// empty whatever is saved: saving then would not tell the server the widget goes on using what is saved. And an answer that comes late has to leave alone what was typed meanwhile, and
 // the window of another widget.
 
 /** A field of the form: what the window reads and writes of one. */
@@ -41,9 +40,12 @@ class FakeHost {
             set innerHTML(v: string) {
                 markup = v;
                 byId.clear();
-                rows = [...v.matchAll(/class="api-header-name" value="([^"]*)"/g)].map(m => {
+                const boxes = [...v.matchAll(/<input([^>]*) class="api-header-value"/g)].map(m => m[1]!);
+                rows = [...v.matchAll(/class="api-header-name" value="([^"]*)"/g)].map((m, n) => {
                     const name = field(m[1]);
-                    const box = field();
+                    const box = field(/\svalue="([^"]*)"/.exec(boxes[n]!)?.[1] ?? '');
+                    const plain = /data-plain="([^"]*)"/.exec(boxes[n]!)?.[1];
+                    if (plain !== undefined) box.dataset.plain = plain;
                     return { querySelector: (s: string) => (s === '.api-header-name' ? name : box) };
                 });
             },
@@ -160,7 +162,7 @@ describe('saving an API widget', () => {
         expect(s.secrets).toEqual([]);
     });
 
-    test('is possible once it is, and the preset goes on sending its key', async () => {
+    test('is possible once it is, and a widget made with a preset goes on sending its key', async () => {
         const s = server();
         const w = await open(PRESET);
         await s.asked[0]!.answer(['key']);

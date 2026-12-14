@@ -1,35 +1,43 @@
 import { i18n } from '../../../services/i18n';
 import { listWidgetSecrets } from '../../../services/widgetSecrets';
 import { SECRET_MASK, secretsSave, type SecretsSave } from '../../../services/secretField';
-import { API_PRESETS, getPreset } from '../../../widgets/apiPresets';
+import { SERVICE_PRESETS } from '../../../widgets/apiServicePresets';
 import { HEADER_NAME, planApiSecrets } from '../../../widgets/apiSecrets';
 import { API_PARTS, ROW_CHOICES, type Mapping } from '../../../widgets/core/apiView';
 import type { AppSelect } from '../Select/Select';
-import type { SelectOption } from '../Select/Select.template';
 
 /**
- * The API widget's settings: a guided preset (address, key and, for some, one
- * more field) or the advanced form (address, method, headers, view, paths).
+ * The API widget's settings: address, key, method, headers, view and paths.
  * The form is drawn by apiForm in WidgetConfigModal.forms.template.ts; this
- * fills its choices, switches between the two, and reads it back.
+ * fills its choices and reads it back.
  *
  * Credentials follow the house field (secretField.ts): dots when one is saved,
  * never read back, sent apart from the widget.
  */
 
 export interface ApiFormHooks {
-    /** Makes the widget the service's own widget. ask: confirm first, naming it. */
-    convert(service: string, ask: boolean, name?: string): void;
+    /** Makes the widget the service's own widget, confirming first. */
+    convert(service: string, name: string): void;
 }
 
-/** Fills the form's choices and shows the preset's fields or the advanced ones. */
+/** Seconds between readings the form offers; a widget saved with another keeps it in the list. */
+const REFRESH = [30, 60, 300, 600];
+
+/** Fills the form's choices and offers the trade to a widget that has one. */
 export function initApiForm(root: ShadowRoot, content: any, hooks: ApiFormHooks): void {
+    const viewSel = root.getElementById('api-view') as AppSelect | null;
+    // "What to show" offers what this widget can have: a list, or figures.
+    const applyShowUI = () => {
+        const list = viewSel?.value === 'list';
+        const listGroup = root.getElementById('api-show-list-group') as HTMLElement | null;
+        if (listGroup) listGroup.hidden = !list;
+    };
+
     const methodSel = root.getElementById('api-method') as AppSelect | null;
     if (methodSel) methodSel.options = [
         { value: 'GET', label: 'GET' },
         { value: 'POST', label: 'POST' },
     ];
-    const viewSel = root.getElementById('api-view') as AppSelect | null;
     if (viewSel) {
         viewSel.options = [
             { value: 'metrics', label: i18n.t('widget.api.view_metrics') || 'Metrics' },
@@ -49,93 +57,20 @@ export function initApiForm(root: ShadowRoot, content: any, hooks: ApiFormHooks)
     if (rowsSel) rowsSel.options = ROW_CHOICES.map(n => ({ value: String(n), label: i18n.formatNumber(n) }));
 
     const refreshSel = root.getElementById('api-refresh') as AppSelect | null;
-    if (refreshSel) refreshSel.options = [
-        { value: '30', label: '30s' },
-        { value: '60', label: '1m' },
-        { value: '300', label: '5m' },
-        { value: '600', label: '10m' },
-    ];
-
-    const presetSel = root.getElementById('api-preset') as AppSelect | null;
-    if (presetSel) {
-        // Advanced first, then presets grouped under category headers.
-        const catOrder = ['media', 'network', 'infra', 'files', 'downloads', 'dev'];
-        const opts: SelectOption[] = [
-            { value: '', label: i18n.t('widget.api.preset_custom') || 'Advanced (custom)' },
-        ];
-        for (const cat of catOrder) {
-            // A service with a widget of its own is no longer offered here: it
-            // is added as a Service widget. A widget saved with its preset
-            // keeps the entry, so it still opens and can be offered the trade.
-            const inCat = API_PRESETS.filter(p => !p.service || p.id === content.preset).filter(p => p.category === cat);
-            if (!inCat.length) continue;
-            opts.push({ value: '', label: i18n.t('widget.api.cat.' + cat), header: true });
-            for (const p of inCat) opts.push({ value: p.id, label: p.name });
-        }
-        presetSel.options = opts;
-        // The list is long enough that scanning it is slower than
-        // typing the service name. Same wording as the status page
-        // search, which does the same job.
-        presetSel.searchable = true;
-        presetSel.searchPlaceholder = i18n.t('monitor.search_placeholder');
+    if (refreshSel) {
+        const seconds = new Set([...REFRESH, Number(content.refreshSec) || 60]);
+        refreshSel.options = [...seconds].sort((x, y) => x - y)
+            .map(n => ({ value: String(n), label: i18n.formatDuration(n) }));
     }
 
-    // "What to show" offers what this widget can have: a list, or figures; a preset's list comes without figures.
-    const applyShowUI = () => {
-        const p = getPreset(presetSel?.value || '');
-        const list = p ? !!p.build('', false, '').arrayPath : viewSel?.value === 'list';
-        const listGroup = root.getElementById('api-show-list-group') as HTMLElement | null;
-        const figuresGroup = root.getElementById('api-show-figures-group') as HTMLElement | null;
-        if (listGroup) listGroup.hidden = !list;
-        if (figuresGroup) figuresGroup.hidden = !!p && list;
-    };
-
-    const applyPresetUI = (id: string) => {
-        const simple = root.getElementById('api-simple') as HTMLElement | null;
-        const advanced = root.getElementById('api-advanced') as HTMLElement | null;
-        const p = getPreset(id);
-        // Saved with the preset: offered, never done on its own.
-        const offer = root.getElementById('api-service-offer') as HTMLElement | null;
-        if (offer) {
-            offer.hidden = !(p?.service && content.preset === p.id);
-            const text = root.getElementById('api-service-offer-text');
-            if (text && p) text.textContent = i18n.t('widget.api.convert_offer', { name: p.name });
-        }
-        if (simple) simple.style.display = p ? 'block' : 'none';
-        if (advanced) advanced.style.display = p ? 'none' : 'grid';
-        // Only the advanced form needs the two-column layout; the
-        // preset form is four fields and looks lost when stretched.
-        root.getElementById('modal')?.classList.toggle('dialog--wide', !p);
-        if (p) {
-            const keyLabel = root.getElementById('api-key-label');
-            const keyHint = root.getElementById('api-key-hint');
-            const keyGroup = root.getElementById('api-key-group') as HTMLElement | null;
-            const baseInput = root.getElementById('api-baseurl') as HTMLInputElement | null;
-            if (keyLabel) keyLabel.textContent = i18n.t(p.keyLabelKey);
-            if (keyHint) keyHint.textContent = p.keyHintKey ? i18n.t(p.keyHintKey) : '';
-            if (keyGroup) keyGroup.style.display = p.needsKey ? 'block' : 'none';
-            if (baseInput) baseInput.placeholder = p.urlPlaceholder;
-
-            // Third field: only the presets that address a specific
-            // node/entity/page ask for it.
-            const extraGroup = root.getElementById('api-extra-group') as HTMLElement | null;
-            const extraLabel = root.getElementById('api-extra-label');
-            const extraHint = root.getElementById('api-extra-hint');
-            const extraInput = root.getElementById('api-extra') as HTMLInputElement | null;
-            if (extraGroup) extraGroup.style.display = p.extraLabelKey ? 'block' : 'none';
-            if (extraLabel && p.extraLabelKey) extraLabel.textContent = i18n.t(p.extraLabelKey);
-            if (extraHint) extraHint.textContent = p.extraHintKey ? i18n.t(p.extraHintKey) : '';
-            if (extraInput) extraInput.placeholder = p.extraPlaceholder || '';
-        }
-    };
-    if (presetSel) {
-        presetSel.addEventListener('change', (e: any) => { applyPresetUI(e.detail); applyShowUI(); });
-        applyPresetUI(presetSel.value || '');
-    }
+    root.getElementById('modal')?.classList.add('dialog--wide');
     applyShowUI();
+
+    const service = SERVICE_PRESETS[content.preset];
+    const text = root.getElementById('api-service-offer-text');
+    if (service && text) text.textContent = i18n.t('widget.api.convert_offer', { name: service.name });
     root.getElementById('api-service-convert')?.addEventListener('click', () => {
-        const p = getPreset(content.preset);
-        if (p?.service) hooks.convert(p.service, true, p.name);
+        if (service) hooks.convert(service.service, service.name);
     });
 }
 
@@ -170,70 +105,45 @@ function readShown(root: ShadowRoot, newContent: Record<string, any>): void {
     if (rows && rows !== Math.max(...ROW_CHOICES)) newContent.rows = rows; else delete newContent.rows;
 }
 
+const originOf = (address: string): string => {
+    try { return new URL(address).origin; } catch { return ''; }
+};
+
 /** Writes the form into newContent; gives what the credentials need saved, or null for nothing. */
 export function readApiForm(root: ShadowRoot, newContent: Record<string, any>, savedHeaderNames: string[]): SecretsSave | null {
     const val = (id: string) => (root.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement)?.value ?? '';
-    const presetId = val('api-preset');
     readShown(root, newContent);
 
-    if (presetId) {
-        // Guided preset: compose the whole config from base URL + key.
-        const preset = getPreset(presetId);
-        const base = val('api-baseurl').trim();
-        // The key is never in the content: what the box holds is only
-        // whether there is one, and the server fills the templates in.
-        const hasKey = val('api-key') !== '';
-        const extra = val('api-extra').trim();
-        if (preset) {
-            const cfg = preset.build(base, hasKey, extra);
-            newContent.preset = presetId;
-            newContent.baseUrl = base;
-            delete newContent.apiKey;
-            delete newContent.secret_headers;
-            newContent.apiExtra = extra;
-            newContent.url = cfg.url;
-            newContent.method = cfg.method || 'GET';
-            newContent.headers = cfg.headers || {};
-            newContent.arrayPath = cfg.arrayPath || '';
-            // Presets that point at an array are list widgets; state it
-            // rather than leaving the widget to infer it.
-            newContent.viewMode = cfg.arrayPath ? 'list' : 'metrics';
-            newContent.mappings = cfg.mappings || [];
-            delete newContent.figures;
-            newContent.refreshSec = cfg.refreshSec || 60;
-        }
-    } else {
-        // Advanced (manual). Names stay in the widget; values are secrets.
-        newContent.preset = '';
-        newContent.url = val('api-url').trim();
-        newContent.method = val('api-method') || 'GET';
-        delete newContent.headers;
-        delete newContent.apiKey;
-        newContent.viewMode = val('api-view') === 'list' ? 'list' : 'metrics';
-        // Only meaningful in list view; clearing it keeps the saved config
-        // honest about what the widget will render.
-        newContent.arrayPath = newContent.viewMode === 'list' ? val('api-array').trim() : '';
-        newContent.mappings = readFields(val('api-fields'));
-        const figures = newContent.viewMode === 'list' ? readFields(val('api-figures')) : [];
-        if (figures.length) newContent.figures = figures; else delete newContent.figures;
-        newContent.refreshSec = parseInt(val('api-refresh')) || 60;
-    }
+    newContent.url = val('api-url').trim();
+    newContent.method = val('api-method') || 'GET';
+    newContent.viewMode = val('api-view') === 'list' ? 'list' : 'metrics';
+    // Only meaningful in list view; clearing it keeps the saved config
+    // honest about what the widget will render.
+    newContent.arrayPath = newContent.viewMode === 'list' ? val('api-array').trim() : '';
+    newContent.mappings = readFields(val('api-fields'));
+    const figures = newContent.viewMode === 'list' ? readFields(val('api-figures')) : [];
+    if (figures.length) newContent.figures = figures; else delete newContent.figures;
+    newContent.refreshSec = parseInt(val('api-refresh')) || 60;
+    delete newContent.apiKey;
+    delete newContent.apiExtra;
+    // A preset's address is where its "Open" goes, while the request still goes to that server.
+    if (originOf(newContent.baseUrl || '') !== originOf(newContent.url)) delete newContent.baseUrl;
 
     const keyBox = root.getElementById('api-key') as HTMLInputElement | null;
     const plan = planApiSecrets({
-        preset: !!presetId,
+        url: newContent.url,
         rows: Array.from(root.querySelectorAll<HTMLElement>('.header-row')).map(row => {
             const name = (row.querySelector('.api-header-name') as HTMLInputElement).value.trim();
             const box = row.querySelector('.api-header-value') as HTMLInputElement;
             // Dots only mean "saved" for the name they were saved under.
-            return { name, raw: box.value, saved: box.dataset.saved === '1' && box.dataset.name === name };
+            return { name, raw: box.value, saved: box.dataset.saved === '1' && box.dataset.name === name, plain: box.dataset.plain };
         }).filter(r => r.name === '' || HEADER_NAME.test(r.name)),
         keyRaw: keyBox?.value ?? '',
         keySaved: keyBox?.dataset.saved === '1',
         previousHeaderNames: savedHeaderNames,
-        hadKey: keyBox?.dataset.saved === '1',
-        usesKey: JSON.stringify([newContent.url, newContent.headers]).includes('{{key'),
     });
+    if (Object.keys(plan.headers).length) newContent.headers = plan.headers;
+    else delete newContent.headers;
     if (plan.headerNames.length) newContent.secret_headers = plan.headerNames;
     else delete newContent.secret_headers;
     return secretsSave(plan.patch, plan.keep, newContent.url);
@@ -247,8 +157,8 @@ export interface ApiSecretsHooks {
 
 /**
  * Shows which of the widget's credentials are saved, as dots, and lets the first key replace them.
- * The widget cannot be saved until that is known: a preset is rebuilt from what its key box holds, and an
- * empty one would take the key out of what the widget sends.
+ * The widget cannot be saved until that is known: an empty box over a saved value would be read as nothing
+ * having been saved, and the server would not be told the widget goes on using it.
  */
 export function initApiSecrets(root: ShadowRoot, itemId: number, hooks: ApiSecretsHooks): void {
     const key = root.getElementById('api-key') as HTMLInputElement | null;

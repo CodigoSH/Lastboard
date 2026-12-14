@@ -52,8 +52,7 @@ describe('the figures over a list', () => {
         const before = { figures: [{ label: 'Total', path: 'total' }] };
         expect(save({ 'api-figures': 'Total = total', 'api-view': 'metrics' }, {}, before)).not.toHaveProperty('figures');
         expect(save({ 'api-figures': '' }, {}, before)).not.toHaveProperty('figures');
-        expect(save({ 'api-figures': 'T = t', 'api-preset': 'paperless', 'api-baseurl': 'http://p.test' }, {}, before)).not.toHaveProperty('figures');
-    });
+            });
 });
 
 describe('what to show', () => {
@@ -70,7 +69,19 @@ describe('what to show', () => {
         expect(back).not.toHaveProperty('show');
         expect(back).not.toHaveProperty('rows');
     });
-    test('a preset keeps it too', () => {
-        expect(save({ 'api-preset': 'paperless', 'api-baseurl': 'http://p.test' }, { history: true }).show).toEqual({ history: true });
+});
+
+// A widget saved with one of the former presets is edited like any other.
+describe('a widget made with a preset', () => {
+    const before = { preset: 'proxmox', baseUrl: 'http://s.test:8006', apiExtra: 'pve', headers: { Authorization: 'PVEAPIToken={{key}}' } };
+    test('keeps which it was, and takes what the form says', () => {
+        const out = save({ 'api-url': 'http://s.test:8006/api2/json/nodes/other/status' }, {}, before);
+        expect(out.url).toBe('http://s.test:8006/api2/json/nodes/other/status');
+        expect(out.preset).toBe('proxmox');
+        expect(out.baseUrl).toBe('http://s.test:8006');
+        expect(out).not.toHaveProperty('apiExtra');
+    });
+    test('its address is forgotten once the request goes to another server', () => {
+        expect(save({ 'api-url': 'http://elsewhere.test/x' }, {}, before)).not.toHaveProperty('baseUrl');
     });
 });

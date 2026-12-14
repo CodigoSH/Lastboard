@@ -20,15 +20,15 @@ import (
 // The API widget keeps its credentials in the widget secret store, not in the
 // widget's content, which every request for the board carries to the browser.
 //
-//   - A guided preset keeps the key as the secret "key". Its URL and headers are
-//     templates that name it — "Token {{key}}", "Basic {{key|base64}}",
-//     "apikey={{key|url}}" — and carry no secret themselves.
-//   - Advanced mode keeps each header's VALUE as the secret "header.<name>" and
-//     lists the names in the content's "secret_headers".
+//   - The widget has one key, the secret "key". Its URL and its headers name it —
+//     "Token {{key}}", "Basic {{key|base64}}", "apikey={{key|url}}" — and a
+//     header written that way carries no secret, so it stays in the content.
+//   - Every other header keeps its VALUE as the secret "header.<name>", and the
+//     names are listed in the content's "secret_headers".
 
 var keyTemplate = regexp.MustCompile(`\{\{key(?:\|(base64|url))?\}\}`)
 
-// resolveKey puts the preset's key into a template.
+// resolveKey puts the widget's key into a template.
 func resolveKey(s, key string) string {
 	return keyTemplate.ReplaceAllStringFunc(s, func(m string) string {
 		switch keyTemplate.FindStringSubmatch(m)[1] {
@@ -42,7 +42,7 @@ func resolveKey(s, key string) string {
 }
 
 // jsEncodeURIComponent escapes the way the browser's encodeURIComponent does,
-// which is how presets have always written a key into a URL.
+// which is how a key has always been written into a URL.
 func jsEncodeURIComponent(s string) string {
 	e := strings.ReplaceAll(url.QueryEscape(s), "+", "%20")
 	for from, to := range map[string]string{"%21": "!", "%27": "'", "%28": "(", "%29": ")", "%2A": "*"} {
@@ -243,8 +243,9 @@ func storeMovedSecrets(db execer, itemID int, secrets map[string]string, content
 //     URL. The key becomes the secret "key" and each place it was written is
 //     replaced by the template that names it; a header with no key in it (a
 //     constant the preset sends) stays.
-//   - an advanced widget has "headers" of name and value. Every value is treated
-//     as a secret: the names stay in the content, the values move.
+//   - any other widget has "headers" of name and value. A value that names the
+//     key stays; every other one is treated as a secret: the name stays in the
+//     content, the value moves.
 func MigrateWidgetSecrets(db *sql.DB) (int, error) {
 	rows, err := db.Query(`SELECT id, content FROM items WHERE type = 'widget'
 		AND (content LIKE '%"api"%' OR content LIKE '%"docker"%')`)
@@ -375,6 +376,7 @@ func migrateAPIContent(content string) (next string, secrets map[string]string, 
 			m["headers"] = out
 		}
 	} else if len(headers) > 0 {
+		templated := map[string]any{}
 		names := []string{}
 		existing, _ := m["secret_headers"].([]any)
 		seen := map[string]bool{}
@@ -386,6 +388,10 @@ func migrateAPIContent(content string) (next string, secrets map[string]string, 
 		}
 		for name, v := range headers {
 			value, _ := v.(string)
+			if keyTemplate.MatchString(value) {
+				templated[name] = value
+				continue
+			}
 			if !secretName.MatchString(headerSecretName(name)) {
 				continue // not a header name anything would send
 			}
@@ -397,9 +403,18 @@ func migrateAPIContent(content string) (next string, secrets map[string]string, 
 				names = append(names, name)
 			}
 		}
+		if apiKey == "" && len(templated) == len(headers) {
+			return "", nil, false // every header names the key: nothing to move
+		}
 		sort.Strings(names)
-		m["secret_headers"] = names
-		delete(m, "headers")
+		if len(names) > 0 {
+			m["secret_headers"] = names
+		}
+		if len(templated) > 0 {
+			m["headers"] = templated
+		} else {
+			delete(m, "headers")
+		}
 	}
 
 	b, err := json.Marshal(m)
