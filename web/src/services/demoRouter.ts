@@ -201,6 +201,7 @@ export async function demoRequest<T>(url: string, options: RequestInit): Promise
 
         // Server Health reading another server (Demo: plausible numbers that drift)
         if (url === '/api/server/history') return { history: (await import('./demoApi')).demoHealthHistory() } as any;
+        if (url.startsWith('/api/server/more')) return (await import('./demoApi')).demoHostMore(new URLSearchParams(url.split('?')[1] || '').get('want') || '') as any;
         if (url === '/api/server/processes') return { ok: true, processes: (await import('./demoApi')).demoProcesses() } as any;
         if (/^\/api\/widget\/(\d+\/remote-stats|remote-stats\/test)(\?|$)/.test(url)) {
             const wobble = (base: number, spread: number) => Math.round((base + (Math.random() - 0.5) * spread) * 10) / 10;

@@ -25,6 +25,10 @@ const SERIES: Record<string, { base: number; perMinute: number }> = {
     // A document archive, as one is set up from its preset.
     documents_total: { base: 1_284, perMinute: 0 },
     documents_inbox: { base: 7, perMinute: 0 },
+    // The media library.
+    movies: { base: 1_126, perMinute: 0 },
+    series: { base: 214, perMinute: 0 },
+    episodes: { base: 9_480, perMinute: 0 },
 };
 
 /**
@@ -38,6 +42,13 @@ const LISTS: Record<string, unknown[]> = {
         { title: 'Chef’s Table — S06E02', status: 'queued' },
         { title: 'Formula 1 — Round 12', status: 'queued' },
         { title: 'Planet Earth III — S01E05', status: 'queued' },
+    ],
+    recentlyAdded: [
+        { title: 'Big Buck Bunny', kind: 'movie' },
+        { title: 'Sintel', kind: 'movie' },
+        { title: 'Pioneer One — S01E06', kind: 'episode' },
+        { title: 'Tears of Steel', kind: 'movie' },
+        { title: 'Caminandes', kind: 'movie' },
     ],
 };
 
@@ -115,15 +126,27 @@ export function demoSessions(now: number = Date.now()): Array<{
     }];
 }
 
-/** The last hour of a machine, a point a minute: processor, memory and temperature. */
-export function demoHealthHistory(now = Date.now()): [number, number, number, number][] {
+/** The last hour of a machine, a point a minute: processor, memory, temperature, and bytes a second in and out. */
+export function demoHealthHistory(now = Date.now()): [number, number, number, number, number, number][] {
     const last = Math.floor(now / 60_000);
     const wave = (minute: number, ...spans: number[]) => spans.reduce((sum, span) => sum + Math.sin(minute / span), 0) / spans.length;
     return Array.from({ length: 61 }, (_, i) => {
         const minute = last - 60 + i;
         const cpu = 30 + 17 * wave(minute, 3.1, 7.3, 17) + 6 * wave(minute, 1.3);
-        return [minute * 60, Math.round(cpu), Math.round(52 + 5 * wave(minute, 23)), Math.round(46 + cpu / 6)];
+        return [minute * 60, Math.round(cpu), Math.round(52 + 5 * wave(minute, 23)), Math.round(46 + cpu / 6),
+            Math.round(1.8e6 + 1.3e6 * wave(minute, 4.7, 11)), Math.round(3e5 + 2e5 * wave(minute, 2.9, 13))];
     });
+}
+
+/** Each core, the load and the disks, for the views that draw them. */
+export function demoHostMore(want: string): Record<string, unknown> {
+    const gb = 1024 ** 3;
+    const disk = (mount: string, used: number, size: number) => ({ mount, used: used * gb, size: size * gb, pct: Math.round((used / size) * 100) });
+    return {
+        ok: true,
+        ...(want === 'cores' ? { cores: [34, 12, 58, 21, 9, 44, 17, 26], loads: [1.1, 0.9, 0.8] } : {}),
+        ...(want === 'disks' ? { disks: [disk('/', 71, 118), disk('/mnt/media', 2_870, 3_726), disk('/mnt/backup', 610, 1_863)] } : {}),
+    };
 }
 
 /** The programs that use that machine most. */

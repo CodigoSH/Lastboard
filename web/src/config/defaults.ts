@@ -1,15 +1,10 @@
 import { Dashboard, GridItem, User } from '../types';
+import { LOOK_PRESETS, NOTE_PRESETS, PLAIN_LOOK, writeLook, type Look } from '../services/widgetLook';
 
 /**
- * Unified Default Configuration
- * This file serves as the single source of truth for:
- * 1. Demo Mode Data (in-memory / localStorage)
- * 2. New Installation Defaults (frontend template)
- * 3. New User Defaults (template)
- *
- * NOTE: The backend seed for real installs lives in
- * internal/web/api/helpers.go (SeedDefaultItems) and should be kept in sync
- * with the "Home" dashboard below.
+ * What the demo (DEMO_ONLY, kept in the visitor's browser) is made of: several dashboards, each full and each
+ * about something else. Real installs and new accounts do not get this: their one starter board is deliberately
+ * smaller, and lives in internal/web/api/helpers.go (SeedDefaultItems).
  */
 
 export const DEFAULT_USER: User = {
@@ -36,7 +31,10 @@ export const DEFAULT_USER: User = {
 
 export const DEFAULT_DASHBOARDS: Dashboard[] = [
     { id: 1, name: 'Home', position: 0, is_default: true, created_at: '' },
-    { id: 2, name: 'Servers', position: 1, is_default: false, created_at: '' }
+    { id: 2, name: 'Servers', position: 1, is_default: false, created_at: '' },
+    { id: 3, name: 'Network', position: 2, is_default: false, created_at: '' },
+    { id: 4, name: 'Media', position: 3, is_default: false, created_at: '' },
+    { id: 5, name: 'Styles', position: 4, is_default: false, created_at: '' }
 ];
 
 // ── Content helpers ──────────────────────────────────────────────────────────
@@ -48,7 +46,7 @@ const WELCOME_MD = `# Welcome to the Lastboard demo 👋
 
 A **live, interactive** dashboard — drag tiles around, add bookmarks and widgets, switch the theme, everything works. Your changes are saved in this browser and **reset every hour**.
 
-Explore the **Servers** dashboard above, or [install your own →](https://codigosh.com/docs/lastboard/getting-started/installation/).`;
+More dashboards in the top bar: **Servers**, **Network**, **Media** and **Styles**. Or [install your own →](https://codigosh.com/docs/lastboard/getting-started/installation/).`;
 
 const NOTEPAD_HOME =
     '<div><b>Quick notes</b> ✍️</div><div><br></div>' +
@@ -73,12 +71,19 @@ const section = (dash: number, x: number, y: number, w: number, h: number, title
 
 const bookmark = (
     dash: number, parent: number, x: number, y: number,
-    name: string, label: string, url: string, extra: Record<string, any> = {}
+    name: string, label: string, url: string, extra: Record<string, unknown> = {}
 ) => {
     items.push({
         id: ++_id, parent_id: parent, dashboard_id: dash, type: 'bookmark', x, y, w: 1, h: 1,
         content: JSON.stringify({ label, url, icon: ICON(name), iconName: name, openInNewTab: true, ...extra })
     });
+};
+
+/** The content of one of the one-click styles, with anything else chosen on top of it. */
+const styled = (preset: string, more: Partial<Look> = {}): Record<string, unknown> => {
+    const content: Record<string, unknown> = {};
+    writeLook(content, { ...PLAIN_LOOK, ...LOOK_PRESETS[preset], ...NOTE_PRESETS[preset], ...more });
+    return content;
 };
 
 /** Standalone bookmark placed directly on the grid (no section). */
@@ -117,8 +122,8 @@ bookmark(1, media, 3, 2, 'overseerr', 'Overseerr', 'https://overseerr.dev');
 const apps = section(1, 4, 3, 4, 2, 'Self-Hosted Apps');
 bookmark(1, apps, 1, 1, 'nextcloud', 'Nextcloud', 'https://nextcloud.com', { statusCheck: true, statusPos: 'top-right', proxmox: { node: 'pve', kind: 'lxc', vmid: 101 } });
 bookmark(1, apps, 2, 1, 'immich', 'Immich', 'https://immich.app', { proxmox: { node: 'pve', kind: 'qemu', vmid: 105 } });
-bookmark(1, apps, 3, 1, 'vaultwarden', 'Vaultwarden', 'https://github.com/dani-garcia/vaultwarden', { borderColor: '#ef4444', borderWidth: 2, proxmox: { node: 'pve', kind: 'lxc', vmid: 107 } });
-bookmark(1, apps, 4, 1, 'open-webui', 'Open WebUI', 'https://openwebui.com', { borderColor: '#8b5cf6', borderWidth: 2 });
+bookmark(1, apps, 3, 1, 'vaultwarden', 'Vaultwarden', 'https://github.com/dani-garcia/vaultwarden', { proxmox: { node: 'pve', kind: 'lxc', vmid: 107 } });
+bookmark(1, apps, 4, 1, 'open-webui', 'Open WebUI', 'https://openwebui.com');
 bookmark(1, apps, 1, 2, 'paperless-ngx', 'Paperless', 'https://docs.paperless-ngx.com', { visibleTouch: false, proxmox: { node: 'pve', kind: 'lxc', vmid: 108 } });
 bookmark(1, apps, 2, 2, 'audiobookshelf', 'Audiobookshelf', 'https://www.audiobookshelf.org');
 bookmark(1, apps, 3, 2, 'linkwarden', 'Linkwarden', 'https://linkwarden.app');
@@ -139,7 +144,7 @@ fav(1, 11, 4, 'gmail', 'Gmail', 'https://mail.google.com');
 fav(1, 12, 4, 'cloudflare', 'Cloudflare', 'https://dash.cloudflare.com');
 
 // ── Dashboard 2: Servers ─────────────────────────────────────────────────────
-// Docker at its real size (4x3), two curated sections, small widgets. ~3 rows.
+// What runs: containers, the hypervisor under them, their health. Five full rows.
 
 // Docker carries a title of its own and a hand-written address for a container
 // that publishes no port — the two things its config screen is for.
@@ -157,10 +162,10 @@ bookmark(2, infra, 1, 1, 'proxmox', 'Proxmox', 'https://www.proxmox.com', { stat
 bookmark(2, infra, 2, 1, 'portainer', 'Portainer', 'https://www.portainer.io');
 bookmark(2, infra, 3, 1, 'traefik', 'Traefik', 'https://traefik.io');
 bookmark(2, infra, 4, 1, 'nginx-proxy-manager', 'Nginx PM', 'https://nginxproxymanager.com');
-bookmark(2, infra, 1, 2, 'pi-hole', 'Pi-hole', 'https://pi-hole.net', { statusCheck: true, statusPos: 'top-right', proxmox: { node: 'pve', kind: 'lxc', vmid: 103 } });
-bookmark(2, infra, 2, 2, 'home-assistant', 'Home Assistant', 'https://www.home-assistant.io', { proxmox: { node: 'pve', kind: 'qemu', vmid: 102 } });
-bookmark(2, infra, 3, 2, 'adguard-home', 'AdGuard', 'https://adguard.com');
-bookmark(2, infra, 4, 2, 'unifi', 'UniFi', 'https://ui.com');
+bookmark(2, infra, 1, 2, 'home-assistant', 'Home Assistant', 'https://www.home-assistant.io', { proxmox: { node: 'pve', kind: 'qemu', vmid: 102 } });
+bookmark(2, infra, 2, 2, 'gitea', 'Gitea', 'https://gitea.io');
+bookmark(2, infra, 3, 2, 'forgejo', 'Forgejo', 'https://forgejo.org');
+bookmark(2, infra, 4, 2, 'code-server', 'Code', 'https://coder.com');
 
 const monitoring = section(2, 10, 1, 3, 2, 'Monitoring');
 bookmark(2, monitoring, 1, 1, 'grafana', 'Grafana', 'https://grafana.com', { statusCheck: true, statusPos: 'top-right' });
@@ -170,38 +175,22 @@ bookmark(2, monitoring, 1, 2, 'netdata', 'Netdata', 'https://netdata.cloud');
 bookmark(2, monitoring, 2, 2, 'glances', 'Glances', 'https://nicolargo.github.io/glances');
 bookmark(2, monitoring, 3, 2, 'dozzle', 'Dozzle', 'https://dozzle.dev');
 
-widget(2, 6, 3, 3, 1, { widgetId: 'markdown', text: '**🖥️ Docker & monitoring** — simulated data.' });
-widget(2, 9, 3, 2, 1, { widgetId: 'clock', timezone: 'UTC', hour12: false, showDate: false, showSeconds: false, showCity: true, city: 'UTC' });
-fav(2, 11, 3, 'cloudflare', 'Cloudflare', 'https://dash.cloudflare.com');
-fav(2, 12, 3, 'github', 'GitHub', 'https://github.com');
+// The hypervisor, under the things it runs. It sits beside the Docker widget
+// on purpose: one lists containers, the other lists the machines those
+// containers live in — and only this one can say the node is short of memory.
+widget(2, 6, 3, 4, 3, { widgetId: 'proxmox', title: 'Hypervisor', refreshSec: 30, showNode: true });
+widget(2, 10, 3, 3, 2, { widgetId: 'telemetry', title: 'Host', interval: 5000 });
+widget(2, 10, 5, 3, 1, { widgetId: 'clock', timezone: 'UTC', hour12: false, showDate: true, showSeconds: false, showCity: true, city: 'UTC' });
 
-// Row 4 — the two widgets a visitor could not see before. Monitoring is wide
-// enough (5 columns) to land past the 300px container query, where the
-// heartbeat sits on the same line as the name and roughly twice as many
-// services fit.
+// Monitoring is wide enough (5 columns) to land past the 300px container query,
+// where the heartbeat sits on the same line as the name.
 widget(2, 1, 4, 5, 2, { widgetId: 'monitor', title: 'Service status', refreshSec: 60, items: [] });
 
-// An API widget in its list view: rows a service answers with.
-widget(2, 6, 4, 4, 2, {
-    widgetId: 'api',
-    preset: '',
-    title: 'Download queue',
-    url: 'http://10.0.0.8:8989/api/v3/queue',
-    method: 'GET',
-    headers: {},
-    viewMode: 'list',
-    arrayPath: 'records',
-    mappings: [
-        { label: 'Title', path: 'title' },
-        { label: 'Status', path: 'status' },
-    ],
-    refreshSec: 120,
-});
-
-// Row 6 — the two services that have a widget of their own, side by side: read
-// and controlled from the board (pausing, the switches and a test run work for as
-// long as the visit lasts, see demoServices).
-widget(2, 1, 6, 6, 2, {
+// ── Dashboard 3: Network ─────────────────────────────────────────────────────
+// The two services that have a widget of their own, read and controlled from the
+// board (pausing, the switches and a test run work for as long as the visit
+// lasts, see demoServices), and the network around them.
+widget(3, 1, 1, 6, 2, {
     widgetId: 'service',
     service: 'adguard',
     title: 'AdGuard',
@@ -210,7 +199,7 @@ widget(2, 1, 6, 6, 2, {
     values: {},
     show: {},
 });
-widget(2, 7, 6, 6, 2, {
+widget(3, 7, 1, 6, 2, {
     widgetId: 'service',
     service: 'myspeed',
     title: 'Internet',
@@ -220,9 +209,104 @@ widget(2, 7, 6, 6, 2, {
     show: {},
 });
 
-// The hypervisor, under the things it runs. It sits beside the Docker widget
-// on purpose: one lists containers, the other lists the machines those
-// containers live in — and only this one can say the node is short of memory.
-widget(2, 10, 4, 3, 2, { widgetId: 'proxmox', title: 'Hypervisor', refreshSec: 30, showNode: true });
+const network = section(3, 1, 3, 5, 2, 'Network');
+bookmark(3, network, 1, 1, 'pi-hole', 'Pi-hole', 'https://pi-hole.net', { statusCheck: true, statusPos: 'top-right', proxmox: { node: 'pve', kind: 'lxc', vmid: 103 } });
+bookmark(3, network, 2, 1, 'adguard-home', 'AdGuard', 'https://adguard.com');
+bookmark(3, network, 3, 1, 'unifi', 'UniFi', 'https://ui.com');
+bookmark(3, network, 4, 1, 'opnsense', 'OPNsense', 'https://opnsense.org', { statusCheck: true, statusPos: 'top-right' });
+bookmark(3, network, 5, 1, 'traefik', 'Traefik', 'https://traefik.io');
+bookmark(3, network, 1, 2, 'wireguard', 'WireGuard', 'https://www.wireguard.com');
+bookmark(3, network, 2, 2, 'tailscale', 'Tailscale', 'https://tailscale.com');
+bookmark(3, network, 3, 2, 'cloudflare', 'Cloudflare', 'https://dash.cloudflare.com');
+bookmark(3, network, 4, 2, 'nginx-proxy-manager', 'Nginx PM', 'https://nginxproxymanager.com');
+bookmark(3, network, 5, 2, 'uptime-kuma', 'Uptime Kuma', 'https://github.com/louislam/uptime-kuma');
+
+// Another machine, read over the network: its traffic, drawn.
+widget(3, 6, 3, 4, 2, { widgetId: 'telemetry', title: 'NAS', interval: 5000, source: 'glances', url: 'http://192.168.1.30:61208', look: { view: 'net' } });
+widget(3, 10, 3, 3, 2, {
+    widgetId: 'notepad',
+    text: '<div><b>Addresses</b></div><div>• Router — 192.168.1.1</div><div>• DNS — 192.168.1.2</div><div>• NAS — 192.168.1.30</div><div>• Printer — 192.168.1.40</div>',
+    ...styled('plain', { view: 'lined' }),
+});
+
+// ── Dashboard 4: Media ───────────────────────────────────────────────────────
+const streaming = section(4, 1, 1, 4, 2, 'Streaming');
+bookmark(4, streaming, 1, 1, 'plex', 'Plex', 'https://plex.tv');
+bookmark(4, streaming, 2, 1, 'jellyfin', 'Jellyfin', 'https://jellyfin.org');
+bookmark(4, streaming, 3, 1, 'emby', 'Emby', 'https://emby.media', { statusCheck: true, statusPos: 'top-right' });
+bookmark(4, streaming, 4, 1, 'navidrome', 'Navidrome', 'https://www.navidrome.org', { statusCheck: true, statusPos: 'top-right' });
+bookmark(4, streaming, 1, 2, 'audiobookshelf', 'Audiobookshelf', 'https://www.audiobookshelf.org');
+bookmark(4, streaming, 2, 2, 'overseerr', 'Overseerr', 'https://overseerr.dev');
+bookmark(4, streaming, 3, 2, 'jellyseerr', 'Jellyseerr', 'https://github.com/fallenbagel/jellyseerr');
+bookmark(4, streaming, 4, 2, 'tautulli', 'Tautulli', 'https://tautulli.com');
+
+const downloads = section(4, 5, 1, 4, 2, 'Downloads');
+bookmark(4, downloads, 1, 1, 'sonarr', 'Sonarr', 'https://sonarr.tv');
+bookmark(4, downloads, 2, 1, 'radarr', 'Radarr', 'https://radarr.video');
+bookmark(4, downloads, 3, 1, 'lidarr', 'Lidarr', 'https://lidarr.audio');
+bookmark(4, downloads, 4, 1, 'prowlarr', 'Prowlarr', 'https://prowlarr.com');
+bookmark(4, downloads, 1, 2, 'bazarr', 'Bazarr', 'https://www.bazarr.media');
+bookmark(4, downloads, 2, 2, 'qbittorrent', 'qBittorrent', 'https://www.qbittorrent.org');
+bookmark(4, downloads, 3, 2, 'sabnzbd', 'SABnzbd', 'https://sabnzbd.org');
+bookmark(4, downloads, 4, 2, 'transmission', 'Transmission', 'https://transmissionbt.com');
+
+/** A list an API answers with, as the API widget shows it. */
+const apiList = (title: string, url: string, arrayPath: string, mappings: { label: string; path: string }[]) =>
+    ({ widgetId: 'api', preset: '', title, url, method: 'GET', headers: {}, viewMode: 'list', arrayPath, mappings, refreshSec: 120 });
+
+widget(4, 9, 1, 4, 2, apiList('Download queue', 'http://10.0.0.8:8989/api/v3/queue', 'records',
+    [{ label: 'Title', path: 'title' }, { label: 'Status', path: 'status' }]));
+
+const shelves = section(4, 1, 3, 3, 2, 'Photos & books');
+bookmark(4, shelves, 1, 1, 'immich', 'Immich', 'https://immich.app');
+bookmark(4, shelves, 2, 1, 'calibre-web', 'Calibre-Web', 'https://github.com/janeczku/calibre-web');
+bookmark(4, shelves, 3, 1, 'kavita', 'Kavita', 'https://www.kavitareader.com');
+bookmark(4, shelves, 1, 2, 'paperless-ngx', 'Paperless', 'https://docs.paperless-ngx.com');
+bookmark(4, shelves, 2, 2, 'freshrss', 'FreshRSS', 'https://freshrss.org');
+bookmark(4, shelves, 3, 2, 'linkwarden', 'Linkwarden', 'https://linkwarden.app');
+
+widget(4, 4, 3, 3, 2, {
+    widgetId: 'api', preset: '', title: 'Library', url: 'http://10.0.0.8:8096/api/library', method: 'GET', headers: {},
+    viewMode: 'metric', refreshSec: 300,
+    mappings: [{ label: 'Movies', path: 'movies' }, { label: 'Series', path: 'series' }, { label: 'Episodes', path: 'episodes' }],
+});
+widget(4, 7, 3, 3, 2, apiList('Recently added', 'http://10.0.0.8:8096/api/recent', 'recentlyAdded',
+    [{ label: 'Title', path: 'title' }, { label: 'Kind', path: 'kind' }]));
+widget(4, 10, 3, 3, 2, {
+    widgetId: 'clock', title: 'New Year', timezone: 'Europe/Madrid', city: 'Madrid', hour12: false,
+    countdown: { at: '2026-01-01T00:00', yearly: true }, look: { view: 'countdown' },
+});
+
+// ── Dashboard 5: Styles ──────────────────────────────────────────────────────
+// The same widgets drawn other ways, so that Personalize is seen before it is found.
+widget(5, 1, 1, 2, 2, { widgetId: 'clock', city: 'Madrid', timezone: 'Europe/Madrid', showSeconds: true, showDate: true, showCity: true, ...styled('tinted', { view: 'analog' }) });
+widget(5, 3, 1, 3, 2, {
+    widgetId: 'clock', city: 'Madrid', timezone: 'Europe/Madrid', hour12: false, showCity: true,
+    zones: [
+        { city: 'New York', timezone: 'America/New_York', latitude: 40.7128, longitude: -74.006 },
+        { city: 'Tokyo', timezone: 'Asia/Tokyo', latitude: 35.6762, longitude: 139.6503 },
+    ],
+    ...styled('line', { view: 'world' }),
+});
+widget(5, 6, 1, 3, 2, { widgetId: 'weather', city: 'London', latitude: 51.5072, longitude: -0.1276, showForecast: true, forecastDays: 6, look: { view: 'rain' } });
+widget(5, 9, 1, 4, 2, { widgetId: 'telemetry', title: 'Rings', interval: 5000, ...styled('solid', { view: 'rings' }) });
+
+widget(5, 1, 3, 3, 2, { widgetId: 'weather', city: 'Reykjavik', latitude: 64.1466, longitude: -21.9426, showForecast: true, forecastDays: 6, ...styled('tinted', { view: 'ranges' }) });
+widget(5, 4, 3, 3, 2, { widgetId: 'monitor', title: 'Status', refreshSec: 60, items: [], look: { view: 'grid' } });
+widget(5, 7, 3, 2, 2, {
+    widgetId: 'notepad',
+    text: '<div><b>Make it yours</b></div><div>Edit mode, then a tile’s menu → Edit → Personalize.</div>',
+    ...styled('yellow', { view: 'lined' }),
+});
+
+const looks = section(5, 9, 3, 4, 2, 'Bookmark styles');
+bookmark(5, looks, 1, 1, 'github', 'Plain', 'https://github.com');
+bookmark(5, looks, 2, 1, 'grafana', 'Tinted', 'https://grafana.com', styled('tinted'));
+bookmark(5, looks, 3, 1, 'home-assistant', 'Solid', 'https://www.home-assistant.io', styled('solid'));
+bookmark(5, looks, 4, 1, 'jellyfin', 'Line', 'https://jellyfin.org', styled('line'));
+bookmark(5, looks, 1, 2, 'nextcloud', 'Clean', 'https://nextcloud.com', styled('clean'));
+bookmark(5, looks, 2, 2, 'vaultwarden', 'Red border', 'https://github.com/dani-garcia/vaultwarden', styled('plain', { edge: '#ef4444', width: 2 }));
+bookmark(5, looks, 3, 2, 'open-webui', 'Dashed', 'https://openwebui.com', styled('plain', { edge: '#8b5cf6', width: 2, line: 'dashed' }));
+bookmark(5, looks, 4, 2, 'immich', 'Rounded', 'https://immich.app', styled('tinted', { bgColor: '#f472b6', edge: '#f472b6', corners: 'round' }));
 
 export const DEFAULT_ITEMS: GridItem[] = items;
