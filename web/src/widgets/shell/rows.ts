@@ -11,6 +11,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .kpis.under { border-bottom: 1px solid var(--border); }
 .kpis.mid { flex: 1; align-items: center; }
 .rows { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; padding-block: 2px; }
+/* With no foot under it, off the edge of the tile. */
+.w > .rows:last-child, .w > .cols:last-child .rows { padding-bottom: 8px; }
 .row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 14px; font-size: calc(12px * var(--fs, 1)); min-width: 0; transition: background .15s; }
 .row:hover { background: rgba(var(--accent-rgb), .07); }
 .row:focus-visible, .open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

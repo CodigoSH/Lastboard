@@ -149,7 +149,8 @@ ${CLOCK_VIEWS_CSS}
 .w { user-select: none; }
 /* The time grows with the room it has, across and down. */
 .ctr { flex: 1; min-width: 0; min-height: 0; container-type: size; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 12px; text-align: center; overflow: hidden; }
-.w > .ctr { padding-bottom: 8px; }
+/* With no foot under it, off the edge of the tile: on its own or beside the other zones. */
+.w > .ctr, .w > .cols:last-child > .ctr { padding-bottom: 8px; }
 .big { margin-block: max(5px, 3cqh); font-size: calc(clamp(22px, min(19cqw, 40cqh), 120px) * var(--fs, 1)); font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
 .big small { font-size: .41em; color: var(--text-dim); font-weight: 500; margin-inline-start: .18em; letter-spacing: 0; }
 .big .tc { color: var(--accent); }
