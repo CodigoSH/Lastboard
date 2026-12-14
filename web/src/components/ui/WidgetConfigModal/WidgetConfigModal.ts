@@ -85,6 +85,8 @@ class WidgetConfigModal extends HTMLElement {
     private _widgetTitle: string = '';
     /** What the widget on screen keeps secret is not known yet, so it cannot be saved. */
     private _savedUnknown = false;
+    /** Which opening of the window this is: what waits on something checks it is still on the same one. */
+    private _opening = 0;
 
 
     constructor() {
@@ -107,6 +109,7 @@ class WidgetConfigModal extends HTMLElement {
     private _dockerTicked = new Set<string>();
 
     open(item: GridItem) {
+        this._opening++;
         this.currentItem = item;
         this._dockerAccount = [];
         this._dockerAccountLoaded = false;
@@ -166,6 +169,7 @@ class WidgetConfigModal extends HTMLElement {
 
     close() {
         if (this.dialog) this.dialog.close();
+        this._opening++;
         this.currentItem = null;
     }
 
@@ -312,6 +316,20 @@ class WidgetConfigModal extends HTMLElement {
 
         const widgetId = oldContent.widgetId;
         let newContent = { ...oldContent };
+        // The item and everything the window says are taken now: a reader may wait, and by the time it
+        // answers this window can be closed or be another item's.
+        const item = this.currentItem;
+        const opening = this._opening;
+        if (item.type === 'section') {
+            const titleInput = this.shadowRoot?.getElementById('section-title') as HTMLInputElement;
+            newContent.title = titleInput ? titleInput.value : '';
+            // Remove name if present (legacy)
+            delete newContent.name;
+        }
+
+        // Persist Appearance
+        writeLook(newContent, this._lookForm?.look() ?? this._look);
+        this._writeTitle(newContent);
 
         // Notepad and Markdown are written in the widget itself, not here: their
         // settings form only points at the Personalize tab. Saving used to read
@@ -339,34 +357,23 @@ class WidgetConfigModal extends HTMLElement {
             if (!await this.readTelemetry(newContent)) return;
         }
 
-        if (this.currentItem.type === 'section') {
-            const titleInput = this.shadowRoot?.getElementById('section-title') as HTMLInputElement;
-            newContent.title = titleInput ? titleInput.value : '';
-            // Remove name if present (legacy)
-            delete newContent.name;
-        }
-
-        // Persist Appearance
-        writeLook(newContent, this._lookForm?.look() ?? this._look);
-        this._writeTitle(newContent);
-
         // Optimistic / Store update
         try {
             if (widgetId === 'notepad' || widgetId === 'markdown') {
                 // The text here is the one from when the window opened.
-                await saveNoteSettings(this.currentItem.id, newContent);
+                await saveNoteSettings(item.id, newContent);
             } else {
                 await dashboardStore.updateItem({
-                    id: this.currentItem.id,
+                    id: item.id,
                     content: JSON.stringify(newContent),
                 });
             }
         } catch (err) {
-            this._showSaveError(saveErrorMessage(err, (key, params) => i18n.t(key, params)));
+            if (opening === this._opening) this._showSaveError(saveErrorMessage(err, (key, params) => i18n.t(key, params)));
             return;
         }
 
-        this.close();
+        if (opening === this._opening) this.close();
     }
 
     /**
@@ -504,6 +511,9 @@ class WidgetConfigModal extends HTMLElement {
         const saveBtn = this.shadowRoot?.getElementById('save-btn') as any;
         this.readClockFields(newContent, oldContent);
         const city = newContent.city as string;
+        const opening = this._opening;
+        const zones = this._clockZones;
+        const picked = this._clockPicked;
 
         // Show loading state
         if (saveBtn) {
@@ -515,18 +525,18 @@ class WidgetConfigModal extends HTMLElement {
             city,
             previousCity: oldContent.city,
             previousTimezone: oldContent.timezone,
-            picked: this._clockPicked?.timezone || null,
+            picked: picked?.timezone || null,
             language: i18n.getLocale().code,
         });
         newContent.timezone = timezone;
 
         // A zone keeps where its city is, for its day and night in the world view: known when it was picked, looked up for one that never said.
-        this._clockZones = await Promise.all(this._clockZones.map(async z => Number.isFinite(z.latitude) ? z
+        const placed = await Promise.all(zones.map(async z => Number.isFinite(z.latitude) ? z
             : { ...z, ...(await cityPlace(z.city, z.timezone, i18n.getLocale().code) ?? {}) }));
-        if (this._clockZones.length) newContent.zones = this._clockZones; else delete newContent.zones;
+        if (placed.length) newContent.zones = placed; else delete newContent.zones;
 
         // Where the city is, for its sun: known when it was picked, looked up for a clock that never said.
-        let place: { latitude: number; longitude: number } | null = this._clockPicked;
+        let place: { latitude: number; longitude: number } | null = picked;
         if (!place && city === oldContent.city && typeof oldContent.latitude === 'number') place = oldContent as any;
         if (!place && city) place = await cityPlace(city, timezone, i18n.getLocale().code);
         if (place) {
@@ -537,6 +547,9 @@ class WidgetConfigModal extends HTMLElement {
             delete newContent.longitude;
         }
 
+        // Another opening has its own cities and its own button.
+        if (opening !== this._opening) return;
+        this._clockZones = placed;
         this._clockPicked = null;
 
         // Restore button state

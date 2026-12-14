@@ -138,6 +138,37 @@ describe('the clock', () => {
     });
 });
 
+describe('saving while the window moves on', () => {
+    const item = (id: number) => ({ id, type: 'widget', content: JSON.stringify({ widgetId: 'clock', ...OLD }) });
+
+    test('writes the item it was pressed on and leaves the one opened meanwhile alone', async () => {
+        const { dashboardStore } = await import('../../../store/dashboardStore');
+        const real = dashboardStore.updateItem;
+        const written: { id?: number; content?: string }[] = [];
+        dashboardStore.updateItem = (async (patch: { id?: number; content?: string }) => { written.push(patch); }) as typeof real;
+        try {
+            cities = [MADRID];
+            const modal = form(CLOCK);
+            let closed = 0;
+            modal.close = () => { closed++; };
+            modal.currentItem = item(1);
+            modal._clockZones = [{ city: 'Tokyo', timezone: 'Asia/Tokyo' }];
+            const saving = modal.save();
+            // As open() does for the next item, before the city has been found.
+            modal._opening++;
+            modal.currentItem = item(2);
+            modal._clockZones = [];
+            await saving;
+            expect(written.map(w => w.id)).toEqual([1]);
+            expect(JSON.parse(written[0].content!).zones.map((z: { city: string }) => z.city)).toEqual(['Tokyo']);
+            expect(modal._clockZones).toEqual([]);
+            expect(closed).toBe(0);
+        } finally {
+            dashboardStore.updateItem = real;
+        }
+    });
+});
+
 describe('the weather', () => {
     const WEATHER = { 'weather-city': 'Madrid', 'weather-lat': '40.4', 'weather-lon': '-3.7', 'weather-days': '4', 'weather-forecast': true };
 
