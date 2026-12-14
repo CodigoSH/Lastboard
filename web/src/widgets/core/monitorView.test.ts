@@ -69,7 +69,7 @@ describe('what fits', () => {
 
     test('a row has its uptime from four columns, and its last checks from three', () => {
         expect(draw(3, 2)).not.toContain('50.0 %');
-        expect(draw(4, 2)).toContain('<span class="v bad" dir="ltr">50.0 %</span>');
+        expect(draw(4, 2)).toContain('<span class="v upt bad" dir="ltr">50.0 %</span>');
         expect(draw(2, 2)).not.toContain('class="hb"');
         expect([1, 2, 3, 4, 6].map(beatCount)).toEqual([0, 0, 12, 20, 30]);
     });
@@ -81,8 +81,8 @@ describe('what fits', () => {
 });
 
 test('the colour of an uptime is the one of the figure that is read', () => {
-    expect(draw(4, 2, {}, [row({ uptime_pct: 98.96 })])).toContain('<span class="v" dir="ltr">99.0 %</span>');
-    expect(draw(4, 2, {}, [row({ uptime_pct: 98.94 })])).toContain('<span class="v warn" dir="ltr">98.9 %</span>');
+    expect(draw(4, 2, {}, [row({ uptime_pct: 98.96 })])).toContain('<span class="v upt" dir="ltr">99.0 %</span>');
+    expect(draw(4, 2, {}, [row({ uptime_pct: 98.94 })])).toContain('<span class="v upt warn" dir="ltr">98.9 %</span>');
 });
 
 describe('the foot', () => {

@@ -184,7 +184,7 @@ function rowHtml(r: WRow, s: MonitorSettings, f: MonitorFrame, col: number): str
     const tone = r.status === 'down' ? 'r' : r.status === 'up' ? 'g' : 'o';
     // The uptime of each one from four columns; under that its name needs the room.
     const uptime = monitorShows(s, 'row_uptime') && f.w >= 4
-        ? `<span class="v${r.uptime_pct >= 0 ? level(r.uptime_pct) : ''}" dir="ltr">${r.uptime_pct >= 0 ? `${e(percent(r.uptime_pct, f))} %` : '—'}</span>` : '';
+        ? `<span class="v upt${r.uptime_pct >= 0 ? level(r.uptime_pct) : ''}" dir="ltr">${r.uptime_pct >= 0 ? `${e(percent(r.uptime_pct, f))} %` : '—'}</span>` : '';
     const latency = monitorShows(s, 'row_latency') && f.w >= 2
         ? `<span class="v" dir="ltr" style="--col:${col}ch">${e(latencyText(r, f))}</span>` : '';
     const said = f.t(r.status === 'down' ? 'status.unreachable' : r.status === 'up' ? 'status.online' : 'monitorpage.no_checks');
@@ -241,11 +241,16 @@ export const MONITOR_CSS = `
 .pl.ok { color: var(--ok); border-color: rgba(var(--ok-rgb), .4); }
 .pl.er { color: var(--danger); border-color: rgba(var(--danger-rgb), .4); }
 /* Time runs left to right in every language: the last reading is at the right. */
-.hb { display: flex; direction: ltr; gap: 2px; flex: none; width: calc(var(--n) * 7px); }
-.hb i { flex: 1; height: 12px; border-radius: 1px; background: var(--ok); opacity: .85; }
+/* The name keeps its room: where a row is short of it, the oldest checks go first, then the uptime. */
+.rows { container-type: inline-size; }
+.row .n { min-width: 30%; }
+@container (max-width: 340px) { .row .v.upt { display: none; } }
+@container (max-width: 200px) { .row .n { min-width: 0; } }
+.hb { display: flex; direction: ltr; justify-content: flex-end; gap: 2px; flex: 0 1 auto; width: calc(var(--n) * 7px); min-width: 0; overflow: hidden; }
+.hb i { flex: 0 0 5px; height: 12px; border-radius: 1px; background: var(--ok); opacity: .85; }
 .hb i.f { background: var(--danger); }
 .hb i.no { background: var(--track); }
-.lat { flex: none; width: calc(var(--n) * 7px); height: 14px; overflow: visible; }
+.lat { flex: 0 1 auto; width: calc(var(--n) * 7px); min-width: 0; height: 14px; overflow: visible; }
 .lat polyline { fill: none; stroke: var(--ok); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .lat.f polyline { stroke: var(--text-dim); }
 .lat rect { fill: var(--danger); }
