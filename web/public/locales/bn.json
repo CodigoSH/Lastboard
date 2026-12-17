@@ -1661,5 +1661,7 @@
   "widget.monitor.show_services": "সেবাসমূহ",
   "widget.monitor.show_beats": "সর্বশেষ পরীক্ষা",
   "widget.monitor.show_down_first": "বন্ধগুলো আগে",
-  "widget.monitor.show_outage": "চলমান বিভ্রাট"
+  "widget.monitor.show_outage": "চলমান বিভ্রাট",
+  "widget.clock.countdown_incomplete": "তারিখ ও সময় দুটোই পূরণ করুন, অথবা মুছে দিন।",
+  "widget.clock.countdown_elsewhere": "অন্য ভিউতেও দেখান"
 }

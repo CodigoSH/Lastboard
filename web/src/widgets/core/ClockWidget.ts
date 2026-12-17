@@ -129,6 +129,8 @@ class ClockWidget extends HTMLElement {
         if (!root) return;
         const now = Date.now();
         const locale = i18n.getLocale().code;
+        // Kept on the node that outlives each redraw, so the dots keep their beat.
+        root.classList.toggle('blink-off', Math.floor(now / 1000) % 2 === 1);
         const html = this.body(now, this._view);
         if (html !== this._html) {
             this._html = html;

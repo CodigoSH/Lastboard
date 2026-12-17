@@ -1661,5 +1661,7 @@
   "widget.monitor.show_services": "Servicios",
   "widget.monitor.show_beats": "Últimas comprobaciones",
   "widget.monitor.show_down_first": "Los caídos primero",
-  "widget.monitor.show_outage": "Incidencia en curso"
+  "widget.monitor.show_outage": "Incidencia en curso",
+  "widget.clock.countdown_incomplete": "Rellena la fecha y la hora, o bórralas.",
+  "widget.clock.countdown_elsewhere": "Mostrarla también en las otras vistas"
 }

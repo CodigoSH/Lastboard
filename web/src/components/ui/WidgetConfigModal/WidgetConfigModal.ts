@@ -309,6 +309,16 @@ class WidgetConfigModal extends HTMLElement {
             return;
         }
 
+        // A day without its time reads as no day at all: said, not dropped.
+        const until = this.shadowRoot?.getElementById('clock-countdown-at') as HTMLInputElement | null;
+        if (until?.validity?.badInput) {
+            const tab = until.closest('.tab-content')?.id.replace('tab-', '');
+            if (tab) this.switchTab(tab);
+            this._showSaveError(i18n.t('widget.clock.countdown_incomplete'));
+            until.focus();
+            return;
+        }
+
         // Parse existing content
         const oldContent = typeof this.currentItem.content === 'string'
             ? JSON.parse(this.currentItem.content)
@@ -464,6 +474,8 @@ class WidgetConfigModal extends HTMLElement {
         const countdown = clockCountdown((this.shadowRoot?.getElementById('clock-countdown-at') as HTMLInputElement | null)?.value ?? '',
             checked('clock-countdown-yearly'), oldContent.countdown, Date.now());
         if (countdown) newContent.countdown = countdown; else delete newContent.countdown;
+        const elsewhere = this.shadowRoot?.getElementById('clock-countdown-show') as HTMLInputElement | null;
+        if (elsewhere && !elsewhere.checked) newContent.showCountdown = false; else delete newContent.showCountdown;
         this.takeZoneOrder();
         if (this._clockZones.length) newContent.zones = this._clockZones; else delete newContent.zones;
         const picked = this._clockPicked;
@@ -855,7 +867,10 @@ class WidgetConfigModal extends HTMLElement {
         const dateSel = this.shadowRoot.getElementById('clock-date-format') as AppSelect | null;
         if (dateSel) dateSel.options = (['', 'short', 'numeric'] as const).map(v => ({ value: v, label: i18n.t(`widget.clock.date_${v || 'long'}`) }));
         const faceSel = this.shadowRoot.getElementById('clock-face') as AppSelect | null;
-        if (faceSel) faceSel.options = (['', 'numbers', 'minimal'] as const).map(v => ({ value: v, label: i18n.t(`widget.clock.face_${v || 'marks'}`) }));
+        if (faceSel) {
+            faceSel.options = (['', 'numbers', 'minimal'] as const).map(v => ({ value: v, label: i18n.t(`widget.clock.face_${v || 'marks'}`) }));
+            faceSel.value = content.face ?? '';
+        }
         const airSel = this.shadowRoot.getElementById('weather-air-index') as AppSelect | null;
         if (airSel) airSel.options = (['eu', 'us'] as const).map(v => ({ value: v, label: i18n.t(`widget.weather.air_${v}`) }));
         for (const [k, list] of [['temp', TEMP_UNITS], ['wind', WIND_UNITS], ['rain', RAIN_UNITS]] as const) {

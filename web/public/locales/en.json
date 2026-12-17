@@ -1661,5 +1661,7 @@
   "widget.monitor.show_services": "Services",
   "widget.monitor.show_beats": "Latest checks",
   "widget.monitor.show_down_first": "The ones down first",
-  "widget.monitor.show_outage": "Outage in progress"
+  "widget.monitor.show_outage": "Outage in progress",
+  "widget.clock.countdown_incomplete": "Fill in both the date and the time, or clear them.",
+  "widget.clock.countdown_elsewhere": "Show it in the other views too"
 }

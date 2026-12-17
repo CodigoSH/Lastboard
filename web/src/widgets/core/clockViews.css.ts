@@ -1,8 +1,10 @@
 /** How the clock's new views look: a thin time with its colon in the colour, the sun's way, the world on one line. */
 export const CLOCK_VIEWS_CSS = `
 .cv { position: relative; isolation: isolate; container-type: size; }
-.colon { color: var(--accent); font-weight: 300; animation: cblink 2s steps(1) infinite; }
-@keyframes cblink { 50% { opacity: .35; } }
+.colon { color: var(--accent); font-weight: 300; }
+/* The two dots blink by the second. The clock turns the class on and off: the time is written again every second,
+   which would start an animation over before it ever got to its dim half. */
+@media (prefers-reduced-motion: no-preference) { .blink-off .big :is(.colon, .tc) { opacity: .35; } }
 .foot .mut { color: var(--text-dim); opacity: .85; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 
 /* The day: the date over a thin time, the minute going by under it, and the sun's way. */
@@ -66,15 +68,15 @@ export const CLOCK_VIEWS_CSS = `
 .lgw i { width: 12px; height: 3px; border-radius: 2px; background: var(--accent); }
 
 /* The countdown: what is left large, the way gone under it. */
-.cd { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding: 4px 22px 14px; overflow: hidden; }
-.big.cdn { display: flex; align-items: baseline; flex-wrap: nowrap; font-size: calc(clamp(24px, min(13cqw, 36cqh), 64px) * var(--fs, 1)); white-space: nowrap; }
+.cd { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 22px 14px; overflow: hidden; text-align: center; }
+.big.cdn { display: flex; align-items: baseline; justify-content: center; flex-wrap: nowrap; font-size: calc(clamp(24px, min(13cqw, 36cqh), 64px) * var(--fs, 1)); white-space: nowrap; }
 .cdn .u { display: inline-flex; align-items: baseline; gap: .12em; margin-inline-end: .32em; }
 .cdn b { font: 200 1em/1 var(--font-sans); letter-spacing: -.05em; font-variant-numeric: tabular-nums; color: var(--text-main); }
 .cdn .u > span { font-size: calc(13px * var(--fs, 1)); color: var(--text-dim); }
-.cdbar { height: 3px; margin-top: clamp(8px, 5cqh, 16px); border-radius: 2px; background: var(--track); overflow: hidden; flex: none; }
+.cdbar { align-self: stretch; height: 3px; margin-top: clamp(8px, 5cqh, 16px); border-radius: 2px; background: var(--track); overflow: hidden; flex: none; }
 .cdbar i { display: block; height: 100%; background: linear-gradient(to right, color-mix(in srgb, var(--accent) 40%, transparent), var(--accent)); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 80%, transparent); }
 :host(:dir(rtl)) .cdbar i { background: linear-gradient(to left, color-mix(in srgb, var(--accent) 40%, transparent), var(--accent)); }
-.cdf { display: flex; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin-top: 10px; font: 400 calc(11px * var(--fs, 1))/1.3 var(--font-sans); color: var(--text-dim); }
+.cdf { display: flex; justify-content: center; gap: 6px 12px; flex-wrap: wrap; margin-top: 10px; font: 400 calc(11px * var(--fs, 1))/1.3 var(--font-sans); color: var(--text-dim); }
 .cd.done { align-items: center; text-align: center; gap: 8px; }
 .cd.done b { font: 200 calc(clamp(24px, 10cqw, 48px) * var(--fs, 1))/1 var(--font-sans); letter-spacing: -.03em; color: var(--accent); }
 .cd.done span { font-size: calc(12px * var(--fs, 1)); color: var(--text-dim); }
@@ -95,5 +97,18 @@ export const CLOCK_VIEWS_CSS = `
 }
 @container (max-width: 210px) { .cmini .d { display: none; } .carc > span:not(.arcw) { display: none; } .carc { grid-template-columns: 1fr; } }
 
-@media (prefers-reduced-motion: reduce) { .colon { animation: none; } }
+/* One column: what is left goes on as many lines as it takes, never cut. */
+@container (max-width: 150px) {
+    .cd { padding-inline: 4px; }
+    .big.cdn { flex-wrap: wrap; row-gap: 3px; white-space: normal; font-size: calc(clamp(17px, 19cqw, 26px) * var(--fs, 1)); }
+    .cdn .u { margin-inline-end: .2em; white-space: nowrap; }
+    .cdn .u > span { font-size: calc(10px * var(--fs, 1)); }
+}
+
+/* The countdown under another view: one quiet line. */
+.cdnote { display: flex; align-items: center; justify-content: center; gap: 5px; max-width: 100%; margin-top: 6px; font: 400 calc(10.5px * var(--fs, 1))/1.2 var(--font-mono); color: var(--text-dim); white-space: nowrap; overflow: hidden; flex: none; }
+.cdnote svg { width: 10px; height: 10px; flex: none; fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.cdnote bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@container (max-height: 120px) { .ctr .cdnote, .cday .cdnote { display: none; } }
+
 `;

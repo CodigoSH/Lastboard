@@ -1661,5 +1661,7 @@
   "widget.monitor.show_services": "Services",
   "widget.monitor.show_beats": "Dernières vérifications",
   "widget.monitor.show_down_first": "Ceux en panne d'abord",
-  "widget.monitor.show_outage": "Panne en cours"
+  "widget.monitor.show_outage": "Panne en cours",
+  "widget.clock.countdown_incomplete": "Saisissez la date et l'heure, ou effacez-les.",
+  "widget.clock.countdown_elsewhere": "L'afficher aussi dans les autres vues"
 }

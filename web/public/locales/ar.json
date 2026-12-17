@@ -1661,5 +1661,7 @@
   "widget.monitor.show_services": "الخدمات",
   "widget.monitor.show_beats": "آخر الفحوصات",
   "widget.monitor.show_down_first": "المتوقفة أولًا",
-  "widget.monitor.show_outage": "العطل الجاري"
+  "widget.monitor.show_outage": "العطل الجاري",
+  "widget.clock.countdown_incomplete": "أكمل التاريخ والوقت، أو امسحهما.",
+  "widget.clock.countdown_elsewhere": "إظهاره أيضًا في العروض الأخرى"
 }

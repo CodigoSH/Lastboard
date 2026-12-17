@@ -165,7 +165,7 @@ function dayHtml(s: ClockSettings, f: ClockViewFrame, place: Place | null): stri
     const sun = sunOf(f.now, s.timezone, place);
     const date = s.showDate !== false ? `<span class="cdate">${e(dateLine(f.now, s, f.locale))}</span>` : '';
     return `<div class="cday">${date}<div class="big day" dir="ltr"></div><div class="csec"><i></i></div>`
-        + `${sun ? arcHtml(f.now, s, sun, f.locale) : ''}${zonesStrip(s, f)}</div>${s.showFoot !== false ? dayFoot(f.now, s, f, sun) : ''}`;
+        + `${countdownNote(s, f)}${sun ? arcHtml(f.now, s, sun, f.locale) : ''}${zonesStrip(s, f)}</div>${s.showFoot !== false ? dayFoot(f.now, s, f, sun) : ''}`;
 }
 
 /** One row: the time large, the day and the city beside it. */
@@ -175,7 +175,7 @@ function miniHtml(s: ClockSettings, f: ClockViewFrame): string {
     const day = s.showDate !== false ? format(f.locale, { weekday: 'long', timeZone: zone }).format(f.now) : '';
     const date = s.showDate !== false ? format(f.locale, { day: 'numeric', month: 'short', timeZone: zone }).format(f.now) : '';
     // A line each, so that neither is cut short for sharing it with the other.
-    const under = [date, city].filter(Boolean).map(x => `<span>${e(x)}</span>`).join('');
+    const under = [date, city].filter(Boolean).map(x => `<span>${e(x)}</span>`).join('') + countdownNote(s, f);
     return `<div class="cmini"><div class="big day" dir="ltr"></div>${day || under ? `<div class="d">${day ? `<b>${e(day)}</b>` : ''}${under}</div>` : ''}</div>`;
 }
 
@@ -221,7 +221,7 @@ function worldHtml(s: ClockSettings, f: ClockViewFrame, place: Place | null): st
     const foot = s.showFoot !== false
         ? `<div class="foot"><span class="dot"></span><span class="st">${e(f.t('widget.clock.world_axis').replace('{city}', home.city))}</span>`
         + `<span class="mut">· ${e(f.t('widget.clock.world_now'))}</span><span class="sp"></span><span class="lgw"><i></i>${e(f.t('widget.clock.world_work'))}</span></div>` : '';
-    return `<div class="zw"><div class="zbody">${html}</div>${axis}</div>${foot}`;
+    return `<div class="zw"><div class="zbody">${html}</div>${axis}${countdownNote(s, f)}</div>${foot}`;
 }
 
 /* ---------------------------------------------------------------- countdown */
@@ -269,6 +269,25 @@ function countdownHtml(s: ClockSettings, f: ClockViewFrame): string {
         + `<div class="cdf"><span>${until}</span>${s.countdown?.yearly ? `<span>${e(f.t('widget.clock.yearly_note'))}</span>` : ''}</div></div>`;
 }
 
+const HOURGLASS = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h8M4 14h8M5 2v2.5L8 8l3-3.5V2M5 14v-2.5L8 8l3 3.5V14"/></svg>';
+/** How long a countdown that is over is still said under another view. */
+const DONE_FOR_MS = 86_400_000;
+
+/** What is left, in a line under the views that are not the countdown, unless its owner turned it off. */
+export function countdownNote(s: ClockSettings, f: ClockViewFrame): string {
+    const c = s.showCountdown === false ? null : countdownOf(f.now, s);
+    if (!c || f.now - c.at > DONE_FOR_MS) return '';
+    let text = f.t('widget.clock.countdown_done');
+    if (c.at > f.now) {
+        const left = Math.ceil((c.at - f.now) / 60_000);
+        const days = Math.floor(left / 1440);
+        const hours = Math.floor((left % 1440) / 60);
+        text = (days ? [amount(f.locale, 'day', days, true), hours ? amount(f.locale, 'hour', hours) : '']
+            : [hours ? amount(f.locale, 'hour', hours) : '', amount(f.locale, 'minute', left % 60)]).filter(Boolean).join(' ');
+    }
+    return `<div class="cdnote">${HOURGLASS}<bdi>${e(text)}</bdi></div>`;
+}
+
 /* ---------------------------------------------------------------- the clock */
 
 /** What goes into `.big`, written every second, for the view drawn. */
@@ -285,7 +304,7 @@ export function clockViewHtml(s: ClockSettings, f: ClockViewFrame): string {
     const views = viewsFor(s).filter(v => v !== 'day');
     const place = homePlace(s, f);
     if (drawn === 'classic' || drawn === 'analog' || drawn === 'stacked' || drawn === 'date') {
-        return clockHtml(s, { ...f, view: drawn === 'classic' ? '' : drawn }, views);
+        return clockHtml(s, { ...f, view: drawn === 'classic' ? '' : drawn }, views, countdownNote(s, f));
     }
     const mini = f.h <= 1 && drawn !== 'countdown';
     const body = mini ? miniHtml(s, f) : drawn === 'world' ? worldHtml(s, f, place) : drawn === 'countdown' ? countdownHtml(s, f) : dayHtml(s, f, place);

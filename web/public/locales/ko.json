@@ -1661,5 +1661,7 @@
   "widget.monitor.show_services": "서비스",
   "widget.monitor.show_beats": "최근 확인",
   "widget.monitor.show_down_first": "중단된 서비스 먼저",
-  "widget.monitor.show_outage": "진행 중인 장애"
+  "widget.monitor.show_outage": "진행 중인 장애",
+  "widget.clock.countdown_incomplete": "날짜와 시간을 모두 입력하거나 지우세요.",
+  "widget.clock.countdown_elsewhere": "다른 보기에도 표시"
 }

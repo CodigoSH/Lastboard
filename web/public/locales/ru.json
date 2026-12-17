@@ -1661,5 +1661,7 @@
   "widget.monitor.show_services": "Сервисы",
   "widget.monitor.show_beats": "Последние проверки",
   "widget.monitor.show_down_first": "Сначала недоступные",
-  "widget.monitor.show_outage": "Текущий сбой"
+  "widget.monitor.show_outage": "Текущий сбой",
+  "widget.clock.countdown_incomplete": "Укажите и дату, и время или очистите поле.",
+  "widget.clock.countdown_elsewhere": "Показывать и в других видах"
 }

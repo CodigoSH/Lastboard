@@ -1661,5 +1661,7 @@
   "widget.monitor.show_services": "सेवाएँ",
   "widget.monitor.show_beats": "हाल की जाँचें",
   "widget.monitor.show_down_first": "बंद सेवाएँ पहले",
-  "widget.monitor.show_outage": "जारी आउटेज"
+  "widget.monitor.show_outage": "जारी आउटेज",
+  "widget.clock.countdown_incomplete": "तारीख़ और समय दोनों भरें, या उन्हें हटा दें।",
+  "widget.clock.countdown_elsewhere": "दूसरे दृश्यों में भी दिखाएँ"
 }

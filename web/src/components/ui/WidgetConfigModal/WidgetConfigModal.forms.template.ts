@@ -124,10 +124,11 @@ export function clockShowForm(content: any): string {
             check('clock-show-city', 'widget.clock.show_city', content.showCity !== false),
             check('clock-12h', 'widget.clock.use_12h', !!content.hour12))
             + `<div class="svc-units"><label for="clock-date-format">${esc(i18n.t('widget.clock.date_format'))}</label><app-select id="clock-date-format" value="${attr(content.date_format ?? '')}"></app-select>`
-            + `<label for="clock-face">${esc(i18n.t('widget.clock.face'))}</label><app-select id="clock-face" value="${attr(content.face ?? '')}"></app-select></div>`)}
+            + `</div>`)}
         ${group('widget.clock.countdown', `<div class="svc-units"><label for="clock-countdown-at">${esc(i18n.t('widget.clock.countdown_at'))}</label>`
             + `<input type="datetime-local" id="clock-countdown-at" value="${attr(content.countdown?.at ?? '')}"/></div>`
-            + checks(check('clock-countdown-yearly', 'widget.clock.countdown_yearly', content.countdown?.yearly === true))
+            + checks(check('clock-countdown-yearly', 'widget.clock.countdown_yearly', content.countdown?.yearly === true),
+                check('clock-countdown-show', 'widget.clock.countdown_elsewhere', content.showCountdown !== false))
             + `<small class="svc-hint">${esc(i18n.t('widget.clock.countdown_hint'))}</small>`)}
         ${footGroup('clock-foot', content.showFoot !== false, [check('clock-sun', 'widget.weather.show_sun', !!content.showSun)], '')}
         ${group('widget.clock.other_zones', `

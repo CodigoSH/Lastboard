@@ -31,6 +31,8 @@ export interface ClockSettings {
     date_format?: '' | 'short' | 'numeric';
     /** Where the countdown view counts to: a day and time in the clock's zone, and whether it comes back every year. */
     countdown?: { at?: string; yearly?: boolean; since?: number };
+    /** Whether the other views say what is left of the countdown; absent is yes. */
+    showCountdown?: boolean;
 }
 
 export interface ClockFrame { w: number; h: number; now: number; locale: string; t(key: string): string;
@@ -278,13 +280,13 @@ function footHtml(s: ClockSettings, f: ClockFrame): string {
 }
 
 /** Everything but the time itself, which is written into `.big` every second. */
-export function clockHtml(s: ClockSettings, f: ClockFrame, views: readonly string[] = CLOCK_VIEWS): string {
+export function clockHtml(s: ClockSettings, f: ClockFrame, views: readonly string[] = CLOCK_VIEWS, note = ''): string {
     const face = faceOf(f.view);
     const city = s.showCity !== false ? cityInside(s) : '';
     // The date face says the date itself.
     const date = s.showDate !== false && face !== 'date' ? dateLine(f.now, s, f.locale) : '';
     const time = `<div class="ctr">${city ? `<div class="sub city">${e(city)}</div>` : ''}<div class="big${face ? ` ${face}` : ''}"${face === 'date' ? '' : ' dir="ltr"'}></div>`
-        + `${date ? `<div class="sub">${e(date)}</div>` : ''}</div>`;
+        + `${date ? `<div class="sub">${e(date)}</div>` : ''}${note}</div>`;
 
     const zones = clockZones(s.zones);
     const place = zones.length ? zonesPlace(f.w, f.h) : '';

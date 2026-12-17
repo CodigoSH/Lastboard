@@ -61,6 +61,10 @@ const choice = (key: Choice, label: string, widgetId?: unknown) => `
         </div>
     </div>`;
 
+/** The marks of the face with hands, offered with that view. Its value is the window's to read, like any field. */
+const clockFace = () => `
+    <div class="look-opt" id="look-face" hidden><label class="look-lab" for="clock-face">${esc(t('widget.clock.face'))}</label><app-select id="clock-face"></app-select></div>`;
+
 const colours = (key: Colour, label: string) => `
     <div class="look-opt" data-colour="${key}"><span class="look-lab">${esc(t(label))}</span>
         <div class="look-sws" role="radiogroup" aria-label="${esc(t(label))}">
@@ -91,7 +95,7 @@ export function lookFormTemplate(widgetId: unknown): string {
     return `<div class="look">
         <div class="look-opts">
             ${group('widget.look.presets', `<div class="look-pres">${presetsOf(widgetId).map(sample).join('')}</div>`)}
-            <div id="look-shape" hidden>${group('widget.look.shape', `${VIEWS[String(widgetId)] ? choice('view', 'widget.look.view', widgetId) : ''}${choice('figures', 'widget.look.figures')}
+            <div id="look-shape" hidden>${group('widget.look.shape', `${VIEWS[String(widgetId)] ? choice('view', 'widget.look.view', widgetId) : ''}${widgetId === 'clock' ? clockFace() : ''}${choice('figures', 'widget.look.figures')}
                 <label class="svc-ck" id="look-levels-row"><input type="checkbox" class="tick" id="look-levels">${esc(t('widget.look.levels'))}</label>
                 <div id="look-limits-box" hidden><div class="svc-limits" id="look-limits" role="group" aria-label="${esc(t('widget.look.limits'))}"></div>
                     <small class="svc-hint" id="look-limits-hint" role="alert">${esc(t('widget.look.limits_hint'))}</small></div>
@@ -191,6 +195,8 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
         box.querySelectorAll<HTMLElement>('[data-look="view"]').forEach(b => { b.hidden = !!b.dataset.value && !views.includes(b.dataset.value) && look.view !== b.dataset.value; });
         const viewing = [...box.querySelectorAll<HTMLElement>('[data-look="view"]')].filter(b => !b.hidden).length > 1;
         row('view', viewing);
+        const face = root.getElementById('look-face');
+        if (face) face.hidden = look.view !== 'analog';
         row('figures', shapes ? shapes.length > 1 : share || spark);
         row('chart', !!chart);
         // A widget that draws its own says which shapes it takes; any other, by what its figures have.

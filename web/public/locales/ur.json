@@ -1661,5 +1661,7 @@
   "widget.monitor.show_services": "سروسز",
   "widget.monitor.show_beats": "تازہ ترین جانچ",
   "widget.monitor.show_down_first": "بند سروسز پہلے",
-  "widget.monitor.show_outage": "جاری آؤٹیج"
+  "widget.monitor.show_outage": "جاری آؤٹیج",
+  "widget.clock.countdown_incomplete": "تاریخ اور وقت دونوں بھریں، یا مٹا دیں۔",
+  "widget.clock.countdown_elsewhere": "دوسرے مناظر میں بھی دکھائیں"
 }

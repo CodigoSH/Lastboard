@@ -1661,5 +1661,7 @@
   "widget.monitor.show_services": "Hizmetler",
   "widget.monitor.show_beats": "Son kontroller",
   "widget.monitor.show_down_first": "Önce kapalı olanlar",
-  "widget.monitor.show_outage": "Süren kesinti"
+  "widget.monitor.show_outage": "Süren kesinti",
+  "widget.clock.countdown_incomplete": "Tarihi ve saati birlikte girin ya da silin.",
+  "widget.clock.countdown_elsewhere": "Diğer görünümlerde de göster"
 }
