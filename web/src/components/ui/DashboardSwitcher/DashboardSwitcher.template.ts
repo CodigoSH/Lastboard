@@ -24,10 +24,10 @@ export const template = ({ dashboards, currentDashboardId, dropdownActive, canMa
 
         <div class="switcher-dropdown ${dropdownActive ? 'open' : ''}">
             ${dashboards.map(d => `
-                <div class="switcher-item ${d.id === currentDashboardId ? 'is-active' : ''}" data-id="${d.id}">
+                <button type="button" class="switcher-item ${d.id === currentDashboardId ? 'is-active' : ''}" aria-pressed="${d.id === currentDashboardId}" data-id="${d.id}">
                     <span class="switcher-item-dot"></span>
                     <span class="switcher-item-name" title="${resolveName(d.name)}">${resolveName(d.name)}</span>
-                </div>
+                </button>
             `).join('')}
             ${canManage ? `<div class="switcher-separator"></div>
             <button class="switcher-manage-btn" data-action="manage">

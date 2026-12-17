@@ -169,7 +169,7 @@
     white-space: nowrap;
     font-family: var(--font-mono);
     font-size: clamp(9px, 1.2cqi, 10px);
-    color: var(--accent);
+    color: color-mix(in srgb, var(--accent) var(--bright, 100%), black);
     text-transform: uppercase;
     letter-spacing: 0.1em;
     background: rgba(var(--accent-rgb), 0.1);

@@ -391,7 +391,8 @@ dialog::backdrop {
     padding: 2px clamp(4px, 1cqi, 6px);
     border-radius: 4px;
     background: rgba(var(--accent-rgb), 0.12);
-    color: var(--accent);
+    /* Darkened on the light theme, where the accent on its own wash is hard to read. */
+    color: color-mix(in srgb, var(--accent) var(--bright, 100%), black);
     width: fit-content;
 }
 

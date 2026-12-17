@@ -6,6 +6,7 @@ import {
 } from './Select.template';
 import { adoptSharedStyles, ensureSharedStylesInDocument } from '../../../services/sharedStyles';
 import { isEnter } from '../../../services/imeKeys';
+import { arrowTarget } from '../../../services/menuKeys';
 
 /** Mirrors `.select-dropdown.open { max-height }` in Select.css. */
 const DROPDOWN_MAX_HEIGHT = 300;
@@ -24,6 +25,7 @@ export class AppSelect extends HTMLElement {
     private isInsideDialog: boolean = false;
     /** Set while a dialog dropdown is waiting to be anchored on the next frame. */
     private _pendingAnchor = false;
+    private _byKey = false;
 
     static get observedAttributes() {
         return ['value'];
@@ -218,6 +220,8 @@ export class AppSelect extends HTMLElement {
                 this.paintOptions(filterSelectOptions(this._options, input.value));
             });
             input?.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowDown') { e.preventDefault(); this._options_()[0]?.focus(); return; }
+                if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.closeToTrigger(); return; }
                 if (!isEnter(e)) return;
                 e.preventDefault();
                 const first = this.listEl?.querySelector('.select-option') as HTMLElement | null;
@@ -255,6 +259,9 @@ export class AppSelect extends HTMLElement {
             document.body.appendChild(this.dropdownEl);
         }
 
+        this.dropdownEl.addEventListener('keydown', this.onOptionKey);
+        this.shadowRoot!.getElementById('trigger')?.setAttribute('aria-expanded', 'true');
+
         requestAnimationFrame(() => {
             if (this.dropdownEl) {
                 this.dropdownEl.classList.add('open');
@@ -263,9 +270,46 @@ export class AppSelect extends HTMLElement {
                 // few pixels off.
                 this.anchorInsideDialog();
                 (this.dropdownEl.querySelector('#select-search-input') as HTMLInputElement | null)?.focus();
+                // Opened from the keyboard: the choice in force takes the focus, so the arrows start from it.
+                if (this._byKey && !this._searchable) {
+                    (this.dropdownEl.querySelector<HTMLElement>('.select-option.selected') ?? this._options_()[0])?.focus();
+                }
+                this._byKey = false;
             }
         });
     }
+
+    private _options_(): HTMLElement[] {
+        return Array.from(this.listEl?.querySelectorAll<HTMLElement>('.select-option') ?? []);
+    }
+
+    private closeToTrigger() {
+        this.close();
+        this.shadowRoot?.getElementById('trigger')?.focus();
+    }
+
+    private onOptionKey = (e: KeyboardEvent) => {
+        const option = (e.target as HTMLElement).closest?.('.select-option') as HTMLElement | null;
+        if (e.key === 'Escape') {
+            // The list's own: a dialog around it stays open.
+            e.preventDefault();
+            e.stopPropagation();
+            this.closeToTrigger();
+        } else if (e.key === 'Tab') {
+            this.closeToTrigger();
+        } else if (option) {
+            const next = arrowTarget(e.key, this._options_(), option);
+            if (next) {
+                e.preventDefault();
+                next.focus();
+            } else if (isEnter(e) || e.key === ' ') {
+                e.preventDefault();
+                e.stopPropagation();
+                this.selectOption(option.dataset.value!);
+                this.shadowRoot?.getElementById('trigger')?.focus();
+            }
+        }
+    };
 
     /** Fills the option list and wires the click handlers for those options. */
     private paintOptions(options: SelectOption[]) {
@@ -287,6 +331,7 @@ export class AppSelect extends HTMLElement {
         }
         this.listEl = null;
         this.isOpen = false;
+        this.shadowRoot?.getElementById('trigger')?.setAttribute('aria-expanded', 'false');
         this.removeAttribute('open');
     }
 
@@ -321,6 +366,19 @@ export class AppSelect extends HTMLElement {
         this.shadowRoot.getElementById('trigger')?.addEventListener('click', (e) => {
             e.stopPropagation();
             this.toggle();
+        });
+        this.shadowRoot.getElementById('trigger')?.addEventListener('keydown', (e) => {
+            const key = (e as KeyboardEvent).key;
+            if (key === 'Escape' && this.isOpen) {
+                e.preventDefault();
+                e.stopPropagation();
+                this.close();
+            } else if (isEnter(e as KeyboardEvent) || key === ' ' || key === 'ArrowDown' || key === 'ArrowUp') {
+                e.preventDefault();
+                if (this.isOpen) this.close();
+                this._byKey = true;
+                this.open();
+            }
         });
     }
 }

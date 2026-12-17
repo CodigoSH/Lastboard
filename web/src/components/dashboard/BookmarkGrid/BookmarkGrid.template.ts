@@ -201,6 +201,7 @@ function renderBookmarkCard(b: GridItem, data: any, isEditing: boolean, vPos: { 
            data-id="${b.id}"
            data-type="${b.type}"
            data-orig-x="${b.x}" data-orig-y="${b.y}"
+           ${data.labelPos === 'off' && data.label ? `aria-label="${esc(data.label)}"` : ''}
            style="${vPosStyle} ${look.css}">
 
             ${cardControl(b.id, isEditing, selecting, selected)}

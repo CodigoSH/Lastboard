@@ -2,6 +2,7 @@ import { template } from './DashboardSwitcher.template';
 import { dashboardStore } from '../../../store/dashboardStore';
 import { Dashboard } from '../../../types';
 import { accessAllows } from '../../../services/access';
+import { arrowTarget } from '../../../services/menuKeys';
 import { userStore } from '../../../store/userStore';
 import css from './DashboardSwitcher.css' with { type: 'text' };
 
@@ -68,6 +69,8 @@ class DashboardSwitcher extends HTMLElement {
                 e.stopPropagation();
                 this.state.dropdownActive = !this.state.dropdownActive;
                 this.render();
+                // A press from the keyboard carries no click count: the focus stays with what it opened.
+                if ((e as MouseEvent).detail === 0) this.focusOn(this.state.dropdownActive ? '.switcher-item.is-active' : '.switcher-trigger');
                 return;
             }
 
@@ -98,7 +101,27 @@ class DashboardSwitcher extends HTMLElement {
                 
                 this.state.dropdownActive = false;
                 this.render();
+                if ((e as MouseEvent).detail === 0) this.focusOn('.switcher-trigger');
                 return;
+            }
+        });
+
+        root.addEventListener('keydown', (e: Event) => {
+            if (!this.state.dropdownActive) return;
+            const key = (e as KeyboardEvent).key;
+            if (key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                this.state.dropdownActive = false;
+                this.render();
+                this.focusOn('.switcher-trigger');
+                return;
+            }
+            const items = Array.from(root.querySelectorAll<HTMLElement>('.switcher-item, .switcher-manage-btn'));
+            const next = arrowTarget(key, items, root.activeElement as HTMLElement | null);
+            if (next) {
+                e.preventDefault();
+                next.focus();
             }
         });
 
@@ -114,6 +137,10 @@ class DashboardSwitcher extends HTMLElement {
         };
         
         window.addEventListener('click', this._windowClickHandler);
+    }
+
+    private focusOn(selector: string) {
+        this.shadowRoot!.querySelector<HTMLElement>(selector)?.focus();
     }
 
     render() {

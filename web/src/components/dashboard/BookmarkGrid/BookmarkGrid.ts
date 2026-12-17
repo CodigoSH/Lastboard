@@ -34,6 +34,7 @@ class BookmarkGrid extends HTMLElement {
     private isEditing: boolean = false;
     // Ids selected for a bulk move (mirror of the store's selection).
     private _selectedIds = new Set<number>();
+    private _easing = 0;
     private _selKey = '';
     private _selectMode = false;
     private _menuTargetId = 0;
@@ -228,6 +229,14 @@ class BookmarkGrid extends HTMLElement {
         });
     }
 
+    /** Lets the names on the tiles glide aside or back: a redraw makes them anew, so there is nothing to transition from. */
+    private _easePills(on: boolean): void {
+        clearTimeout(this._easing);
+        this.classList.toggle('picking-on', on);
+        this.classList.toggle('picking-off', !on);
+        this._easing = window.setTimeout(() => this.classList.remove('picking-on', 'picking-off'), 250);
+    }
+
     /**
      * The store changed: redraw what that calls for. Most changes touch one thing — editing, selecting, loading,
      * searching — and a status that flips alone only repaints its dot.
@@ -242,6 +251,7 @@ class BookmarkGrid extends HTMLElement {
 
         if (this._selectMode !== state.selectMode) {
             this._selectMode = state.selectMode;
+            this._easePills(state.selectMode);
             shouldRerender = true;
         }
 
@@ -1054,8 +1064,9 @@ class BookmarkGrid extends HTMLElement {
         const relativeTopLeftY = e.clientY - this.dragOffsetY - gridRect.top;
 
         // Strict snap to the cell under that corner, 1-based and kept inside the grid.
-        const cellX = Math.floor(relativeTopLeftX / (colWidth + gap));
-        const cellY = Math.floor(relativeTopLeftY / (colWidth + gap));
+        // The nearest cell, not the one the corner is still inside: a straight drag a hair to the left stays in its column.
+        const cellX = Math.round(relativeTopLeftX / (colWidth + gap));
+        const cellY = Math.round(relativeTopLeftY / (colWidth + gap));
         const gridX = Math.max(1, Math.min(gridCols - draggedItem.w + 1, cellX + 1));
         const gridY = Math.max(1, cellY + 1);
 

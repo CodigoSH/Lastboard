@@ -15,7 +15,7 @@ export interface SelectOption {
  */
 export const selectTriggerTemplate = (displayLabel: string): string => `
             <div class="select-wrapper">
-                <div class="select-trigger" id="trigger">
+                <div class="select-trigger" id="trigger" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false">
                     <div class="select-value">
                         ${escapeHtml(displayLabel)}
                     </div>
@@ -53,7 +53,7 @@ export const selectOptionsTemplate = (options: SelectOption[], selectedValue: st
     options.map(opt => opt.header
         ? `<div class="select-header">${escapeHtml(opt.label)}</div>`
         : `
-            <div class="select-option ${opt.value === selectedValue ? 'selected' : ''}"
+            <div class="select-option ${opt.value === selectedValue ? 'selected' : ''}" role="option" tabindex="-1" aria-selected="${opt.value === selectedValue}"
                  data-value="${escapeHtml(opt.value)}">
                  ${escapeHtml(opt.label)}
             </div>

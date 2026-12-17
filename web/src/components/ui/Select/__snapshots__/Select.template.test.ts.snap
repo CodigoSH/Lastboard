@@ -3,7 +3,7 @@
 exports[`Select templates renders the closed trigger with the display label 1`] = `
 "
             <div class="select-wrapper">
-                <div class="select-trigger" id="trigger">
+                <div class="select-trigger" id="trigger" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false">
                     <div class="select-value">
                         English
                     </div>
@@ -15,12 +15,12 @@ exports[`Select templates renders the closed trigger with the display label 1`] 
 
 exports[`Select templates renders the option list, marking the selected option 1`] = `
 "
-            <div class="select-option "
+            <div class="select-option " role="option" tabindex="-1" aria-selected="false"
                  data-value="en">
                  English
             </div>
         
-            <div class="select-option selected"
+            <div class="select-option selected" role="option" tabindex="-1" aria-selected="true"
                  data-value="es">
                  Espanol
             </div>

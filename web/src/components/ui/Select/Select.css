@@ -167,7 +167,18 @@
     transition: all 0.1s;
 }
 
-.select-option:hover {
+.select-trigger:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.select-option:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.select-option:hover,
+.select-option:focus-visible {
     background: var(--surface-hover);
     color: var(--text-main);
 }
