@@ -1663,5 +1663,6 @@
   "widget.monitor.show_down_first": "Ausgefallene zuerst",
   "widget.monitor.show_outage": "Laufender Ausfall",
   "widget.clock.countdown_incomplete": "Gib Datum und Uhrzeit vollständig an oder lösche beides.",
-  "widget.clock.countdown_elsewhere": "Auch in den anderen Ansichten zeigen"
+  "widget.clock.countdown_elsewhere": "Auch in den anderen Ansichten zeigen",
+  "widget.look.each_colour": "Farbe jedes Wertes"
 }

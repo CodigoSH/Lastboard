@@ -8,6 +8,7 @@ import {
     ALPHA_MAX, insideStyle, LOOK_COLOURS, lookParts, PLAIN_LOOK, presetLook, presetsOf, sameLook, styledLook, tileClass, tileStyle,
     TINT_MAX, TINT_MIN, VIEWS, type Look,
 } from '../../../services/widgetLook';
+import { colouredFields, type ApiConfig } from '../../../widgets/core/apiView';
 import { askFirst } from '../../../services/askFirst';
 import { openLookStyles } from '../LookStylesModal/LookStylesModal';
 
@@ -65,6 +66,16 @@ const choice = (key: Choice, label: string, widgetId?: unknown) => `
 const clockFace = () => `
     <div class="look-opt" id="look-face" hidden><label class="look-lab" for="clock-face">${esc(t('widget.clock.face'))}</label><app-select id="clock-face"></app-select></div>`;
 
+/** A colour for each figure of an API widget: what was typed of its fields, each with the automatic one first. */
+const eachColour = (label: string, i: number) => `
+    <div class="look-opt"><span class="look-lab"><bdi>${esc(label)}</bdi></span>
+        <div class="look-sws" role="radiogroup" aria-label="${esc(label)}">
+            <button type="button" role="radio" class="look-sw look-sw--theme" data-each="${i}" data-value="" title="${esc(t('widget.look.theme_colour'))}" aria-label="${esc(t('widget.look.theme_colour'))}"></button>
+            ${LOOK_COLOURS.map(c => `<button type="button" role="radio" class="look-sw" style="--s:${c}" data-each="${i}" data-value="${c}" aria-label="${c}"></button>`).join('')}
+            <span class="look-sw look-sw--other" title="${esc(t('widget.look.other_colour'))}"><app-color-picker data-eachpick="${i}" trigger-opacity="0"></app-color-picker></span>
+        </div>
+    </div>`;
+
 const colours = (key: Colour, label: string) => `
     <div class="look-opt" data-colour="${key}"><span class="look-lab">${esc(t(label))}</span>
         <div class="look-sws" role="radiogroup" aria-label="${esc(t(label))}">
@@ -107,7 +118,8 @@ export function lookFormTemplate(widgetId: unknown): string {
                 </div>
                 ${parts.text ? choice('digits', 'widget.look.digits') : ''}`)}</div>
             ${group('widget.look.colours', (parts.accent ? colours('accent', isItem(widgetId) ? 'widget.look.name_colour' : 'widget.look.accent') : '')
-                + (parts.second ? colours('second', 'widget.look.second') : '') + colours('ink', 'widget.look.ink'))}
+                + (parts.second ? colours('second', 'widget.look.second') : '') + (isItem(widgetId) ? '' : colours('ink', 'widget.look.ink'))
+                + (widgetId === 'api' ? '<div id="look-each"></div>' : ''))}
             ${widgetId === 'bookmark' ? '' : `<div id="look-name">${group('widget.title_label', choice('pill', 'widget.look.pill') + (isItem(widgetId) ? '' : colours('pillColour', 'widget.look.name_colour')))}</div>`}
             ${group('widget.look.background', `${choice('bg', 'widget.look.background')}${colours('bgColor', 'widget.look.bg_colour')}
                 <label class="look-opt" id="look-tint-row"><span class="look-lab">${esc(t('widget.look.strength'))} <output id="look-tint-value" dir="ltr"></output></span>
@@ -164,7 +176,9 @@ export interface LookPreview {
 export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown, start: Look,
     draft: () => Record<string, unknown> | undefined = () => undefined,
     drawWith?: (host: HTMLElement) => LookPreview): LookForm {
-    let look: Look = { ...start };
+    // A bookmark or a section has one colour for its name: one kept as the colour of its words is that one.
+    const oneName = (l: Look): Look => (isItem(widgetId) && !l.accent && l.ink ? { ...l, accent: l.ink, ink: '' } : l);
+    let look: Look = oneName({ ...start });
     const box = root.querySelector<HTMLElement>('.look');
     const form = { look: () => look, check: () => true, shown: () => {}, redraw: () => {} };
     if (!box) return form;
@@ -297,9 +311,42 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
         if (row) takeRow(row);
     });
 
+    /* The fields an API widget has now, as typed, each with its colour. */
+    let fields: { path: string; label: string }[] = [];
+    let fieldsKey = '';
+    const offerEach = () => {
+        const list = root.getElementById('look-each');
+        if (!list) return;
+        fields = colouredFields((draft() ?? {}) as ApiConfig).map(f => ({ path: f.path, label: f.label || f.path }));
+        const key = JSON.stringify(fields);
+        if (key !== fieldsKey) {
+            fieldsKey = key;
+            list.innerHTML = fields.length ? `<span class="look-lab">${esc(t('widget.look.each_colour'))}</span>` + fields.map((f, i) => eachColour(f.label, i)).join('') : '';
+        }
+        list.querySelectorAll<HTMLElement>('[data-each]').forEach(b => {
+            b.setAttribute('aria-checked', String((look.colours[fields[Number(b.dataset.each)].path] ?? '') === b.dataset.value));
+        });
+        list.querySelectorAll<HTMLElement & { value: string }>('[data-eachpick]').forEach(p => {
+            const now = look.colours[fields[Number(p.dataset.eachpick)].path] ?? '';
+            const other = now !== '' && !LOOK_COLOURS.includes(now);
+            p.parentElement!.classList.toggle('on', other);
+            p.parentElement!.style.setProperty('--s', other ? now : '');
+            if (now) p.value = now;
+        });
+    };
+    const chooseEach = (index: string, value: string) => {
+        const field = fields[Number(index)];
+        if (!field) return;
+        const next = { ...look.colours };
+        if (value) next[field.path] = value; else delete next[field.path];
+        look = { ...look, colours: next };
+        draw();
+    };
+
     const draw = () => {
         preview.paint(look, widgetId);
         offer();
+        offerEach();
         const name = root.getElementById('look-name');
         if (name) {
             name.hidden = !preview.named();
@@ -366,6 +413,7 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
             return;
         }
         if (b.dataset.look) choose(b.dataset.look, b.dataset.value!);
+        else if (b.dataset.each !== undefined) chooseEach(b.dataset.each, b.dataset.value!);
         else if (b.dataset.preset) { look = presetLook(b.dataset.preset, look); draw(); }
     });
     // These two stand under the preview, outside the tab.
@@ -377,7 +425,7 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
     });
     const styles = (adding: boolean) => openLookStyles({
         kind, adding, current: look,
-        apply: style => { look = styledLook(style, look); draw(); },
+        apply: style => { look = oneName(styledLook(style, look)); draw(); },
     });
     root.getElementById('look-save')!.addEventListener('click', () => styles(true));
     root.getElementById('look-styles')!.addEventListener('click', () => styles(false));
@@ -389,6 +437,7 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
         else if (el === levels) { look = { ...look, levels: levels.checked }; draw(); }
         else if (MARKS.includes(el.id.slice(5) as typeof MARKS[number])) { mark(el.id.slice(5) as typeof MARKS[number], el.checked); draw(); }
         else if (el.dataset.pick) choose(el.dataset.pick, el.value.toLowerCase());
+        else if (el.dataset.eachpick !== undefined) chooseEach(el.dataset.eachpick, el.value.toLowerCase());
     });
     draw();
     const shown = () => { preview.take(); draw(); };

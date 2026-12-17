@@ -1663,5 +1663,6 @@
   "widget.monitor.show_down_first": "中断的排在前面",
   "widget.monitor.show_outage": "进行中的故障",
   "widget.clock.countdown_incomplete": "请同时填写日期和时间，或将其清除。",
-  "widget.clock.countdown_elsewhere": "在其他视图中也显示"
+  "widget.clock.countdown_elsewhere": "在其他视图中也显示",
+  "widget.look.each_colour": "每个数值的颜色"
 }

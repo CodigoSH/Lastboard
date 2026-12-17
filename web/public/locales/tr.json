@@ -1663,5 +1663,6 @@
   "widget.monitor.show_down_first": "Önce kapalı olanlar",
   "widget.monitor.show_outage": "Süren kesinti",
   "widget.clock.countdown_incomplete": "Tarihi ve saati birlikte girin ya da silin.",
-  "widget.clock.countdown_elsewhere": "Diğer görünümlerde de göster"
+  "widget.clock.countdown_elsewhere": "Diğer görünümlerde de göster",
+  "widget.look.each_colour": "Her değerin rengi"
 }

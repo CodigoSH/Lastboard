@@ -1,4 +1,5 @@
 import { escapeHtml as e, safeUrl } from '../../services/escape';
+import { legible } from '../../services/widgetLook';
 import { chartHtml, stateFor, stateHtml, tierOf, type Words } from '../service/serviceView.template';
 import type { Chart } from '../service/serviceTypes';
 import { figureHtml, type Shape } from '../shell/figure';
@@ -73,6 +74,17 @@ const withPath = (fields: Mapping[] | undefined) => (Array.isArray(fields) ? fie
 
 const isList = (c: ApiConfig) => resolveViewMode(c) === 'list';
 export const figuresOf = (c: ApiConfig) => withPath(isList(c) ? c.figures : c.mappings);
+
+/** Everything that can be given a colour of its own: the figures and, of a list, its columns. */
+export function colouredFields(c: ApiConfig): Mapping[] {
+    const all = [...figuresOf(c), ...(isList(c) ? withPath(c.mappings) : [])];
+    return all.filter((f, i) => all.findIndex(o => o.path === f.path) === i);
+}
+
+const colourOf = (shape: Shape | undefined, path: string): string => {
+    const own = shape?.colours && Object.hasOwn(shape.colours, path) ? shape.colours[path] : '';
+    return own ? legible(own) : '';
+};
 
 /** The figure the chart follows: the first one. */
 export const chartedOf = (c: ApiConfig): Mapping | undefined => (apiShows(c, 'history') ? figuresOf(c)[0] : undefined);
@@ -224,20 +236,24 @@ function columns(w: number, available: number): number {
 /** From which share a figure turns amber, and red, while its owner keeps the usual. */
 const SHARE_LIMITS = [70, 90] as const;
 
-function figure(m: Mapping, v: any, accent: boolean, words: Words, shape?: Shape, past?: (number | null)[]): string {
+function figure(m: Mapping, v: any, words: Words, shape?: Shape, past?: (number | null)[]): string {
     const { text, unit } = valueParts(v, m.format, words);
     const label = e(m.label || m.path);
+    const own = colourOf(shape, m.path);
     return figureHtml({
+        ...(own ? { cls: 'own', attrs: ` style="--accent: ${own}"` } : {}),
         label, labelAttrs: ` title="${label}"`,
         value: `<bdi${unit ? ' dir="ltr"' : ''}>${e(text)}${unit ? `<small>${e(unit)}</small>` : ''}</bdi>`, valueAttrs: ` title="${e(written(v, m.format, words))}"`,
-        tone: accent ? 'acc' : '', share: unit === '%' ? Number(v) : undefined, strains: true, past,
+        share: unit === '%' ? Number(v) : undefined, strains: true, past,
         limit: unit === '%' ? { k: m.path, n: m.label || m.path, d: SHARE_LIMITS, u: '%' } : undefined,
     }, shape);
 }
 
-const rowHtml = (name: string, values: string[]): string =>
-    `<div class="row"><span class="n" title="${e(name)}"><bdi>${e(name)}</bdi></span>`
-    + `${values.map(v => `<span class="v" title="${e(v)}"><bdi>${e(v)}</bdi></span>`).join('')}</div>`;
+const paint = (colour: string | undefined) => (colour ? ` style="color: ${colour}"` : '');
+
+const rowHtml = (name: string, values: string[], colours: string[] = []): string =>
+    `<div class="row"><span class="n" title="${e(name)}"${paint(colours[0])}><bdi>${e(name)}</bdi></span>`
+    + `${values.map((v, i) => `<span class="v" title="${e(v)}"${paint(colours[i + 1])}><bdi>${e(v)}</bdi></span>`).join('')}</div>`;
 
 /** When the reading was made, as the foot says it: to the ten seconds it is written again at. */
 export function footText(r: ApiReading, frame: ApiFrame, words: Words): string {
@@ -276,15 +292,16 @@ export function apiHtml(c: ApiConfig, r: ApiReading, frame: ApiFrame, words: Wor
     const rest = allRows ? figures : charted && tier === 'mid' ? [] : figures.slice(cols);
     // Only the first figure is kept hour by hour, and only where its chart was asked for.
     const past = historyChart(c, r.history, frame.shape);
-    const top = heads.map((m, i) => figure(m, r.values[m.path], i === 1, words, frame.shape, m === chartedOf(c) ? past?.series[0]?.points : undefined)).join('');
+    const top = heads.map(m => figure(m, r.values[m.path], words, frame.shape, m === chartedOf(c) ? past?.series[0]?.points : undefined)).join('');
 
-    const rows = rest.map(m => rowHtml(m.label || m.path, [written(r.values[m.path], m.format, words)]));
+    const rows = rest.map(m => rowHtml(m.label || m.path, [written(r.values[m.path], m.format, words)], ['', colourOf(frame.shape, m.path)]));
     const items = listed ? r.values[c.arrayPath!] : undefined;
     if (Array.isArray(items)) {
         const fields = withPath(c.mappings);
+        const colours = fields.map(m => colourOf(frame.shape, m.path));
         for (const item of items.slice(0, rowsOf(c))) {
             const [name, ...others] = fields.map(m => written(extractPath(item, m.path), m.format, words));
-            rows.push(rowHtml(name ?? '', others));
+            rows.push(rowHtml(name ?? '', others, colours));
         }
     }
     const empty = listed && !(Array.isArray(items) && items.length);
@@ -294,7 +311,9 @@ export function apiHtml(c: ApiConfig, r: ApiReading, frame: ApiFrame, words: Wor
 
     let body = list;
     if (charted) {
-        const drawn = past ? chartHtml(past, words, tier === 'full', frame.shape) : note(words.t('widget.api.history_wait'));
+        const colour = colourOf(frame.shape, chartedOf(c)!.path);
+        const chart = past ? chartHtml(past, words, tier === 'full', frame.shape) : note(words.t('widget.api.history_wait'));
+        const drawn = colour && past ? `<div class="tone" style="--accent: ${colour}">${chart}</div>` : chart;
         body = list ? `<div class="cols"><div class="col">${drawn}</div><div class="col">${list}</div></div>` : drawn;
     }
     const head = top ? `<div class="kpis${body ? '' : ' mid'}">${top}</div>` : '';
@@ -321,6 +340,9 @@ export function apiFailed(error: string, code: number, words: Words, lastAt: num
 }
 
 export const API_CSS = `
+.kpi b:not([class]) { color: var(--fig-ink, var(--text-main)); }
+.kpi.own b:not([class]) { color: var(--accent); }
+.tone { display: contents; }
 .row:hover { background: none; }
 .row .v { max-width: 45%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cols { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }

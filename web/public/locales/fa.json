@@ -1663,5 +1663,6 @@
   "widget.monitor.show_down_first": "ابتدا از دسترس خارج‌ها",
   "widget.monitor.show_outage": "قطعی در جریان",
   "widget.clock.countdown_incomplete": "تاریخ و ساعت را کامل کنید یا پاک کنید.",
-  "widget.clock.countdown_elsewhere": "در نماهای دیگر هم نشان بده"
+  "widget.clock.countdown_elsewhere": "در نماهای دیگر هم نشان بده",
+  "widget.look.each_colour": "رنگ هر مقدار"
 }

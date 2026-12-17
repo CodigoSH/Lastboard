@@ -250,3 +250,28 @@ describe('the words, the name, the air and the saved styles', () => {
         expect(styledLook(style, look({ text: 'large', figures: 'ring', chart: 'bars' }))).toEqual(style);
     });
 });
+
+describe('a plain background seen through', () => {
+    const pale = (alpha: number) => ({ ...PLAIN_LOOK, bg: 'solid' as const, bgColor: '#f8f9fa', alpha });
+
+    test('still asks for dark words while most of it is there', () => {
+        for (const alpha of [0, 20, 40]) expect(insideStyle(pale(alpha), false, 'api')).toContain('--text-main: #0f172a');
+    });
+
+    test('leaves the theme its own words once the board is what shows', () => {
+        expect(insideStyle(pale(80), false, 'api')).not.toContain('--text-main');
+    });
+});
+
+describe('a colour for each figure', () => {
+    test('is kept when it is a colour, and left behind by a saved style', () => {
+        const look = readLook({ look: { colours: { a: '#40c057', b: 'red; x' } } });
+        expect(look.colours).toEqual({ a: '#40c057' });
+        expect(styledLook(PLAIN_LOOK, look).colours).toEqual({ a: '#40c057' });
+    });
+
+    test('the main colour of an API widget reaches every figure', () => {
+        expect(insideStyle({ ...PLAIN_LOOK, accent: '#40c057' }, false, 'api')).toContain('--fig-ink:');
+        expect(insideStyle({ ...PLAIN_LOOK, accent: '#40c057' }, false, 'service')).not.toContain('--fig-ink');
+    });
+});

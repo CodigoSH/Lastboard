@@ -1663,5 +1663,6 @@
   "widget.monitor.show_down_first": "Onbereikbare eerst",
   "widget.monitor.show_outage": "Lopende storing",
   "widget.clock.countdown_incomplete": "Vul datum en tijd allebei in, of wis ze.",
-  "widget.clock.countdown_elsewhere": "Ook in de andere weergaven tonen"
+  "widget.clock.countdown_elsewhere": "Ook in de andere weergaven tonen",
+  "widget.look.each_colour": "Kleur per waarde"
 }

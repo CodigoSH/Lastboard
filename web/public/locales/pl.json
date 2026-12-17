@@ -1663,5 +1663,6 @@
   "widget.monitor.show_down_first": "Najpierw niedostępne",
   "widget.monitor.show_outage": "Trwająca awaria",
   "widget.clock.countdown_incomplete": "Podaj datę i godzinę albo je wyczyść.",
-  "widget.clock.countdown_elsewhere": "Pokazuj też w innych widokach"
+  "widget.clock.countdown_elsewhere": "Pokazuj też w innych widokach",
+  "widget.look.each_colour": "Kolor każdej wartości"
 }

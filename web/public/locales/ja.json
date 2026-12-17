@@ -1663,5 +1663,6 @@
   "widget.monitor.show_down_first": "停止中を先頭に",
   "widget.monitor.show_outage": "継続中の障害",
   "widget.clock.countdown_incomplete": "日付と時刻の両方を入力するか、消去してください。",
-  "widget.clock.countdown_elsewhere": "ほかの表示にも出す"
+  "widget.clock.countdown_elsewhere": "ほかの表示にも出す",
+  "widget.look.each_colour": "値ごとの色"
 }

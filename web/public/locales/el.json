@@ -1663,5 +1663,6 @@
   "widget.monitor.show_down_first": "Πρώτα όσες είναι εκτός",
   "widget.monitor.show_outage": "Διακοπή σε εξέλιξη",
   "widget.clock.countdown_incomplete": "Συμπληρώστε ημερομηνία και ώρα ή σβήστε τα.",
-  "widget.clock.countdown_elsewhere": "Εμφάνιση και στις άλλες προβολές"
+  "widget.clock.countdown_elsewhere": "Εμφάνιση και στις άλλες προβολές",
+  "widget.look.each_colour": "Χρώμα κάθε τιμής"
 }

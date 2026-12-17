@@ -3,7 +3,7 @@ import { curve } from './lines';
 import { levelBy, limitAttr, ownPair, type LimitMark } from './limits';
 
 /** The part of a look that says how readings are drawn, and not in which colours. */
-export type Shape = Pick<Look, 'figures' | 'chart' | 'levels'> & Partial<Pick<Look, 'view' | 'limits' | 'smooth' | 'extremes' | 'threshold'>>;
+export type Shape = Pick<Look, 'figures' | 'chart' | 'levels'> & Partial<Pick<Look, 'view' | 'limits' | 'colours' | 'smooth' | 'extremes' | 'threshold'>>;
 
 /** One figure as its widget has it. The texts are markup, already escaped by who writes them. */
 export interface FigureParts {

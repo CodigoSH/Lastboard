@@ -1663,5 +1663,6 @@
   "widget.monitor.show_down_first": "Prima quelli non attivi",
   "widget.monitor.show_outage": "Disservizio in corso",
   "widget.clock.countdown_incomplete": "Inserisci data e ora, oppure cancellale.",
-  "widget.clock.countdown_elsewhere": "Mostrala anche nelle altre viste"
+  "widget.clock.countdown_elsewhere": "Mostrala anche nelle altre viste",
+  "widget.look.each_colour": "Colore di ogni valore"
 }

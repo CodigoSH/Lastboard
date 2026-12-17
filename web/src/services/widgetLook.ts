@@ -54,6 +54,8 @@ export interface Look {
     view: string;
     /** The owner's [amber, red] of each figure that has them, by its key; the others keep their usual. */
     limits: Readonly<Record<string, Pair>>;
+    /** A colour of its own for a figure, by its key; one without takes the tile's. */
+    colours: Readonly<Record<string, string>>;
 }
 
 /**
@@ -87,7 +89,7 @@ export const PLAIN_LOOK: Readonly<Look> = {
     accent: '', second: '', bg: 'theme', bgColor: '#60a5fa', tint: 14,
     edge: '', width: 1, line: 'solid', corners: 'theme', text: 'normal',
     ink: '', pill: '', pillColour: '', alpha: 0, shadow: '', density: '',
-    figures: '', digits: '', chart: '', smooth: '', extremes: false, threshold: '', levels: false, view: '', limits: {},
+    figures: '', digits: '', chart: '', smooth: '', extremes: false, threshold: '', levels: false, view: '', limits: {}, colours: {},
 };
 
 /** One click each. They leave the size of the letters and what is drawn as they are: that is about reading, not about style. */
@@ -149,6 +151,7 @@ export function readLook(content: object | null | undefined): Look {
         levels: l.levels === true,
         view: oneOf(l.view, OTHER_VIEWS, ''),
         limits: readLimits(l.limits),
+        colours: readColours(l.colours),
     };
 }
 
@@ -164,6 +167,15 @@ function readLimits(value: unknown): Record<string, Pair> {
     return out;
 }
 
+function readColours(value: unknown): Record<string, string> {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+    const out: Record<string, string> = {};
+    for (const [key, colour] of Object.entries(value).slice(0, LIMITS_MAX)) {
+        if (key.length <= 200 && hex(colour)) out[key] = hex(colour);
+    }
+    return out;
+}
+
 /** Puts a look into a widget's content: the border under its two names, the rest under `look` or not at all. */
 export function writeLook(content: Record<string, unknown>, look: Look): void {
     content.borderColor = look.edge;
@@ -173,18 +185,19 @@ export function writeLook(content: Record<string, unknown>, look: Look): void {
         if (look[key] !== PLAIN_LOOK[key]) kept[key] = look[key];
     }
     if (Object.keys(look.limits).length) kept.limits = look.limits;
+    if (Object.keys(look.colours).length) kept.colours = look.colours;
     if (look.bg === 'tint' || look.bg === 'solid') kept.bgColor = look.bgColor;
     if (look.bg === 'tint') kept.tint = look.tint;
     if (Object.keys(kept).length) content.look = kept; else delete content.look;
 }
 
-/** A saved style over a tile's look: all of it, but what the tile shows and where its own figures turn amber. */
-export const styledLook = (style: Look, now: Look): Look => ({ ...style, view: now.view, limits: now.limits });
+/** A saved style over a tile's look: all of it, but what the tile shows and what was chosen for its own figures. */
+export const styledLook = (style: Look, now: Look): Look => ({ ...style, view: now.view, limits: now.limits, colours: now.colours });
 
 /** A preset over the size of letters and the drawings there are. */
 export const presetLook = (name: string, now: Look): Look => ({
     ...PLAIN_LOOK, ...(LOOK_PRESETS[name] ?? NOTE_PRESETS[name]), text: now.text, density: now.density, figures: now.figures, digits: now.digits, chart: now.chart,
-    smooth: now.smooth, extremes: now.extremes, threshold: now.threshold, levels: now.levels, view: now.view, limits: now.limits,
+    smooth: now.smooth, extremes: now.extremes, threshold: now.threshold, levels: now.levels, view: now.view, limits: now.limits, colours: now.colours,
 });
 
 /** Whether two looks draw the same: the colour of a background that is not shown does not count. */
@@ -240,7 +253,7 @@ const hidesAccent = (ground: string): boolean => {
 };
 
 /** A pale colour is deepened on a light ground (`--bright`, the theme's), where as it is nobody would read it. */
-const legible = (colour: string): string => luminance(colour) > 0.3 ? `color-mix(in srgb, ${colour} var(--bright, 100%), black)` : colour;
+export const legible = (colour: string): string => luminance(colour) > 0.3 ? `color-mix(in srgb, ${colour} var(--bright, 100%), black)` : colour;
 
 /** What the background and the shadow come to, for a widget's tile and for an item alike. */
 function groundOf(look: Look): string {
@@ -267,6 +280,26 @@ function pillOf(look: Look): string {
 /** The words in a colour of their own; the quiet ones are a fainter shade of it. */
 const wordsOf = (ink: string): string => ink ? `--text-main: ${ink}; --text-dim: color-mix(in srgb, ${ink} 72%, transparent);` : '';
 
+/** What each theme puts behind a tile that lets the board through. */
+const BEHIND = { light: '#f8fafc', dark: '#1b1716' };
+const lightTheme = (): boolean => typeof document !== 'undefined' && !!document.documentElement?.classList?.contains('light-theme');
+
+/**
+ * The colour the words are chosen for, or '' where the theme's own read: a plain background that is mostly itself,
+ * or one seen through enough to mix with the theme and still ask for the other ink.
+ */
+function inkGround(look: Look): string {
+    if (look.bg !== 'solid') return '';
+    if (look.alpha < 30) return look.bgColor;
+    const light = lightTheme();
+    const behind = channels(light ? BEHIND.light : BEHIND.dark);
+    const seen = '#' + channels(look.bgColor)
+        .map((v, i) => Math.round(v * (1 - look.alpha / 100) + behind[i] * (look.alpha / 100)).toString(16).padStart(2, '0')).join('');
+    return takesLightInk(seen) === !light ? '' : seen;
+}
+
+const inkOver = (ground: string): string => `${INK[takesLightInk(ground) ? 'light' : 'dark']} --surface-solid: ${ground};`;
+
 /** The tile's own variables: its ground, its edge and its corners. None while the board is being edited. */
 export function tileStyle(look: Look, isEditing: boolean): string {
     if (isEditing) return '';
@@ -283,9 +316,6 @@ export function tileStyle(look: Look, isEditing: boolean): string {
     ].filter(Boolean).join(' ');
 }
 
-/** A plain colour that is mostly still itself: past that the board shows through, and the theme's own ink reads better. */
-const plainGround = (look: Look): boolean => look.bg === 'solid' && look.alpha < 30;
-
 /**
  * What a bookmark or a section has on top of its border: its ground, the line of its edge, its corners, and the
  * colour and size of its name. Only what was chosen is written, so one nobody has touched is drawn by the sheet.
@@ -297,8 +327,8 @@ export function itemStyle(look: Look, isEditing: boolean): string {
     const ground = groundOf(look);
     const shadow = shadowOf(look);
     // Over a colour of its own, the words take the ink that reads on it.
-    const ink = plainGround(look) ? `${INK[takesLightInk(look.bgColor) ? 'light' : 'dark']} --surface-solid: ${look.bgColor};`
-        : look.bg === 'tint' ? '--text-dim: color-mix(in srgb, var(--text-main) 74%, transparent);' : '';
+    const under = inkGround(look);
+    const ink = under ? inkOver(under) : look.bg === 'tint' ? '--text-dim: color-mix(in srgb, var(--text-main) 74%, transparent);' : '';
     return [
         look.line === 'dashed' ? '--edge-style: dashed;' : '',
         ground ? `--tile-bg: ${ground};` : '',
@@ -309,7 +339,8 @@ export function itemStyle(look: Look, isEditing: boolean): string {
         wordsOf(look.ink),
         // An item has one colour for its name; a style made on a widget brings the pill's, used when there is no other.
         pillOf(look.accent ? { ...look, pillColour: '' } : look),
-        look.accent ? `--name: ${legible(look.accent)};` : '',
+        // One kept from before as the colour of its words is the colour of its name, and as full.
+        look.accent || look.ink ? `--name: ${legible(look.accent || look.ink)};` : '',
         look.text !== 'normal' ? `--name-size: ${look.text === 'small' ? 0.9 : 1.15};` : '',
     ].filter(Boolean).join(' ');
 }
@@ -331,14 +362,16 @@ export const tileClass = (look: Look, isEditing: boolean): string => isEditing ?
  */
 export function insideStyle(look: Look, isEditing: boolean, widgetId: unknown): string {
     const parts = lookParts(widgetId, look.view);
-    const ink = isEditing ? '' : plainGround(look) ? `${INK[takesLightInk(look.bgColor) ? 'light' : 'dark']} --surface-solid: ${look.bgColor};`
-        : look.bg === 'tint' ? '--text-dim: color-mix(in srgb, var(--text-main) 74%, transparent);' : '';
-    const unseen = !isEditing && parts.accent && !look.accent && plainGround(look) && hidesAccent(look.bgColor);
+    const under = inkGround(look);
+    const ink = isEditing ? '' : under ? inkOver(under) : look.bg === 'tint' ? '--text-dim: color-mix(in srgb, var(--text-main) 74%, transparent);' : '';
+    const unseen = !isEditing && parts.accent && !look.accent && !!under && hidesAccent(under);
     return [
         ink,
         isEditing ? '' : wordsOf(look.ink),
-        unseen ? `--accent: var(--text-main); --accent-rgb: ${takesLightInk(look.bgColor) ? '255, 255, 255' : '15, 23, 42'};` : '',
+        unseen ? `--accent: var(--text-main); --accent-rgb: ${takesLightInk(under) ? '255, 255, 255' : '15, 23, 42'};` : '',
         parts.accent && look.accent ? `--accent: ${legible(look.accent)}; --accent-rgb: ${channels(look.accent).join(', ')};` : '',
+        // The figures of an API are all alike: a main colour chosen for them reaches every one.
+        widgetId === 'api' && look.accent ? `--fig-ink: ${legible(look.accent)};` : '',
         parts.second && look.second ? `--second: ${legible(look.second)};` : '',
         parts.text && look.text !== 'normal' ? `--fs: ${look.text === 'small' ? 0.9 : 1.15};` : '',
         parts.text && look.digits ? DIGITS[look.digits] : '',

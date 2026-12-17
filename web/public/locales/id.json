@@ -1663,5 +1663,6 @@
   "widget.monitor.show_down_first": "Yang mati lebih dulu",
   "widget.monitor.show_outage": "Gangguan berlangsung",
   "widget.clock.countdown_incomplete": "Isi tanggal dan jam, atau kosongkan.",
-  "widget.clock.countdown_elsewhere": "Tampilkan juga di tampilan lain"
+  "widget.clock.countdown_elsewhere": "Tampilkan juga di tampilan lain",
+  "widget.look.each_colour": "Warna tiap nilai"
 }

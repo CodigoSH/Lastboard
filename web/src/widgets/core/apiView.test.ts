@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { PLAIN_LOOK } from '../../services/widgetLook';
 import { escapeHtml as e } from '../../services/escape';
 import type { Words } from '../service/serviceView.template';
 import {
@@ -28,8 +29,14 @@ describe('what each size shows', () => {
         expect(count(html, 'class="kpi"')).toBe(2);
         expect(html).not.toContain('class="foot"');
     });
-    test('the second figure is the one that stands out', () => {
-        expect(apiHtml(FIGURES, read(VALUES), frame(3, 2), words)).toMatch(/INBOX<\/i><b class="acc"/);
+    test('the figures are all alike, and one given a colour takes it along', () => {
+        const plain = apiHtml(FIGURES, read(VALUES), frame(3, 2), words);
+        expect(plain).not.toContain('class="acc"');
+        expect(plain).not.toContain('--accent');
+        const path = FIGURES.mappings![1].path;
+        const own = apiHtml(FIGURES, read(VALUES), { ...frame(3, 2), shape: { ...PLAIN_LOOK, colours: { [path]: '#40c057' } } }, words);
+        expect(count(own, 'class="kpi own" style="--accent: ')).toBe(1);
+        expect(own).toMatch(/--accent: [^"]+"><i title="INBOX">INBOX/);
     });
     test('figures there is no column for are rows, and none is left out', () => {
         const c = { ...FIGURES, mappings: fields('a', 'b', 'c', 'd', 'e') };
