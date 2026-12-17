@@ -123,6 +123,9 @@ func (cn conn) call(ctx context.Context, method, path string, body []byte) ([]by
 			return nil, services.ErrAuthRequired
 		}
 		return nil, services.ErrAuthRejected
+	case r.Status == http.StatusTooManyRequests || r.Status >= 500:
+		// Busy or broken for now: not a sign of a version that cannot be read.
+		return nil, services.ErrUnreachable
 	case method == http.MethodGet:
 		return nil, services.ErrUnsupported
 	default:

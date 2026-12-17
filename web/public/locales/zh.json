@@ -1664,5 +1664,9 @@
   "widget.monitor.show_outage": "进行中的故障",
   "widget.clock.countdown_incomplete": "请同时填写日期和时间，或将其清除。",
   "widget.clock.countdown_elsewhere": "在其他视图中也显示",
-  "widget.look.each_colour": "每个数值的颜色"
+  "widget.look.each_colour": "每个数值的颜色",
+  "bookmark.no_redirect": "不跟随重定向",
+  "notify.test_ok_at": "上次测试已送达 {time}",
+  "notify.test_failed_at": "上次测试失败 {time}：{reason}",
+  "alert.unit.sec": "秒"
 }

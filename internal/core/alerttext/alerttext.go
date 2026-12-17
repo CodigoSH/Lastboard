@@ -43,6 +43,7 @@ const (
 	KeyCertExpiredTitle = "alert.cert.expired_title"
 	KeyCertExpiredBody  = "alert.cert.expired_body"
 
+	KeyUnitSec  = "alert.unit.sec"
 	KeyUnitMin  = "alert.unit.min"
 	KeyUnitHour = "alert.unit.hour"
 	KeyUnitDay  = "alert.unit.day"
@@ -65,6 +66,7 @@ var english = map[string]string{
 	KeyCertExpiredTitle: "{service}: certificate expired",
 	KeyCertExpiredBody:  "It expired on {date}.",
 
+	KeyUnitSec:  "s",
 	KeyUnitMin:  "min",
 	KeyUnitHour: "h",
 	KeyUnitDay:  "d",
@@ -215,11 +217,11 @@ func Clean(s string) string {
 }
 
 func (c *Catalog) duration(lang string, d time.Duration) string {
-	mins := int(d.Round(time.Minute) / time.Minute)
-	if mins < 1 {
-		mins = 1
-	}
 	unit := func(key string) string { return c.Text(lang, key) }
+	if d < time.Minute {
+		return strconv.Itoa(max(1, int(d.Round(time.Second)/time.Second))) + " " + unit(KeyUnitSec)
+	}
+	mins := int(d.Round(time.Minute) / time.Minute)
 	switch {
 	case mins < 60:
 		return strconv.Itoa(mins) + " " + unit(KeyUnitMin)

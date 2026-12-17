@@ -1664,5 +1664,9 @@
   "widget.monitor.show_outage": "Διακοπή σε εξέλιξη",
   "widget.clock.countdown_incomplete": "Συμπληρώστε ημερομηνία και ώρα ή σβήστε τα.",
   "widget.clock.countdown_elsewhere": "Εμφάνιση και στις άλλες προβολές",
-  "widget.look.each_colour": "Χρώμα κάθε τιμής"
+  "widget.look.each_colour": "Χρώμα κάθε τιμής",
+  "bookmark.no_redirect": "Να μην ακολουθούνται ανακατευθύνσεις",
+  "notify.test_ok_at": "Η τελευταία δοκιμή παραδόθηκε {time}",
+  "notify.test_failed_at": "Η τελευταία δοκιμή απέτυχε {time}: {reason}",
+  "alert.unit.sec": "δ"
 }

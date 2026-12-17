@@ -1664,5 +1664,9 @@
   "widget.monitor.show_outage": "Laufender Ausfall",
   "widget.clock.countdown_incomplete": "Gib Datum und Uhrzeit vollständig an oder lösche beides.",
   "widget.clock.countdown_elsewhere": "Auch in den anderen Ansichten zeigen",
-  "widget.look.each_colour": "Farbe jedes Wertes"
+  "widget.look.each_colour": "Farbe jedes Wertes",
+  "bookmark.no_redirect": "Weiterleitungen nicht folgen",
+  "notify.test_ok_at": "Letzter Test zugestellt {time}",
+  "notify.test_failed_at": "Letzter Test fehlgeschlagen {time}: {reason}",
+  "alert.unit.sec": "s"
 }

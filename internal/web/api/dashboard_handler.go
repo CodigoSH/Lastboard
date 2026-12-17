@@ -56,6 +56,8 @@ type BookmarkContent struct {
 	// How its status is checked; both empty means the automatic check.
 	CheckType string `json:"checkType,omitempty"`
 	OkCodes   string `json:"okCodes,omitempty"`
+	// NoRedirect judges the address's own answer instead of the one it redirects to.
+	NoRedirect bool `json:"noRedirect,omitempty"`
 }
 
 type GroupContent struct {
@@ -653,8 +655,9 @@ func (h *DashboardHandler) CheckHealthBatch(w http.ResponseWriter, r *http.Reque
 		// Checks, when sent, says how the address at the same place is to be
 		// checked, for a board with bookmarks that check differently.
 		Checks []struct {
-			Type  string `json:"type"`
-			Codes string `json:"codes"`
+			Type       string `json:"type"`
+			Codes      string `json:"codes"`
+			NoRedirect bool   `json:"noRedirect"`
 		} `json:"checks"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || len(body.URLs) == 0 {
@@ -675,6 +678,7 @@ func (h *DashboardHandler) CheckHealthBatch(w http.ResponseWriter, r *http.Reque
 		for i, c := range body.Checks {
 			// What cannot be read is the automatic check, as for the monitor.
 			asked[i], _ = checkOptionsOf(c.Type, c.Codes)
+			asked[i] = asked[i].keepRedirect(c.NoRedirect)
 		}
 		// The answer is a list in the same order, not a map by address: one
 		// address may be asked about twice, checked two ways.

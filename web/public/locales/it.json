@@ -1664,5 +1664,9 @@
   "widget.monitor.show_outage": "Disservizio in corso",
   "widget.clock.countdown_incomplete": "Inserisci data e ora, oppure cancellale.",
   "widget.clock.countdown_elsewhere": "Mostrala anche nelle altre viste",
-  "widget.look.each_colour": "Colore di ogni valore"
+  "widget.look.each_colour": "Colore di ogni valore",
+  "bookmark.no_redirect": "Non seguire i reindirizzamenti",
+  "notify.test_ok_at": "Ultimo test consegnato {time}",
+  "notify.test_failed_at": "Ultimo test non riuscito {time}: {reason}",
+  "alert.unit.sec": "s"
 }

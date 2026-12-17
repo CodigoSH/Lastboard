@@ -28,6 +28,7 @@ export interface CheckableItem {
 export interface Check {
     type: string;
     codes: string;
+    noRedirect?: boolean;
 }
 
 /**
@@ -63,6 +64,7 @@ interface Checked {
     statusCheck?: boolean;
     checkType?: string;
     okCodes?: string;
+    noRedirect?: boolean;
 }
 
 function parse(content: unknown): Checked | null {
@@ -78,7 +80,7 @@ function checkOf(content: Checked): Check {
     const type = typeof content.checkType === 'string' ? content.checkType : '';
     const codes = typeof content.okCodes === 'string' ? content.okCodes.trim() : '';
     // A look at the port asks for no HTTP answer, so no code can matter to it.
-    return { type, codes: type === 'tcp' ? '' : codes };
+    return { type, codes: type === 'tcp' ? '' : codes, ...(type !== 'tcp' && content.noRedirect === true ? { noRedirect: true } : {}) };
 }
 
 export function planStatusCheck(items: CheckableItem[], chunkSize = CHUNK_SIZE): StatusPlan {

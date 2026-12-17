@@ -1664,5 +1664,9 @@
   "widget.monitor.show_outage": "جاری آؤٹیج",
   "widget.clock.countdown_incomplete": "تاریخ اور وقت دونوں بھریں، یا مٹا دیں۔",
   "widget.clock.countdown_elsewhere": "دوسرے مناظر میں بھی دکھائیں",
-  "widget.look.each_colour": "ہر قدر کا رنگ"
+  "widget.look.each_colour": "ہر قدر کا رنگ",
+  "bookmark.no_redirect": "ری ڈائریکٹس کی پیروی نہ کریں",
+  "notify.test_ok_at": "آخری آزمائش پہنچ گئی {time}",
+  "notify.test_failed_at": "آخری آزمائش ناکام {time}: {reason}",
+  "alert.unit.sec": "سیکنڈ"
 }

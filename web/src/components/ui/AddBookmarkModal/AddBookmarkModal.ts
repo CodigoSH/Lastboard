@@ -57,6 +57,7 @@ class AddBookmarkModal extends HTMLElement {
     /** How the status is checked, and the HTTP codes that count as up. */
     private checkType: '' | 'http' | 'tcp' = '';
     private okCodes: string = '';
+    private noRedirect = false;
     /** The machine that serves this bookmark, if its owner said so. */
     /** The machine this bookmark is served by, and on which hypervisor. */
     private proxmox: { host: string; node: string; kind: string; vmid: number } | null = null;
@@ -182,6 +183,7 @@ class AddBookmarkModal extends HTMLElement {
             const target = e.target as HTMLInputElement;
             if (target.id === 'bookmark-label') this.bookmarkTitle = target.value;
             if (target.id === 'bookmark-ok-codes') this.okCodes = target.value;
+            if (target.id === 'bookmark-no-redirect') this.noRedirect = (target as HTMLInputElement).checked;
             if (target.id === 'bookmark-url') {
                 const value = target.value;
                 // A pasted address brings its own protocol: it goes to the protocol button and out of the field.
@@ -638,6 +640,8 @@ class AddBookmarkModal extends HTMLElement {
         const input = root.getElementById('bookmark-ok-codes') as HTMLInputElement | null;
         // Written only when it differs, so that typing keeps its caret.
         if (input && input.value !== this.okCodes) input.value = this.okCodes;
+        const follow = root.getElementById('bookmark-no-redirect') as HTMLInputElement | null;
+        if (follow) follow.checked = this.noRedirect;
     }
 
     private syncLink() {
@@ -670,6 +674,7 @@ class AddBookmarkModal extends HTMLElement {
             statusCheck: this.checkStatus,
             checkType: this.checkType,
             okCodes: this.okCodes,
+            noRedirect: this.noRedirect,
             proxmox: this.proxmox,
             docker: this.docker,
             statusPos: this.statusPosition,
@@ -728,6 +733,7 @@ class AddBookmarkModal extends HTMLElement {
         this.visibleTouch = (content.visibleTouch !== false);
         this.checkType = content.checkType === 'http' || content.checkType === 'tcp' ? content.checkType : '';
         this.okCodes = typeof content.okCodes === 'string' ? content.okCodes : '';
+        this.noRedirect = content.noRedirect === true;
         this.proxmox = (content.proxmox && content.proxmox.vmid)
             ? {
                 host: content.proxmox.host || '',
@@ -783,6 +789,7 @@ class AddBookmarkModal extends HTMLElement {
         this.visibleTouch = true;
         this.checkType = '';
         this.okCodes = '';
+        this.noRedirect = false;
         this.currentItemId = null;
         this.docker = null;
         this.proxmox = null;

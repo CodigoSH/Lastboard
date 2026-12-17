@@ -1664,5 +1664,9 @@
   "widget.monitor.show_outage": "Lopende storing",
   "widget.clock.countdown_incomplete": "Vul datum en tijd allebei in, of wis ze.",
   "widget.clock.countdown_elsewhere": "Ook in de andere weergaven tonen",
-  "widget.look.each_colour": "Kleur per waarde"
+  "widget.look.each_colour": "Kleur per waarde",
+  "bookmark.no_redirect": "Doorverwijzingen niet volgen",
+  "notify.test_ok_at": "Laatste test afgeleverd {time}",
+  "notify.test_failed_at": "Laatste test mislukt {time}: {reason}",
+  "alert.unit.sec": "s"
 }

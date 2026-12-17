@@ -1664,5 +1664,9 @@
   "widget.monitor.show_outage": "Panne en cours",
   "widget.clock.countdown_incomplete": "Saisissez la date et l'heure, ou effacez-les.",
   "widget.clock.countdown_elsewhere": "L'afficher aussi dans les autres vues",
-  "widget.look.each_colour": "Couleur de chaque valeur"
+  "widget.look.each_colour": "Couleur de chaque valeur",
+  "bookmark.no_redirect": "Ne pas suivre les redirections",
+  "notify.test_ok_at": "Dernier test remis {time}",
+  "notify.test_failed_at": "Échec du dernier test {time} : {reason}",
+  "alert.unit.sec": "s"
 }

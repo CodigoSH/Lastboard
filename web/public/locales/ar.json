@@ -1664,5 +1664,9 @@
   "widget.monitor.show_outage": "العطل الجاري",
   "widget.clock.countdown_incomplete": "أكمل التاريخ والوقت، أو امسحهما.",
   "widget.clock.countdown_elsewhere": "إظهاره أيضًا في العروض الأخرى",
-  "widget.look.each_colour": "لون كل قيمة"
+  "widget.look.each_colour": "لون كل قيمة",
+  "bookmark.no_redirect": "عدم اتباع عمليات إعادة التوجيه",
+  "notify.test_ok_at": "نجح آخر اختبار {time}",
+  "notify.test_failed_at": "فشل آخر اختبار {time}: {reason}",
+  "alert.unit.sec": "ث"
 }

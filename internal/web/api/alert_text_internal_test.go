@@ -120,7 +120,7 @@ func TestAnOutageAndItsRecoveryAreWrittenInTheLanguageOfTheOwner(t *testing.T) {
 	if err := json.Unmarshal([]byte(f.next(t, 2).Body), &up); err != nil {
 		t.Fatal(err)
 	}
-	if up["title"] != "Router vuelve a funcionar" || up["message"] != "Tiempo caído: 1 min" {
+	if up["title"] != "Router vuelve a funcionar" || up["message"] != "Tiempo caído: 1 s" {
 		t.Errorf("recovery: %v", up)
 	}
 }
@@ -164,7 +164,7 @@ func TestAnAccountsOwnTextsReplaceTheDefaultsFieldByField(t *testing.T) {
 	f.recover(it)
 	var up map[string]string
 	_ = json.Unmarshal([]byte(f.next(t, 2).Body), &up)
-	if up["title"] != "NAS vuelve a funcionar" || up["message"] != "Vuelve tras 1 min" {
+	if up["title"] != "NAS vuelve a funcionar" || up["message"] != "Vuelve tras 1 s" {
 		t.Errorf("recovery: %v", up)
 	}
 }

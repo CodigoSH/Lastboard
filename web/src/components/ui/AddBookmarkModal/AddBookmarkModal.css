@@ -512,3 +512,12 @@ dialog[open] {
 .btn:active {
     transform: translateY(1px);
 }
+
+/* A tick box with its words, under a field. */
+.check-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    cursor: pointer;
+}

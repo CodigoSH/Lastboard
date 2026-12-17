@@ -1664,5 +1664,9 @@
   "widget.monitor.show_outage": "継続中の障害",
   "widget.clock.countdown_incomplete": "日付と時刻の両方を入力するか、消去してください。",
   "widget.clock.countdown_elsewhere": "ほかの表示にも出す",
-  "widget.look.each_colour": "値ごとの色"
+  "widget.look.each_colour": "値ごとの色",
+  "bookmark.no_redirect": "リダイレクトを追わない",
+  "notify.test_ok_at": "前回のテストは届きました {time}",
+  "notify.test_failed_at": "前回のテストは失敗しました {time}: {reason}",
+  "alert.unit.sec": "秒"
 }

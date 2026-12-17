@@ -17,6 +17,7 @@ export interface PlanItem {
     status_check?: boolean;
     check_type?: string;
     ok_codes?: string;
+    no_redirect?: boolean;
 }
 
 export interface PlanSection {
@@ -144,6 +145,7 @@ export function bookmarkRequest(dashboardId: number, sectionId: number, it: Plan
             // As the editor writes them: only when they say something, and never what the server would refuse.
             ...(it.status_check && (it.check_type === 'http' || it.check_type === 'tcp') ? { checkType: it.check_type } : {}),
             ...(it.status_check && it.check_type !== 'tcp' && it.ok_codes && validCodes(it.ok_codes) ? { okCodes: it.ok_codes } : {}),
+            ...(it.status_check && it.check_type !== 'tcp' && it.no_redirect === true ? { noRedirect: true } : {}),
         }),
     };
 }

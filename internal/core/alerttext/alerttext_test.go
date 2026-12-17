@@ -89,7 +89,9 @@ func TestAnOutageAndARecoveryReadInTheLanguageOfTheAccount(t *testing.T) {
 func TestTheLengthOfAnOutageIsWrittenInTheLargestUnitsThatFit(t *testing.T) {
 	c := New(nil)
 	for d, want := range map[time.Duration]string{
-		10 * time.Second:                "1 min",
+		10 * time.Second:                "10 s",
+		200 * time.Millisecond:          "1 s",
+		time.Minute:                     "1 min",
 		5 * time.Minute:                 "5 min",
 		60 * time.Minute:                "1 h",
 		85 * time.Minute:                "1 h 25 min",

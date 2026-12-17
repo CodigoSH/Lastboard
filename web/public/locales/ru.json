@@ -1664,5 +1664,9 @@
   "widget.monitor.show_outage": "Текущий сбой",
   "widget.clock.countdown_incomplete": "Укажите и дату, и время или очистите поле.",
   "widget.clock.countdown_elsewhere": "Показывать и в других видах",
-  "widget.look.each_colour": "Цвет каждого значения"
+  "widget.look.each_colour": "Цвет каждого значения",
+  "bookmark.no_redirect": "Не переходить по перенаправлениям",
+  "notify.test_ok_at": "Последняя проверка доставлена {time}",
+  "notify.test_failed_at": "Последняя проверка не удалась {time}: {reason}",
+  "alert.unit.sec": "с"
 }

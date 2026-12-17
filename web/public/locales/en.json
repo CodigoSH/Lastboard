@@ -1664,5 +1664,9 @@
   "widget.monitor.show_outage": "Outage in progress",
   "widget.clock.countdown_incomplete": "Fill in both the date and the time, or clear them.",
   "widget.clock.countdown_elsewhere": "Show it in the other views too",
-  "widget.look.each_colour": "Color of each value"
+  "widget.look.each_colour": "Color of each value",
+  "bookmark.no_redirect": "Do not follow redirects",
+  "notify.test_ok_at": "Last test delivered {time}",
+  "notify.test_failed_at": "Last test failed {time}: {reason}",
+  "alert.unit.sec": "s"
 }

@@ -145,6 +145,7 @@ func (s *MonitorStore) monitoredItems(userID int) ([]MonitoredItem, error) {
 			IconName    string `json:"iconName"`
 			CheckType   string `json:"checkType"`
 			OkCodes     string `json:"okCodes"`
+			NoRedirect  bool   `json:"noRedirect"`
 		}
 		if json.Unmarshal([]byte(content.String), &c) == nil && c.StatusCheck && c.URL != "" {
 			icon := c.Icon
@@ -154,7 +155,7 @@ func (s *MonitorStore) monitoredItems(userID int) ([]MonitoredItem, error) {
 			// Options that cannot be read leave the default check: the editor and the
 			// server refuse to save them, so this is content made some other way.
 			check, _ := checkOptionsOf(c.CheckType, c.OkCodes)
-			out = append(out, MonitoredItem{ID: id, UserID: owner, Name: c.Label, URL: c.URL, Board: board, Icon: icon, Check: check})
+			out = append(out, MonitoredItem{ID: id, UserID: owner, Name: c.Label, URL: c.URL, Board: board, Icon: icon, Check: check.keepRedirect(c.NoRedirect)})
 		}
 	}
 	return out, rows.Err()
@@ -740,12 +741,16 @@ func isGatewayError(status int) bool {
 // requestStatus makes one request of a check and returns the status it got. The
 // body is not read: the status is all a check asks. cert, when given, receives
 // the certificate of the address.
-func requestStatus(ctx context.Context, method, rawUrl string, cert *seenCert) (int, error) {
+func requestStatus(ctx context.Context, method, rawUrl string, cert *seenCert, noRedirect bool) (int, error) {
 	req, err := http.NewRequestWithContext(ctx, method, rawUrl, nil)
 	if err != nil {
 		return 0, err
 	}
-	resp, err := healthClient.Do(req)
+	client := *healthClient
+	if noRedirect {
+		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return 0, err
 	}
@@ -830,11 +835,11 @@ func probeCheck(ctx context.Context, rawUrl string, o checkOptions, cert *seenCe
 	strict := o.kind == checkHTTP || len(o.accept) > 0
 
 	start := time.Now()
-	statusCode, err := requestStatus(ctx, http.MethodHead, rawUrl, cert)
+	statusCode, err := requestStatus(ctx, http.MethodHead, rawUrl, cert, o.noRedirect)
 	askAgain := err == nil && (nothingBehind(statusCode) || strict && !o.accepts(statusCode))
 	if askAgain || err != nil && o.kind == checkHTTP {
 		start = time.Now()
-		again, getErr := requestStatus(ctx, http.MethodGet, rawUrl, cert)
+		again, getErr := requestStatus(ctx, http.MethodGet, rawUrl, cert, o.noRedirect)
 		if getErr != nil {
 			if statusCode == 0 {
 				return false, nil, 0, probeFailure(getErr)

@@ -1662,6 +1662,7 @@ class SettingsContent extends HTMLElement {
             updates: this.isAdministrator() && !!(root.getElementById('channel-updates') as HTMLInputElement | null)?.checked,
             has_token: !!existing?.has_token && takesAddress(type),
             last: existing?.last ?? null,
+            last_test: existing?.last_test ?? null,
             tokenBox: takesAddress(type) ? val('channel-token') : undefined,
         };
     }

@@ -23,6 +23,8 @@ type checkOptions struct {
 	kind string
 	// accept is the HTTP codes that count as up. Empty means anything below 500.
 	accept []codeRange
+	// noRedirect judges the answer the address itself gives, not the one a redirect leads to.
+	noRedirect bool
 }
 
 func (o checkOptions) accepts(code int) bool {
@@ -42,7 +44,9 @@ func (o checkOptions) lists(code int) bool {
 	return false
 }
 
-func (o checkOptions) isDefault() bool { return o.kind == checkAuto && len(o.accept) == 0 }
+func (o checkOptions) isDefault() bool {
+	return o.kind == checkAuto && len(o.accept) == 0 && !o.noRedirect
+}
 
 // parseCodes reads "200-299, 401": codes and ranges from 100 to 599, separated by
 // commas. An empty text is no list.
@@ -72,6 +76,12 @@ func parseCodes(s string) ([]codeRange, bool) {
 		out = append(out, codeRange{from, to})
 	}
 	return out, true
+}
+
+// keepRedirect turns off following redirects where an HTTP answer is asked for.
+func (o checkOptions) keepRedirect(no bool) checkOptions {
+	o.noRedirect = no && o.kind != checkTCP
+	return o
 }
 
 // checkOptionsOf reads the two fields a bookmark keeps. What cannot be read is

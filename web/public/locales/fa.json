@@ -1664,5 +1664,9 @@
   "widget.monitor.show_outage": "قطعی در جریان",
   "widget.clock.countdown_incomplete": "تاریخ و ساعت را کامل کنید یا پاک کنید.",
   "widget.clock.countdown_elsewhere": "در نماهای دیگر هم نشان بده",
-  "widget.look.each_colour": "رنگ هر مقدار"
+  "widget.look.each_colour": "رنگ هر مقدار",
+  "bookmark.no_redirect": "تغییر مسیرها دنبال نشود",
+  "notify.test_ok_at": "آخرین آزمایش {time} تحویل شد",
+  "notify.test_failed_at": "آخرین آزمایش {time} ناموفق بود: {reason}",
+  "alert.unit.sec": "ثانیه"
 }

@@ -137,7 +137,8 @@ func (m *MonitorScheduler) evalAlertCode(ctx context.Context, it MonitoredItem, 
 			})
 		case up && knows:
 			lasted := back.Sub(news.since)
-			if lasted < 0 {
+			// Nothing to count from where watching was off for part of it.
+			if lasted < 0 || news.since.Unix() <= 0 {
 				lasted = 0
 			}
 			m.deliver(ctx, it, t, t.Channel+"|up", cfg.recoveryNotice(name, lasted), func() error {
@@ -229,9 +230,15 @@ func (s *MonitorStore) ForgetTold(itemID int, channel, what string) error {
 	return err
 }
 
-// ForgetUnwatched drops the outages told about an account's bookmarks that are
-// no longer watched, given those that are. Watched again later, such a bookmark
-// is told of as it is then, not recovered from an outage of weeks ago.
+// toldKept is how long an outage told of a bookmark is remembered after it
+// stops being watched.
+const toldKept = 24 * time.Hour
+
+// ForgetUnwatched looks after the outages told about an account's bookmarks,
+// given those that are watched now. One no longer watched is remembered for
+// toldKept: turned off and on again, its recovery is still told, without how long
+// it was down, which nobody saw. After that it is dropped: watched again, such a
+// bookmark is told of as it is then, not recovered from an outage of weeks ago.
 func (s *MonitorStore) ForgetUnwatched(userID int, watched []int) error {
 	if watched == nil {
 		watched = []int{}
@@ -240,9 +247,18 @@ func (s *MonitorStore) ForgetUnwatched(userID int, watched []int) error {
 	if err != nil {
 		return err
 	}
-	_, err = s.DB.Exec(`DELETE FROM monitor_told WHERE what = ?
-		AND item_id IN (SELECT id FROM items WHERE user_id = ?)
-		AND item_id NOT IN (SELECT value FROM json_each(?))`, toldDown, userID, string(ids))
+	now := time.Now()
+	const mine = ` AND item_id IN (SELECT id FROM items WHERE user_id = ?)`
+	if _, err := s.DB.Exec(`DELETE FROM monitor_told WHERE what = ? AND unwatched > 0 AND unwatched < ?`+mine,
+		toldDown, now.Add(-toldKept).Unix(), userID); err != nil {
+		return err
+	}
+	if _, err := s.DB.Exec(`UPDATE monitor_told SET since = 0, unwatched = 0 WHERE what = ? AND unwatched > 0
+		AND item_id IN (SELECT value FROM json_each(?))`+mine, toldDown, string(ids), userID); err != nil {
+		return err
+	}
+	_, err = s.DB.Exec(`UPDATE monitor_told SET unwatched = ? WHERE what = ? AND unwatched = 0
+		AND item_id NOT IN (SELECT value FROM json_each(?))`+mine, now.Unix(), toldDown, string(ids), userID)
 	return err
 }
 

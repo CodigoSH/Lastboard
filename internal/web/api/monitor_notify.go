@@ -143,6 +143,7 @@ func (c notifyConfig) testNotice() Notice {
 	n := c.outageNotice("Lastboard", 1, 0)
 	n.Title = c.Catalog.TestLabel(c.Lang) + " · " + n.Title
 	n.Up = true // a test must not ring like an alarm
+	n.Status = "test"
 	return n
 }
 
@@ -290,7 +291,7 @@ func sendGotify(ctx context.Context, cfg notifyConfig, n Notice) error {
 // sendWebhook posts JSON. "event", "service" and "status" are the fields another system can rely on and stay
 // as they were; "title" and "message" are text for people, in the language of the account. "event" is "alert"
 // for an outage, a recovery or a certificate warning, whose status is "certificate_expiring" or
-// "certificate_expired" rather than "down", and "update" for a new version, which also carries "version" and
+// "certificate_expired" rather than "down", and "test" for what the test button sends, and "update" for a new version, which also carries "version" and
 // "current_version" and the status "update_available".
 func sendWebhook(ctx context.Context, cfg notifyConfig, n Notice) error {
 	status := "down"

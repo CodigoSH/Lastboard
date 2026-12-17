@@ -1664,5 +1664,9 @@
   "widget.monitor.show_outage": "Süren kesinti",
   "widget.clock.countdown_incomplete": "Tarihi ve saati birlikte girin ya da silin.",
   "widget.clock.countdown_elsewhere": "Diğer görünümlerde de göster",
-  "widget.look.each_colour": "Her değerin rengi"
+  "widget.look.each_colour": "Her değerin rengi",
+  "bookmark.no_redirect": "Yönlendirmeleri izleme",
+  "notify.test_ok_at": "Son deneme iletildi {time}",
+  "notify.test_failed_at": "Son deneme başarısız {time}: {reason}",
+  "alert.unit.sec": "sn"
 }

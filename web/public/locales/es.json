@@ -1664,5 +1664,9 @@
   "widget.monitor.show_outage": "Incidencia en curso",
   "widget.clock.countdown_incomplete": "Rellena la fecha y la hora, o bórralas.",
   "widget.clock.countdown_elsewhere": "Mostrarla también en las otras vistas",
-  "widget.look.each_colour": "Color de cada dato"
+  "widget.look.each_colour": "Color de cada dato",
+  "bookmark.no_redirect": "No seguir redirecciones",
+  "notify.test_ok_at": "Última prueba entregada {time}",
+  "notify.test_failed_at": "La última prueba falló {time}: {reason}",
+  "alert.unit.sec": "s"
 }

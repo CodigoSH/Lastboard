@@ -24,6 +24,7 @@ export interface BookmarkContentInput {
     checkType?: '' | 'http' | 'tcp';
     /** The HTTP codes that count as up, as written; '' for any below 500. */
     okCodes?: string;
+    noRedirect?: boolean;
     /** The machine that serves it, if its owner said so. */
     proxmox?: { host: string; node: string; kind: string; vmid: number } | null;
     /** The container it serves: its host and its name, never its id. */
@@ -88,6 +89,7 @@ export function bookmarkContent(i: BookmarkContentInput): string {
         // Only written when they say something other than the default.
         ...(kind ? { checkType: kind } : {}),
         ...(codes ? { okCodes: codes } : {}),
+        ...(checks && kind !== 'tcp' && i.noRedirect ? { noRedirect: true } : {}),
         // Only written when there is one, so a board without Proxmox or Docker
         // keeps exactly the content it had before they existed.
         ...(i.proxmox ? { proxmox: i.proxmox } : {}),

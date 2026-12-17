@@ -34,6 +34,8 @@ import (
 const (
 	keyMonChannels      = "monitoring_notify_channels"
 	keyMonChannelStatus = "monitoring_notify_status"
+	// keyMonChannelTest is what came of each channel's last test, kept apart so it cannot hide a real alert's.
+	keyMonChannelTest = "monitoring_notify_test"
 
 	// notifyMaxChannels is a ceiling, not an expectation: each is a request per alert.
 	notifyMaxChannels = 10
@@ -199,8 +201,12 @@ type channelResult struct {
 var channelStatusMu sync.Mutex
 
 func channelResults(store *UserSettings, uid int) map[string]channelResult {
+	return resultsAt(store, uid, keyMonChannelStatus)
+}
+
+func resultsAt(store *UserSettings, uid int, key string) map[string]channelResult {
 	out := map[string]channelResult{}
-	if raw, has := store.Get(uid, keyMonChannelStatus); has {
+	if raw, has := store.Get(uid, key); has {
 		_ = json.Unmarshal([]byte(raw), &out)
 	}
 	return out
@@ -209,19 +215,23 @@ func channelResults(store *UserSettings, uid int) map[string]channelResult {
 // recordChannelResult notes how an alert to a channel went. An empty id is a channel that was never saved
 // (a test of one being typed): nothing to note.
 func recordChannelResult(store *UserSettings, uid int, id string, sendErr error) {
+	recordResult(store, uid, keyMonChannelStatus, id, sendErr)
+}
+
+func recordResult(store *UserSettings, uid int, key, id string, sendErr error) {
 	if id == "" || id == legacyChannelID {
 		return
 	}
 	channelStatusMu.Lock()
 	defer channelStatusMu.Unlock()
-	all := channelResults(store, uid)
+	all := resultsAt(store, uid, key)
 	res := channelResult{At: time.Now().Unix(), OK: sendErr == nil}
 	if sendErr != nil {
 		res.Error = failureReason(sendErr)
 	}
 	all[id] = res
 	if blob, err := json.Marshal(all); err == nil {
-		_ = store.Set(uid, keyMonChannelStatus, string(blob))
+		_ = store.Set(uid, key, string(blob))
 	}
 }
 
@@ -236,9 +246,18 @@ type FailingChannel struct {
 func FailingChannels(db *sql.DB, uid int) []FailingChannel {
 	store := NewUserSettings(db)
 	results := channelResults(store, uid)
+	tests := resultsAt(store, uid, keyMonChannelTest)
 	out := []FailingChannel{}
 	for _, ch := range channelsOf(store, uid) {
-		if r, ok := results[ch.ID]; ok && ch.Enabled && !r.OK {
+		if !ch.Enabled {
+			continue
+		}
+		// A test that failed counts until a later alert gets through; one that worked clears no alert.
+		r, ok := results[ch.ID]
+		if t, tested := tests[ch.ID]; tested && !t.OK && (!ok || r.OK && t.At > r.At) {
+			r, ok = t, true
+		}
+		if ok && !r.OK {
 			out = append(out, FailingChannel{Name: ch.Name, Reason: r.Error})
 		}
 	}
@@ -277,6 +296,7 @@ type channelView struct {
 	Updates  bool           `json:"updates"`
 	HasToken bool           `json:"has_token"`
 	Last     *channelResult `json:"last"`
+	LastTest *channelResult `json:"last_test"`
 }
 
 type channelsView struct {
@@ -287,12 +307,17 @@ type channelsView struct {
 func channelsViewOf(store *UserSettings, uid int) channelsView {
 	out := channelsView{Channels: []channelView{}, Max: notifyMaxChannels}
 	results := channelResults(store, uid)
+	tests := resultsAt(store, uid, keyMonChannelTest)
 	for _, ch := range channelsOf(store, uid) {
 		v := channelView{ID: ch.ID, Name: ch.Name, Type: ch.Type, URL: ch.URL, Enabled: ch.Enabled,
 			Alerts: !ch.AlertsOff, Updates: ch.Updates, HasToken: ch.Token != ""}
 		if r, ok := results[ch.ID]; ok {
 			r := r
 			v.Last = &r
+		}
+		if r, ok := tests[ch.ID]; ok {
+			r := r
+			v.LastTest = &r
 		}
 		out.Channels = append(out.Channels, v)
 	}
@@ -412,21 +437,23 @@ func (h *MonitorHandler) UpdateChannels(w http.ResponseWriter, r *http.Request) 
 func forgetChannelResults(store *UserSettings, uid int, list []notifyChannel) {
 	channelStatusMu.Lock()
 	defer channelStatusMu.Unlock()
-	all := channelResults(store, uid)
-	if len(all) == 0 {
-		return
-	}
 	kept := map[string]bool{}
 	for _, ch := range list {
 		kept[ch.ID] = true
 	}
-	for id := range all {
-		if !kept[id] {
-			delete(all, id)
+	for _, key := range []string{keyMonChannelStatus, keyMonChannelTest} {
+		all := resultsAt(store, uid, key)
+		if len(all) == 0 {
+			continue
 		}
-	}
-	if blob, err := json.Marshal(all); err == nil {
-		_ = store.Set(uid, keyMonChannelStatus, string(blob))
+		for id := range all {
+			if !kept[id] {
+				delete(all, id)
+			}
+		}
+		if blob, err := json.Marshal(all); err == nil {
+			_ = store.Set(uid, key, string(blob))
+		}
 	}
 }
 
@@ -476,7 +503,7 @@ func (h *MonitorHandler) TestChannel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := sendNotice(r.Context(), cfg, cfg.testNotice())
-	recordChannelResult(store, uid, saved, err)
+	recordResult(store, uid, keyMonChannelTest, saved, err)
 	if err != nil {
 		// What failed, in a word and no more: the message of a failed request can carry the address.
 		http.Error(w, failureReason(err), http.StatusBadGateway)

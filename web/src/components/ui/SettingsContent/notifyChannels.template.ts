@@ -50,6 +50,15 @@ export function channelNote(c: NotifyChannel, t: T, ctx: RowContext): { text: st
     return { text: host ? `${typeLabel(c.type, t)} · ${host}` : typeLabel(c.type, t), tone: 'idle' };
 }
 
+/** The line for the last test, said apart so that one that worked does not stand in for an alert that did not. */
+export function testNote(c: NotifyChannel, t: T, ctx: RowContext): { text: string; tone: 'up' | 'bad' } | null {
+    if (!c.enabled || !c.last_test) return null;
+    const time = ctx.when(c.last_test.at);
+    if (c.last_test.ok) return { text: t('notify.test_ok_at', { time }), tone: 'up' };
+    const why = failureText(c.last_test.error);
+    return { text: t('notify.test_failed_at', { time, reason: t(why.key, why.params) }), tone: 'bad' };
+}
+
 /**
  * What a channel carries, in words, when that is not the usual: a channel carries alerts unless it was told not to,
  * and says so only when it also carries the notice of a new version or no longer carries alerts. The usual one says
@@ -63,6 +72,7 @@ export function channelKinds(c: Pick<NotifyChannel, 'alerts' | 'updates'>, t: T)
 export function channelRowHtml(c: NotifyChannel, index: number, t: T, ctx: RowContext): string {
     const note = channelNote(c, t, ctx);
     const kinds = channelKinds(c, t);
+    const test = testNote(c, t, ctx);
     const title = channelTitle(c, t);
     return `
     <div class="settings-content__row px-row" data-channel="${esc(c.id)}">
@@ -70,6 +80,7 @@ export function channelRowHtml(c: NotifyChannel, index: number, t: T, ctx: RowCo
         <div class="px-row__body">
             <div class="px-row__name">${esc(title)}</div>
             <div class="px-row__note px-row__note--${note.tone}">${esc(note.text)}</div>
+            ${test ? `<div class="px-row__note px-row__note--${test.tone}">${esc(test.text)}</div>` : ''}
             ${kinds ? `<div class="px-row__note px-row__kinds">${esc(kinds)}</div>` : ''}
         </div>
         <label class="toggle-switch" title="${esc(t('notify.enabled'))}">

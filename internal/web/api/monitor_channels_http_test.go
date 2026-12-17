@@ -173,9 +173,12 @@ func TestTheTestOfAChannelUsesItsSavedTokenAndLeavesItsResultOnTheList(t *testin
 		t.Errorf("a refused test: %d %q, want 502 and one word", code, body)
 	}
 	_, _, again := c.do("GET", "/api/monitor/channels", "")
-	last, _ := c.list(again)[0]["last"].(map[string]any)
+	last, _ := c.list(again)[0]["last_test"].(map[string]any)
 	if last == nil || last["ok"] != false || last["error"] != "http_401" {
 		t.Errorf("the result is not on the channel: %v", last)
+	}
+	if alert := c.list(again)[0]["last"]; alert != nil {
+		t.Errorf("a test was noted as an alert: %v", alert)
 	}
 
 	// One that is being typed, not saved, is tried and leaves nothing behind.

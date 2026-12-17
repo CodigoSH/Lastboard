@@ -31,6 +31,8 @@ export interface NotifyChannel {
     updates: boolean;
     has_token: boolean;
     last: ChannelResult | null;
+    /** What came of the last test, apart from the last alert. */
+    last_test?: ChannelResult | null;
 }
 
 export interface NotifyChannels {

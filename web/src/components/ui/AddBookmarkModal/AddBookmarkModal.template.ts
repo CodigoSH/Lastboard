@@ -157,6 +157,7 @@ export const template = ({
                             <label for="bookmark-ok-codes" style="margin-top: 8px;">${i18n.t('bookmark.ok_codes')}</label>
                             <input type="text" id="bookmark-ok-codes" placeholder="200-299, 401" maxlength="200" autocomplete="off" dir="ltr">
                             <small class="field-hint">${i18n.t('bookmark.ok_codes_hint')}</small>
+                            <label class="check-line"><input type="checkbox" class="tick" id="bookmark-no-redirect"> ${i18n.t('bookmark.no_redirect')}</label>
                         </div>
                     </div>
 

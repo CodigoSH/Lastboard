@@ -266,6 +266,7 @@ func initSchema(db *sql.DB) error {
 			since   INTEGER NOT NULL DEFAULT 0,
 			address TEXT NOT NULL DEFAULT '',
 			dest    TEXT NOT NULL DEFAULT '',
+			unwatched INTEGER NOT NULL DEFAULT 0,
 			PRIMARY KEY (item_id, what, channel),
 			FOREIGN KEY(item_id) REFERENCES items(id) ON DELETE CASCADE
 		) WITHOUT ROWID;`,
@@ -450,6 +451,13 @@ func migrateSchema(db *sql.DB) error {
 			!strings.Contains(err.Error(), "no such table: monitor_told") {
 			return err
 		}
+	}
+
+	// When the bookmark stopped being watched, so an outage told of it is kept for a day.
+	if _, err := db.Exec(`ALTER TABLE monitor_told ADD COLUMN unwatched INTEGER NOT NULL DEFAULT 0`); err != nil &&
+		!strings.Contains(err.Error(), "duplicate column name") &&
+		!strings.Contains(err.Error(), "no such table: monitor_told") {
+		return err
 	}
 
 	// idx_items_user_id is created here (not in initSchema) so it runs only after

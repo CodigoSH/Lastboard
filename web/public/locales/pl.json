@@ -1664,5 +1664,9 @@
   "widget.monitor.show_outage": "Trwająca awaria",
   "widget.clock.countdown_incomplete": "Podaj datę i godzinę albo je wyczyść.",
   "widget.clock.countdown_elsewhere": "Pokazuj też w innych widokach",
-  "widget.look.each_colour": "Kolor każdej wartości"
+  "widget.look.each_colour": "Kolor każdej wartości",
+  "bookmark.no_redirect": "Nie podążaj za przekierowaniami",
+  "notify.test_ok_at": "Ostatni test dostarczony {time}",
+  "notify.test_failed_at": "Ostatni test nieudany {time}: {reason}",
+  "alert.unit.sec": "s"
 }

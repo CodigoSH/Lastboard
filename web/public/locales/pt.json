@@ -1664,5 +1664,9 @@
   "widget.monitor.show_outage": "Interrupção em curso",
   "widget.clock.countdown_incomplete": "Preencha a data e a hora, ou apague-as.",
   "widget.clock.countdown_elsewhere": "Mostrar também nas outras vistas",
-  "widget.look.each_colour": "Cor de cada valor"
+  "widget.look.each_colour": "Cor de cada valor",
+  "bookmark.no_redirect": "Não seguir redirecionamentos",
+  "notify.test_ok_at": "Último teste entregue {time}",
+  "notify.test_failed_at": "O último teste falhou {time}: {reason}",
+  "alert.unit.sec": "s"
 }

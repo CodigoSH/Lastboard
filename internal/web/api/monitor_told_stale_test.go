@@ -55,7 +55,7 @@ func TestAChannelPointedElsewhereHearsOfTheOngoingOutage(t *testing.T) {
 }
 
 // A bookmark that stops being watched while down is not recovered weeks later
-// when it is watched again: what was told of it goes with the watching.
+// when it is watched again: what was told of it goes a day after the watching.
 func TestABookmarkNoLongerWatchedForgetsItsOutage(t *testing.T) {
 	r := newAlertRig(t)
 	if err := r.store.MarkTold(r.item.ID, "cha", toldDown, time.Now(), r.item.URL, "webhook|x"); err != nil {
@@ -70,8 +70,24 @@ func TestABookmarkNoLongerWatchedForgetsItsOutage(t *testing.T) {
 	if err := r.store.ForgetUnwatched(r.item.UserID, nil); err != nil {
 		t.Fatal(err)
 	}
+	ageUnwatched(t, r)
+	if err := r.store.ForgetUnwatched(r.item.UserID, nil); err != nil {
+		t.Fatal(err)
+	}
 	if told, _ := r.store.Told(r.item.ID, toldDown); len(told) != 0 {
 		t.Errorf("a bookmark no longer watched kept what was told of it: %v", told)
+	}
+}
+
+// ageUnwatched makes every outage waiting for its bookmark older than it is kept for.
+func ageUnwatched(t *testing.T, r *alertRig) {
+	t.Helper()
+	res, err := r.db.Exec(`UPDATE monitor_told SET unwatched = ? WHERE unwatched > 0`, time.Now().Add(-toldKept-time.Hour).Unix())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := res.RowsAffected(); n != 1 {
+		t.Fatalf("outages waiting for their bookmark: %d, want 1", n)
 	}
 }
 
@@ -145,6 +161,8 @@ func TestACycleDropsWhatWasToldOfABookmarkNoLongerChecked(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.m.itemsFor = r.store.MonitoredItemsForUser // the seeded bookmark has no check
+	r.m.runCycleFor(r.item.UserID)
+	ageUnwatched(t, r)
 	r.m.runCycleFor(r.item.UserID)
 	if told, _ := r.store.Told(r.item.ID, toldDown); len(told) != 0 {
 		t.Errorf("a cycle kept what was told of a bookmark it no longer checks: %v", told)

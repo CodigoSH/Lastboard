@@ -55,8 +55,9 @@ type NativeItem struct {
 	Description string `yaml:"description,omitempty" json:"description,omitempty"`
 	StatusCheck bool   `yaml:"status_check,omitempty" json:"status_check,omitempty"`
 	// How the status is checked; absent means the automatic check.
-	CheckType string `yaml:"check_type,omitempty" json:"check_type,omitempty"`
-	OkCodes   string `yaml:"ok_codes,omitempty" json:"ok_codes,omitempty"`
+	CheckType  string `yaml:"check_type,omitempty" json:"check_type,omitempty"`
+	OkCodes    string `yaml:"ok_codes,omitempty" json:"ok_codes,omitempty"`
+	NoRedirect bool   `yaml:"no_redirect,omitempty" json:"no_redirect,omitempty"`
 }
 
 // itemContent mirrors the bookmark/section content JSON blob.
@@ -72,6 +73,7 @@ type itemContent struct {
 	StatusCheck bool   `json:"statusCheck"`
 	CheckType   string `json:"checkType"`
 	OkCodes     string `json:"okCodes"`
+	NoRedirect  bool   `json:"noRedirect"`
 }
 
 // ImportExportHandler serves native export and competitor import.
@@ -178,7 +180,7 @@ func (h *ImportExportHandler) ExportNative(w http.ResponseWriter, r *http.Reques
 		nd[idx].Items = append(nd[idx].Items, NativeItem{
 			Type: "bookmark", Title: c.Label, URL: c.URL, Icon: c.Icon,
 			Group: group, Description: c.Description, StatusCheck: c.StatusCheck,
-			CheckType: c.CheckType, OkCodes: c.OkCodes,
+			CheckType: c.CheckType, OkCodes: c.OkCodes, NoRedirect: c.NoRedirect,
 		})
 	}
 	out.Dashboards = nd
