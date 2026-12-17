@@ -111,6 +111,11 @@ dialog.dialog--side .actions app-button {
     display: none;
 }
 
+/* With none of its boxes offered, it takes no room of its own either. */
+.look-cks:not(:has(> :not([hidden]))) {
+    display: none;
+}
+
 .look-opts {
     display: flex;
     flex-direction: column;

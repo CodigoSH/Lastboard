@@ -64,7 +64,20 @@ const choice = (key: Choice, label: string, widgetId?: unknown) => `
 
 /** The marks of the face with hands, offered with that view. Its value is the window's to read, like any field. */
 const clockFace = () => `
-    <div class="look-opt" id="look-face" hidden><label class="look-lab" for="clock-face">${esc(t('widget.clock.face'))}</label><app-select id="clock-face"></app-select></div>`;
+    <div class="look-opt" id="look-face" hidden><span class="look-lab">${esc(t('widget.clock.face'))}</span>
+        <div class="svc-seg look-seg" role="radiogroup" aria-label="${esc(t('widget.clock.face'))}">
+            ${(['', 'numbers', 'minimal'] as const).map(v => `<button type="button" role="radio" data-face="${v}">${esc(t(`widget.clock.face_${v || 'marks'}`))}</button>`).join('')}
+        </div>
+        <input type="hidden" id="clock-face">
+    </div>`;
+
+/** The face chosen: kept in the field the window saves, and its button lit. */
+export function chooseFace(root: ParentNode, face: string) {
+    const field = root.querySelector<HTMLInputElement>('#clock-face');
+    if (!field) return;
+    field.value = face;
+    root.querySelectorAll<HTMLElement>('[data-face]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.face === face)));
+}
 
 /** A colour for each figure of an API widget: what was typed of its fields, each with the automatic one first. */
 const eachColour = (label: string, i: number) => `
@@ -412,7 +425,8 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
             takeRow(row);
             return;
         }
-        if (b.dataset.look) choose(b.dataset.look, b.dataset.value!);
+        if (b.dataset.face !== undefined) chooseFace(box, b.dataset.face);
+        else if (b.dataset.look) choose(b.dataset.look, b.dataset.value!);
         else if (b.dataset.each !== undefined) chooseEach(b.dataset.each, b.dataset.value!);
         else if (b.dataset.preset) { look = presetLook(b.dataset.preset, look); draw(); }
     });

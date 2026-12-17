@@ -20,7 +20,7 @@ import css from './WidgetConfigModal.css' with { type: 'text' };
 import lookCss from './look.css' with { type: 'text' };
 import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { WidgetContentHelper } from '../../../services/widgetContentHelper';
-import { initLookForm, lookFormTemplate, lookSideTemplate } from './LookForm';
+import { initLookForm, lookFormTemplate, lookSideTemplate, chooseFace } from './LookForm';
 import { widgetTitleField } from './WidgetConfigModal.template';
 import { itemPreview } from './itemLook';
 import { PLAIN_LOOK, readLook, writeLook, type Look } from '../../../services/widgetLook';
@@ -481,7 +481,7 @@ class WidgetConfigModal extends HTMLElement {
         if (checked('clock-sun')) newContent.showSun = true; else delete newContent.showSun;
         const dateFormat = chosen('clock-date-format');
         if (dateFormat === 'short' || dateFormat === 'numeric') newContent.date_format = dateFormat; else delete newContent.date_format;
-        const face = chosen('clock-face');
+        const face = (this.shadowRoot?.getElementById('clock-face') as HTMLInputElement | null)?.value;
         if (face === 'numbers' || face === 'minimal') newContent.face = face; else delete newContent.face;
         delete newContent.backdrop;
         const countdown = clockCountdown((this.shadowRoot?.getElementById('clock-countdown-at') as HTMLInputElement | null)?.value ?? '',
@@ -882,11 +882,7 @@ class WidgetConfigModal extends HTMLElement {
         }
         const dateSel = this.shadowRoot.getElementById('clock-date-format') as AppSelect | null;
         if (dateSel) dateSel.options = (['', 'short', 'numeric'] as const).map(v => ({ value: v, label: i18n.t(`widget.clock.date_${v || 'long'}`) }));
-        const faceSel = this.shadowRoot.getElementById('clock-face') as AppSelect | null;
-        if (faceSel) {
-            faceSel.options = (['', 'numbers', 'minimal'] as const).map(v => ({ value: v, label: i18n.t(`widget.clock.face_${v || 'marks'}`) }));
-            faceSel.value = content.face ?? '';
-        }
+        chooseFace(this.shadowRoot, content.face === 'numbers' || content.face === 'minimal' ? content.face : '');
         const airSel = this.shadowRoot.getElementById('weather-air-index') as AppSelect | null;
         if (airSel) airSel.options = (['eu', 'us'] as const).map(v => ({ value: v, label: i18n.t(`widget.weather.air_${v}`) }));
         for (const [k, list] of [['temp', TEMP_UNITS], ['wind', WIND_UNITS], ['rain', RAIN_UNITS]] as const) {
