@@ -105,7 +105,6 @@ A [bookmark](../getting-started/bookmarks.md) and a section have the same tab, w
 | :--- | :--- |
 | **Quick style** | **Normal**, **Tinted**, **Solid**, **Line** or **Clean**, as [above](#quick-style). |
 | **Title color** | The name under, over or inside a bookmark, and the title of a section. |
-| **Text color** | The words of the bookmark or the section. |
 | **Position**, under **Title** | On a section: its title **On the border**, **Filled** or **Hidden**. |
 | **Background**, **Background color**, **Strength**, **Transparency**, **Shadow** | As on a widget. |
 | **Border Color**, **Border Width**, **Style**, **Corners**, **Letter size** | As on a widget. The letter size is that of the title. |
