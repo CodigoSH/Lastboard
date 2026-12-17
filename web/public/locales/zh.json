@@ -1668,5 +1668,17 @@
   "bookmark.no_redirect": "不跟随重定向",
   "notify.test_ok_at": "上次测试已送达 {time}",
   "notify.test_failed_at": "上次测试失败 {time}：{reason}",
-  "alert.unit.sec": "秒"
+  "alert.unit.sec": "秒",
+  "seed.board": "主面板",
+  "seed.welcome": "欢迎",
+  "seed.welcome_edit": "使用顶部栏中的**编辑面板**拖动磁贴，并添加您的书签和小组件。",
+  "seed.welcome_view": "您的服务和小组件，一键直达。",
+  "seed.docs": "阅读文档",
+  "seed.notes": "快速笔记",
+  "seed.notes_open": "从顶部栏打开编辑面板",
+  "seed.notes_drag": "拖动任意磁贴重新排列",
+  "seed.notes_add": "添加您的书签和小组件",
+  "seed.notes_click": "点击磁贴打开对应服务",
+  "seed.notes_search": "从顶部栏搜索",
+  "widget.clock.countdown_skipped": "当天没有这个时间：将倒计时至 {time}。"
 }

@@ -381,6 +381,7 @@ func (s *Server) routes() {
 
 	// Multi-Dashboard API
 	multiDashHandler := api.NewMultiDashboardHandler(s.DB)
+	multiDashHandler.Texts = alerttext.New(s.assets)
 	s.Router.Handle("GET /api/dashboards", protect(anyAccount(multiDashHandler.GetDashboards)))
 	s.Router.Handle("POST /api/dashboards", protect(need(access.BoardMultiple, multiDashHandler.CreateDashboard)))
 	s.Router.Handle("DELETE /api/dashboards/", protect(need(access.BoardEdit, multiDashHandler.DeleteDashboard)))
@@ -487,6 +488,7 @@ func (s *Server) routes() {
 
 	// Setup API — public and state-changing, so rate limited like /api/login.
 	setupHandler := api.NewSetupHandler(s.DB)
+	setupHandler.Texts = alerttext.New(s.assets)
 	s.Router.Handle("POST /api/setup", middleware.RateLimit(middleware.RefuseCrossSite(http.HandlerFunc(setupHandler.SetupSystem))))
 
 	// System API

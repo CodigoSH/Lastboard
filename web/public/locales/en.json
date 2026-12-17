@@ -1668,5 +1668,17 @@
   "bookmark.no_redirect": "Do not follow redirects",
   "notify.test_ok_at": "Last test delivered {time}",
   "notify.test_failed_at": "Last test failed {time}: {reason}",
-  "alert.unit.sec": "s"
+  "alert.unit.sec": "s",
+  "seed.board": "Main dashboard",
+  "seed.welcome": "Welcome",
+  "seed.welcome_edit": "Open **edit mode** in the top bar to drag tiles and add your own bookmarks and widgets.",
+  "seed.welcome_view": "Your services and widgets, one click away.",
+  "seed.docs": "Read the docs",
+  "seed.notes": "Quick notes",
+  "seed.notes_open": "Open edit mode from the top bar",
+  "seed.notes_drag": "Drag any tile to rearrange it",
+  "seed.notes_add": "Add your own bookmarks & widgets",
+  "seed.notes_click": "Click a tile to open its service",
+  "seed.notes_search": "Search from the top bar",
+  "widget.clock.countdown_skipped": "That time does not happen on that day: it will count to {time}."
 }

@@ -119,7 +119,7 @@ func (h *ImportExportHandler) ExportNative(w http.ResponseWriter, r *http.Reques
 
 	// Items: resolve section titles first, then emit bookmarks with their group.
 	itemRows, err := h.DB.QueryContext(r.Context(),
-		`SELECT id, COALESCE(dashboard_id, 0), parent_id, type, content FROM items WHERE user_id = ?`, userID)
+		`SELECT id, COALESCE(dashboard_id, 0), parent_id, type, content FROM items WHERE user_id = ? ORDER BY id`, userID)
 	if err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
 		return
@@ -132,6 +132,8 @@ func (h *ImportExportHandler) ExportNative(w http.ResponseWriter, r *http.Reques
 	}
 	var items []raw
 	sectionTitle := map[int]string{}
+	// A group is a name in the file, so a second section of a board with the same one is told apart.
+	taken := map[string]bool{}
 	for itemRows.Next() {
 		var it raw
 		if err := itemRows.Scan(&it.id, &it.dashboardID, &it.parentID, &it.itemType, &it.content); err != nil {
@@ -142,10 +144,11 @@ func (h *ImportExportHandler) ExportNative(w http.ResponseWriter, r *http.Reques
 		if it.itemType == "section" && it.content.Valid {
 			var c itemContent
 			if json.Unmarshal([]byte(it.content.String), &c) == nil {
-				sectionTitle[it.id] = c.Title
-				if c.Title == "" {
-					sectionTitle[it.id] = c.Label
+				title := c.Title
+				if title == "" {
+					title = c.Label
 				}
+				sectionTitle[it.id] = untaken(taken, it.dashboardID, title)
 			}
 		}
 		items = append(items, it)
@@ -198,6 +201,20 @@ func (h *ImportExportHandler) ExportNative(w http.ResponseWriter, r *http.Reques
 	w.Header().Set("Content-Disposition", fmt.Sprintf(
 		"attachment; filename=\"lastboard-%s.yaml\"", time.Now().Format("2006-01-02-1504")))
 	w.Write(blob)
+}
+
+// untaken is a section's title, or the title numbered when an earlier section of
+// the same board has it already.
+func untaken(taken map[string]bool, dashboardID int, title string) string {
+	if title == "" {
+		return ""
+	}
+	name := title
+	for n := 2; taken[fmt.Sprintf("%d/%s", dashboardID, name)]; n++ {
+		name = fmt.Sprintf("%s (%d)", title, n)
+	}
+	taken[fmt.Sprintf("%d/%s", dashboardID, name)] = true
+	return name
 }
 
 // storedIconPrefix is how a bookmark names an image kept on this server.

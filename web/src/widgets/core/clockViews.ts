@@ -244,6 +244,15 @@ export function countdownOf(now: number, s: ClockSettings): { at: number; from?:
     return { at, ...(typeof c?.since === 'number' && c.since < at ? { from: c.since } : {}) };
 }
 
+/** When a typed time is one the clock's zone jumps over (the night summer time begins), the time counted to
+ *  instead, as "HH:mm"; null for a time that exists. */
+export function skippedTime(at: string, timezone?: string): string | null {
+    const c = countdownOf(0, { countdown: { at }, timezone } as ClockSettings);
+    if (!c) return null;
+    const there = new Date(c.at + offsetMinutes(c.at, timezone) * 60_000).toISOString().slice(11, 16);
+    return there === at.slice(11) ? null : there;
+}
+
 /** What is left, written every second: days, hours and minutes, or under a day hours, minutes and seconds. */
 function countdownTime(now: number, s: ClockSettings, locale: string): string {
     const c = countdownOf(now, s);

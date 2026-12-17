@@ -43,6 +43,19 @@ const (
 	KeyCertExpiredTitle = "alert.cert.expired_title"
 	KeyCertExpiredBody  = "alert.cert.expired_body"
 
+	// The words of the starter board, which the server writes once, in the language of the account.
+	KeySeedBoard       = "seed.board"
+	KeySeedWelcome     = "seed.welcome"
+	KeySeedWelcomeEdit = "seed.welcome_edit"
+	KeySeedWelcomeView = "seed.welcome_view"
+	KeySeedDocs        = "seed.docs"
+	KeySeedNotes       = "seed.notes"
+	KeySeedNotesOpen   = "seed.notes_open"
+	KeySeedNotesDrag   = "seed.notes_drag"
+	KeySeedNotesAdd    = "seed.notes_add"
+	KeySeedNotesClick  = "seed.notes_click"
+	KeySeedNotesSearch = "seed.notes_search"
+
 	KeyUnitSec  = "alert.unit.sec"
 	KeyUnitMin  = "alert.unit.min"
 	KeyUnitHour = "alert.unit.hour"
@@ -65,6 +78,18 @@ var english = map[string]string{
 	KeyCertSoonBody:     "Days left: {days}. It expires on {date}.",
 	KeyCertExpiredTitle: "{service}: certificate expired",
 	KeyCertExpiredBody:  "It expired on {date}.",
+
+	KeySeedBoard:       "Main dashboard",
+	KeySeedWelcome:     "Welcome",
+	KeySeedWelcomeEdit: "Open **edit mode** in the top bar to drag tiles and add your own bookmarks and widgets.",
+	KeySeedWelcomeView: "Your services and widgets, one click away.",
+	KeySeedDocs:        "Read the docs",
+	KeySeedNotes:       "Quick notes",
+	KeySeedNotesOpen:   "Open edit mode from the top bar",
+	KeySeedNotesDrag:   "Drag any tile to rearrange it",
+	KeySeedNotesAdd:    "Add your own bookmarks & widgets",
+	KeySeedNotesClick:  "Click a tile to open its service",
+	KeySeedNotesSearch: "Search from the top bar",
 
 	KeyUnitSec:  "s",
 	KeyUnitMin:  "min",

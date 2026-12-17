@@ -1668,5 +1668,17 @@
   "bookmark.no_redirect": "ری ڈائریکٹس کی پیروی نہ کریں",
   "notify.test_ok_at": "آخری آزمائش پہنچ گئی {time}",
   "notify.test_failed_at": "آخری آزمائش ناکام {time}: {reason}",
-  "alert.unit.sec": "سیکنڈ"
+  "alert.unit.sec": "سیکنڈ",
+  "seed.board": "مرکزی ڈیش بورڈ",
+  "seed.welcome": "خوش آمدید",
+  "seed.welcome_edit": "ٹائلیں کھسکانے اور اپنے بک مارک اور وجیٹ شامل کرنے کے لیے اوپری پٹی میں **پینل میں ترمیم** استعمال کریں۔",
+  "seed.welcome_view": "آپ کی سروسز اور وجیٹ، ایک کلک پر۔",
+  "seed.docs": "دستاویزات پڑھیں",
+  "seed.notes": "فوری نوٹس",
+  "seed.notes_open": "اوپری پٹی سے پینل میں ترمیم کھولیں",
+  "seed.notes_drag": "ترتیب بدلنے کے لیے کوئی ٹائل کھینچیں",
+  "seed.notes_add": "اپنے بک مارک اور وجیٹ شامل کریں",
+  "seed.notes_click": "سروس کھولنے کے لیے ٹائل پر کلک کریں",
+  "seed.notes_search": "اوپری پٹی سے تلاش کریں",
+  "widget.clock.countdown_skipped": "اس دن یہ وقت نہیں ہوتا: گنتی {time} تک ہوگی۔"
 }

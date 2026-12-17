@@ -1668,5 +1668,17 @@
   "bookmark.no_redirect": "Doorverwijzingen niet volgen",
   "notify.test_ok_at": "Laatste test afgeleverd {time}",
   "notify.test_failed_at": "Laatste test mislukt {time}: {reason}",
-  "alert.unit.sec": "s"
+  "alert.unit.sec": "s",
+  "seed.board": "Hoofddashboard",
+  "seed.welcome": "Welkom",
+  "seed.welcome_edit": "Gebruik **Paneel bewerken** in de bovenbalk om tegels te verslepen en je eigen bladwijzers en widgets toe te voegen.",
+  "seed.welcome_view": "Je diensten en widgets, één klik verder.",
+  "seed.docs": "Lees de documentatie",
+  "seed.notes": "Snelle notities",
+  "seed.notes_open": "Open Paneel bewerken via de bovenbalk",
+  "seed.notes_drag": "Versleep een tegel om hem te verplaatsen",
+  "seed.notes_add": "Voeg je eigen bladwijzers en widgets toe",
+  "seed.notes_click": "Klik op een tegel om de dienst te openen",
+  "seed.notes_search": "Zoek via de bovenbalk",
+  "widget.clock.countdown_skipped": "Die tijd bestaat die dag niet: er wordt tot {time} geteld."
 }

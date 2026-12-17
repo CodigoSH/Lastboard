@@ -1668,5 +1668,17 @@
   "bookmark.no_redirect": "रीडायरेक्ट का पालन न करें",
   "notify.test_ok_at": "पिछला परीक्षण पहुँचा {time}",
   "notify.test_failed_at": "पिछला परीक्षण विफल {time}: {reason}",
-  "alert.unit.sec": "से"
+  "alert.unit.sec": "से",
+  "seed.board": "मुख्य डैशबोर्ड",
+  "seed.welcome": "स्वागत है",
+  "seed.welcome_edit": "टाइलें खिसकाने और अपने बुकमार्क व विजेट जोड़ने के लिए ऊपरी पट्टी में **पैनल संपादित करें** का उपयोग करें।",
+  "seed.welcome_view": "आपकी सेवाएँ और विजेट, एक क्लिक पर।",
+  "seed.docs": "दस्तावेज़ पढ़ें",
+  "seed.notes": "त्वरित नोट",
+  "seed.notes_open": "ऊपरी पट्टी से पैनल संपादित करें खोलें",
+  "seed.notes_drag": "क्रम बदलने के लिए कोई भी टाइल खींचें",
+  "seed.notes_add": "अपने बुकमार्क और विजेट जोड़ें",
+  "seed.notes_click": "सेवा खोलने के लिए टाइल पर क्लिक करें",
+  "seed.notes_search": "ऊपरी पट्टी से खोजें",
+  "widget.clock.countdown_skipped": "उस दिन यह समय नहीं होता: गिनती {time} तक होगी।"
 }

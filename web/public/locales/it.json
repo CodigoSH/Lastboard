@@ -1668,5 +1668,17 @@
   "bookmark.no_redirect": "Non seguire i reindirizzamenti",
   "notify.test_ok_at": "Ultimo test consegnato {time}",
   "notify.test_failed_at": "Ultimo test non riuscito {time}: {reason}",
-  "alert.unit.sec": "s"
+  "alert.unit.sec": "s",
+  "seed.board": "Plancia principale",
+  "seed.welcome": "Ti diamo il benvenuto",
+  "seed.welcome_edit": "Con **Modifica pannello** nella barra in alto trascini i riquadri e aggiungi i tuoi segnalibri e widget.",
+  "seed.welcome_view": "I tuoi servizi e widget, a un clic.",
+  "seed.docs": "Leggi la documentazione",
+  "seed.notes": "Appunti veloci",
+  "seed.notes_open": "Apri Modifica pannello dalla barra in alto",
+  "seed.notes_drag": "Trascina un riquadro per spostarlo",
+  "seed.notes_add": "Aggiungi i tuoi segnalibri e widget",
+  "seed.notes_click": "Fai clic su un riquadro per aprire il servizio",
+  "seed.notes_search": "Cerca dalla barra in alto",
+  "widget.clock.countdown_skipped": "Quell'ora quel giorno non esiste: si conterà fino alle {time}."
 }

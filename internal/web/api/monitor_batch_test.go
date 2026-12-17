@@ -80,3 +80,15 @@ func TestAnOutageIsKeptForADayWhileNotWatched(t *testing.T) {
 		t.Errorf("an outage of more than a day ago was kept: %v", told)
 	}
 }
+
+func TestTwoSectionsOfOneNameAreToldApartInTheFile(t *testing.T) {
+	taken := map[string]bool{}
+	for i, want := range []string{"Services", "Services (2)", "Services (3)"} {
+		if got := untaken(taken, 1, "Services"); got != want {
+			t.Errorf("section %d: %q, want %q", i+1, got, want)
+		}
+	}
+	if got := untaken(taken, 2, "Services"); got != "Services" {
+		t.Errorf("another board's: %q", got)
+	}
+}

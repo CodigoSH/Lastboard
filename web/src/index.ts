@@ -272,12 +272,12 @@ eventBus.on(EVENTS.PROXMOX_PAGE_CHANGED, (e: CustomEvent) => surfaces.note('prox
 eventBus.on(EVENTS.DOCKER_PAGE_CHANGED, (e: CustomEvent) => surfaces.note('docker', !!e.detail?.open));
 
 eventBus.on(EVENTS.SHOW_WIDGET_CONFIG, (e: CustomEvent) => {
-    const { item, type } = e.detail;
+    const { item, type, fresh } = e.detail;
     if (type === 'bookmark') {
         if (addBookmarkModal) addBookmarkModal.openForEdit(item);
     } else {
         const widgetConfigModal = document.querySelector('widget-config-modal') as any;
-        if (widgetConfigModal) widgetConfigModal.open(item);
+        if (widgetConfigModal) widgetConfigModal.open(item, fresh === true);
     }
 });
 
@@ -403,7 +403,7 @@ window.addEventListener('widget-selected', async (e: Event) => {
     // config right away — see WidgetDefinition.configOnAdd.
     if (widgetDef.configOnAdd) {
         const { eventBus, EVENTS } = await import('./services/EventBus');
-        eventBus.emit(EVENTS.SHOW_WIDGET_CONFIG, { item: created, type: 'widget' });
+        eventBus.emit(EVENTS.SHOW_WIDGET_CONFIG, { item: created, type: 'widget', fresh: true });
     }
 });
 

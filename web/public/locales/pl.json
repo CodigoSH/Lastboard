@@ -1668,5 +1668,17 @@
   "bookmark.no_redirect": "Nie podążaj za przekierowaniami",
   "notify.test_ok_at": "Ostatni test dostarczony {time}",
   "notify.test_failed_at": "Ostatni test nieudany {time}: {reason}",
-  "alert.unit.sec": "s"
+  "alert.unit.sec": "s",
+  "seed.board": "Pulpit główny",
+  "seed.welcome": "Witaj",
+  "seed.welcome_edit": "Użyj **Edytuj panel** na górnym pasku, aby przeciągać kafelki i dodawać własne zakładki i widżety.",
+  "seed.welcome_view": "Twoje usługi i widżety o jedno kliknięcie.",
+  "seed.docs": "Przeczytaj dokumentację",
+  "seed.notes": "Szybkie notatki",
+  "seed.notes_open": "Otwórz Edytuj panel z górnego paska",
+  "seed.notes_drag": "Przeciągnij kafelek, aby go przestawić",
+  "seed.notes_add": "Dodaj własne zakładki i widżety",
+  "seed.notes_click": "Kliknij kafelek, aby otworzyć usługę",
+  "seed.notes_search": "Szukaj z górnego paska",
+  "widget.clock.countdown_skipped": "Tej godziny tego dnia nie ma: odliczanie potrwa do {time}."
 }

@@ -1668,5 +1668,17 @@
   "bookmark.no_redirect": "تغییر مسیرها دنبال نشود",
   "notify.test_ok_at": "آخرین آزمایش {time} تحویل شد",
   "notify.test_failed_at": "آخرین آزمایش {time} ناموفق بود: {reason}",
-  "alert.unit.sec": "ثانیه"
+  "alert.unit.sec": "ثانیه",
+  "seed.board": "داشبورد اصلی",
+  "seed.welcome": "خوش آمدید",
+  "seed.welcome_edit": "با **ویرایش پنل** در نوار بالا کاشی‌ها را جابه‌جا کنید و نشانک‌ها و ابزارک‌های خود را بیفزایید.",
+  "seed.welcome_view": "سرویس‌ها و ابزارک‌های شما با یک کلیک.",
+  "seed.docs": "مستندات را بخوانید",
+  "seed.notes": "یادداشت‌های سریع",
+  "seed.notes_open": "ویرایش پنل را از نوار بالا باز کنید",
+  "seed.notes_drag": "برای چیدمان دوباره، کاشی را بکشید",
+  "seed.notes_add": "نشانک‌ها و ابزارک‌های خود را بیفزایید",
+  "seed.notes_click": "برای باز کردن سرویس روی کاشی بزنید",
+  "seed.notes_search": "از نوار بالا جست‌وجو کنید",
+  "widget.clock.countdown_skipped": "این ساعت در آن روز وجود ندارد: تا {time} شمرده می‌شود."
 }

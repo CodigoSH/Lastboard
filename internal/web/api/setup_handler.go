@@ -3,6 +3,7 @@ package api
 import (
 	"database/sql"
 	"encoding/json"
+	"git.codigosh.com/CodigoSH/Lastboard/internal/core/alerttext"
 	"log/slog"
 	"net/http"
 
@@ -11,8 +12,11 @@ import (
 
 type SetupHandler struct {
 	DB *sql.DB
+	// Texts words what the server writes for an account; nil writes English.
+	Texts *alerttext.Catalog
 }
 
+// The starter board is written with Texts, in the language chosen; without it, in English.
 func NewSetupHandler(db *sql.DB) *SetupHandler {
 	return &SetupHandler{DB: db}
 }
@@ -123,7 +127,7 @@ func (h *SetupHandler) SetupSystem(w http.ResponseWriter, r *http.Request) {
 	// Assign seeded dashboard items to the new admin
 	var adminID int
 	if err := tx.QueryRowContext(r.Context(), "SELECT id FROM users WHERE username = ?", input.Username).Scan(&adminID); err == nil {
-		if err := SeedDefaultItems(tx, adminID, true); err != nil {
+		if err := SeedDefaultItems(tx, adminID, true, h.Texts, input.Language); err != nil {
 			slog.Warn("Setup: failed to seed default items", "admin_id", adminID, "error", err)
 		}
 	}

@@ -1668,5 +1668,17 @@
   "bookmark.no_redirect": "Yönlendirmeleri izleme",
   "notify.test_ok_at": "Son deneme iletildi {time}",
   "notify.test_failed_at": "Son deneme başarısız {time}: {reason}",
-  "alert.unit.sec": "sn"
+  "alert.unit.sec": "sn",
+  "seed.board": "Ana pano",
+  "seed.welcome": "Hoş geldiniz",
+  "seed.welcome_edit": "Kutuları sürüklemek, kendi yer imlerinizi ve bileşenlerinizi eklemek için üst çubuktaki **Paneli Düzenle** seçeneğini kullanın.",
+  "seed.welcome_view": "Hizmetleriniz ve bileşenleriniz bir tık uzakta.",
+  "seed.docs": "Belgeleri okuyun",
+  "seed.notes": "Hızlı notlar",
+  "seed.notes_open": "Üst çubuktan Paneli Düzenle'yi açın",
+  "seed.notes_drag": "Yerini değiştirmek için bir kutuyu sürükleyin",
+  "seed.notes_add": "Kendi yer imlerinizi ve bileşenlerinizi ekleyin",
+  "seed.notes_click": "Hizmeti açmak için kutuya tıklayın",
+  "seed.notes_search": "Üst çubuktan arayın",
+  "widget.clock.countdown_skipped": "O gün böyle bir saat yok: {time} saatine kadar sayılacak."
 }

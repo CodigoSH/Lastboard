@@ -1668,5 +1668,17 @@
   "bookmark.no_redirect": "রিডাইরেক্ট অনুসরণ করবেন না",
   "notify.test_ok_at": "শেষ পরীক্ষা সফল হয়েছে {time}",
   "notify.test_failed_at": "শেষ পরীক্ষা ব্যর্থ {time}: {reason}",
-  "alert.unit.sec": "সে"
+  "alert.unit.sec": "সে",
+  "seed.board": "প্রধান ড্যাশবোর্ড",
+  "seed.welcome": "স্বাগতম",
+  "seed.welcome_edit": "টাইল টেনে সরাতে এবং নিজের বুকমার্ক ও উইজেট যোগ করতে উপরের বারের **প্যানেল সম্পাদনা** ব্যবহার করুন।",
+  "seed.welcome_view": "আপনার পরিষেবা ও উইজেট, এক ক্লিকেই।",
+  "seed.docs": "নথিপত্র পড়ুন",
+  "seed.notes": "দ্রুত নোট",
+  "seed.notes_open": "উপরের বার থেকে প্যানেল সম্পাদনা খুলুন",
+  "seed.notes_drag": "সাজাতে যেকোনো টাইল টানুন",
+  "seed.notes_add": "নিজের বুকমার্ক ও উইজেট যোগ করুন",
+  "seed.notes_click": "পরিষেবা খুলতে টাইলে ক্লিক করুন",
+  "seed.notes_search": "উপরের বার থেকে খুঁজুন",
+  "widget.clock.countdown_skipped": "সেদিন এই সময়টি নেই: গণনা হবে {time} পর্যন্ত।"
 }

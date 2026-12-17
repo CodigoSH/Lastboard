@@ -127,6 +127,7 @@ export function clockShowForm(content: any): string {
             + `</div>`)}
         ${group('widget.clock.countdown', `<div class="svc-units"><label for="clock-countdown-at">${esc(i18n.t('widget.clock.countdown_at'))}</label>`
             + `<input type="datetime-local" id="clock-countdown-at" value="${attr(content.countdown?.at ?? '')}"/></div>`
+            + `<small class="svc-hint" id="clock-countdown-skipped" role="status" hidden></small>`
             + checks(check('clock-countdown-yearly', 'widget.clock.countdown_yearly', content.countdown?.yearly === true),
                 check('clock-countdown-show', 'widget.clock.countdown_elsewhere', content.showCountdown !== false))
             + `<small class="svc-hint">${esc(i18n.t('widget.clock.countdown_hint'))}</small>`)}

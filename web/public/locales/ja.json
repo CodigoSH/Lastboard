@@ -1668,5 +1668,17 @@
   "bookmark.no_redirect": "リダイレクトを追わない",
   "notify.test_ok_at": "前回のテストは届きました {time}",
   "notify.test_failed_at": "前回のテストは失敗しました {time}: {reason}",
-  "alert.unit.sec": "秒"
+  "alert.unit.sec": "秒",
+  "seed.board": "メインダッシュボード",
+  "seed.welcome": "ようこそ",
+  "seed.welcome_edit": "上部バーの**パネルを編集**で、タイルを動かし、ブックマークやウィジェットを追加できます。",
+  "seed.welcome_view": "サービスとウィジェットにワンクリックで。",
+  "seed.docs": "ドキュメントを読む",
+  "seed.notes": "クイックメモ",
+  "seed.notes_open": "上部バーから「パネルを編集」を開く",
+  "seed.notes_drag": "タイルをドラッグして並べ替える",
+  "seed.notes_add": "ブックマークやウィジェットを追加する",
+  "seed.notes_click": "タイルをクリックしてサービスを開く",
+  "seed.notes_search": "上部バーから検索する",
+  "widget.clock.countdown_skipped": "その日にこの時刻はありません。{time} までを数えます。"
 }

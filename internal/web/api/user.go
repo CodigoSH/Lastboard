@@ -541,7 +541,7 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			slog.Warn("CreateUser: failed to seed default items", "user_id", newUserID, "error", err)
 		} else {
-			if err := SeedDefaultItems(tx, int(newUserID), grants.BoardEdit); err != nil {
+			if err := SeedDefaultItems(tx, int(newUserID), grants.BoardEdit, nil, "en"); err != nil {
 				slog.Warn("CreateUser: failed to seed default items", "user_id", newUserID, "error", err)
 				tx.Rollback()
 			} else {

@@ -1,3 +1,4 @@
+import { skippedTime } from '../../../widgets/core/clockViews';
 
 
 import { dashboardStore } from '../../../store/dashboardStore';
@@ -74,6 +75,7 @@ class WidgetConfigModal extends HTMLElement {
     private _pxSelectedHost = '';
     /** The city picked from the clock's list during this edit. */
     private _clockPicked: City | null = null;
+    private _fresh: number | null = null;
     /** The last city picked in this edit, clock or weather: a title still named after it follows the next one. */
     private _pickedCity = '';
     /** The clock's other zones, as this edit has them. */
@@ -108,7 +110,9 @@ class WidgetConfigModal extends HTMLElement {
     /** The hosts this widget shows. Kept here so redrawing the form does not undo a tick. */
     private _dockerTicked = new Set<string>();
 
-    open(item: GridItem) {
+    /** `fresh` is a widget added a moment ago for this window to set up: left unsaved, it goes again. */
+    open(item: GridItem, fresh = false) {
+        this._fresh = fresh ? item.id : null;
         this._opening++;
         this.currentItem = item;
         this._dockerAccount = [];
@@ -168,9 +172,14 @@ class WidgetConfigModal extends HTMLElement {
 
 
     close() {
+        const abandoned = this._fresh;
+        this._fresh = null;
         if (this.dialog) this.dialog.close();
         this._opening++;
         this.currentItem = null;
+        if (abandoned !== null) {
+            dashboardStore.deleteItem(abandoned).catch(err => window.notifier?.show(saveErrorMessage(err, (key, params) => i18n.t(key, params)), 'error'));
+        }
     }
 
     private setupEventListeners() {
@@ -383,7 +392,10 @@ class WidgetConfigModal extends HTMLElement {
             return;
         }
 
-        if (opening === this._opening) this.close();
+        if (opening === this._opening) {
+            this._fresh = null;
+            this.close();
+        }
     }
 
     /**
@@ -413,6 +425,7 @@ class WidgetConfigModal extends HTMLElement {
         }
         await dashboardStore.fetchItems();
         const converted = dashboardStore.getState().items.find(i => i.id === item.id);
+        this._fresh = null;
         this.close();
         if (converted) this.open(converted);
     }
@@ -855,6 +868,9 @@ class WidgetConfigModal extends HTMLElement {
 
         this.initTelemetrySource();
         this.initApiSecrets();
+        this.initCountdownCheck();
+        // Escape closes the window the way its button does.
+        if (this.dialog) this.dialog.oncancel = () => this.close();
 
         // Init Selects (if any in DOM)
         const fontSel = this.shadowRoot.getElementById('note-font') as AppSelect | null;
@@ -884,6 +900,21 @@ class WidgetConfigModal extends HTMLElement {
                 label: i18n.formatDuration(ms / 1000),
             }));
         }
+    }
+
+    /** Says so when the time typed for the countdown does not happen that day where the clock is. */
+    private initCountdownCheck() {
+        const at = this.shadowRoot?.getElementById('clock-countdown-at') as HTMLInputElement | null;
+        const note = this.shadowRoot?.getElementById('clock-countdown-skipped');
+        if (!at || !note || !this.currentItem) return;
+        const content = typeof this.currentItem.content === 'string' ? JSON.parse(this.currentItem.content) : this.currentItem.content;
+        const check = () => {
+            const instead = skippedTime(at.value, this._clockPicked?.timezone ?? content?.timezone);
+            note.hidden = !instead;
+            note.textContent = instead ? i18n.t('widget.clock.countdown_skipped', { time: instead }) : '';
+        };
+        at.addEventListener('input', check);
+        check();
     }
 
     /**

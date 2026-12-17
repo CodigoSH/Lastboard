@@ -1668,5 +1668,17 @@
   "bookmark.no_redirect": "Weiterleitungen nicht folgen",
   "notify.test_ok_at": "Letzter Test zugestellt {time}",
   "notify.test_failed_at": "Letzter Test fehlgeschlagen {time}: {reason}",
-  "alert.unit.sec": "s"
+  "alert.unit.sec": "s",
+  "seed.board": "Haupt-Dashboard",
+  "seed.welcome": "Willkommen",
+  "seed.welcome_edit": "Mit **Panel bearbeiten** in der oberen Leiste verschiebst du Kacheln und fügst eigene Lesezeichen und Widgets hinzu.",
+  "seed.welcome_view": "Deine Dienste und Widgets, nur einen Klick entfernt.",
+  "seed.docs": "Zur Dokumentation",
+  "seed.notes": "Kurze Notizen",
+  "seed.notes_open": "Panel bearbeiten über die obere Leiste öffnen",
+  "seed.notes_drag": "Kacheln zum Umordnen ziehen",
+  "seed.notes_add": "Eigene Lesezeichen und Widgets hinzufügen",
+  "seed.notes_click": "Kachel anklicken, um den Dienst zu öffnen",
+  "seed.notes_search": "Über die obere Leiste suchen",
+  "widget.clock.countdown_skipped": "Diese Uhrzeit gibt es an dem Tag nicht: Gezählt wird bis {time}."
 }

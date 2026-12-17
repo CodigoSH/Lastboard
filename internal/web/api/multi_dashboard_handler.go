@@ -3,6 +3,7 @@ package api
 import (
 	"database/sql"
 	"encoding/json"
+	"git.codigosh.com/CodigoSH/Lastboard/internal/core/alerttext"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -21,6 +22,8 @@ const maxBoardNameChars = 50
 // MultiDashboardHandler handles CRUD operations for dashboards.
 type MultiDashboardHandler struct {
 	DB *sql.DB
+	// Texts words what the server writes for an account; nil writes English.
+	Texts *alerttext.Catalog
 }
 
 func NewMultiDashboardHandler(db *sql.DB) *MultiDashboardHandler {
@@ -38,14 +41,12 @@ func (h *MultiDashboardHandler) GetDashboards(w http.ResponseWriter, r *http.Req
 	// statement, so requests that arrive together — the page asks for this list
 	// from several places — leave one board, not one each; whichever inserts is
 	// the one that adopts the items from before boards existed.
+	// Named once, in the language the account reads at that moment; it is its owner's to rename.
 	res, err := h.DB.ExecContext(r.Context(),
-		// One name, in English, everywhere. This used to be written in
-		// Spanish whatever language had been chosen, so an English install
-		// carried the only Spanish words in its whole interface.
 		`INSERT INTO dashboards (user_id, name, position, is_default)
-		 SELECT ?, 'Main dashboard', 0, 1
+		 SELECT ?, ?, 0, 1
 		 WHERE NOT EXISTS (SELECT 1 FROM dashboards WHERE user_id = ?)`,
-		userID, userID,
+		userID, h.Texts.Text(userLanguage(h.DB, userID), alerttext.KeySeedBoard), userID,
 	)
 	if err != nil {
 		slog.Error("Failed to auto-create default dashboard", "error", err, "user_id", userID)

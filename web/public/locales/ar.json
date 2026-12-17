@@ -1668,5 +1668,17 @@
   "bookmark.no_redirect": "عدم اتباع عمليات إعادة التوجيه",
   "notify.test_ok_at": "نجح آخر اختبار {time}",
   "notify.test_failed_at": "فشل آخر اختبار {time}: {reason}",
-  "alert.unit.sec": "ث"
+  "alert.unit.sec": "ث",
+  "seed.board": "اللوحة الرئيسية",
+  "seed.welcome": "مرحبًا",
+  "seed.welcome_edit": "استخدم **تعديل اللوحة** في الشريط العلوي لسحب المربعات وإضافة إشاراتك المرجعية وأدواتك.",
+  "seed.welcome_view": "خدماتك وأدواتك على بُعد نقرة.",
+  "seed.docs": "اقرأ التوثيق",
+  "seed.notes": "ملاحظات سريعة",
+  "seed.notes_open": "افتح تعديل اللوحة من الشريط العلوي",
+  "seed.notes_drag": "اسحب أي مربع لإعادة ترتيبه",
+  "seed.notes_add": "أضف إشاراتك المرجعية وأدواتك",
+  "seed.notes_click": "انقر على مربع لفتح خدمته",
+  "seed.notes_search": "ابحث من الشريط العلوي",
+  "widget.clock.countdown_skipped": "هذه الساعة غير موجودة في ذلك اليوم: سيُحتسب حتى {time}."
 }

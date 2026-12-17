@@ -1668,5 +1668,17 @@
   "bookmark.no_redirect": "리디렉션을 따라가지 않기",
   "notify.test_ok_at": "마지막 테스트 전달됨 {time}",
   "notify.test_failed_at": "마지막 테스트 실패 {time}: {reason}",
-  "alert.unit.sec": "초"
+  "alert.unit.sec": "초",
+  "seed.board": "기본 대시보드",
+  "seed.welcome": "환영합니다",
+  "seed.welcome_edit": "상단 바의 **패널 편집**으로 타일을 옮기고 북마크와 위젯을 추가하세요.",
+  "seed.welcome_view": "서비스와 위젯을 한 번의 클릭으로.",
+  "seed.docs": "문서 읽기",
+  "seed.notes": "빠른 메모",
+  "seed.notes_open": "상단 바에서 패널 편집 열기",
+  "seed.notes_drag": "타일을 끌어 다시 배치하기",
+  "seed.notes_add": "북마크와 위젯 추가하기",
+  "seed.notes_click": "타일을 눌러 서비스 열기",
+  "seed.notes_search": "상단 바에서 검색하기",
+  "widget.clock.countdown_skipped": "그날에는 그 시각이 없습니다. {time}까지 셉니다."
 }

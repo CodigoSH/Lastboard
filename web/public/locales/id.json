@@ -1668,5 +1668,17 @@
   "bookmark.no_redirect": "Jangan ikuti pengalihan",
   "notify.test_ok_at": "Uji terakhir terkirim {time}",
   "notify.test_failed_at": "Uji terakhir gagal {time}: {reason}",
-  "alert.unit.sec": "dtk"
+  "alert.unit.sec": "dtk",
+  "seed.board": "Dasbor utama",
+  "seed.welcome": "Selamat datang",
+  "seed.welcome_edit": "Gunakan **Edit Panel** di bilah atas untuk menyeret ubin dan menambahkan bookmark serta widget Anda.",
+  "seed.welcome_view": "Layanan dan widget Anda, sekali klik.",
+  "seed.docs": "Baca dokumentasi",
+  "seed.notes": "Catatan cepat",
+  "seed.notes_open": "Buka Edit Panel dari bilah atas",
+  "seed.notes_drag": "Seret ubin mana pun untuk menatanya ulang",
+  "seed.notes_add": "Tambahkan bookmark dan widget Anda",
+  "seed.notes_click": "Klik ubin untuk membuka layanannya",
+  "seed.notes_search": "Cari dari bilah atas",
+  "widget.clock.countdown_skipped": "Jam itu tidak ada pada hari tersebut: hitungan sampai {time}."
 }

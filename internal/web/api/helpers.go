@@ -3,6 +3,8 @@ package api
 import (
 	"database/sql"
 	"encoding/json"
+	"git.codigosh.com/CodigoSH/Lastboard/internal/core/alerttext"
+	"html"
 	"net/http"
 	"time"
 
@@ -76,27 +78,30 @@ type seedBookmark struct {
 	url   string
 }
 
-// Blank lines render as <br><br> (see MarkdownParser), which eats a lot of the
-// 4x2 tile — keep the copy on single lines so it fits without scrolling.
-const seedWelcomeMarkdown = "# Welcome 👋\n" +
-	"Open **edit mode** in the top bar to drag tiles and add your own bookmarks " +
-	"and widgets.\n" +
-	"[Read the docs →](https://codigosh.com/docs/lastboard/)"
+// seedWelcome and seedNotes write the two starter tiles in a language. Blank
+// lines render as <br><br> (see MarkdownParser), which eats a lot of the 4x2
+// tile, so the copy stays on single lines and fits without scrolling. An account
+// that may not change its board is not sent to edit mode, which it has not got.
+func seedWelcome(t func(string) string, canEdit bool) string {
+	what := t(alerttext.KeySeedWelcomeEdit)
+	if !canEdit {
+		what = t(alerttext.KeySeedWelcomeView)
+	}
+	return "# " + t(alerttext.KeySeedWelcome) + " 👋\n" + what + "\n" +
+		"[" + t(alerttext.KeySeedDocs) + " →](https://codigosh.com/docs/lastboard/)"
+}
 
-const seedNotepadHTML = "<div><b>Quick notes</b> ✍️</div><div><br></div>" +
-	"<div>• Open edit mode from the top bar</div>" +
-	"<div>• Drag any tile to rearrange it</div>" +
-	"<div>• Add your own bookmarks &amp; widgets</div>"
-
-// The same two tiles for an account that may not change its board: it has no
-// edit mode to be sent to, and could not rewrite a note that said so.
-const seedViewerWelcomeMarkdown = "# Welcome 👋\n" +
-	"Your services and widgets, one click away.\n" +
-	"[Read the docs →](https://codigosh.com/docs/lastboard/)"
-
-const seedViewerNotepadHTML = "<div><b>Quick notes</b> ✍️</div><div><br></div>" +
-	"<div>• Click a tile to open its service</div>" +
-	"<div>• Search from the top bar</div>"
+func seedNotes(t func(string) string, canEdit bool) string {
+	lines := []string{alerttext.KeySeedNotesOpen, alerttext.KeySeedNotesDrag, alerttext.KeySeedNotesAdd}
+	if !canEdit {
+		lines = []string{alerttext.KeySeedNotesClick, alerttext.KeySeedNotesSearch}
+	}
+	out := "<div><b>" + html.EscapeString(t(alerttext.KeySeedNotes)) + "</b> ✍️</div><div><br></div>"
+	for _, key := range lines {
+		out += "<div>• " + html.EscapeString(t(key)) + "</div>"
+	}
+	return out
+}
 
 // SeedDefaultItems inserts the default dashboard items for a new user.
 //
@@ -107,15 +112,13 @@ const seedViewerNotepadHTML = "<div><b>Quick notes</b> ✍️</div><div><br></di
 // with a 2x1 telemetry widget.
 //
 // canEdit is whether the account may change its board; it decides what the
-// welcome and the notes say.
+// welcome and the notes say. They are written in lang, the account's language.
 //
 // Items are inserted with a NULL dashboard_id on purpose: they are adopted by
 // the user's default dashboard the first time the dashboard list is requested.
-func SeedDefaultItems(tx *sql.Tx, userID int, canEdit bool) error {
-	welcome, notes := seedWelcomeMarkdown, seedNotepadHTML
-	if !canEdit {
-		welcome, notes = seedViewerWelcomeMarkdown, seedViewerNotepadHTML
-	}
+func SeedDefaultItems(tx *sql.Tx, userID int, canEdit bool, texts *alerttext.Catalog, lang string) error {
+	word := func(key string) string { return texts.Text(lang, key) }
+	welcome, notes := seedWelcome(word, canEdit), seedNotes(word, canEdit)
 
 	// ── Widgets (row 1-2) ────────────────────────────────────────────────
 	widgets := []struct {
