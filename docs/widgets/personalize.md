@@ -84,7 +84,8 @@ A [saved style](#saved-styles) does not carry the view: each widget keeps its ow
 | **Strength** | 14 % | How much of the color a tinted background takes, from 6 to 40 %. |
 | **Transparency** | 0 % | How much of the board shows through the background, up to 90 %. Not with **None**. |
 | **Shadow** | Soft | **None**, the theme's **Soft** one, or **Strong**. |
-| **Text color** | The theme's | The words and figures of the tile. The quiet ones take a fainter shade of it. |
+| **Text color** | The theme's | The words and figures of a widget. The quiet ones take a fainter shade of it. Bookmarks and sections have only **Title color**. |
+| **Color of each value** | The theme's | On the API widget: a color of its own for each value it reads. It wins over the main color; a value in amber or red under **Color by value** wins over both. Saved styles do not carry it. |
 | **Position**, under **Title** | On the border | The title **On the border**, **Filled** with a color there, **Inside** the tile, or **Hidden**. Offered when the widget has a title. |
 | **Title color** | Gray | The title, or what a **Filled** one is filled with: your main color until you choose. |
 | **Border Color** | The theme's | It goes round the name on the tile's top border too. |

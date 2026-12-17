@@ -28,7 +28,7 @@ Choose one in **View**, in the **Personalize** tab.
 | :--- | :--- |
 | **Day** | The date, the time in thin figures with its two dots in the main colour, and a line that fills as the minute goes by. Under it, the sun's way from sunrise to sunset with the sun where it is now, and your other time zones. The foot says the city, the distance from UTC, the week of the year, and how much sun is left or, at night, how long the day was. |
 | **World** | A row for your city and one for each of your other time zones, each with its time and a line of 24 hours on your city's day: lighter while the sun is up there, marked from 9 to 18 there, and crossed by a line at now. It shows when the widget has other time zones. |
-| **Countdown** | The days, hours and minutes left to a day and time you set (under a day, the hours, minutes and seconds), a bar of how far it has come since you set it, and the day it counts to. When it arrives it says so. It shows when the widget has a day to count to. |
+| **Countdown** | The days, hours and minutes left to a day and time you set (under a day, the hours, minutes and seconds), a bar of how far it has come since you set it, and the day it counts to. When it arrives it says so. It shows when the widget has a day to count to. The other views say what is left in one quiet line, unless **Show it in the other views too** is off. |
 | **With hands** | A face with hands, its marks, numbers or four dots as you choose; the second hand shows when the seconds are on. |
 | **Stacked** | The hours over the minutes. |
 | **Date** | The day of the month large, with its month above and the weekday and time below. |
@@ -60,8 +60,9 @@ The city is written inside only when the widget's title does not already say it.
 | **Show City** | On | The city name, above the time or in the foot. |
 | **Show Seconds** | Off | Add seconds to the time. |
 | **Show the footer** | On | Turn it off to give its room to the time. |
-| **Face with hands** | Marks | What the face of **With hands** has around it: **Marks**, a line for each minute; **Numbers**, the twelve hours in the figures of your language; **Minimal**, four dots. |
+| **Face with hands** | Marks | In the **Personalize** tab, with the **With hands** view. What the face has around it: **Marks**, a line for each minute; **Numbers**, the twelve hours in the figures of your language; **Minimal**, four dots. |
 | **Count to** | Empty | The day and time of **Countdown**, at the clock's own time zone. Its name is the widget's **Title**. |
+| **Show it in the other views too** | On | A line under the other views with what is left, and for a day after it arrives, that it did. Left out where the tile is too low for it. |
 | **Repeat every year** | Off | When the day has passed, count to the same day the next year: a birthday, an anniversary. |
 | **Sunrise and sunset** | Off | Today's, in the foot of **With hands**, **Stacked**, **Date** and **Digital**, at the city's own time. **Day** always draws the sun's way. |
 | **Other time zones** | None | Up to six more cities. Each shows its time, and whether it is yesterday or tomorrow there; where the widget has the height, and in **World**, also today and how many hours behind or ahead it is. **World** shows them all. Drag a city by its grip, or move it with the arrow keys, to put them in the order you want. |
@@ -72,5 +73,6 @@ The city and the **Title** are in the **General** tab, the rest in **What to sho
 
 - The clock is redrawn every second, whether or not seconds are shown.
 - The date has the year only in the **Numbers** format.
+- A countdown needs both the day and the time: with only one of them the window says so and does not save. A time that does not happen that day (the hour skipped when summer time begins) is counted as the one after the jump, and the window says which.
 - The countdown's bar starts on the day you set it; changing the day starts it again. One that repeats every year counts from the same day the year before.
 - The sunrise and sunset are worked out in your browser from the city's coordinates, to within a couple of minutes. A clock saved before this option existed looks its city up when you save its settings. Where the sun does not rise or set that day, none is shown.

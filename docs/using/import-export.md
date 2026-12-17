@@ -71,6 +71,8 @@ dashboards:
         group: Media
 ```
 
+Two sections of one board with the same name stay two: the second is written as `Name (2)`.
+
 **Widgets are not in the file**, and neither is what you chose in a bookmark's or a section's **Personalize** tab: a full [backup](#full-backup) carries both.
 
 Each item has a `type`, `title`, and `url`, plus optional `icon`, `group` (the section it belongs to), `description` and `status_check`. An `icon` is an address, an emoji, or the name of an icon in the libraries (`jellyfin`, as above). When the bookmarks use icons stored on your server, an `icons:` block at the end of the file holds those images, so the file stands on its own.

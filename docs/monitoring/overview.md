@@ -32,6 +32,8 @@ With the status dot on, the bookmark editor offers **How it is checked**:
 | **HTTP only** | Only an HTTP answer. `GET` is tried when `HEAD` fails or is not accepted, and an open port never stands in for an answer. |
 | **Port only** | The port opens. Nothing is asked over HTTP, so no certificate is read. |
 
+A check follows redirects and judges the page it ends on. **Do not follow redirects** (under the codes) judges the answer of the address itself instead, so that a `302` to a sign-in page can count as down.
+
 **Accepted HTTP codes** (not for *Port only*) says which answers are up, as codes and ranges: `200-299, 401`. Empty means any code below 500. With a list, an answer outside it is **down** (after trying `GET`), and the port is not looked at, because the service did answer; if there is no answer at all, *Automatic* still looks at the port. A `502`, `503` or `504` that you list is accepted as written.
 
 The status dots on the board and the background monitor use the same choice. Two bookmarks with the same address and different choices are checked apart, and each dot follows its own.
@@ -167,7 +169,7 @@ An account that had one method set up before channels existed finds it as the fi
     "timestamp": "2026-01-01T12:00:00Z"
   }
   ```
-  `event`, `service`, `status` and `timestamp` are the fields to build on: they do not change with the language. `event` is `alert` for an outage, a recovery or a [certificate warning](#certificates), and `update` for a new version; `status` is `down` or `up` for an outage or a recovery, and `certificate_expiring` or `certificate_expired` for a certificate warning, which is not an outage. The notice of a new version has the same fields, with `service` set to `Lastboard`, `status` set to `update_available`, and two more, `version` (the release that is out) and `current_version` (the one that runs). `title` and `message` are text for people, written in the language of the account and, if it wrote its own, in its wording. If a token is set, it is sent as an `Authorization: Bearer …` header.
+  `event`, `service`, `status` and `timestamp` are the fields to build on: they do not change with the language. `event` is `alert` for an outage, a recovery or a [certificate warning](#certificates), and `update` for a new version; `status` is `down` or `up` for an outage or a recovery, `test` for what **Send test** sends, and `certificate_expiring` or `certificate_expired` for a certificate warning, which is not an outage. The notice of a new version has the same fields, with `service` set to `Lastboard`, `status` set to `update_available`, and two more, `version` (the release that is out) and `current_version` (the one that runs). `title` and `message` are text for people, written in the language of the account and, if it wrote its own, in its wording. If a token is set, it is sent as an `Authorization: Bearer …` header.
 - **Push notifications** — a notification on the phones, tablets and computers you turn it on for, even when Lastboard is closed. An outage stays on the screen until you dismiss it; a recovery replaces the outage it ends. The notice of a new version is sent with low urgency, so a phone that is idle shows it when it is next picked up, and it replaces the notice of the version before it. See below.
 
 ### New versions
@@ -180,7 +182,7 @@ The administrator can be told when a new version of Lastboard is out, through an
 - **Each channel is on its own.** One that did not take the notice is sent it again at the next look, and the ones that took it are not. One added later, or pointed somewhere else, is told of the version that is waiting. If no channel asked for it, nothing is sent and nothing is marked as told. When you switch a channel on for new versions and save it, Lastboard looks at once, so a version that is already waiting is told to that channel right away, without waiting for the hour.
 - **Docker installs too:** the notice says there is a new version, and the way to get it there is to pull the new image (see [Updating](../getting-started/updating.md)).
 
-A channel that carries new versions says so on its row, under the last delivery, so you can tell at a glance which ones do. The notice says which version is out, which one you run and where to update, in the language of the account. **Send test** sends a test alert, not this notice. The result of the last delivery to each channel includes it.
+A channel that carries new versions says so on its row, under the last delivery, so you can tell at a glance which ones do. The notice says which version is out, which one you run and where to update, in the language of the account. **Send test** sends a test alert, not this notice. Its result is shown on a line of its own on the channel's row, apart from that of the last alert.
 
 ### When an alert is sent
 
@@ -190,10 +192,11 @@ An alert counts as given **only once the channel takes it**, and Lastboard keeps
 - **A channel that does not take it** is sent it again on the next check at least five minutes after the last try (with a longer check interval, on every check), for as long as the service stays down. Its line in **Notifications** says its last alert failed. Each channel is on its own: the ones that took it are not sent it again.
 - **A restart** repeats nothing and loses nothing: what was told is kept, and what was not is sent once the failures add up again.
 - **A channel turned on while a service is down** is told of that outage.
-- **A recovery** goes to the channels that were told of the outage, and says how long it lasted, up to the check that found the service back (after a restart, the first check since then); it is sent again too if the channel does not take it. A service that comes back before its outage could be delivered to a channel sends that channel neither: the outage is still in the history.
+- **A recovery** goes to the channels that were told of the outage, and says how long it lasted (in seconds when it was under a minute), up to the check that found the service back (after a restart, the first check since then); it is sent again too if the channel does not take it. A service that comes back before its outage could be delivered to a channel sends that channel neither: the outage is still in the history.
 - **What a channel was told is about one address and one destination.** If you point the bookmark at another address, or the channel somewhere else, while the service is down, no recovery is sent about the old one: the channel hears of how things are now.
 - **A channel turned off before the service comes back** is not sent the recovery later, and the next outage reaches it as a new one once it is back on.
-- **A bookmark whose check you turn off, or an account taken out of 24/7 monitoring** (or one that loses permission to monitor), forgets its outages: watched again, it is told of what is down then, not of a recovery weeks later.
+- **A bookmark whose check you turn off and on again within a day** is still told of the recovery, without how long the outage lasted. After a day its outage is forgotten.
+- **An account taken out of 24/7 monitoring** (or one that loses permission to monitor) forgets its outages at once: watched again, it is told of what is down then, not of a recovery weeks later.
 
 **Lastboard cannot tell you that it is down itself**, or that its machine or its network is. If that matters, have something outside that machine ask for `/api/health`, which answers without signing in.
 
