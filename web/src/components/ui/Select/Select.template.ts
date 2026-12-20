@@ -1,4 +1,5 @@
 import { escapeHtml } from '../../../services/escape';
+import { foldText } from '../../../services/foldText';
 
 export interface SelectOption {
     value: string;
@@ -41,9 +42,9 @@ export const selectSearchTemplate = (placeholder: string): string => `
  * may have gone empty. An empty query returns the list untouched.
  */
 export const filterSelectOptions = (options: SelectOption[], query: string): SelectOption[] => {
-    const q = query.trim().toLowerCase();
+    const q = foldText(query).trim();
     if (!q) return options;
-    return options.filter(opt => !opt.header && opt.label.toLowerCase().includes(q));
+    return options.filter(opt => !opt.header && foldText(opt.label).includes(q));
 };
 
 /**

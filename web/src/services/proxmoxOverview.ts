@@ -1,5 +1,6 @@
 import type { PxGuest, PxHost, PxNode, PxStore } from './proxmoxApi';
 import type { InfraUnit } from './infraUnits';
+import { foldText } from './foldText';
 
 /**
  * What the Proxmox overview shows that is a rule and not a drawing: which
@@ -182,7 +183,7 @@ export function guestUnits(hosts: PxHost[], linkOf: LinkOf): InfraUnit[] {
         level: g.running ? 'up' : 'off',
         attention: (!g.running && !!g.link) || (g.running && Math.max(g.cpu, guestRam(g)) >= RED_ATTENTION),
         group: g.node,
-        haystack: `${g.name} ${g.vmid} ${g.node} ${g.hostName} ${g.link} ${g.kind === 'lxc' ? 'lxc' : 'vm'}`.toLowerCase(),
+        haystack: foldText(`${g.name} ${g.vmid} ${g.node} ${g.hostName} ${g.link} ${g.kind === 'lxc' ? 'lxc' : 'vm'}`),
         cpu: g.running ? g.cpu : undefined,
         mem: g.running ? g.mem : undefined,
     }));

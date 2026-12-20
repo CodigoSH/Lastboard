@@ -9,6 +9,8 @@
  * whether a service is "slow".
  */
 
+import { foldText } from './foldText';
+
 export interface Beat { status: string; at: string }
 
 /** One service as GET /api/monitor/overview lists it. */
@@ -222,11 +224,11 @@ export const isStateFilter = (v: unknown): v is StateFilter => typeof v === 'str
 export const isSortKey = (v: unknown): v is SortKey => typeof v === 'string' && (SORT_KEYS as readonly string[]).includes(v);
 
 /** What the search box matches: the name, the address and the board it lives on. */
-export const haystack = (r: ServiceRow): string => `${r.name} ${r.url} ${r.board}`.toLowerCase();
+export const haystack = (r: ServiceRow): string => foldText(`${r.name} ${r.url} ${r.board}`);
 
 /** "Running" counts a slow service too: it answers. */
 export function passes(r: ServiceRow, query: string, filter: StateFilter): boolean {
-    const q = query.trim().toLowerCase();
+    const q = foldText(query).trim();
     if (q && !haystack(r).includes(q)) return false;
     switch (filter) {
         case 'up': return r.status === 'up';

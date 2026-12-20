@@ -14,6 +14,12 @@ describe('passes', () => {
     ];
     const names = (q: string, s: Parameters<typeof passes>[2]) => list.filter(x => passes(x, q, s)).map(x => x.name);
 
+    test('typing accents or capitals finds the same unit as typing none', () => {
+        const folded = [u('cafe', { haystack: 'cafe local media' })];
+        for (const q of ['café', 'CAFE', 'Café Local', 'cafe']) expect(folded.filter(x => passes(x, q, 'all')).length).toBe(1);
+        expect(folded.filter(x => passes(x, 'cafeteria', 'all')).length).toBe(0);
+    });
+
     test('every chip', () => {
         expect(names('', 'all')).toEqual(['web', 'db', 'api', 'cache']);
         expect(names('', 'up')).toEqual(['web', 'api']);

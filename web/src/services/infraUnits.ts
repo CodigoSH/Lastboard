@@ -5,6 +5,8 @@
  * DOM, and so the two pages cannot disagree about what "with warnings" means.
  */
 
+import { foldText } from './foldText';
+
 export type UnitLevel = 'up' | 'warn' | 'off';
 export type StatusFilter = 'all' | 'up' | 'off' | 'warn';
 export type SortKey = 'name' | 'state' | 'cpu' | 'mem';
@@ -18,7 +20,7 @@ export interface InfraUnit {
     attention: boolean;
     /** The group it falls under when grouped by something; empty means none. */
     group: string;
-    /** Everything a search may match, lower-cased. */
+    /** Everything a search may match, folded (lower-cased, without accents). */
     haystack: string;
     cpu?: number;
     mem?: number;
@@ -37,7 +39,7 @@ export function isSortKey(v: unknown): v is SortKey {
 
 /** Whether a unit passes the typed text and the chosen state chip. */
 export function passes(u: InfraUnit, query: string, status: StatusFilter): boolean {
-    const q = query.trim().toLowerCase();
+    const q = foldText(query).trim();
     if (q && !u.haystack.includes(q)) return false;
     switch (status) {
         case 'up': return u.level === 'up';

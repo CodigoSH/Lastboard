@@ -1,6 +1,7 @@
 import { containerName, type DockerContainer, type DockerHost } from './dockerShared';
 import { stateLevel, type ContainerStats, type DiskUsage, type HostRows } from './dockerPage';
 import type { InfraUnit } from './infraUnits';
+import { foldText } from './foldText';
 
 /**
  * What the Docker overview shows that is a rule and not a drawing: which
@@ -111,7 +112,7 @@ export function dockerUnits(all: HostRows[], stats: Record<string, ContainerStat
                 level: stateLevel(c.State || c.Status),
                 attention: attentionReason(c, !!link, s) !== null,
                 group: c.Project || '',
-                haystack: `${name} ${c.Image || ''} ${c.Project || ''} ${(c.ID || '').slice(0, 12)} ${h.host.name} ${link}`.toLowerCase(),
+                haystack: foldText(`${name} ${c.Image || ''} ${c.Project || ''} ${(c.ID || '').slice(0, 12)} ${h.host.name} ${link}`),
                 cpu: s?.CPUPercent,
                 mem: s?.MemUsed,
             });

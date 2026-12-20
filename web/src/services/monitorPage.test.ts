@@ -109,6 +109,13 @@ describe('the inventory', () => {
         expect(passes(rows[0], 'media', 'all')).toBe(true);
         expect(passes(rows[0], 'nextcloud', 'all')).toBe(false);
     });
+    test('search ignores accents in what is typed and in the name', () => {
+        const cafe = row({ name: 'Café local', board: 'Años' });
+        expect(passes(cafe, 'cafe', 'all')).toBe(true);
+        expect(passes(cafe, 'CAFÉ', 'all')).toBe(true);
+        expect(passes(cafe, 'anos', 'all')).toBe(true);
+        expect(passes(cafe, 'tienda', 'all')).toBe(false);
+    });
     test('the chips are the three states, and a slow service still counts as running', () => {
         const slow = row({ name: 's', latency_ms: 2000, avg_ms_24h: 300 });
         expect(passes(slow, '', 'up')).toBe(true);

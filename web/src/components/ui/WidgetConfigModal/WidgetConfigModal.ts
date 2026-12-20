@@ -68,6 +68,7 @@ import {
     fetchAgentVersion,
     shortId,
 } from '../../../services/dockerShared';
+import { foldText } from '../../../services/foldText';
 
 const DRAG_HANDLE = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>`;
 
@@ -1223,9 +1224,9 @@ class WidgetConfigModal extends HTMLElement {
         // of them to make scanning slow.
         const hostSearch = root.getElementById('docker-host-search') as HTMLInputElement | null;
         hostSearch?.addEventListener('input', () => {
-            const q = hostSearch.value.trim().toLowerCase();
+            const q = foldText(hostSearch.value).trim();
             root.querySelectorAll<HTMLElement>('.host-item[data-host-id]').forEach(row => {
-                const name = row.querySelector('.host-name')?.textContent?.toLowerCase() || '';
+                const name = foldText(row.querySelector('.host-name')?.textContent || '');
                 row.style.display = !q || name.includes(q) ? '' : 'none';
             });
         });
@@ -1351,7 +1352,7 @@ class WidgetConfigModal extends HTMLElement {
                     const kind = g.kind === 'lxc' ? 'LXC' : 'VM';
                     return `
             <div class="docker-container-row px-machine-row" data-key="${esc(key)}" data-id="${g.vmid}" data-name="${esc(g.name)}"
-                 data-search="${esc((g.name + ' ' + g.vmid + ' ' + g.node).toLowerCase())}">
+                 data-search="${esc(foldText(g.name + ' ' + g.vmid + ' ' + g.node))}">
                 <span class="row-grip" role="button" tabindex="0"
                       aria-label="${esc(i18n.t('widget.drag_to_arrange'))}" title="${esc(i18n.t('widget.drag_to_arrange'))}">${DRAG_HANDLE}</span>
                 <input type="checkbox" class="px-machine tick"
@@ -1430,7 +1431,7 @@ class WidgetConfigModal extends HTMLElement {
         const root = this.shadowRoot;
         if (!root) return;
         const split = !!root.querySelector('.docker-split');
-        const q = ((root.getElementById('px-search') as HTMLInputElement | null)?.value || '').trim().toLowerCase();
+        const q = foldText((root.getElementById('px-search') as HTMLInputElement | null)?.value || '').trim();
 
         root.querySelectorAll<HTMLElement>('.px-host-group').forEach(group => {
             const thisHost = !split || group.dataset.hostId === this._pxSelectedHost;
@@ -1722,7 +1723,7 @@ class WidgetConfigModal extends HTMLElement {
 
         const host = this._dockerSelectedHost;
         const search = root.getElementById('docker-search') as HTMLInputElement | null;
-        const q = (search?.value || '').trim().toLowerCase();
+        const q = foldText(search?.value || '').trim();
 
         root.querySelectorAll<HTMLElement>('.docker-host-group').forEach(group => {
             const thisHost = !host || group.dataset.hostId === host;
@@ -1758,7 +1759,7 @@ class WidgetConfigModal extends HTMLElement {
         const name = containerName(c);
 
         return `
-            <div class="docker-container-row" data-key="${esc(key)}" data-sid="${esc(sid)}" data-name="${esc(name)}" data-search="${esc((name + ' ' + c.Image).toLowerCase())}">
+            <div class="docker-container-row" data-key="${esc(key)}" data-sid="${esc(sid)}" data-name="${esc(name)}" data-search="${esc(foldText(name + ' ' + c.Image))}">
                 <span class="row-grip" role="button" tabindex="0"
                       aria-label="${esc(i18n.t('widget.drag_to_arrange'))}" title="${esc(i18n.t('widget.drag_to_arrange'))}">${DRAG_HANDLE}</span>
                 <input type="checkbox" class="docker-container tick"

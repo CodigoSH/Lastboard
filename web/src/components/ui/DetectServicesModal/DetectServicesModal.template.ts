@@ -1,5 +1,6 @@
 import { escapeHtml as e, safeImageSrc } from '../../../services/escape';
 import type { GroupBy, ProposalNote } from '../../../services/discoverServices';
+import { foldText } from '../../../services/foldText';
 
 /**
  * The window that lists what a host's containers could become on the board.
@@ -128,7 +129,7 @@ const act = (cls: string, label: string): string => `<button type="button" class
  * inputs of a row to add are folded away until it is edited, because nearly nobody edits.
  */
 export function rowHtml(r: RowView, t: T): string {
-    const head = `<div class="row row--${r.group}" data-key="${e(r.key)}" data-group="${r.group}" data-search="${e(`${r.name} ${r.key}`.toLowerCase())}">`;
+    const head = `<div class="row row--${r.group}" data-key="${e(r.key)}" data-group="${r.group}" data-search="${e(foldText(`${r.name} ${r.key}`))}">`;
     const note = noteText(r.note, t) ? `<span class="chip" title="${e(noteText(r.note, t))}">${e(noteText(r.note, t))}</span>` : '';
     if (r.group === 'linked') {
         return `${head}

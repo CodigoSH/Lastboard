@@ -52,6 +52,13 @@ describe('filterSelectOptions', () => {
         { value: 'proxmox', label: 'Proxmox VE' },
     ];
 
+    it('matches a label whatever the accents, on either side', () => {
+        const accented: SelectOption[] = [{ value: 'a', label: 'Café' }, { value: 'b', label: 'Cafe bar' }, { value: 'c', label: 'Té' }];
+        expect(filterSelectOptions(accented, 'cafe').map(o => o.value)).toEqual(['a', 'b']);
+        expect(filterSelectOptions(accented, 'CAFÉ').map(o => o.value)).toEqual(['a', 'b']);
+        expect(filterSelectOptions(accented, 'te').map(o => o.value)).toEqual(['c']);
+    });
+
     it('returns the list untouched for an empty query', () => {
         expect(filterSelectOptions(options, '')).toEqual(options);
         expect(filterSelectOptions(options, '   ')).toEqual(options);

@@ -35,6 +35,7 @@ import type { BoardItem, SectionToPlace } from '../../../services/placeServices'
 import { safeImageSrc } from '../../../services/escape';
 import { addressLineHtml, detectHtml, headHtml, listHtml, sectionStatus, sectionStatusHtml, healthText, previewHtml, sectionPlaceholder, type PreviewSection, type RowView, type Source, type WindowView } from './DetectServicesModal.template';
 import css from './DetectServicesModal.css' with { type: 'text' };
+import { foldText } from '../../../services/foldText';
 
 /** What a row holds while the window is open: what the person typed is kept apart from what was proposed. */
 interface RowState {
@@ -712,7 +713,7 @@ class DetectServicesModal extends HTMLElement {
 
     /** Narrows the list to what the search matches; a folded group opens while there is a search, and a group with nothing left is not shown. */
     private filter(query: string): void {
-        const q = query.trim().toLowerCase();
+        const q = foldText(query).trim();
         for (const r of this.shadowRoot?.querySelectorAll<HTMLElement>('.row') ?? []) r.hidden = !!q && !(r.dataset.search ?? '').includes(q);
         for (const g of this.shadowRoot?.querySelectorAll<HTMLElement>('.group') ?? []) {
             const rows = g.querySelector<HTMLElement>('.group__rows');
