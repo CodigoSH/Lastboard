@@ -155,25 +155,23 @@ const footButton = (id: string, label: string, drawing: string) =>
     `<button type="button" class="look-btn" id="${id}" title="${esc(t(label))}" aria-label="${esc(t(label))}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${drawing}</svg></button>`;
 
-const stepButton = (id: string, label: string, sign: string) =>
-    `<button type="button" class="look-step" id="${id}" title="${esc(t(label))}" aria-label="${esc(t(label))}">${sign}</button>`;
-
 /**
  * The size the widget is tried at, above the preview: the sizes it is usually given, drawn as the cells they take, and
- * a step each way for the width and the height. Hidden until there is a widget to try it on.
+ * beside them every size the board allows as a grid of cells (the cell the widget has on the board is marked, and
+ * going back to it is choosing it). Hidden until there is a widget to try it on.
  */
 function sizeBar(): string {
-    const arrows = (vertical: boolean) => `<svg class="look-size__axis" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${vertical ? ' style="transform:rotate(90deg)"' : ''}><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>`;
+    const cell = (w: number, h: number) =>
+        `<button type="button" class="look-cell" data-w="${w}" data-h="${h}" tabindex="-1" aria-label="${cellsLabel({ w, h })}"></button>`;
+    let grid = '';
+    for (let h = 1; h <= MAX_H; h++) for (let w = 1; w <= MAX_W; w++) grid += cell(w, h);
     return `<div class="look-size" id="look-size" role="group" aria-label="${esc(t('widget.preview.size'))}" hidden>
-        <div class="look-size__sizes">${SIZE_SHORTCUTS.map(c =>
-            `<button type="button" class="look-size__btn" data-w="${c.w}" data-h="${c.h}" aria-pressed="false" title="${cellsLabel(c)}" aria-label="${cellsLabel(c)}">${sizeIcon(c)}</button>`).join('')}</div>
-        <div class="look-size__steps">
-            <span class="look-size__axis-group" role="group" aria-label="${esc(t('widget.preview.width'))}">${arrows(false)}${stepButton('look-w-dec', 'widget.preview.width', '−')}${stepButton('look-w-inc', 'widget.preview.width', '+')}</span>
-            <output id="look-size-out" dir="ltr"></output>
-            <span class="look-size__axis-group" role="group" aria-label="${esc(t('widget.preview.height'))}">${arrows(true)}${stepButton('look-h-dec', 'widget.preview.height', '−')}${stepButton('look-h-inc', 'widget.preview.height', '+')}</span>
-            <button type="button" class="look-step look-size__reset" id="look-size-reset" title="${esc(t('widget.preview.size_reset'))}" aria-label="${esc(t('widget.preview.size_reset'))}" hidden>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+        <div class="look-size__row">
+            <div class="look-size__sizes">${SIZE_SHORTCUTS.map(c =>
+                `<button type="button" class="look-size__btn" data-w="${c.w}" data-h="${c.h}" aria-pressed="false" title="${cellsLabel(c)}" aria-label="${cellsLabel(c)}">${sizeIcon(c)}</button>`).join('')}</div>
+            <div class="look-size__pick" id="look-size-pick" dir="ltr" style="--cols:${MAX_W}" title="${esc(t('widget.preview.size_reset'))}">${grid}</div>
         </div>
+        <output id="look-size-out" dir="ltr"></output>
     </div>`;
 }
 
@@ -536,19 +534,30 @@ function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<stri
     const bar = (host.getRootNode() as ShadowRoot).getElementById?.('look-size') ?? null;
     const shownCells = (): Cells => cells ?? (board ? { w: board.cols, h: board.rows } : { w: 1, h: 1 });
 
+    const pick = bar?.querySelector<HTMLElement>('#look-size-pick') ?? null;
+    const pickCells = pick ? [...pick.querySelectorAll<HTMLButtonElement>('.look-cell')] : [];
+    const at = (b: HTMLElement): Cells => ({ w: Number(b.dataset.w), h: Number(b.dataset.h) });
+    /** What the cells light up as: the size under the pointer or the focus, else the one tried. */
+    const light = (over: Cells | null) => {
+        const now = shownCells(), shown = over ?? now;
+        for (const b of pickCells) {
+            const c = at(b);
+            b.classList.toggle('on', c.w <= now.w && c.h <= now.h);
+            b.classList.toggle('hot', !!over && c.w <= over.w && c.h <= over.h);
+            b.classList.toggle('home', !!board && c.w === board.cols && c.h === board.rows);
+            b.tabIndex = sameCells(c, now) ? 0 : -1;
+        }
+        bar!.querySelector('#look-size-out')!.textContent = cellsLabel(shown);
+    };
+
     const syncBar = () => {
         if (!bar || !board) return;
         const now = shownCells();
         bar.hidden = false;
         for (const b of bar.querySelectorAll<HTMLButtonElement>('.look-size__btn')) {
-            b.setAttribute('aria-pressed', String(sameCells(now, { w: Number(b.dataset.w), h: Number(b.dataset.h) })));
+            b.setAttribute('aria-pressed', String(sameCells(now, at(b))));
         }
-        bar.querySelector('#look-size-out')!.textContent = cellsLabel(now);
-        (bar.querySelector('#look-w-dec') as HTMLButtonElement).disabled = now.w <= 1;
-        (bar.querySelector('#look-w-inc') as HTMLButtonElement).disabled = now.w >= MAX_W;
-        (bar.querySelector('#look-h-dec') as HTMLButtonElement).disabled = now.h <= 1;
-        (bar.querySelector('#look-h-inc') as HTMLButtonElement).disabled = now.h >= MAX_H;
-        (bar.querySelector('#look-size-reset') as HTMLElement).hidden = cells === null;
+        light(null);
     };
 
     /** Tries another size: the board's own again when it is the one the tile has. */
@@ -559,15 +568,25 @@ function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<stri
         if (last) paint(...last);
     };
     bar?.addEventListener('click', e => {
-        const b = (e.target as HTMLElement).closest('button');
-        if (!b || b.disabled) return;
-        const now = shownCells();
-        if (b.classList.contains('look-size__btn')) choose({ w: Number(b.dataset.w), h: Number(b.dataset.h) });
-        else if (b.id === 'look-size-reset') choose(null);
-        else if (b.id === 'look-w-dec') choose({ ...now, w: now.w - 1 });
-        else if (b.id === 'look-w-inc') choose({ ...now, w: now.w + 1 });
-        else if (b.id === 'look-h-dec') choose({ ...now, h: now.h - 1 });
-        else if (b.id === 'look-h-inc') choose({ ...now, h: now.h + 1 });
+        const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.look-size__btn, .look-cell');
+        if (b) choose(at(b));
+    });
+    pick?.addEventListener('pointerover', e => {
+        const b = (e.target as HTMLElement).closest<HTMLElement>('.look-cell');
+        if (b) light(at(b));
+    });
+    pick?.addEventListener('pointerleave', () => light(null));
+    pick?.addEventListener('focusin', e => light(at(e.target as HTMLElement)));
+    pick?.addEventListener('focusout', () => light(null));
+    // One stop for the tab key, and the arrows move between the cells.
+    pick?.addEventListener('keydown', e => {
+        const from = at(e.target as HTMLElement);
+        const step: Record<string, [number, number]> = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
+        const d = step[e.key];
+        if (!d) return;
+        e.preventDefault();
+        const to = clampCells({ w: from.w + d[0], h: from.h + d[1] });
+        pickCells.find(b => sameCells(at(b), to))?.focus();
     });
 
     const take = () => {

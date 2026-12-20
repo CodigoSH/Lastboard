@@ -346,18 +346,10 @@ dialog.dialog--side .actions app-button {
     flex-direction: column;
     gap: 6px;
     flex: none;
+    align-items: center;
 }
 
 .look-size[hidden] { display: none; }
-
-.look-size__sizes,
-.look-size__steps {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 6px;
-}
 
 .look-size__btn {
     display: flex;
@@ -377,38 +369,59 @@ dialog.dialog--side .actions app-button {
 .look-size__btn:hover { border-color: rgba(var(--accent-rgb), 0.5); color: var(--text-main); }
 .look-size__btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 
-.look-size__axis-group {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-}
-
-.look-size__axis { width: 14px; height: 14px; color: var(--text-dim); margin-inline-end: 2px; }
-
-.look-step {
+/* Every size the board allows, as cells: the ones the size takes are filled, the ones under the pointer are lit. */
+.look-size__row {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
+    gap: 14px;
+}
+
+.look-size__sizes {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 6px;
+}
+
+.look-size__pick {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), 16px);
+    gap: 3px;
+}
+
+.look-cell {
+    position: relative;
+    width: 16px;
+    height: 16px;
     padding: 0;
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: 3px;
     background: transparent;
-    color: var(--text-main);
-    font: inherit;
-    font-size: 15px;
-    line-height: 1;
     cursor: pointer;
 }
 
-.look-step svg { width: 14px; height: 14px; }
-.look-step:hover:not(:disabled) { border-color: rgba(var(--accent-rgb), 0.5); }
-.look-step:disabled { opacity: 0.35; cursor: default; }
-.look-step[hidden] { display: none; }
+.look-cell.on { background: rgba(var(--accent-rgb), 0.45); border-color: var(--accent); }
+.look-cell.hot { background: rgba(var(--accent-rgb), 0.25); border-color: rgba(var(--accent-rgb), 0.7); }
+.look-cell.on.hot { background: rgba(var(--accent-rgb), 0.6); }
 
-.look-size__btn:focus-visible,
-.look-step:focus-visible {
+/* The size the widget has on the board. */
+.look-cell.home::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--text-main);
+}
+
+.look-cell:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.look-size__btn:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }

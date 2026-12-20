@@ -1525,8 +1525,6 @@
   "widget.look.density_loose": "Свободная",
   "widget.look.preview": "Виджет с выбираемым видом",
   "widget.preview.size": "Размер предпросмотра",
-  "widget.preview.width": "Ширина",
-  "widget.preview.height": "Высота",
   "widget.preview.size_reset": "Размер на доске",
   "widget.look.view": "Вид",
   "widget.look.view_day": "День",

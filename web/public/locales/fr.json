@@ -1525,8 +1525,6 @@
   "widget.look.density_loose": "Aérée",
   "widget.look.preview": "Le widget avec l’apparence en cours de choix",
   "widget.preview.size": "Taille de l’aperçu",
-  "widget.preview.width": "Largeur",
-  "widget.preview.height": "Hauteur",
   "widget.preview.size_reset": "Taille sur le tableau",
   "widget.look.view": "Vue",
   "widget.look.view_day": "Jour",
