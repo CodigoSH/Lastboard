@@ -82,6 +82,21 @@ describe('the demo answers for the API', () => {
         expect(await a.delete('/api/monitor/history?item_id=1')).toEqual({ ok: true, deleted: 0 });
     });
 
+    test('a muted service shows it in the overview, with its end or none, until it is turned back on', async () => {
+        const a = await api();
+        type Row = { item_id: number; muted: boolean; muted_until: string | null };
+        const first = (await a.get<Row[]>('/api/monitor/overview'))[0];
+        expect(first.muted).toBe(false);
+        const timed = await a.post<{ muted: boolean; muted_until: string | null }>('/api/monitor/mute', { item_id: first.item_id, minutes: 5 });
+        expect(timed.muted).toBe(true);
+        expect(Date.parse(timed.muted_until ?? '') - Date.now()).toBeGreaterThan(4 * 60_000);
+        expect((await a.get<Row[]>('/api/monitor/overview')).find(r => r.item_id === first.item_id)?.muted).toBe(true);
+        expect((await a.post<{ muted_until: string | null }>('/api/monitor/mute', { item_id: first.item_id, minutes: 0 })).muted_until).toBeNull();
+        expect((await a.get<Row[]>('/api/monitor/overview')).find(r => r.item_id === first.item_id)).toMatchObject({ muted: true, muted_until: null });
+        await a.delete(`/api/monitor/mute?item_id=${first.item_id}`);
+        expect((await a.get<Row[]>('/api/monitor/overview')).find(r => r.item_id === first.item_id)?.muted).toBe(false);
+    });
+
     test('the Server Health reading drifts but keeps its shape', async () => {
         const a = await api();
         const r = await a.get<{ ok: boolean; stats: Record<string, number | string> }>('/api/widget/7/remote-stats');

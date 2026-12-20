@@ -35,6 +35,9 @@ export interface ServiceRow {
     uptime_7d: number;
     uptime_30d: number;
     avg_ms_24h: number | null;
+    /** Its alerts are held back; `muted_until` is when that ends, null for until they are turned back on. */
+    muted: boolean;
+    muted_until: string | null;
 }
 
 /** One outage, as GET /api/monitor/incidents (or one service's history) lists it. */
@@ -86,6 +89,8 @@ export function readRow(raw: Partial<ServiceRow> & { item_id: number }): Service
         uptime_7d: num(raw.uptime_7d, -1),
         uptime_30d: num(raw.uptime_30d, -1),
         avg_ms_24h: typeof raw.avg_ms_24h === 'number' ? raw.avg_ms_24h : null,
+        muted: raw.muted === true,
+        muted_until: typeof raw.muted_until === 'string' ? raw.muted_until : null,
     };
 }
 

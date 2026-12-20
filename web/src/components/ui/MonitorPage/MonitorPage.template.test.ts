@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
-    attentionHtml, certText, cardHtml, causeCode,chartCardForFleet, causeText, checksTabHtml, downLine, moreHtml, outageServiceCardHtml, outageServiceTableHtml, outageSpan, outageTableHtml, CHECK_LINES, OUTAGE_LINES, drawerFooterHtml, drawerHeadHtml, inventoryHtml, kpisHtml, latestOutagesBoxHtml, listHeadHtml, lowestBoxHtml,
+    attentionHtml, certText, cardHtml, causeCode,chartCardForFleet, causeText, checksTabHtml, downLine, moreHtml, outageServiceCardHtml, outageServiceTableHtml, outageSpan, outageTableHtml, CHECK_LINES, OUTAGE_LINES, drawerFooterHtml, drawerHeadHtml, muteMark, inventoryHtml, kpisHtml, latestOutagesBoxHtml, listHeadHtml, lowestBoxHtml,
     monitoringKpi, outageRowHtml, outagesPanelHtml, outagesTabHtml, rowHtml, stateChips, summaryHtml, summaryTabHtml, type Fmt, type MonitoringSetup, type ServiceView, type T,
 } from './MonitorPage.template';
 import { attentionList, certOf, fleetTotals,groupRows, readRow, RANGES, type Outage, type ServiceRow } from '../../../services/monitorPage';
@@ -8,7 +8,7 @@ import { attentionList, certOf, fleetTotals,groupRows, readRow, RANGES, type Out
 const t: T = (key, params) => `[${key}${params ? ':' + Object.entries(params).map(([k, v]) => `${k}=${v}`).join(',') : ''}]`;
 const fmt: Fmt = {
     num: n => `N(${n})`, avail: (p, d) => (p < 0 ? '—' : `A(${p}${d !== undefined ? ',' + d : ''})`), ms: n => (n === null ? '—' : `M(${n})`),
-    span: s => `S(${s})`, one: s => `O(${s})`, ago: iso => (iso === 'now' ? '' : `G(${iso})`), date: iso => `D(${iso})`, clock: iso => `C(${iso})`,
+    span: s => `S(${s})`, one: s => `O(${s})`, ago: iso => (iso === 'now' ? '' : `G(${iso})`), date: iso => `D(${iso})`, clock: iso => `C(${iso})`, minute: iso => `Mi(${iso})`,
 };
 const evil = '<img src=x onerror=alert(1)>';
 
@@ -31,8 +31,8 @@ describe('what comes from the bookmark never becomes markup', () => {
         noMarkup(inventoryHtml(groupRows([bad], true), 'cards', r => view(r), t, fmt), evil);
     });
     test('the panel head and its footer', () => {
-        noMarkup(drawerHeadHtml({ row: bad, face: '' }, t), evil);
-        expect(drawerFooterHtml(bad, t)).not.toContain('<img src=x');
+        noMarkup(drawerHeadHtml({ row: bad, face: '' }, t, fmt), evil);
+        expect(drawerFooterHtml(bad, t, fmt)).not.toContain('<img src=x');
     });
     test('attention and outages carry the name through escaping', () => {
         const items = attentionList([{ ...bad, status: 'down', latency_ms: null }], 'background');
@@ -311,10 +311,33 @@ describe('the panel', () => {
         expect(html).toContain('class="bad"');
         expect(html).toContain('cause_unavailable');
     });
-    test('the footer: open the service (when it has an address) and clear its history', () => {
-        expect(drawerFooterHtml(r, t)).toContain('data-act="visit"');
-        expect(drawerFooterHtml(r, t)).toContain('data-act="clear"');
-        expect(drawerFooterHtml({ ...r, url: '' }, t)).not.toContain('data-act="visit"');
+    test('the footer: open the service (when it has an address) and clear its history, as icons with their names', () => {
+        expect(drawerFooterHtml(r, t, fmt)).toContain('data-act="visit"');
+        expect(drawerFooterHtml(r, t, fmt)).toContain('data-act="clear"');
+        expect(drawerFooterHtml({ ...r, url: '' }, t, fmt)).not.toContain('data-act="visit"');
+        expect(drawerFooterHtml(r, t, fmt)).toContain('aria-label="[monitorpage.open_service]"');
+        expect(drawerFooterHtml(r, t, fmt)).not.toContain('<span>[monitorpage.open_service]</span>');
+    });
+    test('the footer offers to mute, and the menu lists 1, 5 and 10 minutes, a number of the own and until turned on', () => {
+        expect(drawerFooterHtml(r, t, fmt)).toContain('data-act="mute-menu"');
+        expect(drawerFooterHtml(r, t, fmt)).not.toContain('role="menu"');
+        const open = drawerFooterHtml(r, t, fmt, 'open');
+        for (const m of ['data-mute="1"', 'data-mute="5"', 'data-mute="10"', 'data-mute="custom"', 'data-mute="0"']) expect(open).toContain(m);
+        const custom = drawerFooterHtml(r, t, fmt, 'custom');
+        expect(custom).toContain('id="mute-min"');
+        expect(custom).toContain('data-act="mute-go"');
+    });
+    test('a muted service offers to turn its alerts back on, wears a bell and says until when', () => {
+        const until = { ...r, muted: true, muted_until: '2026-12-20T10:00:00Z' };
+        expect(drawerFooterHtml(until, t, fmt)).toContain('data-act="unmute"');
+        expect(drawerFooterHtml(until, t, fmt)).not.toContain('data-act="mute-menu"');
+        expect(drawerFooterHtml(until, t, fmt, 'open')).not.toContain('role="menu"');
+        expect(muteMark(until, t, fmt)).toContain('monitorpage.muted_until:time=Mi(2026-12-20T10:00:00Z)');
+        expect(muteMark({ ...r, muted: true, muted_until: null }, t, fmt)).toContain('aria-label="[monitorpage.muted]"');
+        expect(muteMark(r, t, fmt)).toBe('');
+        expect(cardHtml(view(until), t, fmt)).toContain('mute-ic');
+        expect(rowHtml(view(until), t, fmt)).toContain('mute-ic');
+        expect(cardHtml(view(r), t, fmt)).not.toContain('mute-ic');
     });
 });
 

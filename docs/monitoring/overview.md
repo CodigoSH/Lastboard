@@ -100,7 +100,7 @@ Every monitored service as cards or as a list. A card has the service's icon, it
 
 ![A service opened in its side panel: availability over a day, a week and a month, and its response chart](../assets/monitor-service.png)
 
-Choosing a service opens a **side panel** with three tabs: **Summary** (availability over 24 hours, 7 days and 30 days, the response chart for the range you pick, the heartbeat and the facts: last check, result, response, 24-hour mean, check interval and alert threshold), **Outages** (that service's, over the 30 days kept: the fifteen most pressing, and **View all** for the rest) and **Checks** (the fifteen latest, newest first, with when, how fast and how it went — *Correct* or the cause in words, the HTTP code as a tooltip — and **View all** for every one still kept, which opens in a window that reads them 300 at a time and asks for **Show more** when there are more). The panel's footer opens the service and **clears its history** after asking.
+Choosing a service opens a **side panel** with three tabs: **Summary** (availability over 24 hours, 7 days and 30 days, the response chart for the range you pick, the heartbeat and the facts: last check, result, response, 24-hour mean, check interval and alert threshold), **Outages** (that service's, over the 30 days kept: the fifteen most pressing, and **View all** for the rest) and **Checks** (the fifteen latest, newest first, with when, how fast and how it went — *Correct* or the cause in words, the HTTP code as a tooltip — and **View all** for every one still kept, which opens in a window that reads them 300 at a time and asks for **Show more** when there are more). The panel's footer has two icons at its end, one that opens the service and one that **clears its history** after asking, and at its start the button that [mutes its alerts](#muting-a-service).
 
 ### Outages
 
@@ -197,6 +197,17 @@ An alert counts as given **only once the channel takes it**, and Lastboard keeps
 - **A channel turned off before the service comes back** is not sent the recovery later, and the next outage reaches it as a new one once it is back on.
 - **A bookmark whose check you turn off and on again within a day** is still told of the recovery, without how long the outage lasted. After a day its outage is forgotten.
 - **An account taken out of 24/7 monitoring** (or one that loses permission to monitor) forgets its outages at once: watched again, it is told of what is down then, not of a recovery weeks later.
+
+### Muting a service
+
+When you are working on a service you do not want to be told it is down. In the service's side panel, the **Mute alerts** button at the start of the footer slides out when the pointer comes to the footer (on a touch screen it is always there) and offers **1, 5 or 10 minutes**, **Custom…** (a number of minutes, up to a week) or **Until I turn them back on**.
+
+- **Only alerts are held back.** Checks and history go on as before, so the outage is in the history and the chart.
+- **It covers everything said about that service:** its outages, its recoveries and its [certificate warnings](#certificates).
+- **When a mute with an end is over**, a service that is still down is told of then, as any outage is; one that came back in the meantime is told of nothing, neither the outage nor the recovery. A certificate warning that still applies goes out then too.
+- **A recovery during the mute is not sent**, and the next outage reaches your channels as a new one.
+- A muted service wears a bell on its card and its row, and its panel says until when. **Turn alerts back on** ends the mute at once.
+- A mute is kept by the server, so a restart does not end it, and it goes with the bookmark if you delete it. It takes the same permission as clearing the history, and each account mutes only its own services.
 
 **Lastboard cannot tell you that it is down itself**, or that its machine or its network is. If that matters, have something outside that machine ask for `/api/health`, which answers without signing in.
 

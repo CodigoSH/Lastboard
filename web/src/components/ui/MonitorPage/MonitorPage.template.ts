@@ -33,6 +33,8 @@ export interface Fmt {
     date: (iso: string) => string;
     /** A clock time, to the second. */
     clock: (iso: string) => string;
+    /** A moment to the minute: when a mute ends, where seconds would only be noise. */
+    minute: (iso: string) => string;
 }
 
 const e = escapeHtml;
@@ -352,9 +354,20 @@ export function beatsHtml(row: ServiceRow, t: T, fmt: Fmt, n = BEATS, cls = 'bea
 
 const attrs = (v: ServiceView): string => `data-id="${v.row.item_id}"`;
 
+/** What a muted service says about it, in words: until when, or that it lasts until turned off. */
+export const muteText = (r: ServiceRow, t: T, fmt: Fmt): string =>
+    r.muted_until ? t('monitorpage.muted_until', { time: fmt.minute(r.muted_until) }) : t('monitorpage.muted');
+
+/** The bell a muted service wears on its card and its row; nothing for one that is not. */
+export function muteMark(r: ServiceRow, t: T, fmt: Fmt): string {
+    if (!r.muted) return '';
+    const text = muteText(r, t, fmt);
+    return `<span class="mute-ic" role="img" title="${e(text)}" aria-label="${e(text)}">${icon('bellOff', 13)}</span>`;
+}
+
 export function cardHtml(v: ServiceView, t: T, fmt: Fmt): string {
     const r = v.row, st = stateOf(r), down = st === 'down';
-    const tail = `${r.uptime_pct >= 0 ? `<span class="chip${down ? ' chip--bad' : ''}">${e(fmt.avail(r.uptime_pct))}</span>` : ''}${dotOf(r)}`;
+    const tail = `${muteMark(r, t, fmt)}${r.uptime_pct >= 0 ? `<span class="chip${down ? ' chip--bad' : ''}">${e(fmt.avail(r.uptime_pct))}</span>` : ''}${dotOf(r)}`;
     // Every card has the same three layers: the address, a status block of a fixed height, and the heartbeat at the foot.
     // What the status block holds changes — the response, why it is down, or that nothing was checked — and the heartbeat does not move.
     let status: string, beats = '';
@@ -382,7 +395,7 @@ export function cardHtml(v: ServiceView, t: T, fmt: Fmt): string {
 export function rowHtml(v: ServiceView, t: T, fmt: Fmt): string {
     const r = v.row, st = stateOf(r);
     return `<button type="button" class="tr${st === 'down' ? ' is-off' : ''}${v.selected ? ' is-sel' : ''}" ${attrs(v)}>
-        ${dotOf(r)}<span class="nm">${faceHtml(v.face)} ${e(r.name) || '—'}</span>
+        ${dotOf(r)}<span class="nm">${faceHtml(v.face)} ${e(r.name) || '—'}${muteMark(r, t, fmt)}</span>
         <span class="cell tech" dir="ltr">${e(r.url || '—')}</span><span class="cell">${e(t(STATE_KEYS[st]))}</span>
         <span class="cell">${e(fmt.avail(r.uptime_pct))}</span><span class="cell">${e(fmt.ms(r.latency_ms))}</span>${beatsHtml(r, t, fmt, 24)}
     </button>`;
@@ -447,12 +460,12 @@ export interface DrawerHeadData {
     face: string;
 }
 
-export function drawerHeadHtml(d: DrawerHeadData, t: T): string {
+export function drawerHeadHtml(d: DrawerHeadData, t: T, fmt: Fmt): string {
     const r = d.row, st = stateOf(r);
     return `<div class="dr__t"><span class="face face--lg">${d.face ? `<img src="${e(d.face)}" alt="">` : FACE_NONE}</span>
             <h2 title="${e(r.name)}">${e(r.name) || '—'}</h2>
             <button type="button" class="ibtn" id="dr-close" aria-label="${e(t('general.close'))}" title="${e(t('general.close'))}">${icon('x', 16)}</button></div>
-        <div class="dr__chips">${stateDot(toneOf(r), t(STATE_KEYS[st]))}${r.url ? `<span class="chip">${tech(r.url)}</span>` : ''}${r.board ? `<span class="chip">${e(r.board)}</span>` : ''}</div>`;
+        <div class="dr__chips">${stateDot(toneOf(r), t(STATE_KEYS[st]))}${r.url ? `<span class="chip">${tech(r.url)}</span>` : ''}${r.board ? `<span class="chip">${e(r.board)}</span>` : ''}${r.muted ? `<span class="chip chip--mute">${icon('bellOff', 12)}${e(muteText(r, t, fmt))}</span>` : ''}</div>`;
 }
 
 /** The three windows, the chart, the heartbeat and the facts. */
@@ -520,8 +533,35 @@ export function checksTabHtml(checks: Check[], retentionSec: number, t: T, fmt: 
         ${newest.length ? `<div class="card tasks">${head}${lines}</div>${all ? '' : moreHtml('all-checks', newest.length, Math.max(total, every.length), t, fmt)}` : emptyHtml(t('monitor.no_data_yet'))}`;
 }
 
-export function drawerFooterHtml(row: ServiceRow, t: T): string {
-    const btn = (attr: string, label: string, ic: 'link' | 'trash', cls = '') =>
-        `<button type="button" class="act${cls}" ${attr}>${icon(ic, 15)}<span>${e(label)}</span></button>`;
-    return (row.url ? btn('data-act="visit"', t('monitorpage.open_service'), 'link') : '') + btn('data-act="clear"', t('monitor.clear_data'), 'trash', ' act--bad');
+/** How the mute's menu is: shut, listing the lengths, or asking for a number of minutes. */
+export type MuteMenu = 'closed' | 'open' | 'custom';
+
+/** The lengths a mute is offered for, in minutes; the menu adds a number of the person's own and "until turned on". */
+export const MUTE_MINUTES = [1, 5, 10] as const;
+/** The longest a mute with an end may be: what the server accepts. */
+export const MUTE_MAX_MINUTES = 7 * 24 * 60;
+
+function muteMenuHtml(menu: MuteMenu, t: T, fmt: Fmt): string {
+    if (menu === 'closed') return '';
+    const item = (attr: string, label: string) => `<button type="button" class="mmenu__i" role="menuitem" ${attr}>${e(label)}</button>`;
+    const custom = menu === 'custom'
+        ? `<div class="mmenu__c"><input type="number" id="mute-min" min="1" max="${MUTE_MAX_MINUTES}" step="1" inputmode="numeric" placeholder="${e(t('monitorpage.mute_minutes'))}" aria-label="${e(t('monitorpage.mute_minutes'))}">
+            <button type="button" class="act act--go" data-act="mute-go">${e(t('monitorpage.mute'))}</button></div>`
+        : item('data-mute="custom"', t('monitorpage.mute_custom'));
+    return `<div class="mmenu" role="menu">${MUTE_MINUTES.map(m => item(`data-mute="${m}"`, fmt.span(m * 60))).join('')}${custom}<div class="mmenu__sep"></div>${item('data-mute="0"', t('monitorpage.mute_forever'))}</div>`;
+}
+
+/**
+ * Open the service and clear its data are icons at the end; the button that holds back its alerts is at the
+ * start and slides out when the pointer comes to the footer, or stays where it is while it matters (open, or on).
+ */
+export function drawerFooterHtml(row: ServiceRow, t: T, fmt: Fmt, menu: MuteMenu = 'closed'): string {
+    const ico = (attr: string, label: string, ic: 'link' | 'trash', cls = '') =>
+        `<button type="button" class="act act--ico${cls}" ${attr} title="${e(label)}" aria-label="${e(label)}">${icon(ic, 16)}</button>`;
+    const lead = row.muted
+        ? `<div class="mute is-on"><button type="button" class="act act--mute" data-act="unmute">${icon('bell', 15)}<span>${e(t('monitorpage.unmute'))}</span></button></div>`
+        : `<div class="mute${menu === 'closed' ? '' : ' is-open'}"><button type="button" class="act act--mute" data-act="mute-menu" aria-haspopup="menu" aria-expanded="${menu !== 'closed'}">${icon('bellOff', 15)}<span>${e(t('monitorpage.mute'))}</span></button></div>`;
+    return `${lead}${row.muted ? '' : muteMenuHtml(menu, t, fmt)}<span class="pspacer"></span>`
+        + (row.url ? ico('data-act="visit"', t('monitorpage.open_service'), 'link') : '')
+        + ico('data-act="clear"', t('monitor.clear_data'), 'trash', ' act--bad');
 }

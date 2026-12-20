@@ -304,7 +304,24 @@ class DemoService {
         await this.simulateDelay(200);
         if (this.getMonitorSettings().mode === 'off') return [];
         const now = Date.now();
-        return this.monitoredItems().map(m => ({ ...buildOverviewRow(m.id, m.label, now), icon: m.icon }));
+        return this.monitoredItems().map(m => {
+            const until = this.mutes.get(m.id);
+            return { ...buildOverviewRow(m.id, m.label, now), icon: m.icon, muted: until !== undefined && (until === 0 || until > now), muted_until: until ? new Date(until).toISOString() : null };
+        });
+    }
+
+    /** What the visitor muted, by service: when it ends, or 0 for until they turn it back on. It forgets on reload, like the rest of the demo. */
+    private readonly mutes = new Map<number, number>();
+
+    setMute(itemId: number, minutes: number): { muted: boolean; muted_until: string | null } {
+        const until = minutes > 0 ? Date.now() + minutes * 60_000 : 0;
+        this.mutes.set(itemId, until);
+        return { muted: true, muted_until: until ? new Date(until).toISOString() : null };
+    }
+
+    clearMute(itemId: number): { muted: boolean } {
+        this.mutes.delete(itemId);
+        return { muted: false };
     }
 
     async fetchMonitorHistory(itemId: number, range: string): Promise<DemoHistory> {

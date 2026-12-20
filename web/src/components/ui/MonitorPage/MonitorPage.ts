@@ -4,6 +4,7 @@ import { i18n } from '../../../services/i18n';
 import { eventBus, EVENTS } from '../../../services/EventBus';
 import { escapeHtml } from '../../../services/escape';
 import { isTypingTarget, opensSearch } from '../../../services/searchShortcut';
+import { isEnter } from '../../../services/imeKeys';
 import { savingData, whenRefreshing } from '../../../services/refreshClock';
 import { targetTab, type PageTarget } from '../../../services/pageTarget';
 import { heldReading } from '../../../services/infraReadings';
@@ -21,7 +22,7 @@ import {
 } from '../infra/infra.template';
 import '../Select/Select';
 import {
-    attentionHtml, chartCardForFleet, checksTabHtml, drawerFooterHtml, drawerHeadHtml, inventoryHtml, kpisHtml, latestOutagesBoxHtml, lowestBoxHtml,
+    attentionHtml, chartCardForFleet, checksTabHtml, drawerFooterHtml, drawerHeadHtml, MUTE_MAX_MINUTES, type MuteMenu, inventoryHtml, kpisHtml, latestOutagesBoxHtml, lowestBoxHtml,
     noMatchHtml, outageTableHtml, outagesPanelHtml, outagesTabHtml, stateChips, summaryHtml, summaryTabHtml,
     type Fmt, type MonitoringSetup, type ServiceView, type T,
 } from './MonitorPage.template';
@@ -135,6 +136,8 @@ class MonitorPage extends HTMLElement {
     private charts = new Map<string, { spec: ChartSpec; at: number[] }>();
     private last: Written = blank();
     private bodyTab: Tab | '' = '';
+    /** The menu of lengths a mute is offered for, over the footer's button. */
+    private muteMenu: MuteMenu = 'closed';
 
     private _unsubscribeI18n: (() => void) | undefined;
     private _listening = false;
@@ -154,6 +157,7 @@ class MonitorPage extends HTMLElement {
             // The list window answers its own Escape.
             if (this.modalKind) return;
             if (e.key === 'Escape') {
+                if (this.muteMenu !== 'closed') { this.setMuteMenu('closed'); return; }
                 if (this.drawerOpen) this.closeDrawer(); else this.close();
                 return;
             }
@@ -194,6 +198,7 @@ class MonitorPage extends HTMLElement {
             const root = this.shadowRoot!;
             root.addEventListener('click', this.onClick);
             root.addEventListener('input', this.onInput);
+            root.addEventListener('keydown', this.onKey as EventListener);
             root.addEventListener('change', this.onChange);
             root.addEventListener('mousemove', this.onChartMove as EventListener);
             root.addEventListener('mouseout', this.onChartLeave);
@@ -304,6 +309,10 @@ class MonitorPage extends HTMLElement {
             const at = Date.parse(iso);
             return Number.isFinite(at) ? i18n.formatDateTime(new Date(at), { dateStyle: 'medium', timeStyle: 'medium' }) : '—';
         },
+        minute: (iso) => {
+            const at = Date.parse(iso);
+            return Number.isFinite(at) ? i18n.formatDateTime(new Date(at), { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+        },
         clock: (iso) => {
             const at = Date.parse(iso);
             return Number.isFinite(at) ? i18n.formatDateTime(new Date(at), { timeStyle: 'medium' }) : '—';
@@ -358,7 +367,7 @@ class MonitorPage extends HTMLElement {
                 <div class="dr__h"><div id="dr-head"></div><div class="dr__tabs" id="dr-tabs" role="tablist"></div></div>
                 <div class="stale" id="dr-stale"></div>
                 <div class="dr__b" id="dr-body"></div>
-                <div class="dr__f" id="dr-foot"></div>
+                <div class="dr__f dr__f--svc" id="dr-foot"></div>
             </aside>
             <dialog class="mdl" id="mdl" aria-labelledby="mdl-t">
                 <div class="mdl__h"><h3 id="mdl-t"></h3><button type="button" class="ibtn" id="mdl-close" aria-label="${escapeHtml(t('general.close'))}" title="${escapeHtml(t('general.close'))}">${icon('x', 16)}</button></div>
@@ -399,8 +408,21 @@ class MonitorPage extends HTMLElement {
         return !!this.shadowRoot?.querySelector('app-select[open]');
     }
 
+    /** Enter in the box for a number of minutes mutes, as its button does. */
+    private readonly onKey = (e: KeyboardEvent) => {
+        if (isEnter(e) && (e.target as HTMLElement).id === 'mute-min') { e.preventDefault(); void this.muteCustom(); }
+    };
+
     private readonly onClick = (e: Event) => {
         const el = e.target as HTMLElement;
+        // Anywhere but the menu and the button that opens it, a click puts the menu away and goes on to what it was for.
+        if (this.muteMenu !== 'closed' && !el.closest('.mmenu, [data-act="mute-menu"]')) this.setMuteMenu('closed');
+        const lengthOf = el.closest<HTMLElement>('[data-mute]')?.dataset.mute;
+        if (lengthOf !== undefined) {
+            if (lengthOf === 'custom') this.setMuteMenu('custom');
+            else void this.mute(Number(lengthOf));
+            return;
+        }
         if (el.closest('#hp-close')) { this.close(); return; }
         if (el.closest('#hp-refresh')) { void this.load(true); return; }
         if (el.closest('#mdl-close') || el.id === 'mdl') { this.closeModal(); return; }
@@ -448,6 +470,9 @@ class MonitorPage extends HTMLElement {
         if (act === 'settings') { this.openSettings(); return; }
         if (act === 'visit') { const r = this.current(); if (r?.url) window.open(r.url, '_blank', 'noopener'); return; }
         if (act === 'clear') { this.confirmClear(); return; }
+        if (act === 'mute-menu') { this.setMuteMenu(this.muteMenu === 'closed' ? 'open' : 'closed'); return; }
+        if (act === 'mute-go') { void this.muteCustom(); return; }
+        if (act === 'unmute') { void this.unmute(); return; }
         if (act === 'all-outages' || act === 'all-panel-outages' || act === 'all-checks') { this.openModal(act); return; }
         if (act === 'more-checks') { void this.loadChecksPage(false); return; }
 
@@ -510,6 +535,7 @@ class MonitorPage extends HTMLElement {
     private choose(id: number) {
         const same = this.sel === id;
         this.sel = id;
+        this.muteMenu = 'closed';
         if (!same) this.histRange = '24 h';
         // Opening a service is a step; choosing another while one is open is not.
         const wasOpen = this.drawerOpen;
@@ -561,6 +587,7 @@ class MonitorPage extends HTMLElement {
         // The panel was all there was: closing it closes what it was opened over.
         if (this.panelOnly) { this.close(); return; }
         this.drawerOpen = false;
+        this.muteMenu = 'closed';
         this.paintAll();
     }
 
@@ -579,6 +606,48 @@ class MonitorPage extends HTMLElement {
             drawer.open();
             drawer.selectSection('monitoring');
         }, 60);
+    }
+
+    private setMuteMenu(menu: MuteMenu) {
+        this.muteMenu = menu;
+        this.last.dfoot = '';
+        this.paintDrawer();
+        if (menu === 'custom') this.$('dr-foot')?.querySelector<HTMLInputElement>('#mute-min')?.focus();
+    }
+
+    /** Holds back the alerts of the service in the panel for so many minutes; 0 is until they are turned back on. */
+    private async mute(minutes: number) {
+        const r = this.current();
+        if (!r || !Number.isInteger(minutes) || minutes < 0 || minutes > MUTE_MAX_MINUTES) return;
+        this.muteMenu = 'closed';
+        try {
+            const res = await apiService.post<{ muted_until: string | null }>('/api/monitor/mute', { item_id: r.item_id, minutes });
+            r.muted = true;
+            r.muted_until = res?.muted_until ?? null;
+        } catch {
+            eventBus.emit(EVENTS.NOTIFY, { message: this.t('settings.save_error'), type: 'error' });
+        }
+        this.paintAll(true);
+    }
+
+    private async muteCustom() {
+        const box = this.$('dr-foot')?.querySelector<HTMLInputElement>('#mute-min');
+        const minutes = Math.floor(Number(box?.value));
+        if (!box || !(minutes >= 1 && minutes <= MUTE_MAX_MINUTES)) { box?.focus(); return; }
+        await this.mute(minutes);
+    }
+
+    private async unmute() {
+        const r = this.current();
+        if (!r) return;
+        try {
+            await apiService.delete(`/api/monitor/mute?item_id=${r.item_id}`);
+            r.muted = false;
+            r.muted_until = null;
+        } catch {
+            eventBus.emit(EVENTS.NOTIFY, { message: this.t('settings.save_error'), type: 'error' });
+        }
+        this.paintAll(true);
     }
 
     private confirmClear() {
@@ -1031,7 +1100,7 @@ class MonitorPage extends HTMLElement {
         if (!this.drawerOpen || !r) return;
         const t = this.t, fmt = this.fmt;
 
-        const hHtml = drawerHeadHtml({ row: r, face: this.faceOf(r) }, t);
+        const hHtml = drawerHeadHtml({ row: r, face: this.faceOf(r) }, t, fmt);
         if (hHtml !== this.last.dhead) { this.last.dhead = hHtml; head.innerHTML = hHtml; }
 
         const hist = this.histories.get(`${r.item_id}:${this.histRange}`);
@@ -1045,7 +1114,7 @@ class MonitorPage extends HTMLElement {
         ], this.drawerTab, n => fmt.num(n));
         if (tHtml !== this.last.dtabs) { this.last.dtabs = tHtml; tabs.innerHTML = tHtml; }
 
-        const fHtml = drawerFooterHtml(r, t);
+        const fHtml = drawerFooterHtml(r, t, fmt, this.muteMenu);
         if (fHtml !== this.last.dfoot) { this.last.dfoot = fHtml; foot.innerHTML = fHtml; }
 
         let bHtml: string;

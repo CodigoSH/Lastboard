@@ -73,6 +73,10 @@ export async function demoRequest<T>(url: string, options: RequestInit): Promise
         if (url.startsWith('/api/monitor/history') && method === 'DELETE') {
             return { ok: true, deleted: 0 } as any;
         }
+        if (url === '/api/monitor/mute' && method === 'POST') return demoService.setMute(Number(body.item_id), Number(body.minutes) || 0) as any;
+        if (url.startsWith('/api/monitor/mute') && method === 'DELETE') {
+            return demoService.clearMute(parseInt(new URLSearchParams(url.split('?')[1] || '').get('item_id') || '0', 10)) as any;
+        }
         if (url === '/api/monitor/test') return { ok: true } as any;
 
         // Proxmox (Demo: synthetic, see demoProxmox)
