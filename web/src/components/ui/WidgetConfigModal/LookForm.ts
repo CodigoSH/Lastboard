@@ -184,9 +184,12 @@ function sizeHead(): string {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${drawing}</svg></button>`;
     return `<div class="look-size__head" id="look-size-head" hidden>
             <div class="look-size__tools">
-                ${tool('look-size-undo', 'widget.preview.size_undo', '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>')}
-                ${tool('look-size-redo', 'widget.preview.size_redo', '<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>')}
-                ${tool('look-size-reset', 'widget.preview.size_reset', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>')}
+                <span class="look-size__change" id="look-size-change" dir="ltr" hidden></span>
+                <span class="look-size__btns">
+                    ${tool('look-size-undo', 'widget.preview.size_undo', '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>')}
+                    ${tool('look-size-redo', 'widget.preview.size_redo', '<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>')}
+                    ${tool('look-size-reset', 'widget.preview.size_reset', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>')}
+                </span>
             </div>
             <p class="look-size__note" id="look-size-note" aria-live="polite"></p>
         </div>`;

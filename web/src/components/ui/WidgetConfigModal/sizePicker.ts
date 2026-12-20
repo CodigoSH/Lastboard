@@ -37,7 +37,7 @@ const ICONS: Record<string, string> = {
     ok: '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
 };
 
-/** The card's parts: a badge with the sign of the tone, the title with what is behind it, and the change of size. */
+/** The card's parts: a badge with the sign of the tone, and the title with what is behind it. */
 function noteParts(note: SizeNote): HTMLElement[] {
     const badge = document.createElement('span');
     badge.className = 'badge';
@@ -53,12 +53,7 @@ function noteParts(note: SizeNote): HTMLElement[] {
         detail.textContent = note.detail;
         body.append(detail);
     }
-    // Sizes read the same in every language, left to right.
-    const change = document.createElement('span');
-    change.className = 'change';
-    change.dir = 'ltr';
-    change.textContent = `${cellsLabel(note.from)} → ${cellsLabel(note.to)}`;
-    return [badge, body, change];
+    return [badge, body];
 }
 
 /**
@@ -78,6 +73,8 @@ export function sizePicker(root: ShadowRoot, onChange: () => void, note?: (to: C
     /** Back to the size the tile has on the board now (the preview only: nothing on the board is touched). */
     const reset = root.getElementById('look-size-reset') as HTMLButtonElement | null;
     const noteEl = root.getElementById('look-size-note');
+    /** The change of size, on the row of the buttons: sizes read the same in every language, left to right. */
+    const changeEl = root.getElementById('look-size-change');
     const cellButtons = [...pick.querySelectorAll<HTMLButtonElement>('.look-cell')];
     const at = (b: HTMLElement): Cells => ({ w: Number(b.dataset.w), h: Number(b.dataset.h) });
 
@@ -112,6 +109,11 @@ export function sizePicker(root: ShadowRoot, onChange: () => void, note?: (to: C
             if (said) noteEl.append(...noteParts(said));
             noteEl.title = said ? [said.title, said.detail].filter(Boolean).join('. ') : '';
             noteEl.dataset.tone = said?.tone ?? '';
+        }
+        if (changeEl) {
+            changeEl.hidden = !said;
+            changeEl.dataset.tone = said?.tone ?? '';
+            changeEl.textContent = said ? `${cellsLabel(said.from)} → ${cellsLabel(said.to)}` : '';
         }
         const shown = now();
         for (const b of sizes.querySelectorAll<HTMLButtonElement>('.look-size__btn')) {

@@ -526,7 +526,8 @@ dialog.dialog--side .actions app-button {
 
 .look-size__head[hidden] { display: none; }
 .look-size__head > * { pointer-events: auto; }
-.look-size__tools { display: flex; justify-content: flex-end; gap: 6px; min-height: 26px; }
+.look-size__tools { display: flex; align-items: center; gap: 6px; min-height: 26px; }
+.look-size__btns { display: flex; gap: 6px; margin-inline-start: auto; }
 
 .look-size__tool {
     display: flex;
@@ -553,9 +554,9 @@ dialog.dialog--side .actions app-button {
     --tone: var(--accent);
     box-sizing: border-box;
     margin: 0;
-    min-height: 62px;
+    min-height: 66px;
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto 1fr;
     align-items: center;
     gap: 10px;
     padding: 9px 10px;
@@ -588,7 +589,7 @@ dialog.dialog--side .actions app-button {
 
 .look-size__note .badge svg { width: 16px; height: 16px; }
 .look-size__note .body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.look-size__note b { font-weight: 600; letter-spacing: 0.01em; }
+.look-size__note b { font-weight: 600; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .look-size__note .detail {
     font-size: 11px;
@@ -599,15 +600,23 @@ dialog.dialog--side .actions app-button {
     overflow: hidden;
 }
 
-.look-size__note .change {
-    padding: 3px 7px;
-    border: 1px solid color-mix(in srgb, var(--tone) 35%, var(--border));
+/* The change of size sits at the start of the buttons' row, with the tone of the card under it. */
+.look-size__change {
+    --tone: var(--accent);
+    padding: 3px 8px;
+    border: 1px solid color-mix(in srgb, var(--tone) 40%, var(--border));
     border-radius: 999px;
+    background: color-mix(in srgb, var(--tone) 9%, var(--card-bg, var(--surface, var(--canvas))));
     font-size: 11px;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     color: var(--tone);
 }
+
+.look-size__change[hidden] { display: none; }
+.look-size__change[data-tone="warn"] { --tone: var(--warning-color, #f59e0b); }
+.look-size__change[data-tone="info"] { --tone: var(--info-color, #60a5fa); }
+.look-size__change[data-tone="ok"] { --tone: var(--success-color, #22c55e); }
 
 /* A section that gets smaller: what leaves it, shown under the section. */
 .look-ejected {
