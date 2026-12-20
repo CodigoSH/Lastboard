@@ -8,6 +8,7 @@ import { writeLook, type Look } from '../../../services/widgetLook';
 import type { GridItem } from '../../../types';
 import type { LookPreview } from './LookForm';
 import { sizePicker } from './sizePicker';
+import { checkOnBoard, whyNot } from './sizeOnBoard';
 
 export type ItemKind = 'bookmark' | 'section';
 
@@ -32,7 +33,9 @@ const parse = (content: unknown): Record<string, unknown> => {
 export function itemPreview(host: HTMLElement, kind: ItemKind, item: () => { item: GridItem; children?: GridItem[] } | null): LookPreview {
     let last: Look | null = null;
     // A section can be tried at other sizes: what is inside it is placed by the cells it takes. A bookmark has one.
-    const sizes = kind === 'section' ? sizePicker(host.getRootNode() as ShadowRoot, () => { if (last) paint(last); }) : null;
+    const sizes = kind === 'section'
+        ? sizePicker(host.getRootNode() as ShadowRoot, () => { if (last) paint(last); }, to => { const id = item()?.item.id; return id ? whyNot(checkOnBoard(id, to)) : null; })
+        : null;
     const tile = `.bookmark-grid__${kind === 'section' ? 'section' : 'card'}`;
 
     const paint = (look: Look) => {
@@ -83,5 +86,5 @@ export function itemPreview(host: HTMLElement, kind: ItemKind, item: () => { ite
     };
 
     const named = () => kind === 'section' && !!String(parse(item()?.item.content).title ?? '').trim();
-    return { take: () => { if (last) paint(last); }, paint, can: () => null, named };
+    return { take: () => { if (last) paint(last); }, paint, can: () => null, named, size: () => sizes?.cells() ?? null };
 }

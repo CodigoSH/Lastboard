@@ -2,7 +2,7 @@
 
 Every widget has a **Personalize** tab in its settings, where you choose its colors, its title, its background, its border and the size of its letters. Nothing has to be chosen: a widget you leave alone looks like the rest of the board.
 
-Open it in edit mode: the tile's **⋮** menu, **Edit**, **Personalize**. Beside the form, on every tab, is your own widget with the data it has on the board, drawn with what you pick and write as you go, the title and **What to show** included. Under it are three buttons, **Save as a style** (+), **My styles** (the palette) and **Back to the original** (the arrow), and **Save Changes**. Nothing changes on the board until you press **Save Changes**. What has to be asked somewhere else — another city's weather, another server or service, another address — shows once it is saved.
+Open it in edit mode: the tile's **⋮** menu, **Edit**, **Personalize**. Beside the form, on every tab, is your own widget with the data it has on the board, drawn with what you pick and write as you go, the title and **What to show** included. Above it, the sizes to try the preview at; under it, on one row, **Save as a style** (+), **My styles** (the palette) and **Save**. Nothing changes on the board until you press **Save**. What has to be asked somewhere else — another city's weather, another server or service, another address — shows once it is saved.
 
 ![The Personalize tab, with the widget drawn beside it](../assets/w-p-look.png)
 
@@ -99,7 +99,7 @@ Each color row has ten colors and, at the end, one that opens your device's own 
 
 ## Bookmarks and sections
 
-A [bookmark](../getting-started/bookmarks.md) and a section have the same tab, with what applies to them. Their settings show on the side the one you are editing, drawn with what you pick and write, and nothing changes on the board until you press **Save Changes**.
+A [bookmark](../getting-started/bookmarks.md) and a section have the same tab, with what applies to them. Their settings show on the side the one you are editing, drawn with what you pick and write, and nothing changes on the board until you press **Save**.
 
 | Option | What it does |
 | :--- | :--- |
@@ -109,7 +109,13 @@ A [bookmark](../getting-started/bookmarks.md) and a section have the same tab, w
 | **Background**, **Background color**, **Strength**, **Transparency**, **Shadow** | As on a widget. |
 | **Border Color**, **Border Width**, **Style**, **Corners**, **Letter size** | As on a widget. The letter size is that of the title. |
 
-The three buttons under the preview are the same: [saved styles](#saved-styles) serve widgets, bookmarks and sections alike. **Back to the original** puts them as the theme draws them, after you confirm.
+The buttons under the preview are the same: [saved styles](#saved-styles) serve widgets, bookmarks and sections alike. **Back to the original**, the first row of **My styles**, puts them as the theme draws them, after you confirm.
+
+## Size
+
+Above the preview are the usual sizes, one icon each, and **Custom**, which swaps them for a grid of every size: click a cell, or drag over the grid and let go where you want it. The preview is redrawn at that size, because a widget shows different things in a small tile and in a large one. A round arrow in the corner of the preview, shown while the size is not the board's, goes back to the size it has on the board.
+
+The size you pick is the size the widget takes when you press **Save**, if the board has room for it. If it does not (a neighbour is in the way, it is off the edge, or the widget cannot be that small), the arrow turns amber with the reason, and **Save** asks whether to keep everything else and leave the size as it is. A section that gets smaller than its contents asks first, with how many items would leave it for the board. Bookmarks have no size to choose.
 
 ## Good to know
 
@@ -123,10 +129,10 @@ The three buttons under the preview are the same: [saved styles](#saved-styles) 
 A style is the whole look on screen, kept under a name in your account: it is there on every dashboard and every device you sign in on, and your backup carries it. Each one is marked **Widget**, **Bookmark** or **Section**, after what it was saved from, and can only be applied to that kind.
 
 - **Save as a style** (+) keeps what is on screen. Name it and press Enter.
-- **My styles** (the palette) lists them all; those of another kind are greyed out. Click one and confirm to put it on what you are editing; press **Save Changes** to keep it there.
+- **My styles** (the palette) lists them all; those of another kind are greyed out. Click one and confirm to put it on what you are editing; press **Save** to keep it there.
 - **Edit** renames a style and, with **Also replace its look with the current one** ticked, changes it to what is on screen. Tiles that already wear it stay as they are.
 - **Delete** asks first. Tiles that wear it stay as they are.
 
 A style carries everything in the tab except the **View** and the **Warnings**, which belong to each widget. Its data and its options are never touched. You can keep up to 50.
 
-**Back to the original** puts every option of the tab back to its default. Press **Save Changes** to keep it.
+**Back to the original**, the first row of **My styles**, puts every option of the tab back to its default after you confirm. Press **Save** to keep it.

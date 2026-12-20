@@ -4,6 +4,7 @@ import { i18n } from '../../../services/i18n';
 import { cleanWidgetTitle } from '../../../services/widgetTitle';
 import { cellsLabel, MAX_H, MAX_W, SIZE_SHORTCUTS, sizeIcon, type Cells } from '../../../services/previewSize';
 import { sizePicker } from './sizePicker';
+import { checkOnBoard, whyNot } from './sizeOnBoard';
 import { chosenPlace, PLACES_CHEVRON, pillName, weatherPlaces } from '../../../services/weatherPlaces';
 import { userStore } from '../../../store/userStore';
 import { noteFontSize, noteShows } from '../../../widgets/shell/noteFrame';
@@ -205,6 +206,8 @@ interface LookForm {
     shown(): void;
     /** Draws the preview again with what the form holds now. */
     redraw(): void;
+    /** The size tried on the preview, in cells; null while it is the one the tile has on the board. */
+    size(): Cells | null;
 }
 
 /** What is drawn beside the form, and what of it can be drawn otherwise; null for one with only its look. */
@@ -214,6 +217,8 @@ export interface LookPreview {
     can(widgetId: unknown): ReturnType<ReturnType<typeof tilePreview>['can']> | null;
     /** Whether the tile has a name on it to place and colour. */
     named(): boolean;
+    /** The size tried, in cells; null while it is the board's own, or when this tile has no sizes to try. */
+    size(): Cells | null;
 }
 
 /** Wires the tab. */
@@ -224,7 +229,7 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
     const oneName = (l: Look): Look => (isItem(widgetId) && !l.accent && l.ink ? { ...l, accent: l.ink, ink: '' } : l);
     let look: Look = oneName({ ...start });
     const box = root.querySelector<HTMLElement>('.look');
-    const form = { look: () => look, check: () => true, shown: () => {}, redraw: () => {} };
+    const form = { look: () => look, check: () => true, shown: () => {}, redraw: () => {}, size: (): Cells | null => null };
     if (!box) return form;
     const range = root.getElementById('look-tint') as HTMLInputElement;
     const alpha = root.getElementById('look-alpha') as HTMLInputElement;
@@ -484,7 +489,7 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
     // The preview takes the room there is: once the window has its size, and again when that changes.
     const stage = root.querySelector<HTMLElement>('.look-stage')!;
     new ResizeObserver(() => { if (stage.clientWidth) shown(); }).observe(stage);
-    return { look: () => look, check, shown, redraw: draw };
+    return { look: () => look, check, shown, redraw: draw, size: () => preview.size() };
 }
 
 /**
@@ -529,7 +534,7 @@ function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<stri
     let card: HTMLElement | null = null;
     let inside: HTMLElement | null = null;
     let source: (HTMLElement & { drawnWith?(look: Look, content?: object, size?: Cells): string }) | null = null;
-    const sizes = sizePicker(host.getRootNode() as ShadowRoot, () => { take(); if (last) paint(...last); });
+    const sizes = sizePicker(host.getRootNode() as ShadowRoot, () => { take(); if (last) paint(...last); }, to => whyNot(checkOnBoard(itemId, to)));
 
     const take = () => {
         const tile = document.querySelector('bookmark-grid')?.shadowRoot?.querySelector<HTMLElement>(`.bookmark-grid__card[data-id="${itemId}"]`);
@@ -632,5 +637,5 @@ function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<stri
         };
     };
     const named = () => (card ? !!card.querySelector(':scope > .widget-title') : !!draft()?.title);
-    return { take, paint, can, named };
+    return { take, paint, can, named, size: () => sizes.cells() };
 }

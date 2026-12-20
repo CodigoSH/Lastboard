@@ -22,6 +22,10 @@ import lookCss from './look.css' with { type: 'text' };
 import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { WidgetContentHelper } from '../../../services/widgetContentHelper';
 import { initLookForm, lookActionsTemplate, lookFormTemplate, lookSideTemplate, chooseFace } from './LookForm';
+import { checkOnBoard, whyNot } from './sizeOnBoard';
+import { applyItemSize } from '../../../services/applyItemSize';
+import { askFirst } from '../../../services/askFirst';
+import type { Cells } from '../../../services/previewSize';
 import { widgetTitleField } from './WidgetConfigModal.template';
 import { itemPreview } from './itemLook';
 import { PLAIN_LOOK, readLook, writeLook, type Look } from '../../../services/widgetLook';
@@ -392,6 +396,24 @@ class WidgetConfigModal extends HTMLElement {
             if (!await this.readTelemetry(newContent)) return;
         }
 
+        // The size tried on the preview is the size asked for. The board is looked at as it is now, not as it was
+        // when this window opened: another window may have used the room since.
+        let resize: Cells | null = null;
+        const tried = this._lookForm?.size() ?? null;
+        if (tried) {
+            const check = checkOnBoard(item.id, tried);
+            if (check && !check.ok) {
+                // The rest is worth keeping: the size is the only thing left out.
+                if (!await askFirst(i18n.t('widget.preview.size'), whyNot(check)!, i18n.t('widget.preview.keep_size'))) return;
+            } else if (check) {
+                if (check.eject > 0 && !await askFirst(i18n.t('widget.preview.size'),
+                    i18n.t('widget.preview.eject_ask', { count: i18n.formatNumber(check.eject) }), i18n.t('widget.preview.eject_confirm'))) return;
+                resize = tried;
+            }
+            // A window closed or turned to another item while it was asked: nothing more is saved from it.
+            if (this.currentItem !== item || opening !== this._opening) return;
+        }
+
         // Optimistic / Store update
         try {
             if (widgetId === 'notepad' || widgetId === 'markdown') {
@@ -406,6 +428,18 @@ class WidgetConfigModal extends HTMLElement {
         } catch (err) {
             if (opening === this._opening) this._showSaveError(saveErrorMessage(err, (key, params) => i18n.t(key, params)));
             return;
+        }
+
+        if (resize) {
+            try {
+                const { items, gridColumns } = dashboardStore.getState();
+                const now = items.find(i => i.id === item.id);
+                if (now) await applyItemSize(now, resize, items, gridColumns || 12);
+            } catch (err) {
+                // What was written stays: only the size did not go through, and the window stays to say so.
+                if (opening === this._opening) this._showSaveError(saveErrorMessage(err, (key, params) => i18n.t(key, params)));
+                return;
+            }
         }
 
         if (opening === this._opening) {

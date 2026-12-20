@@ -15,7 +15,8 @@ export interface SizePicker {
 
 const NONE: SizePicker = { cells: () => null, board: () => {}, pixels: () => null };
 
-export function sizePicker(root: ShadowRoot, onChange: () => void): SizePicker {
+/** `why` says what stops a size from being given to the tile, in words, or null when nothing does. */
+export function sizePicker(root: ShadowRoot, onChange: () => void, why?: (to: Cells) => string | null): SizePicker {
     const bar = root.getElementById('look-size');
     const pick = bar?.querySelector<HTMLElement>('#look-size-pick') ?? null;
     if (!bar || !pick) return NONE;
@@ -23,6 +24,7 @@ export function sizePicker(root: ShadowRoot, onChange: () => void): SizePicker {
     const custom = bar.querySelector<HTMLElement>('#look-size-custom')!;
     /** In the corner of the preview: back to the size the tile has on the board, shown only when another is tried. */
     const back = root.getElementById('look-size-back');
+    const rest = back?.title ?? '';
     const cellButtons = [...pick.querySelectorAll<HTMLButtonElement>('.look-cell')];
     const at = (b: HTMLElement): Cells => ({ w: Number(b.dataset.w), h: Number(b.dataset.h) });
 
@@ -44,7 +46,14 @@ export function sizePicker(root: ShadowRoot, onChange: () => void): SizePicker {
     };
 
     const sync = () => {
-        if (back) back.hidden = tried === null;
+        if (back) {
+            back.hidden = tried === null;
+            // A size that cannot be given is tried all the same, to look at it: the arrow says so.
+            const stop = tried && why ? why(tried) : null;
+            back.classList.toggle('look-size__back--warn', !!stop);
+            back.title = stop ?? rest;
+            back.setAttribute('aria-label', stop ?? rest);
+        }
         const shown = now();
         for (const b of sizes.querySelectorAll<HTMLButtonElement>('.look-size__btn')) {
             b.setAttribute('aria-pressed', String(sameCells(shown, at(b))));

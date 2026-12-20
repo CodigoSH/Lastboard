@@ -6,7 +6,8 @@ import { collisionService } from '../../../services/collisionService';
 import { statusService } from '../../../services/StatusService';
 import { i18n } from '../../../services/i18n';
 import { saveErrorMessage } from '../../../services/saveError';
-import { retryOnRateLimit } from '../../../services/retryOnRateLimit';
+import { constrainSize } from '../../../services/itemResize';
+import { applyItemSize } from '../../../services/applyItemSize';
 import { apiService } from '../../../services/apiService';
 import { accessAllows } from '../../../services/access';
 import { userStore } from '../../../store/userStore';
@@ -890,39 +891,7 @@ class BookmarkGrid extends HTMLElement {
     }
 
     applyResizeConstraints(w: number, h: number, item: GridItem) {
-        let minW = 1;
-        let minH = 1;
-
-        if (item.type === 'widget') {
-            let data: any = item.content;
-            if (typeof item.content === 'string') {
-                try { data = JSON.parse(item.content); } catch { return { w: Math.max(1, Math.min(12, w)), h: Math.max(1, Math.min(12, h)) }; }
-            }
-            const widgetId = (data.widgetId || '').toLowerCase();
-
-            if (widgetId === 'notepad') {
-                minW = 2;
-                minH = 2;
-            } else if (widgetId === 'clock' || widgetId === 'weather') {
-                minW = 2;
-            }
-
-            // Widgets: 12x12 Max
-            let finalW = Math.max(minW, Math.min(12, w));
-            let finalH = Math.max(minH, Math.min(12, h));
-            return { w: finalW, h: finalH };
-
-        } else if (item.type === 'section') {
-            // Sections: 1x1 to 12x12
-            let finalW = Math.max(1, Math.min(12, w));
-            let finalH = Math.max(1, Math.min(12, h));
-            return { w: finalW, h: finalH };
-        } else {
-            // Bookmarks: Max 2x2
-            let finalW = Math.max(1, Math.min(2, w));
-            let finalH = Math.max(1, Math.min(2, h));
-            return { w: finalW, h: finalH };
-        }
+        return constrainSize(w, h, item);
     }
 
     async handleWindowMouseUp(e: MouseEvent) {
@@ -965,45 +934,8 @@ class BookmarkGrid extends HTMLElement {
         // Commit Update
         if (check.valid && (item.w !== newW || item.h !== newH)) {
             try {
-                // Auto-Eject Logic
-                if (item.type === 'section') {
-                    const children = this.bookmarks.filter(b => b.parent_id === item.id);
-                    // Keep what still fits once reflowed into the new box; the
-                    // rest leaves the section for the main grid.
-                    const { eject: toEject } = collisionService.planSectionResize(children, newW, newH);
-
-                    if (toEject.length > 0) {
-
-                        // Create a simulation of grid state to prevent stacking ejected items
-                        // We start with current bookmarks
-                        const simulatedItems = [...this.bookmarks];
-
-                        // Calculate all slots FIRST before any updates (prevents race condition)
-                        const ejections = toEject.map(child => {
-                            const slot = collisionService.findCompactPosition(child.w, child.h, simulatedItems, this.currentGridCols);
-
-                            // Update simulation so next ejected item finds a different slot
-                            simulatedItems.push({
-                                ...child,
-                                x: slot.x,
-                                y: slot.y,
-                                parent_id: undefined
-                            });
-
-                            return {
-                                id: child.id,
-                                x: slot.x,
-                                y: slot.y,
-                                parent_id: undefined
-                            };
-                        });
-
-                        // Now update all items in parallel (no race condition)
-                        await Promise.all(ejections.map(update => retryOnRateLimit(() => dashboardStore.updateItem(update))));
-                    }
-                }
-
-                await dashboardStore.resizeItem(item.id, newW, newH);
+                // A section that gets smaller lets go of what no longer fits.
+                await applyItemSize(item, { w: newW, h: newH }, this.bookmarks, this.currentGridCols);
             } catch (err) {
                 // What could not be saved is back where it was.
                 window.notifier?.show(saveErrorMessage(err, (key, params) => i18n.t(key, params)), 'error');
