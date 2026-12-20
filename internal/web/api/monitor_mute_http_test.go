@@ -171,14 +171,14 @@ func TestTheDaysOfACertificateWarningAreSavedPerAccountAndKeptWhenAPageDoesNotSe
 		}
 		return got.Days
 	}
-	if days(ana) != 0 {
-		t.Fatalf("an account that has not chosen reads %d days, want 0", days(ana))
+	if days(ana) != 14 {
+		t.Fatalf("the default is %d days, want 14", days(ana))
 	}
 	if code, body := pushCall(t, ana, "POST", server.URL+"/api/monitor/settings", `{"mode":"tab","interval_sec":300,"fail_threshold":1,"cert_warn_days":30}`); code != 200 {
 		t.Fatalf("save: %d %s", code, body)
 	}
-	if days(ana) != 30 || days(ben) != 0 {
-		t.Errorf("ana %d, ben %d: want 30 and 0", days(ana), days(ben))
+	if days(ana) != 30 || days(ben) != 14 {
+		t.Errorf("ana %d, ben %d: want 30 and 14", days(ana), days(ben))
 	}
 	// An old page sends the form without the field: what was chosen stays.
 	pushCall(t, ana, "POST", server.URL+"/api/monitor/settings", `{"mode":"tab","interval_sec":300,"fail_threshold":2}`)

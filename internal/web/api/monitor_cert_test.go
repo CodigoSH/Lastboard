@@ -48,56 +48,6 @@ func TestTheCertificateIsNotThatOfARedirectTarget(t *testing.T) {
 	}
 }
 
-// A certificate renewed every few days always has less than two weeks left.
-// It is a service that is fine: nothing is said until one has expired.
-func TestAShortLivedCertificateIsWarnedAboutOnlyOnceExpired(t *testing.T) {
-	var calls atomic.Int32
-	hook := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { calls.Add(1) }))
-	defer hook.Close()
-	db, _ := setupTestDB(t)
-	db.SetMaxOpenConns(1)
-	store := NewMonitorStore(db)
-	id := seedItem(t, store)
-	m := &MonitorScheduler{store: store, alertState: map[int]*itemAlert{}}
-	cfg := notifyConfig{Enabled: true, Type: "webhook", URL: hook.URL, Catalog: alerttext.New(nil), Lang: "en"}
-	item := MonitoredItem{ID: id, UserID: ownerOf(t, store, id), Name: "Shop", URL: "https://a.example"}
-
-	// Six renewals of a seven-day certificate, each seen a few times.
-	start := time.Now().Add(-6 * 24 * time.Hour)
-	for i := range 6 {
-		issued := start.Add(time.Duration(i) * 12 * time.Hour)
-		for range 3 {
-			m.evalCert(context.Background(), item, seenCert{issued: issued, expires: issued.Add(7 * 24 * time.Hour)}, cfg)
-		}
-	}
-	m.sends.Wait()
-	if n := calls.Load(); n != 0 {
-		t.Fatalf("a short-lived certificate that is renewed in time was warned about %d times, want none", n)
-	}
-	certs, err := store.Certs(item.UserID)
-	if c, ok := certFor(certs, item); err != nil || !ok || !c.shortLived() {
-		t.Errorf("the page is not told it is short-lived: %+v %v %v", c, ok, err)
-	}
-
-	// One that was not renewed and has run out is told of.
-	m.evalCert(context.Background(), item, seenCert{issued: start.Add(-7 * 24 * time.Hour), expires: time.Now().Add(-time.Minute)}, cfg)
-	for deadline := time.Now().Add(3 * time.Second); calls.Load() == 0 && time.Now().Before(deadline); {
-		time.Sleep(10 * time.Millisecond)
-	}
-	if n := calls.Load(); n != 1 {
-		t.Errorf("an expired short-lived certificate warned %d times, want 1", n)
-	}
-
-	// The line is drawn at four weeks: a 30-day certificate is warned about early.
-	long := seenCert{issued: time.Now().Add(-25 * 24 * time.Hour), expires: time.Now().Add(5 * 24 * time.Hour)}
-	if long.shortLived() || long.stage(time.Now(), 0) != certSoon {
-		t.Errorf("a 30-day certificate counts as short-lived")
-	}
-	if (seenCert{expires: time.Now().Add(time.Hour)}).stage(time.Now(), 0) != certSoon {
-		t.Errorf("a certificate whose start was not read lost its warning")
-	}
-}
-
 func TestCertificateStages(t *testing.T) {
 	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 	for _, tc := range []struct {
@@ -576,7 +526,7 @@ func TestACertificateIsWarnedOfAtTheDaysTheAccountChose(t *testing.T) {
 }
 
 func TestTheDaysOfACertificateWarningAreKeptWithinWhatMakesSense(t *testing.T) {
-	for saved, want := range map[string]int{"": 0, "abc": 0, "0": 0, "-3": 0, "1": 1, " 30 ": 30, "90": 90, "500": 90} {
+	for saved, want := range map[string]int{"": 14, "abc": 14, "0": 14, "-3": 14, "1": 1, " 30 ": 30, "90": 90, "500": 90} {
 		if got := certWarnDaysOf(saved); got != want {
 			t.Errorf("%q: %d days, want %d", saved, got, want)
 		}
@@ -584,19 +534,4 @@ func TestTheDaysOfACertificateWarningAreKeptWithinWhatMakesSense(t *testing.T) {
 	if certWindow(0) != 14*24*time.Hour || certWindow(7) != 7*24*time.Hour || certWindow(1000) != 90*24*time.Hour {
 		t.Error("the window does not follow the days")
 	}
-}
-
-// Once the account chooses its days they hold for every certificate: one that lasts a week is warned of when
-// it is within them, and never before the account chose.
-func TestAShortLivedCertificateIsWarnedOfAtTheDaysTheAccountChoseAndNotBefore(t *testing.T) {
-	r, h := newAlertRig(t), newAlertHook(t)
-	week := seenCert{issued: time.Now().Add(-2 * 24 * time.Hour), expires: time.Now().Add(5 * 24 * time.Hour)}
-	cfg := channels(1, h)
-	r.m.evalCert(context.Background(), r.item, week, cfg)
-	r.settle()
-	r.want(h, "", "the account has not chosen: a certificate that lasts a week is left alone")
-	cfg.CertWarnDays = 7
-	r.m.evalCert(context.Background(), r.item, week, cfg)
-	r.settle()
-	r.want(h, "certificate_expiring", "the account asked for 7 days and 5 are left")
 }

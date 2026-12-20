@@ -46,12 +46,11 @@ func certWindow(days int) time.Duration {
 	return time.Duration(days) * 24 * time.Hour
 }
 
-// certWarnDaysOf reads the number of days the account chose, clamped; zero when it has not chosen one. That
-// difference matters: until it chooses, a short-lived certificate is not warned of early (see stage).
+// certWarnDaysOf reads the number of days the account chose, clamped; the default when it has not chosen one.
 func certWarnDaysOf(saved string) int {
 	d, err := strconv.Atoi(strings.TrimSpace(saved))
 	if err != nil || d < 1 {
-		return 0
+		return certWarnDaysDefault
 	}
 	return min(d, certWarnDaysMax)
 }
@@ -61,9 +60,8 @@ var idleClosedAt atomic.Int64
 
 // certShortLife is the longest a certificate may live and still count as one
 // that is renewed on its own, all the time: a home CA's (Caddy's internal one
-// lasts hours) or a short ACME profile's. Such a certificate always has less
-// than two weeks left, so "it expires soon" would be said at every renewal of
-// a service that is fine. It is warned about only once it has expired.
+// lasts hours) or a short ACME profile's. It only decides when a kept connection
+// is dropped (see nearEnd); the warning is the same for every certificate.
 const certShortLife = 28 * 24 * time.Hour
 
 // seenCert is what a check notes of the certificate it was shown: when it began
@@ -75,16 +73,6 @@ type seenCert struct {
 // shortLived says whether the certificate is one renewed every few days.
 func (c seenCert) shortLived() bool {
 	return !c.issued.IsZero() && c.expires.Sub(c.issued) <= certShortLife
-}
-
-// stage is certStage, with no "soon" for a short-lived certificate unless the account chose its number of days:
-// with the default, such a certificate would be "soon" at every renewal of a service that is fine.
-func (c seenCert) stage(now time.Time, chosenDays int) int {
-	s := certStage(c.expires, now, certWindow(chosenDays))
-	if s == certSoon && chosenDays < 1 && c.shortLived() {
-		return certFine
-	}
-	return s
 }
 
 // nearEnd says whether a kept connection should be dropped so that the next
@@ -258,7 +246,7 @@ func (m *MonitorScheduler) evalCert(ctx context.Context, it MonitoredItem, seen 
 	if expires.IsZero() || len(targets) == 0 {
 		return
 	}
-	stage := seen.stage(now, cfg.CertWarnDays)
+	stage := certStage(expires, now, window)
 	if stage == certFine {
 		return
 	}

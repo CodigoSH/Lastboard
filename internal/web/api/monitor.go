@@ -190,7 +190,7 @@ type monitorSettings struct {
 	AlertsEnabled bool     `json:"alerts_enabled"`
 	NotifyMethods []string `json:"notify_methods"`
 	FailThreshold int      `json:"fail_threshold"` // consecutive fails before a down alert
-	CertWarnDays  int      `json:"cert_warn_days"` // days before a certificate expires that it is warned of; 0 is none chosen (and, sent, keeps what is saved)
+	CertWarnDays  int      `json:"cert_warn_days"` // days before a certificate expires that it is warned of; sent as 0 it keeps what is saved
 	RetentionDays int      `json:"retention_days"` // how long the history is kept; read-only
 
 	// The wording this account chose for its alerts. A pointer so that "not sent" keeps what is
@@ -596,9 +596,6 @@ type overviewRow struct {
 	AvgMs24h   *int       `json:"avg_ms_24h"` // null without a successful check
 	// CertExpiresAt is when the certificate of an https address expires; null when none has been seen.
 	CertExpiresAt *time.Time `json:"cert_expires_at"`
-	// CertShortLived is a certificate renewed every few days (see certShortLife):
-	// nearing its end is how it always is, so only its expiry is worth a look.
-	CertShortLived bool `json:"cert_short_lived,omitempty"`
 	// Muted says its alerts are held back, and MutedUntil until when; null with
 	// Muted true is until they are turned back on.
 	Muted      bool       `json:"muted"`
@@ -680,7 +677,7 @@ func (h *MonitorHandler) GetOverview(w http.ResponseWriter, r *http.Request) {
 		}
 		if c, ok := certFor(certs, it); ok {
 			at := c.expires
-			row.CertExpiresAt, row.CertShortLived = &at, c.shortLived()
+			row.CertExpiresAt = &at
 		}
 		if m, ok := mutes[it.ID]; ok {
 			row.Muted, row.MutedUntil = true, m.until
