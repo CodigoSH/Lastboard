@@ -3,6 +3,7 @@ import { retryOnRateLimit } from '../services/retryOnRateLimit';
 import { demoService } from '../services/demoService';
 import { noteDrafts } from '../widgets/core/noteDrafts';
 import type { SystemStats } from '../services/socketService';
+import { foldText } from '../services/foldText';
 import { Dashboard, GridItem } from '../types';
 
 type Listener = (state: DashboardState) => void;
@@ -298,7 +299,7 @@ class DashboardStore {
     }
 
     setSearchQuery(query: string) {
-        this.state.searchQuery = query.toLowerCase().trim();
+        this.state.searchQuery = foldText(query).trim();
         this.notify();
     }
 

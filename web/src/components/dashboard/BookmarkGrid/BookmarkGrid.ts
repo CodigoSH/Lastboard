@@ -21,6 +21,7 @@ import '../../../widgets/core/NotepadWidget';
 import '../../../widgets/core/TelemetryWidget';
 import '../../../widgets/core/WeatherWidget';
 import '../../../widgets/core/DockerWidget';
+import { foldText } from '../../../services/foldText';
 import css from './BookmarkGrid.css' with { type: 'text' };
 
 /**
@@ -124,7 +125,7 @@ class BookmarkGrid extends HTMLElement {
 
                 // Search filter (applies on both desktop and touch)
                 if (isSearching) {
-                    const searchText = (content.label || '').toLowerCase();
+                    const searchText = foldText(content.label || '');
                     return searchText.includes(this.searchQuery);
                 }
 
