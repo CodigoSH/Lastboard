@@ -162,7 +162,7 @@ const footButton = (id: string, label: string, drawing: string) =>
  */
 function sizeBar(): string {
     const cell = (w: number, h: number) =>
-        `<button type="button" class="look-cell" data-w="${w}" data-h="${h}" tabindex="-1" aria-label="${cellsLabel({ w, h })}"></button>`;
+        `<button type="button" class="look-cell" data-w="${w}" data-h="${h}" tabindex="-1" title="${cellsLabel({ w, h })}" aria-label="${cellsLabel({ w, h })}"></button>`;
     let grid = '';
     for (let h = 1; h <= MAX_H; h++) for (let w = 1; w <= MAX_W; w++) grid += cell(w, h);
     return `<div class="look-size" id="look-size" role="group" aria-label="${esc(t('widget.preview.size'))}" hidden>
@@ -171,7 +171,6 @@ function sizeBar(): string {
                 `<button type="button" class="look-size__btn" data-w="${c.w}" data-h="${c.h}" aria-pressed="false" title="${cellsLabel(c)}" aria-label="${cellsLabel(c)}">${sizeIcon(c)}</button>`).join('')}</div>
             <div class="look-size__pick" id="look-size-pick" dir="ltr" style="--cols:${MAX_W}" title="${esc(t('widget.preview.size_reset'))}">${grid}</div>
         </div>
-        <output id="look-size-out" dir="ltr"></output>
     </div>`;
 }
 
@@ -539,7 +538,7 @@ function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<stri
     const at = (b: HTMLElement): Cells => ({ w: Number(b.dataset.w), h: Number(b.dataset.h) });
     /** What the cells light up as: the size under the pointer or the focus, else the one tried. */
     const light = (over: Cells | null) => {
-        const now = shownCells(), shown = over ?? now;
+        const now = shownCells();
         for (const b of pickCells) {
             const c = at(b);
             b.classList.toggle('on', c.w <= now.w && c.h <= now.h);
@@ -547,7 +546,6 @@ function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<stri
             b.classList.toggle('home', !!board && c.w === board.cols && c.h === board.rows);
             b.tabIndex = sameCells(c, now) ? 0 : -1;
         }
-        bar!.querySelector('#look-size-out')!.textContent = cellsLabel(shown);
     };
 
     const syncBar = () => {
