@@ -190,6 +190,7 @@ type monitorSettings struct {
 	AlertsEnabled bool     `json:"alerts_enabled"`
 	NotifyMethods []string `json:"notify_methods"`
 	FailThreshold int      `json:"fail_threshold"` // consecutive fails before a down alert
+	CertWarnDays  int      `json:"cert_warn_days"` // days before a certificate expires that it is warned of; 0 is none chosen (and, sent, keeps what is saved)
 	RetentionDays int      `json:"retention_days"` // how long the history is kept; read-only
 
 	// The wording this account chose for its alerts. A pointer so that "not sent" keeps what is
@@ -247,6 +248,7 @@ func (h *MonitorHandler) GetSettings(w http.ResponseWriter, r *http.Request) {
 		AlertsEnabled: len(methods) > 0,
 		NotifyMethods: methods,
 		FailThreshold: threshold,
+		CertWarnDays:  certWarnDaysOf(h.getSetting(uid, keyMonCertDays)),
 		RetentionDays: monitorRetentionDays,
 	}
 	for _, f := range settings.alertTextFields() {
@@ -285,6 +287,13 @@ func (h *MonitorHandler) UpdateSettings(w http.ResponseWriter, r *http.Request) 
 		keyMonMode:      s.Mode,
 		keyMonInterval:  strconv.Itoa(s.IntervalSec),
 		keyMonThreshold: strconv.Itoa(s.FailThreshold),
+	}
+	// A page that does not know the field sends none: what was chosen stays.
+	if s.CertWarnDays >= 1 {
+		s.CertWarnDays = min(s.CertWarnDays, certWarnDaysMax)
+		values[keyMonCertDays] = strconv.Itoa(s.CertWarnDays)
+	} else {
+		s.CertWarnDays = certWarnDaysOf(h.getSetting(uid, keyMonCertDays))
 	}
 	// Only the texts that were sent are written, cleaned; the others keep what they had.
 	for _, f := range s.alertTextFields() {

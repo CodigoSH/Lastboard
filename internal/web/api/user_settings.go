@@ -69,10 +69,12 @@ const (
 	keyMonMode      = "monitoring_mode"
 	keyMonInterval  = "monitoring_interval_sec"
 	keyMonThreshold = "monitoring_fail_threshold"
-	keyMonAlerts    = "monitoring_alerts_enabled"
-	keyMonType      = "monitoring_notify_type"
-	keyMonURL       = "monitoring_notify_url"
-	keyMonToken     = "monitoring_notify_token"
+	// How many days before a certificate expires the account is warned.
+	keyMonCertDays = "monitoring_cert_warn_days"
+	keyMonAlerts   = "monitoring_alerts_enabled"
+	keyMonType     = "monitoring_notify_type"
+	keyMonURL      = "monitoring_notify_url"
+	keyMonToken    = "monitoring_notify_token"
 
 	// The wording an account chose for its alerts; empty means the translated default.
 	keyMonTextDownTitle = "monitoring_text_down_title"

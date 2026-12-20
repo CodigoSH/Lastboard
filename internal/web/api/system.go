@@ -210,6 +210,7 @@ var userSettingKeys = map[string]bool{
 	keyMonMode:      false,
 	keyMonInterval:  false,
 	keyMonThreshold: false,
+	keyMonCertDays:  false,
 	keyMonAlerts:    false,
 	keyMonType:      false,
 	keyMonURL:       false,

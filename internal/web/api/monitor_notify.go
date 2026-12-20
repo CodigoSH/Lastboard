@@ -38,6 +38,8 @@ type notifyConfig struct {
 	URL           string
 	Token         string
 	FailThreshold int
+	// CertWarnDays is how many days before a certificate expires the account is warned; none is the default.
+	CertWarnDays int
 
 	// UserID and Push are what the "push" type needs and the others do not: whose browsers to tell,
 	// and the means to tell them. A channel that goes to a URL has neither.
@@ -332,3 +334,6 @@ func doNotify(req *http.Request) error {
 	}
 	return nil
 }
+
+// certWindow is how long before a certificate expires this account is warned.
+func (c notifyConfig) certWindow() time.Duration { return certWindow(c.CertWarnDays) }

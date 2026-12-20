@@ -33,6 +33,8 @@ func setupMuteServer(t *testing.T) (*httptest.Server, *sql.DB) {
 	mux := http.NewServeMux()
 	mux.Handle("POST /api/login", http.HandlerFunc(auth.Login))
 	mux.Handle("GET /api/monitor/overview", protect(http.HandlerFunc(h.GetOverview)))
+	mux.Handle("GET /api/monitor/settings", protect(http.HandlerFunc(h.GetSettings)))
+	mux.Handle("POST /api/monitor/settings", protect(http.HandlerFunc(h.UpdateSettings)))
 	mux.Handle("POST /api/monitor/mute", protect(http.HandlerFunc(h.SetMute)))
 	mux.Handle("DELETE /api/monitor/mute", protect(http.HandlerFunc(h.ClearMute)))
 	server := httptest.NewServer(mux)
@@ -151,5 +153,40 @@ func TestAMuteRequestThatMakesNoSenseIsRefused(t *testing.T) {
 	}
 	if code, _ := pushCall(t, ana, "DELETE", server.URL+"/api/monitor/mute?item_id=abc", ""); code != http.StatusBadRequest {
 		t.Errorf("a bad id answered %d, want 400", code)
+	}
+}
+
+func TestTheDaysOfACertificateWarningAreSavedPerAccountAndKeptWhenAPageDoesNotSendThem(t *testing.T) {
+	server, db := setupMuteServer(t)
+	createUser(t, db, "ana", "password1", "admin")
+	createUser(t, db, "ben", "password1", "user")
+	ana, ben := doLogin(t, server.URL, "ana", "password1"), doLogin(t, server.URL, "ben", "password1")
+	days := func(s *userSession) int {
+		code, body := pushCall(t, s, "GET", server.URL+"/api/monitor/settings", "")
+		var got struct {
+			Days int `json:"cert_warn_days"`
+		}
+		if code != 200 || json.Unmarshal([]byte(body), &got) != nil {
+			t.Fatalf("settings: %d %s", code, body)
+		}
+		return got.Days
+	}
+	if days(ana) != 0 {
+		t.Fatalf("an account that has not chosen reads %d days, want 0", days(ana))
+	}
+	if code, body := pushCall(t, ana, "POST", server.URL+"/api/monitor/settings", `{"mode":"tab","interval_sec":300,"fail_threshold":1,"cert_warn_days":30}`); code != 200 {
+		t.Fatalf("save: %d %s", code, body)
+	}
+	if days(ana) != 30 || days(ben) != 0 {
+		t.Errorf("ana %d, ben %d: want 30 and 0", days(ana), days(ben))
+	}
+	// An old page sends the form without the field: what was chosen stays.
+	pushCall(t, ana, "POST", server.URL+"/api/monitor/settings", `{"mode":"tab","interval_sec":300,"fail_threshold":2}`)
+	if days(ana) != 30 {
+		t.Errorf("a save without the field changed it to %d", days(ana))
+	}
+	pushCall(t, ana, "POST", server.URL+"/api/monitor/settings", `{"mode":"tab","interval_sec":300,"fail_threshold":2,"cert_warn_days":9999}`)
+	if days(ana) != 90 {
+		t.Errorf("9999 days was kept as %d, want 90", days(ana))
 	}
 }

@@ -90,10 +90,10 @@ func TestAShortLivedCertificateIsWarnedAboutOnlyOnceExpired(t *testing.T) {
 
 	// The line is drawn at four weeks: a 30-day certificate is warned about early.
 	long := seenCert{issued: time.Now().Add(-25 * 24 * time.Hour), expires: time.Now().Add(5 * 24 * time.Hour)}
-	if long.shortLived() || long.stage(time.Now()) != certSoon {
+	if long.shortLived() || long.stage(time.Now(), 0) != certSoon {
 		t.Errorf("a 30-day certificate counts as short-lived")
 	}
-	if (seenCert{expires: time.Now().Add(time.Hour)}).stage(time.Now()) != certSoon {
+	if (seenCert{expires: time.Now().Add(time.Hour)}).stage(time.Now(), 0) != certSoon {
 		t.Errorf("a certificate whose start was not read lost its warning")
 	}
 }
@@ -111,7 +111,7 @@ func TestCertificateStages(t *testing.T) {
 		{0, certExpired, 0},
 		{-48 * time.Hour, certExpired, 0},
 	} {
-		if got := certStage(now.Add(tc.left), now); got != tc.stage {
+		if got := certStage(now.Add(tc.left), now, certWindow(0)); got != tc.stage {
 			t.Errorf("%v left: stage %d, want %d", tc.left, got, tc.stage)
 		}
 		if got := certDaysLeft(now.Add(tc.left), now); got != tc.days {
@@ -517,20 +517,20 @@ func TestEachChannelHearsACertificateWarningOnItsOwn(t *testing.T) {
 func TestAShortLivedCertificateDropsConnectionsOnlyInItsLastThird(t *testing.T) {
 	now := time.Now()
 	week := seenCert{issued: now.Add(-2 * 24 * time.Hour), expires: now.Add(5 * 24 * time.Hour)}
-	if week.nearEnd(now) {
+	if week.nearEnd(now, certWindow(0)) {
 		t.Error("a 7-day certificate with 5 days left is near its end")
 	}
 	week = seenCert{issued: now.Add(-6 * 24 * time.Hour), expires: now.Add(24 * time.Hour)}
-	if !week.nearEnd(now) {
+	if !week.nearEnd(now, certWindow(0)) {
 		t.Error("a 7-day certificate with one day left is not near its end")
 	}
 	// A long one is near its end in the warning window, as before.
 	year := seenCert{issued: now.Add(-300 * 24 * time.Hour), expires: now.Add(10 * 24 * time.Hour)}
-	if !year.nearEnd(now) {
+	if !year.nearEnd(now, certWindow(0)) {
 		t.Error("a year-long certificate with 10 days left is not near its end")
 	}
 	unknown := seenCert{expires: now.Add(60 * 24 * time.Hour)}
-	if unknown.nearEnd(now) {
+	if unknown.nearEnd(now, certWindow(0)) {
 		t.Error("a certificate with 60 days left and no known start is near its end")
 	}
 }
@@ -558,4 +558,45 @@ func TestConnectionsAreDroppedAtMostOnceAnHour(t *testing.T) {
 	if got := idleClosedAt.Load(); time.Since(time.Unix(got, 0)) > time.Minute {
 		t.Error("connections were not dropped two hours after the last time")
 	}
+}
+
+// The number of days before the end is the account's to choose: a certificate with a month left is warned of for
+// one that asked for 30 and left alone for one that did not.
+func TestACertificateIsWarnedOfAtTheDaysTheAccountChose(t *testing.T) {
+	r, h := newAlertRig(t), newAlertHook(t)
+	expires := time.Now().Add(25 * 24 * time.Hour)
+	cfg := channels(1, h)
+	r.m.evalCert(context.Background(), r.item, seenCert{expires: expires}, cfg)
+	r.settle()
+	r.want(h, "", "25 days left and the default is 14")
+	cfg.CertWarnDays = 30
+	r.m.evalCert(context.Background(), r.item, seenCert{expires: expires}, cfg)
+	r.settle()
+	r.want(h, "certificate_expiring", "25 days left and the account asked for 30")
+}
+
+func TestTheDaysOfACertificateWarningAreKeptWithinWhatMakesSense(t *testing.T) {
+	for saved, want := range map[string]int{"": 0, "abc": 0, "0": 0, "-3": 0, "1": 1, " 30 ": 30, "90": 90, "500": 90} {
+		if got := certWarnDaysOf(saved); got != want {
+			t.Errorf("%q: %d days, want %d", saved, got, want)
+		}
+	}
+	if certWindow(0) != 14*24*time.Hour || certWindow(7) != 7*24*time.Hour || certWindow(1000) != 90*24*time.Hour {
+		t.Error("the window does not follow the days")
+	}
+}
+
+// Once the account chooses its days they hold for every certificate: one that lasts a week is warned of when
+// it is within them, and never before the account chose.
+func TestAShortLivedCertificateIsWarnedOfAtTheDaysTheAccountChoseAndNotBefore(t *testing.T) {
+	r, h := newAlertRig(t), newAlertHook(t)
+	week := seenCert{issued: time.Now().Add(-2 * 24 * time.Hour), expires: time.Now().Add(5 * 24 * time.Hour)}
+	cfg := channels(1, h)
+	r.m.evalCert(context.Background(), r.item, week, cfg)
+	r.settle()
+	r.want(h, "", "the account has not chosen: a certificate that lasts a week is left alone")
+	cfg.CertWarnDays = 7
+	r.m.evalCert(context.Background(), r.item, week, cfg)
+	r.settle()
+	r.want(h, "certificate_expiring", "the account asked for 7 days and 5 are left")
 }

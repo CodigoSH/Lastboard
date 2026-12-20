@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -14,7 +15,7 @@ import (
 Certificates of the monitored services. A check does not verify them (a home
 service with a certificate of its own is a normal one), so an expired one passed
 in silence. Each check notes when the certificate of an https address expires;
-each channel is told once when that is two weeks away or less and once when it
+each channel is told once when that is the account's number of days away (14 unless it chose another) or less and once when it
 has passed, by the same rule as every alert (see monitor_alerts.go). It never
 counts as the service being down.
 */
@@ -26,8 +27,34 @@ const (
 	certExpired
 )
 
-// certWarnWindow is how long before it expires the first warning goes out.
-const certWarnWindow = 14 * 24 * time.Hour
+// The first warning goes out this many days before a certificate expires, unless the account chose another number
+// (at most certWarnDaysMax: a certificate is seldom issued for much longer than that anyway).
+const (
+	certWarnDaysDefault = 14
+	certWarnDaysMax     = 90
+)
+
+// certWindow is how long before it expires the first warning goes out, for an account that asked for so many days;
+// none (zero or less) is the default.
+func certWindow(days int) time.Duration {
+	if days < 1 {
+		days = certWarnDaysDefault
+	}
+	if days > certWarnDaysMax {
+		days = certWarnDaysMax
+	}
+	return time.Duration(days) * 24 * time.Hour
+}
+
+// certWarnDaysOf reads the number of days the account chose, clamped; zero when it has not chosen one. That
+// difference matters: until it chooses, a short-lived certificate is not warned of early (see stage).
+func certWarnDaysOf(saved string) int {
+	d, err := strconv.Atoi(strings.TrimSpace(saved))
+	if err != nil || d < 1 {
+		return 0
+	}
+	return min(d, certWarnDaysMax)
+}
 
 // idleClosedAt is when evalCert last dropped the kept connections, in Unix seconds.
 var idleClosedAt atomic.Int64
@@ -50,10 +77,11 @@ func (c seenCert) shortLived() bool {
 	return !c.issued.IsZero() && c.expires.Sub(c.issued) <= certShortLife
 }
 
-// stage is certStage, with no "soon" for a short-lived certificate.
-func (c seenCert) stage(now time.Time) int {
-	s := certStage(c.expires, now)
-	if s == certSoon && c.shortLived() {
+// stage is certStage, with no "soon" for a short-lived certificate unless the account chose its number of days:
+// with the default, such a certificate would be "soon" at every renewal of a service that is fine.
+func (c seenCert) stage(now time.Time, chosenDays int) int {
+	s := certStage(c.expires, now, certWindow(chosenDays))
+	if s == certSoon && chosenDays < 1 && c.shortLived() {
 		return certFine
 	}
 	return s
@@ -64,18 +92,18 @@ func (c seenCert) stage(now time.Time) int {
 // warning window left, so for it "near" is its last third: when such
 // certificates are renewed, and not every check of its whole life — the client
 // is shared, and dropping its connections costs every other monitor too.
-func (c seenCert) nearEnd(now time.Time) bool {
+func (c seenCert) nearEnd(now time.Time, window time.Duration) bool {
 	if c.shortLived() {
 		return c.expires.Sub(now) < c.expires.Sub(c.issued)/3
 	}
-	return certStage(c.expires, now) != certFine
+	return certStage(c.expires, now, window) != certFine
 }
 
-func certStage(expires, now time.Time) int {
+func certStage(expires, now time.Time, window time.Duration) int {
 	switch left := expires.Sub(now); {
 	case left <= 0:
 		return certExpired
-	case left <= certWarnWindow:
+	case left <= window:
 		return certSoon
 	}
 	return certFine
@@ -216,7 +244,8 @@ func (m *MonitorScheduler) evalCert(ctx context.Context, it MonitoredItem, seen 
 	}
 	targets := cfg.targets()
 	now := time.Now()
-	if !expires.IsZero() && seen.nearEnd(now) {
+	window := cfg.certWindow()
+	if !expires.IsZero() && seen.nearEnd(now, window) {
 		// A kept connection goes on showing the certificate it was opened with.
 		// While one is near its end, kept connections are dropped so a renewal
 		// is seen — a short-lived one too, or its old certificate would end up
@@ -229,7 +258,7 @@ func (m *MonitorScheduler) evalCert(ctx context.Context, it MonitoredItem, seen 
 	if expires.IsZero() || len(targets) == 0 {
 		return
 	}
-	stage := seen.stage(now)
+	stage := seen.stage(now, cfg.CertWarnDays)
 	if stage == certFine {
 		return
 	}
