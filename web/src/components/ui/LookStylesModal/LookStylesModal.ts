@@ -7,7 +7,7 @@ import { i18n } from '../../../services/i18n';
 import { isEnter } from '../../../services/imeKeys';
 import { saveErrorMessage } from '../../../services/saveError';
 import { fetchStyles, saveStyles, styleIsFor, STYLE_NAME_MAX, STYLES_MAX, type SavedStyle, type StyleKind } from '../../../services/lookStyles';
-import { tileStyle, type Look } from '../../../services/widgetLook';
+import { PLAIN_LOOK, tileStyle, type Look } from '../../../services/widgetLook';
 
 export interface LookStylesOptions {
     /** The styles of another kind of tile are listed but cannot be put on this one; a new one is of this kind. */
@@ -17,6 +17,8 @@ export interface LookStylesOptions {
     /** Opened to save the current look: the new style waits for its name. */
     adding: boolean;
     apply(style: Look): void;
+    /** Goes back to the look every tile starts with, the one nothing was customised on. */
+    reset(): void;
 }
 
 const ICONS = {
@@ -153,6 +155,7 @@ export class LookStylesModal extends HTMLElement {
         this.say('');
         if (name === 'close') return this.close();
         if (name === 'ok') return this.commit();
+        if (name === 'original') return this.original();
         if (name === 'apply') return this.apply(at);
         if (name === 'delete') return this.removeAt(at);
         // A row not saved yet goes when another is taken up, and the ones after it move down.
@@ -171,6 +174,12 @@ export class LookStylesModal extends HTMLElement {
         if (!yes) return;
         this.options!.apply(style.look);
         this.say(t('widget.look.style_applied', { name: style.name }));
+    }
+
+    private async original() {
+        if (!await askFirst(t('widget.look.reset'), t('widget.look.reset_ask'), t('widget.look.reset'))) return;
+        this.options!.reset();
+        this.close();
     }
 
     private async removeAt(at: number) {
@@ -212,8 +221,11 @@ export class LookStylesModal extends HTMLElement {
     private draw() {
         const list = this.shadowRoot!.querySelector('.list');
         if (!list) return;
-        list.innerHTML = this.styles.map((s, i) => this.row(s, i)).join('')
-            || `<p class="empty">${esc(t('widget.look.styles_empty'))}</p>`;
+        // First, the look every tile starts with: not saved, so not edited or deleted.
+        const original = this.options!.adding ? '' : `<div class="item item--original">
+            <button type="button" class="item-main" data-action="original">${swatch(PLAIN_LOOK)}<span class="item-name">${esc(t('widget.look.reset'))}</span></button></div>`;
+        list.innerHTML = original + (this.styles.map((s, i) => this.row(s, i)).join('')
+            || `<p class="empty">${esc(t('widget.look.styles_empty'))}</p>`);
         const input = list.querySelector<HTMLInputElement>('input.name');
         input?.focus();
         input?.select();

@@ -418,6 +418,7 @@
   "general.restore": "Restore",
   "general.retry": "Retry",
   "general.save": "Save Changes",
+  "general.save_short": "Save",
   "general.search": "Find something...",
   "general.search_icons": "Start typing to search icons...",
   "general.select_icon": "Select Icon",

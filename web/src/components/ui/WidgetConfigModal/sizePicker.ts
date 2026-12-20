@@ -21,6 +21,8 @@ export function sizePicker(root: ShadowRoot, onChange: () => void): SizePicker {
     if (!bar || !pick) return NONE;
     const sizes = bar.querySelector<HTMLElement>('#look-size-sizes')!;
     const custom = bar.querySelector<HTMLElement>('#look-size-custom')!;
+    /** In the corner of the preview: back to the size the tile has on the board, shown only when another is tried. */
+    const back = root.getElementById('look-size-back');
     const cellButtons = [...pick.querySelectorAll<HTMLButtonElement>('.look-cell')];
     const at = (b: HTMLElement): Cells => ({ w: Number(b.dataset.w), h: Number(b.dataset.h) });
 
@@ -42,6 +44,7 @@ export function sizePicker(root: ShadowRoot, onChange: () => void): SizePicker {
     };
 
     const sync = () => {
+        if (back) back.hidden = tried === null;
         const shown = now();
         for (const b of sizes.querySelectorAll<HTMLButtonElement>('.look-size__btn')) {
             b.setAttribute('aria-pressed', String(sameCells(shown, at(b))));
@@ -65,6 +68,7 @@ export function sizePicker(root: ShadowRoot, onChange: () => void): SizePicker {
         onChange();
     };
 
+    back?.addEventListener('click', () => { tried = null; onChange(); });
     bar.addEventListener('click', e => {
         const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.look-size__btn, .look-cell');
         if (!b) return;
@@ -120,6 +124,7 @@ export function sizePicker(root: ShadowRoot, onChange: () => void): SizePicker {
         board(m) {
             metrics = m;
             bar.hidden = !m;
+            if (back && !m) back.hidden = true;
             if (m) sync();
         },
         pixels: () => (metrics ? (tried ? tilePixels(tried, metrics) : { w: metrics.width, h: metrics.height }) : null),

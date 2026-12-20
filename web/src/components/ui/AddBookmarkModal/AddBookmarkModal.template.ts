@@ -14,6 +14,7 @@ interface AddBookmarkModalData {
     /** The look tab and what stands beside the form, drawn by the look form itself. */
     lookTab?: string;
     lookSide?: string;
+    lookActions?: string;
     /** Whether the account may have the up/down dot; without it the control is left out. */
     canWatch?: boolean;
 }
@@ -41,7 +42,8 @@ export const template = ({
     visibleTouch,
     canWatch = true,
     lookTab = '',
-    lookSide = ''
+    lookSide = '',
+    lookActions = ''
 }: AddBookmarkModalData) => `
     <dialog class="dialog-base dialog--side" id="modal" aria-label="${i18n.t('bookmark.add')}">
         <form class="sheet-form" id="bookmark-form">
@@ -191,7 +193,8 @@ export const template = ({
         <div class="side">${lookSide}</div>
 
         <div class="actions">
-            <app-button variant="primary" type="submit">${i18n.t('general.save')}</app-button>
+            ${lookActions}
+            <app-button variant="primary" type="submit">${i18n.t(lookActions ? 'general.save_short' : 'general.save')}</app-button>
         </div>
         </form>
 

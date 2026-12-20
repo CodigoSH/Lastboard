@@ -418,6 +418,7 @@
   "general.restore": "Restaurer",
   "general.retry": "Réessayer",
   "general.save": "Enregistrer les modifications",
+  "general.save_short": "Enregistrer",
   "general.search": "Chercher quelque chose…",
   "general.search_icons": "Commencez à taper pour rechercher des icônes…",
   "general.select_icon": "Sélectionner l'icône",

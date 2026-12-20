@@ -19,7 +19,7 @@ import '../ColorPicker/ColorPicker';
 import '../Select/Select';
 import css from './AddBookmarkModal.css' with { type: 'text' };
 import lookCss from '../WidgetConfigModal/look.css' with { type: 'text' };
-import { initLookForm, lookFormTemplate, lookSideTemplate } from '../WidgetConfigModal/LookForm';
+import { initLookForm, lookActionsTemplate, lookFormTemplate, lookSideTemplate } from '../WidgetConfigModal/LookForm';
 import { itemPreview } from '../WidgetConfigModal/itemLook';
 import { PLAIN_LOOK, readLook, type Look } from '../../../services/widgetLook';
 import { bindRadioKeys } from '../../../services/radioKeys';
@@ -501,6 +501,7 @@ class AddBookmarkModal extends HTMLElement {
             visibleTouch: this.visibleTouch,
             lookTab: lookFormTemplate('bookmark'),
             lookSide: lookSideTemplate(),
+            lookActions: lookActionsTemplate(),
             // The up/down dot is the account's to use or not.
             canWatch: accessAllows(userStore.getUser(), 'watch_status')
         })}

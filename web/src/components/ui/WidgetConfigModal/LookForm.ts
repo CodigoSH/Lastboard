@@ -13,7 +13,6 @@ import {
     TINT_MAX, TINT_MIN, VIEWS, type Look,
 } from '../../../services/widgetLook';
 import { colouredFields, type ApiConfig } from '../../../widgets/core/apiView';
-import { askFirst } from '../../../services/askFirst';
 import { openLookStyles } from '../LookStylesModal/LookStylesModal';
 
 /**
@@ -184,12 +183,18 @@ function sizeBar(): string {
 export function lookSideTemplate(): string {
     return `
         ${sizeBar()}
-        <div class="look-stage" role="img" aria-label="${esc(t('widget.look.preview'))}"><div class="look-tile" id="look-tile" inert></div></div>
-        <div class="look-foot">
-            ${footButton('look-save', 'widget.look.styles_save', '<path d="M12 5v14M5 12h14"/>')}
-            ${footButton('look-styles', 'widget.look.styles', '<circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.7-1.6h2c3 0 5.5-2.5 5.5-5.5C22 6 17.5 2 12 2z"/>')}
-            ${footButton('look-reset', 'widget.look.reset', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>')}
+        <div class="look-stage">
+            <div class="look-tile" id="look-tile" role="img" aria-label="${esc(t('widget.look.preview'))}" inert></div>
+            <button type="button" class="look-size__back" id="look-size-back" title="${esc(t('widget.preview.size_reset'))}" aria-label="${esc(t('widget.preview.size_reset'))}" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
         </div>`;
+}
+
+/** The buttons that act on the whole look, in the row of the window's own buttons: save it as a style, open the saved ones. */
+export function lookActionsTemplate(): string {
+    return `${footButton('look-save', 'widget.look.styles_save', '<path d="M12 5v14M5 12h14"/>')}
+            ${footButton('look-styles', 'widget.look.styles', '<circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.7-1.6h2c3 0 5.5-2.5 5.5-5.5C22 6 17.5 2 12 2z"/>')}
+`;
 }
 
 interface LookForm {
@@ -456,16 +461,11 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
         else if (b.dataset.each !== undefined) chooseEach(b.dataset.each, b.dataset.value!);
         else if (b.dataset.preset) { look = presetLook(b.dataset.preset, look); draw(); }
     });
-    // These two stand under the preview, outside the tab.
-    root.getElementById('look-reset')!.addEventListener('click', async () => {
-        if (!await askFirst(t('widget.look.reset'), t('widget.look.reset_ask'), t('widget.look.reset'))) return;
-        look = { ...PLAIN_LOOK };
-        shownMarks = [];
-        draw();
-    });
+    // These two stand by the window's own buttons, outside the tab.
     const styles = (adding: boolean) => openLookStyles({
         kind, adding, current: look,
         apply: style => { look = oneName(styledLook(style, look)); draw(); },
+        reset: () => { look = { ...PLAIN_LOOK }; shownMarks = []; draw(); },
     });
     root.getElementById('look-save')!.addEventListener('click', () => styles(true));
     root.getElementById('look-styles')!.addEventListener('click', () => styles(false));

@@ -418,6 +418,7 @@
   "general.restore": "복원",
   "general.retry": "재시도",
   "general.save": "변경 사항 저장",
+  "general.save_short": "저장",
   "general.search": "검색…",
   "general.search_icons": "입력해서 아이콘을 검색하세요…",
   "general.select_icon": "아이콘 선택",

@@ -21,7 +21,7 @@ import css from './WidgetConfigModal.css' with { type: 'text' };
 import lookCss from './look.css' with { type: 'text' };
 import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { WidgetContentHelper } from '../../../services/widgetContentHelper';
-import { initLookForm, lookFormTemplate, lookSideTemplate, chooseFace } from './LookForm';
+import { initLookForm, lookActionsTemplate, lookFormTemplate, lookSideTemplate, chooseFace } from './LookForm';
 import { widgetTitleField } from './WidgetConfigModal.template';
 import { itemPreview } from './itemLook';
 import { PLAIN_LOOK, readLook, writeLook, type Look } from '../../../services/widgetLook';
@@ -871,7 +871,8 @@ class WidgetConfigModal extends HTMLElement {
                 <p class="save-error" id="save-error" role="alert" hidden></p>
 
                 <div class="actions">
-                    ${(['clock', 'telemetry', 'weather', 'notepad', 'markdown', 'docker', 'api', 'monitor', 'proxmox', 'service'].includes(widgetId) || this.currentItem?.type === 'section') ? `<app-button variant="primary" id="save-btn">${i18n.t('general.save')}</app-button>` : ''}
+                    ${side ? lookActionsTemplate() : ''}
+                    ${(['clock', 'telemetry', 'weather', 'notepad', 'markdown', 'docker', 'api', 'monitor', 'proxmox', 'service'].includes(widgetId) || this.currentItem?.type === 'section') ? `<app-button variant="primary" id="save-btn">${i18n.t(side ? 'general.save_short' : 'general.save')}</app-button>` : ''}
                 </div>
             </dialog>
         `;

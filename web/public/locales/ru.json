@@ -418,6 +418,7 @@
   "general.restore": "Восстановить",
   "general.retry": "Повторить",
   "general.save": "Сохранить изменения",
+  "general.save_short": "Сохранить",
   "general.search": "Найти что-нибудь…",
   "general.search_icons": "Начните вводить текст для поиска значков…",
   "general.select_icon": "Выбрать значок",

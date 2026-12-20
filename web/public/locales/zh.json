@@ -418,6 +418,7 @@
   "general.restore": "恢复",
   "general.retry": "重试",
   "general.save": "保存更改",
+  "general.save_short": "保存",
   "general.search": "查找内容…",
   "general.search_icons": "开始输入以搜索图标…",
   "general.select_icon": "选择图标",
