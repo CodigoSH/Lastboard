@@ -67,12 +67,19 @@ export function itemPreview(host: HTMLElement, kind: ItemKind, item: () => { ite
             ...(now.children ?? []),
         ] as GridItem[];
         const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
+        // A bookmark inside a section is drawn compact there, by rules that hang on the box it stands in: it keeps that box,
+        // so what is judged here is what the board shows, name included.
+        const nested = kind === 'bookmark' && !!now.item.parent_id;
+        const html = template({ bookmarks, isEditing: false, isLoading: false, maxCols: 12 });
         root.innerHTML = `<style>${boardCss}
             :host { display: block; position: relative; padding: 0; }
+            .stage-box > .bookmark-grid__nested-content { position: absolute; left: 0; top: 0; width: ${w}px; height: ${h}px; gap: 0;
+                --w: ${Math.max(1, now.item.w || 1)}; --h: ${Math.max(1, now.item.h || 1)};
+                transform: scale(${scale}); transform-origin: 0 0; }
             .stage-box > ${tile} { position: absolute !important; left: 0; top: 0; width: ${w}px !important; height: ${h}px !important;
                 max-width: none !important; max-height: none !important; aspect-ratio: auto !important; margin: 0;
                 transform: scale(${scale}); transform-origin: 0 0; animation: none !important; transition: none !important; }</style>
-            <div class="stage-box">${template({ bookmarks, isEditing: false, isLoading: false, maxCols: 12 })}</div>`;
+            <div class="stage-box">${nested ? `<div class="bookmark-grid__nested-content">${html}</div>` : html}</div>`;
     };
 
     const named = () => kind === 'section' && !!String(parse(item()?.item.content).title ?? '').trim();

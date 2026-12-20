@@ -688,7 +688,8 @@ class AddBookmarkModal extends HTMLElement {
     private draftItem() {
         const stored = dashboardStore.getState().items?.find(i => i.id === this.currentItemId);
         const item = {
-            id: this.currentItemId ?? 0, type: 'bookmark', x: 1, y: 1, w: 1, h: 1, status: stored?.status,
+            // The section it stands in, and its cells there, are what it is drawn by: a bookmark in a section is compact.
+            id: this.currentItemId ?? 0, type: 'bookmark', x: 1, y: 1, w: stored?.w ?? 1, h: stored?.h ?? 1, parent_id: stored?.parent_id, status: stored?.status,
             content: bookmarkContent({ ...this.fields(), icon: resolveIconUrl(this.selectedIconName) }),
         } as GridItem;
         return { item };
