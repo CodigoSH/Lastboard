@@ -184,11 +184,12 @@ class MonitorWidget extends HTMLElement {
     private shape(): Shape { return this._tried ?? readLook(this._config); }
 
     /** The tile as it would be with another look, for the settings to show before it is saved. */
-    drawnWith(shape: Shape, draft?: object): string {
-        const saved = this._config;
+    drawnWith(shape: Shape, draft?: object, size?: { w: number; h: number }): string {
+        const saved = this._config, savedSize = this._size;
         if (draft) this._config = parseConfig(draft);
+        if (size) this._size = size;
         this._tried = shape;
-        try { return this.body(); } finally { this._tried = null; this._config = saved; }
+        try { return this.body(); } finally { this._tried = null; this._config = saved; this._size = savedSize; }
     }
 
     private body(): string {

@@ -264,16 +264,17 @@ class TelemetryWidget extends HTMLElement {
     private shape(): Shape { return this._tried ?? readLook(this._config); }
 
     /** The tile as it would be with another look, for the settings to show before it is saved. */
-    drawnWith(shape: Shape, draft?: object): string {
-        const saved = this._config;
+    drawnWith(shape: Shape, draft?: object, size?: { w: number; h: number }): string {
+        const saved = this._config, savedSize = this._size;
         const next = draft as TelemetryConfig | undefined;
+        if (size) this._size = size;
         // What was read is this machine's: another one shows once it is saved.
         if (next && (!this.remote || remoteSignature(next) === this._remoteSig)) this._config = next;
         try {
             void this.prime(shape);
             this._tried = shape;
             return this.body();
-        } finally { this._tried = null; this._config = saved; }
+        } finally { this._tried = null; this._config = saved; this._size = savedSize; }
     }
 
     /**

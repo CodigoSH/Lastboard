@@ -109,10 +109,11 @@ class ClockWidget extends HTMLElement {
     private get faceId() { return `c${this._itemId}`; }
 
     /** The tile as it would be with another look, its face already drawn, for the settings to show before it is saved. */
-    drawnWith(shape: Shape, draft?: object): string {
-        const saved = this._config;
+    drawnWith(shape: Shape, draft?: object, size?: { w: number; h: number }): string {
+        const saved = this._config, savedSize = this._size;
         if (draft) this._config = draft as typeof saved;
-        try { return this.drawnNow(shape); } finally { this._config = saved; }
+        if (size) this._size = size;
+        try { return this.drawnNow(shape); } finally { this._config = saved; this._size = savedSize; }
     }
 
     private drawnNow(shape: Shape): string {

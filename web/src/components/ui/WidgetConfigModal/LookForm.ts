@@ -2,6 +2,7 @@ import boardCss from '../../dashboard/BookmarkGrid/BookmarkGrid.css' with { type
 import { escapeHtml as esc } from '../../../services/escape';
 import { i18n } from '../../../services/i18n';
 import { cleanWidgetTitle } from '../../../services/widgetTitle';
+import { cellsLabel, clampCells, MAX_H, MAX_W, sameCells, SIZE_SHORTCUTS, sizeIcon, tilePixels, type Cells, type Metrics } from '../../../services/previewSize';
 import { chosenPlace, PLACES_CHEVRON, pillName, weatherPlaces } from '../../../services/weatherPlaces';
 import { userStore } from '../../../store/userStore';
 import { noteFontSize, noteShows } from '../../../widgets/shell/noteFrame';
@@ -154,12 +155,35 @@ const footButton = (id: string, label: string, drawing: string) =>
     `<button type="button" class="look-btn" id="${id}" title="${esc(t(label))}" aria-label="${esc(t(label))}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${drawing}</svg></button>`;
 
+const stepButton = (id: string, label: string, sign: string) =>
+    `<button type="button" class="look-step" id="${id}" title="${esc(t(label))}" aria-label="${esc(t(label))}">${sign}</button>`;
+
+/**
+ * The size the widget is tried at, above the preview: the sizes it is usually given, drawn as the cells they take, and
+ * a step each way for the width and the height. Hidden until there is a widget to try it on.
+ */
+function sizeBar(): string {
+    const arrows = (vertical: boolean) => `<svg class="look-size__axis" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${vertical ? ' style="transform:rotate(90deg)"' : ''}><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>`;
+    return `<div class="look-size" id="look-size" role="group" aria-label="${esc(t('widget.preview.size'))}" hidden>
+        <div class="look-size__sizes">${SIZE_SHORTCUTS.map(c =>
+            `<button type="button" class="look-size__btn" data-w="${c.w}" data-h="${c.h}" aria-pressed="false" title="${cellsLabel(c)}" aria-label="${cellsLabel(c)}">${sizeIcon(c)}</button>`).join('')}</div>
+        <div class="look-size__steps">
+            <span class="look-size__axis-group" role="group" aria-label="${esc(t('widget.preview.width'))}">${arrows(false)}${stepButton('look-w-dec', 'widget.preview.width', '−')}${stepButton('look-w-inc', 'widget.preview.width', '+')}</span>
+            <output id="look-size-out" dir="ltr"></output>
+            <span class="look-size__axis-group" role="group" aria-label="${esc(t('widget.preview.height'))}">${arrows(true)}${stepButton('look-h-dec', 'widget.preview.height', '−')}${stepButton('look-h-inc', 'widget.preview.height', '+')}</span>
+            <button type="button" class="look-step look-size__reset" id="look-size-reset" title="${esc(t('widget.preview.size_reset'))}" aria-label="${esc(t('widget.preview.size_reset'))}" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+        </div>
+    </div>`;
+}
+
 /**
  * What stays beside the form on every tab: the widget drawn as it would be saved, and the buttons that act on its
  * whole look: save it as a style, open the saved ones, go back to the original.
  */
 export function lookSideTemplate(): string {
     return `
+        ${sizeBar()}
         <div class="look-stage" role="img" aria-label="${esc(t('widget.look.preview'))}"><div class="look-tile" id="look-tile" inert></div></div>
         <div class="look-foot">
             ${footButton('look-save', 'widget.look.styles_save', '<path d="M12 5v14M5 12h14"/>')}
@@ -504,16 +528,67 @@ function titled(card: HTMLElement, content: Record<string, unknown>, itemId: num
 function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<string, unknown> | undefined) {
     let card: HTMLElement | null = null;
     let inside: HTMLElement | null = null;
-    let source: (HTMLElement & { drawnWith?(look: Look, content?: object): string }) | null = null;
+    let source: (HTMLElement & { drawnWith?(look: Look, content?: object, size?: Cells): string }) | null = null;
+    /** The size tried, in cells; null while it is the one the tile has on the board. */
+    let cells: Cells | null = null;
+    /** The tile as the board has it: how many cells it takes and how big they are. */
+    let board: Metrics | null = null;
+    const bar = (host.getRootNode() as ShadowRoot).getElementById?.('look-size') ?? null;
+    const shownCells = (): Cells => cells ?? (board ? { w: board.cols, h: board.rows } : { w: 1, h: 1 });
+
+    const syncBar = () => {
+        if (!bar || !board) return;
+        const now = shownCells();
+        bar.hidden = false;
+        for (const b of bar.querySelectorAll<HTMLButtonElement>('.look-size__btn')) {
+            b.setAttribute('aria-pressed', String(sameCells(now, { w: Number(b.dataset.w), h: Number(b.dataset.h) })));
+        }
+        bar.querySelector('#look-size-out')!.textContent = cellsLabel(now);
+        (bar.querySelector('#look-w-dec') as HTMLButtonElement).disabled = now.w <= 1;
+        (bar.querySelector('#look-w-inc') as HTMLButtonElement).disabled = now.w >= MAX_W;
+        (bar.querySelector('#look-h-dec') as HTMLButtonElement).disabled = now.h <= 1;
+        (bar.querySelector('#look-h-inc') as HTMLButtonElement).disabled = now.h >= MAX_H;
+        (bar.querySelector('#look-size-reset') as HTMLElement).hidden = cells === null;
+    };
+
+    /** Tries another size: the board's own again when it is the one the tile has. */
+    const choose = (next: Cells | null) => {
+        const c = next && clampCells(next);
+        cells = c && board && c.w === board.cols && c.h === board.rows ? null : c;
+        take();
+        if (last) paint(...last);
+    };
+    bar?.addEventListener('click', e => {
+        const b = (e.target as HTMLElement).closest('button');
+        if (!b || b.disabled) return;
+        const now = shownCells();
+        if (b.classList.contains('look-size__btn')) choose({ w: Number(b.dataset.w), h: Number(b.dataset.h) });
+        else if (b.id === 'look-size-reset') choose(null);
+        else if (b.id === 'look-w-dec') choose({ ...now, w: now.w - 1 });
+        else if (b.id === 'look-w-inc') choose({ ...now, w: now.w + 1 });
+        else if (b.id === 'look-h-dec') choose({ ...now, h: now.h - 1 });
+        else if (b.id === 'look-h-inc') choose({ ...now, h: now.h + 1 });
+    });
 
     const take = () => {
         const tile = document.querySelector('bookmark-grid')?.shadowRoot?.querySelector<HTMLElement>(`.bookmark-grid__card[data-id="${itemId}"]`);
         const widget = tile?.querySelector<HTMLElement>(':scope > [item-id]');
         // A board drawn as a phone's list has no widgets to copy: no empty box in its place.
         host.parentElement?.classList.toggle('look-stage--none', !tile);
-        if (!tile || !widget?.shadowRoot) return;
+        if (!tile || !widget?.shadowRoot) {
+            if (bar) bar.hidden = true;
+            return;
+        }
         const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
-        const { offsetWidth: w, offsetHeight: h } = tile;
+        // The cells of the board it stands on: the size of one is read from this tile, which takes whole cells and gaps.
+        const style = getComputedStyle(tile);
+        board = {
+            cols: parseInt(style.getPropertyValue('--w')) || 1, rows: parseInt(style.getPropertyValue('--h')) || 1,
+            width: tile.offsetWidth, height: tile.offsetHeight,
+            gap: parseFloat(getComputedStyle((tile.getRootNode() as ShadowRoot).host).columnGap) || 0,
+        };
+        const { w, h } = cells ? tilePixels(cells, board) : { w: tile.offsetWidth, h: tile.offsetHeight };
+        syncBar();
         root.innerHTML = `<style>${boardCss}
             :host { display: block; position: relative; padding: 0; }
             .bookmark-grid__card { width: ${w}px; height: ${h}px !important; max-width: none; max-height: none; aspect-ratio: auto !important; transition: none; }</style>
@@ -568,7 +643,7 @@ function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<stri
         inside.toggleAttribute('data-lined', look.view === 'lined');
         // What is drawn changes too, so the widget itself is asked for it: it has the readings.
         const body = source?.drawnWith && inside.shadowRoot!.querySelector('.root');
-        if (body) body.innerHTML = source!.drawnWith!(look, content);
+        if (body) body.innerHTML = source!.drawnWith!(look, content, cells ?? undefined);
     };
 
     /** What of this tile can be drawn otherwise, as its widget marks it. */

@@ -286,13 +286,14 @@ class ServiceWidget extends HTMLElement {
     private shape(): Shape { return this._tried ?? readLook(this._content); }
 
     /** The tile as it would be with another look, for the settings to show before it is saved. */
-    drawnWith(shape: Shape, draft?: object): string {
-        const saved = this._content;
+    drawnWith(shape: Shape, draft?: object, size?: { w: number; h: number }): string {
+        const saved = this._content, savedSize = this._size;
+        if (size) this._size = size;
         const next = draft as ServiceContent | undefined;
         // What was read is this service's: another one, or another address, shows once it is saved.
         if (next && next.service === saved.service && next.url === saved.url) this._content = next;
         this._tried = shape;
-        try { return this.body(); } finally { this._tried = null; this._content = saved; }
+        try { return this.body(); } finally { this._tried = null; this._content = saved; this._size = savedSize; }
     }
 
     private body(): string {

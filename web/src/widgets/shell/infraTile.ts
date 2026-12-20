@@ -85,8 +85,8 @@ export class InfraTile {
         this.placeMenu();
     }
 
-    drawnWith(shape: Shape, open: string | null = null): string {
-        const frame: InfraFrame = { ...this.size, open, busy: this.busy, shape, t: (key, params) => i18n.t(key, params) };
+    drawnWith(shape: Shape, open: string | null = null, size?: { w: number; h: number }): string {
+        const frame: InfraFrame = { ...(size ?? this.size), open, busy: this.busy, shape, t: (key, params) => i18n.t(key, params) };
         return infraHtml(this.owner.spec(), frame);
     }
 
