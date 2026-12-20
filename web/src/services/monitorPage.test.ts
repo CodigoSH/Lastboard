@@ -334,10 +334,4 @@ describe('the days a certificate is warned of', () => {
         expect(attentionList([endsIn(25)], 'background', 30).some(a => a.kind === 'cert')).toBe(true);
         expect(attentionList([endsIn(25)], 'background').some(a => a.kind === 'cert')).toBe(false);
     });
-    test('a short-lived one is never soon until the days are chosen, and then they hold for it too', () => {
-        const short = row({ name: 's', cert_expires_at: new Date(now + 5 * 86400000).toISOString(), cert_short_lived: true });
-        expect(certOf(short, now)?.state).toBe('fine');
-        expect(certOf(short, now, 7)?.state).toBe('soon');
-        expect(certOf(short, now, 3)?.state).toBe('fine');
-    });
 });

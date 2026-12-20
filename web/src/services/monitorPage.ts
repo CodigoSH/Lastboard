@@ -28,8 +28,6 @@ export interface ServiceRow {
     /** Why the last check got no HTTP answer; '' when it got one. */
     failure: string;
     cert_expires_at: string | null;
-    /** A certificate renewed every few days: being near its end is how it always is. */
-    cert_short_lived: boolean;
     checked_at: string | null;
     down_since: string | null;
     uptime_7d: number;
@@ -83,7 +81,6 @@ export function readRow(raw: Partial<ServiceRow> & { item_id: number }): Service
         status_code: num(raw.status_code, 0),
         failure: str(raw.failure),
         cert_expires_at: typeof raw.cert_expires_at === 'string' ? raw.cert_expires_at : null,
-        cert_short_lived: raw.cert_short_lived === true,
         checked_at: typeof raw.checked_at === 'string' ? raw.checked_at : null,
         down_since: typeof raw.down_since === 'string' ? raw.down_since : null,
         uptime_7d: num(raw.uptime_7d, -1),
@@ -172,17 +169,13 @@ export interface Cert {
 }
 
 /** The certificate of a row's address; null when none has been seen. */
-/** `warnDays`: the days the account chose; none (0) is the default of 14, with no early warning for a short-lived one. */
-export function certOf(r: ServiceRow, nowMs = Date.now(), warnDays = 0): Cert | null {
+/** `warnDays`: the days the account chose; 14 until it does. */
+export function certOf(r: ServiceRow, nowMs = Date.now(), warnDays = CERT_WARN_DAYS): Cert | null {
     const at = r.cert_expires_at;
     const left = at ? Date.parse(at) - nowMs : NaN;
     if (!at || !Number.isFinite(left)) return null;
     if (left <= 0) return { state: 'expired', days: 0, at };
-    // Until the account chooses its days, a short-lived one is never "soon": it would be so at every renewal of a
-    // service that is fine. Chosen, the days hold for every certificate.
-    const chosen = warnDays > 0;
-    const soon = left <= (chosen ? warnDays : CERT_WARN_DAYS) * 86400000 && (chosen || !r.cert_short_lived);
-    return { state: soon ? 'soon' : 'fine', days: Math.ceil(left / 86400000), at };
+    return { state: left <= warnDays * 86400000 ? 'soon' : 'fine', days: Math.ceil(left / 86400000), at };
 }
 
 export type AttentionKind = 'off' | 'down' | 'cert' | 'slow' | 'unstable' | 'none';
@@ -204,7 +197,7 @@ const ATTENTION_RANK: Record<AttentionKind, number> = { down: 0, off: 1, cert: 2
  * fact that nothing is being recorded (when 24/7 is off), then the slow ones,
  * then those that have never been checked.
  */
-export function attentionList(rows: ServiceRow[], mode: string, certWarnDays = 0): AttentionItem[] {
+export function attentionList(rows: ServiceRow[], mode: string, certWarnDays = CERT_WARN_DAYS): AttentionItem[] {
     const out: AttentionItem[] = [];
     if (mode !== 'background') out.push({ kind: 'off' });
     for (const r of rows) {

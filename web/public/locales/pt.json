@@ -1153,7 +1153,7 @@
   "settings.fail_threshold": "Falhas antes de avisar",
   "settings.fail_threshold_desc": "Verificações falhadas seguidas antes de um alerta de queda.",
   "settings.cert_warn_days": "Aviso de certificado (dias)",
-  "settings.cert_warn_days_desc": "Quantos dias antes de um certificado expirar você é avisado, uma única vez. Um certificado que dura 28 dias ou menos só avisa depois de expirar.",
+  "settings.cert_warn_days_desc": "Quantos dias antes de um certificado expirar você é avisado, uma única vez.",
   "settings.notify_test_btn": "Enviar teste",
   "settings.notify_test_ok": "Notificação de teste enviada",
   "settings.notifications": "Notificações",

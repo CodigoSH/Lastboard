@@ -1153,7 +1153,7 @@
   "settings.fail_threshold": "Błędy przed alertem",
   "settings.fail_threshold_desc": "Kolejne nieudane sprawdzenia przed alertem awarii.",
   "settings.cert_warn_days": "Ostrzeżenie o certyfikacie (dni)",
-  "settings.cert_warn_days_desc": "Na ile dni przed wygaśnięciem certyfikatu dostaniesz ostrzeżenie, jednorazowo. Certyfikat ważny 28 dni lub krócej ostrzega dopiero po wygaśnięciu.",
+  "settings.cert_warn_days_desc": "Na ile dni przed wygaśnięciem certyfikatu dostaniesz ostrzeżenie, jednorazowo.",
   "settings.notify_test_btn": "Wyślij test",
   "settings.notify_test_ok": "Wysłano powiadomienie testowe",
   "settings.notifications": "Powiadomienia",

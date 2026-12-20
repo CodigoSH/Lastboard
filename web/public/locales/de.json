@@ -1153,7 +1153,7 @@
   "settings.fail_threshold": "Fehlschläge bis zur Warnung",
   "settings.fail_threshold_desc": "Aufeinanderfolgende Fehlversuche vor einer Ausfallwarnung.",
   "settings.cert_warn_days": "Zertifikatswarnung (Tage)",
-  "settings.cert_warn_days_desc": "Wie viele Tage vor dem Ablauf eines Zertifikats Sie einmal gewarnt werden. Bei einem Zertifikat mit 28 Tagen Laufzeit oder weniger gibt es die Warnung erst nach dem Ablauf.",
+  "settings.cert_warn_days_desc": "Wie viele Tage vor dem Ablauf eines Zertifikats Sie einmal gewarnt werden.",
   "settings.notify_test_btn": "Test senden",
   "settings.notify_test_ok": "Testbenachrichtigung gesendet",
   "settings.notifications": "Benachrichtigungen",

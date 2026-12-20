@@ -1153,7 +1153,7 @@
   "settings.fail_threshold": "সতর্কতার আগে ব্যর্থতা",
   "settings.fail_threshold_desc": "ডাউন অ্যালার্টের আগে পরপর কতটি ব্যর্থ চেক।",
   "settings.cert_warn_days": "সার্টিফিকেট সতর্কতা (দিন)",
-  "settings.cert_warn_days_desc": "সার্টিফিকেটের মেয়াদ শেষ হওয়ার কত দিন আগে আপনাকে একবার সতর্ক করা হবে। ২৮ দিন বা তার কম মেয়াদের সার্টিফিকেটের সতর্কতা মেয়াদ শেষ হওয়ার পরেই আসে।",
+  "settings.cert_warn_days_desc": "সার্টিফিকেটের মেয়াদ শেষ হওয়ার কত দিন আগে আপনাকে একবার সতর্ক করা হবে।",
   "settings.notify_test_btn": "টেস্ট পাঠান",
   "settings.notify_test_ok": "টেস্ট নোটিফিকেশন পাঠানো হয়েছে",
   "settings.notifications": "নোটিফিকেশন",

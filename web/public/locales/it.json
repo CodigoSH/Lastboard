@@ -1153,7 +1153,7 @@
   "settings.fail_threshold": "Errori prima dell’avviso",
   "settings.fail_threshold_desc": "Controlli falliti consecutivi prima di un avviso di down.",
   "settings.cert_warn_days": "Avviso certificato (giorni)",
-  "settings.cert_warn_days_desc": "Quanti giorni prima della scadenza di un certificato vieni avvisato, una sola volta. Un certificato che dura 28 giorni o meno avvisa solo dopo la scadenza.",
+  "settings.cert_warn_days_desc": "Quanti giorni prima della scadenza di un certificato vieni avvisato, una sola volta.",
   "settings.notify_test_btn": "Invia prova",
   "settings.notify_test_ok": "Notifica di prova inviata",
   "settings.notifications": "Notifiche",

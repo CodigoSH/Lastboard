@@ -1153,7 +1153,7 @@
   "settings.fail_threshold": "Échecs avant l’alerte",
   "settings.fail_threshold_desc": "Vérifications échouées consécutives avant une alerte de panne.",
   "settings.cert_warn_days": "Alerte de certificat (jours)",
-  "settings.cert_warn_days_desc": "Combien de jours avant l'expiration d'un certificat vous êtes prévenu, une seule fois. Un certificat valable 28 jours ou moins n'alerte qu'une fois expiré.",
+  "settings.cert_warn_days_desc": "Combien de jours avant l'expiration d'un certificat vous êtes prévenu, une seule fois.",
   "settings.notify_test_btn": "Envoyer un test",
   "settings.notify_test_ok": "Notification de test envoyée",
   "settings.notifications": "Notifications",

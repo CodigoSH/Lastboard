@@ -1153,7 +1153,7 @@
   "settings.fail_threshold": "アラートまでの失敗回数",
   "settings.fail_threshold_desc": "ダウン通知までの連続失敗回数。",
   "settings.cert_warn_days": "証明書の通知（日数）",
-  "settings.cert_warn_days_desc": "証明書の有効期限の何日前に通知するか（1回のみ）。有効期間が28日以下の証明書は、期限切れになってから通知します。",
+  "settings.cert_warn_days_desc": "証明書の有効期限の何日前に通知するか（1回のみ）。",
   "settings.notify_test_btn": "テスト送信",
   "settings.notify_test_ok": "テスト通知を送信しました",
   "settings.notifications": "通知",

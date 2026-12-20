@@ -1153,7 +1153,7 @@
   "settings.fail_threshold": "알림 전 실패 횟수",
   "settings.fail_threshold_desc": "다운 알림 전 연속 실패 횟수.",
   "settings.cert_warn_days": "인증서 알림(일)",
-  "settings.cert_warn_days_desc": "인증서 만료 며칠 전에 알릴지 정합니다(한 번만). 유효 기간이 28일 이하인 인증서는 만료된 뒤에만 알립니다.",
+  "settings.cert_warn_days_desc": "인증서 만료 며칠 전에 알릴지 정합니다(한 번만).",
   "settings.notify_test_btn": "테스트 보내기",
   "settings.notify_test_ok": "테스트 알림을 보냈습니다",
   "settings.notifications": "알림",

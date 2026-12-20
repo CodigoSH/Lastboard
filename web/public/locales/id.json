@@ -1153,7 +1153,7 @@
   "settings.fail_threshold": "Kegagalan sebelum peringatan",
   "settings.fail_threshold_desc": "Pemeriksaan gagal berturut-turut sebelum peringatan mati.",
   "settings.cert_warn_days": "Peringatan sertifikat (hari)",
-  "settings.cert_warn_days_desc": "Berapa hari sebelum sertifikat kedaluwarsa Anda diperingatkan, satu kali. Sertifikat yang berlaku 28 hari atau kurang hanya diperingatkan setelah kedaluwarsa.",
+  "settings.cert_warn_days_desc": "Berapa hari sebelum sertifikat kedaluwarsa Anda diperingatkan, satu kali.",
   "settings.notify_test_btn": "Kirim uji",
   "settings.notify_test_ok": "Notifikasi uji terkirim",
   "settings.notifications": "Notifikasi",

@@ -1153,7 +1153,7 @@
   "settings.fail_threshold": "警报前的失败次数",
   "settings.fail_threshold_desc": "触发宕机警报前的连续失败次数。",
   "settings.cert_warn_days": "证书提醒（天数）",
-  "settings.cert_warn_days_desc": "在证书到期前多少天提醒您，仅提醒一次。有效期为 28 天或更短的证书只在过期后才提醒。",
+  "settings.cert_warn_days_desc": "在证书到期前多少天提醒您，仅提醒一次。",
   "settings.notify_test_btn": "发送测试",
   "settings.notify_test_ok": "测试通知已发送",
   "settings.notifications": "通知",

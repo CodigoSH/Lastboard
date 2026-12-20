@@ -1153,7 +1153,7 @@
   "settings.fail_threshold": "अलर्ट से पहले विफलताएँ",
   "settings.fail_threshold_desc": "डाउन अलर्ट से पहले लगातार विफल जाँच।",
   "settings.cert_warn_days": "प्रमाणपत्र चेतावनी (दिन)",
-  "settings.cert_warn_days_desc": "प्रमाणपत्र की समाप्ति से कितने दिन पहले आपको एक बार चेतावनी दी जाए। 28 दिन या उससे कम चलने वाले प्रमाणपत्र की चेतावनी समाप्त होने के बाद ही आती है।",
+  "settings.cert_warn_days_desc": "प्रमाणपत्र की समाप्ति से कितने दिन पहले आपको एक बार चेतावनी दी जाए।",
   "settings.notify_test_btn": "परीक्षण भेजें",
   "settings.notify_test_ok": "परीक्षण सूचना भेजी गई",
   "settings.notifications": "सूचनाएँ",

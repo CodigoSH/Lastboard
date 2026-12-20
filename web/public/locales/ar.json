@@ -1153,7 +1153,7 @@
   "settings.fail_threshold": "عدد الإخفاقات قبل التنبيه",
   "settings.fail_threshold_desc": "عدد الفحوصات الفاشلة المتتالية قبل تنبيه التعطّل.",
   "settings.cert_warn_days": "تنبيه الشهادة (بالأيام)",
-  "settings.cert_warn_days_desc": "عدد الأيام قبل انتهاء صلاحية الشهادة التي يُرسَل فيها تنبيه مرة واحدة. الشهادة التي تدوم 28 يومًا أو أقل لا يُرسَل التنبيه عنها إلا بعد انتهائها.",
+  "settings.cert_warn_days_desc": "عدد الأيام قبل انتهاء صلاحية الشهادة التي يُرسَل فيها تنبيه مرة واحدة.",
   "settings.notify_test_btn": "إرسال اختبار",
   "settings.notify_test_ok": "تم إرسال إشعار الاختبار",
   "settings.notifications": "الإشعارات",
