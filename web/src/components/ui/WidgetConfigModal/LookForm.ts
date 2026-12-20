@@ -3,7 +3,7 @@ import { escapeHtml as esc } from '../../../services/escape';
 import { i18n } from '../../../services/i18n';
 import { cleanWidgetTitle } from '../../../services/widgetTitle';
 import { cellsLabel, MAX_H, MAX_W, SIZE_SHORTCUTS, sizeIcon, type Cells } from '../../../services/previewSize';
-import { sizePicker } from './sizePicker';
+import { sizePicker, stageRoom } from './sizePicker';
 import { noteFor } from './sizeOnBoard';
 import { chosenPlace, PLACES_CHEVRON, pillName, weatherPlaces } from '../../../services/weatherPlaces';
 import { userStore } from '../../../store/userStore';
@@ -162,9 +162,6 @@ const footButton = (id: string, label: string, drawing: string) =>
  * going back to it is choosing it). Hidden until there is a widget to try it on.
  */
 function sizeBar(): string {
-    const tool = (id: string, label: string, drawing: string) =>
-        `<button type="button" class="look-size__tool" id="${id}" title="${esc(t(label))}" aria-label="${esc(t(label))}" disabled>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${drawing}</svg></button>`;
     const cell = (w: number, h: number) =>
         `<button type="button" class="look-cell" data-w="${w}" data-h="${h}" tabindex="-1" title="${cellsLabel({ w, h })}" aria-label="${cellsLabel({ w, h })}"></button>`;
     let grid = '';
@@ -177,13 +174,22 @@ function sizeBar(): string {
             <button type="button" class="look-size__btn look-size__custom" id="look-size-custom" aria-pressed="false" title="${esc(t('widget.preview.size_custom'))}" aria-label="${esc(t('widget.preview.size_custom'))}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
         </div>
-        <div class="look-size__tools">
-            ${tool('look-size-undo', 'widget.preview.size_undo', '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>')}
-            ${tool('look-size-redo', 'widget.preview.size_redo', '<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>')}
-            ${tool('look-size-reset', 'widget.preview.size_reset', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>')}
-        </div>
-        <p class="look-size__note" id="look-size-note" aria-live="polite"></p>
     </div>`;
+}
+
+/** Over the top of the preview: step back, step forward, back to the current size, and the line on the size tried. */
+function sizeHead(): string {
+    const tool = (id: string, label: string, drawing: string) =>
+        `<button type="button" class="look-size__tool" id="${id}" title="${esc(t(label))}" aria-label="${esc(t(label))}" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${drawing}</svg></button>`;
+    return `<div class="look-size__head" id="look-size-head" hidden>
+            <div class="look-size__tools">
+                ${tool('look-size-undo', 'widget.preview.size_undo', '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>')}
+                ${tool('look-size-redo', 'widget.preview.size_redo', '<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>')}
+                ${tool('look-size-reset', 'widget.preview.size_reset', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>')}
+            </div>
+            <p class="look-size__note" id="look-size-note" aria-live="polite"></p>
+        </div>`;
 }
 
 /**
@@ -194,6 +200,7 @@ export function lookSideTemplate(): string {
     return `
         ${sizeBar()}
         <div class="look-stage">
+            ${sizeHead()}
             <div class="look-tile" id="look-tile" role="img" aria-label="${esc(t('widget.look.preview'))}" inert></div>
         </div>`;
 }
@@ -587,7 +594,7 @@ function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<stri
         card.dataset.kind = title ? ' has-title' : '';
 
         // The tile at its own size, or smaller when it does not fit. Measured without the window's opening motion.
-        const { clientWidth, clientHeight } = host.parentElement!;
+        const { width: clientWidth, height: clientHeight } = stageRoom(host.parentElement!, sizes.room());
         const scale = Math.min(1, (clientWidth - 32) / w, (clientHeight - 32) / h);
         host.style.width = `${w * scale}px`;
         host.style.height = `${h * scale}px`;

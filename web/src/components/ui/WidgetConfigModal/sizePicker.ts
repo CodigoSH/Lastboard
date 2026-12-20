@@ -12,9 +12,24 @@ export interface SizePicker {
     board(metrics: Metrics | null): void;
     /** The pixels the tile takes at the size tried. */
     pixels(): { w: number; h: number } | null;
+    /** The height the preview keeps at its top for the buttons and the line under them; 0 where there are none. */
+    room(): number;
 }
 
-const NONE: SizePicker = { cells: () => null, board: () => {}, pixels: () => null };
+const NONE: SizePicker = { cells: () => null, board: () => {}, pixels: () => null, room: () => 0 };
+
+/** The height kept at the top of the preview for its buttons and the line under them, so the tile does not move when they show. */
+const HEAD = 70;
+
+/**
+ * Keeps room in the preview's box, above and below the tile, and gives what is left to draw it in. The box's own size
+ * does not change with its padding, so this can be asked again on every drawing.
+ */
+export function stageRoom(stage: HTMLElement, top: number, bottom = 0): { width: number; height: number } {
+    stage.style.paddingTop = top ? `${top}px` : '';
+    stage.style.paddingBottom = bottom ? `${bottom}px` : '';
+    return { width: stage.clientWidth, height: stage.clientHeight - top - bottom };
+}
 
 /**
  * `note` says what there is to know about a size before it is saved: what stops it from being given to the tile, or
@@ -26,11 +41,13 @@ export function sizePicker(root: ShadowRoot, onChange: () => void, note?: (to: C
     if (!bar || !pick) return NONE;
     const sizes = bar.querySelector<HTMLElement>('#look-size-sizes')!;
     const custom = bar.querySelector<HTMLElement>('#look-size-custom')!;
-    const undo = bar.querySelector<HTMLButtonElement>('#look-size-undo');
-    const redo = bar.querySelector<HTMLButtonElement>('#look-size-redo');
+    // Inside the preview's box, over its top: they show only when there is something to undo, redo or go back to.
+    const head = root.getElementById('look-size-head');
+    const undo = root.getElementById('look-size-undo') as HTMLButtonElement | null;
+    const redo = root.getElementById('look-size-redo') as HTMLButtonElement | null;
     /** Back to the size the tile has on the board now (the preview only: nothing on the board is touched). */
-    const reset = bar.querySelector<HTMLButtonElement>('#look-size-reset');
-    const noteEl = bar.querySelector<HTMLElement>('#look-size-note');
+    const reset = root.getElementById('look-size-reset') as HTMLButtonElement | null;
+    const noteEl = root.getElementById('look-size-note');
     const cellButtons = [...pick.querySelectorAll<HTMLButtonElement>('.look-cell')];
     const at = (b: HTMLElement): Cells => ({ w: Number(b.dataset.w), h: Number(b.dataset.h) });
 
@@ -55,9 +72,9 @@ export function sizePicker(root: ShadowRoot, onChange: () => void, note?: (to: C
     };
 
     const sync = () => {
-        if (undo) undo.disabled = past.length === 0;
-        if (redo) redo.disabled = future.length === 0;
-        if (reset) reset.disabled = tried === null;
+        if (undo) undo.hidden = past.length === 0;
+        if (redo) redo.hidden = future.length === 0;
+        if (reset) reset.hidden = tried === null;
         // A size that cannot be given is tried all the same, to look at it: the note says so.
         const said = tried && note ? note(tried) : null;
         if (noteEl) {
@@ -162,8 +179,10 @@ export function sizePicker(root: ShadowRoot, onChange: () => void, note?: (to: C
         board(m) {
             metrics = m;
             bar.hidden = !m;
+            if (head) head.hidden = !m;
             if (m) sync();
         },
+        room: () => (metrics ? HEAD : 0),
         pixels: () => (metrics ? (tried ? tilePixels(tried, metrics) : { w: metrics.width, h: metrics.height }) : null),
     };
 }

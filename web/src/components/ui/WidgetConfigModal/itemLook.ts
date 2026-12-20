@@ -7,7 +7,7 @@ import boardCss from '../../dashboard/BookmarkGrid/BookmarkGrid.css' with { type
 import { writeLook, type Look } from '../../../services/widgetLook';
 import type { GridItem } from '../../../types';
 import type { LookPreview } from './LookForm';
-import { sizePicker } from './sizePicker';
+import { sizePicker, stageRoom } from './sizePicker';
 import { noteFor } from './sizeOnBoard';
 import { collisionService } from '../../../services/collisionService';
 import { i18n } from '../../../services/i18n';
@@ -48,8 +48,7 @@ export function itemPreview(host: HTMLElement, kind: ItemKind, item: () => { ite
         const now = item();
         const stage = host.parentElement;
         if (!now || !stage) return;
-        const { clientWidth, clientHeight } = stage;
-        if (!clientWidth) return;
+        if (!stage.clientWidth) return;
 
         const content = parse(now.item.content);
         writeLook(content, look);
@@ -76,8 +75,8 @@ export function itemPreview(host: HTMLElement, kind: ItemKind, item: () => { ite
             out = plan.eject;
         }
         const strip = out.length ? STRIP + 8 : 0;
-        const scale = Math.min(kind === 'bookmark' ? 1.5 : 1, (clientWidth - 32) / w, (clientHeight - 32 - strip) / h);
-        stage.style.paddingBottom = strip ? `${strip}px` : '';
+        const { width: clientWidth, height: clientHeight } = stageRoom(stage, sizes?.room() ?? 0, strip);
+        const scale = Math.min(kind === 'bookmark' ? 1.5 : 1, (clientWidth - 32) / w, (clientHeight - 32) / h);
         ejected(stage, out);
         host.style.width = `${w * scale}px`;
         host.style.height = `${h * scale}px`;

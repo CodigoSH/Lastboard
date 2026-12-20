@@ -511,9 +511,22 @@ dialog.dialog--side .actions app-button {
 }
 
 
-/* Under the sizes: step back, step forward and go back to the size the tile has now, then the note on the size tried.
-   The note's room is kept, so the preview does not jump when a word appears. */
-.look-size__tools { display: flex; gap: 6px; }
+/* Over the top of the preview: step back, step forward and go back to the size the tile has now, then the note on the size
+   tried. They show when there is something to do, and their room is kept, so the tile does not move when they appear. */
+.look-size__head {
+    position: absolute;
+    top: 8px;
+    inset-inline: 8px;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    pointer-events: none;
+}
+
+.look-size__head[hidden] { display: none; }
+.look-size__head > * { pointer-events: auto; }
+.look-size__tools { display: flex; gap: 6px; min-height: 26px; }
 
 .look-size__tool {
     display: flex;
@@ -530,9 +543,9 @@ dialog.dialog--side .actions app-button {
 }
 
 .look-size__tool svg { width: 15px; height: 15px; }
-.look-size__tool:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: rgba(var(--accent-rgb), 0.12); }
+.look-size__tool:hover { border-color: var(--accent); color: var(--accent); background: rgba(var(--accent-rgb), 0.12); }
 .look-size__tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.look-size__tool:disabled { opacity: 0.35; cursor: default; }
+.look-size__tool[hidden] { display: none; }
 
 .look-size__note {
     margin: 0;
