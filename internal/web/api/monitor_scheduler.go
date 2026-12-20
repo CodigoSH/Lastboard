@@ -301,7 +301,7 @@ func (m *MonitorScheduler) notifyCfg(userID int) notifyConfig {
 	common := notifyConfig{
 		FailThreshold: th,
 		CertWarnDays:  certWarnDaysOf(m.setting(userID, keyMonCertDays)),
-		CertWarnOff:   m.setting(userID, keyMonCertOn) == "0",
+		CertWarnOff:   m.setting(userID, keyMonCertOn) != "1",
 		UserID:        userID,
 		Push:          m.push,
 		Lang:          userLanguage(m.store.DB, userID),

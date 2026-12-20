@@ -536,8 +536,8 @@ func TestTheDaysOfACertificateWarningAreKeptWithinWhatMakesSense(t *testing.T) {
 	}
 }
 
-// With the warning switched off nothing is said about a certificate, near its end or expired, and the page still
-// knows when it ends.
+// With the warning off, which is how every account starts, nothing is said about a certificate, near its end or
+// expired, and the page still knows when it ends.
 func TestACertificateIsNotWarnedOfWhenTheAccountSwitchedTheWarningOff(t *testing.T) {
 	r, h := newAlertRig(t), newAlertHook(t)
 	cfg := channels(1, h)
@@ -551,4 +551,20 @@ func TestACertificateIsNotWarnedOfWhenTheAccountSwitchedTheWarningOff(t *testing
 	r.m.evalCert(context.Background(), r.item, seenCert{expires: time.Now().Add(5 * 24 * time.Hour)}, cfg)
 	r.settle()
 	r.want(h, "certificate_expiring", "switched on again, it is told")
+}
+
+// Nobody is warned of certificates until they ask to be, an account that already existed included.
+func TestTheCertificateWarningIsOffUntilTheAccountTurnsItOn(t *testing.T) {
+	r := newAlertRig(t)
+	uid := r.item.UserID
+	if cfg := r.m.notifyCfg(uid); !cfg.CertWarnOff {
+		t.Fatal("an account that never chose is warned of certificates")
+	}
+	if err := NewUserSettings(r.db).Set(uid, keyMonCertOn, "1"); err != nil {
+		t.Fatal(err)
+	}
+	cfg := r.m.notifyCfg(uid)
+	if cfg.CertWarnOff || cfg.CertWarnDays != 14 {
+		t.Errorf("switched on: off=%v days=%d, want on and 14", cfg.CertWarnOff, cfg.CertWarnDays)
+	}
 }

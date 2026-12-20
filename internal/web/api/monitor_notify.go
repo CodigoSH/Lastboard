@@ -40,7 +40,7 @@ type notifyConfig struct {
 	FailThreshold int
 	// CertWarnDays is how many days before a certificate expires the account is warned; none is the default.
 	CertWarnDays int
-	// CertWarnOff: the account does not want certificate warnings at all (the zero value is on).
+	// CertWarnOff: the account has not asked for certificate warnings (the account setting is off until it is switched on).
 	CertWarnOff bool
 
 	// UserID and Push are what the "push" type needs and the others do not: whose browsers to tell,

@@ -253,7 +253,7 @@ func (h *MonitorHandler) GetSettings(w http.ResponseWriter, r *http.Request) {
 		CertWarnDays:  certWarnDaysOf(h.getSetting(uid, keyMonCertDays)),
 		RetentionDays: monitorRetentionDays,
 	}
-	certOn := h.getSetting(uid, keyMonCertOn) != "0"
+	certOn := h.getSetting(uid, keyMonCertOn) == "1"
 	settings.CertWarnOn = &certOn
 	for _, f := range settings.alertTextFields() {
 		v := h.getSetting(uid, f.key)
@@ -321,7 +321,7 @@ func (h *MonitorHandler) UpdateSettings(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 	s.AlertsEnabled = len(s.NotifyMethods) > 0
-	certOn := h.getSetting(uid, keyMonCertOn) != "0"
+	certOn := h.getSetting(uid, keyMonCertOn) == "1"
 	s.CertWarnOn = &certOn
 	for _, f := range s.alertTextFields() {
 		v := h.getSetting(uid, f.key)

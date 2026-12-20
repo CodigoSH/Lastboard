@@ -71,7 +71,7 @@ const (
 	keyMonThreshold = "monitoring_fail_threshold"
 	// How many days before a certificate expires the account is warned.
 	keyMonCertDays = "monitoring_cert_warn_days"
-	// "0" when the account does not want to be warned of certificates; anything else, or nothing, is on.
+	// "1" when the account wants to be warned of certificates; anything else, or nothing, is off: it is a personal choice.
 	keyMonCertOn = "monitoring_cert_warn_on"
 	keyMonAlerts = "monitoring_alerts_enabled"
 	keyMonType   = "monitoring_notify_type"

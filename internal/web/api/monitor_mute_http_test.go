@@ -195,16 +195,16 @@ func TestTheDaysOfACertificateWarningAreSavedPerAccountAndKeptWhenAPageDoesNotSe
 		}
 		return *got.On
 	}
-	if !on(ana) || !on(ben) {
-		t.Error("the warning is on until an account switches it off")
+	if on(ana) || on(ben) {
+		t.Error("the warning is off until an account switches it on")
 	}
-	pushCall(t, ana, "POST", server.URL+"/api/monitor/settings", `{"mode":"tab","interval_sec":300,"fail_threshold":2,"cert_warn_on":false}`)
-	if on(ana) || !on(ben) {
-		t.Errorf("switched off: ana %v, ben %v, want false and true", on(ana), on(ben))
+	pushCall(t, ana, "POST", server.URL+"/api/monitor/settings", `{"mode":"tab","interval_sec":300,"fail_threshold":2,"cert_warn_on":true}`)
+	if !on(ana) || on(ben) {
+		t.Errorf("switched on: ana %v, ben %v, want true and false", on(ana), on(ben))
 	}
 	pushCall(t, ana, "POST", server.URL+"/api/monitor/settings", `{"mode":"tab","interval_sec":300,"fail_threshold":2}`)
-	if on(ana) {
-		t.Error("a save without the field switched the warning back on")
+	if !on(ana) {
+		t.Error("a save without the field switched the warning off")
 	}
 	pushCall(t, ana, "POST", server.URL+"/api/monitor/settings", `{"mode":"tab","interval_sec":300,"fail_threshold":2,"cert_warn_days":9999}`)
 	if days(ana) != 90 {
