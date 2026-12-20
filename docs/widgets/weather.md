@@ -12,13 +12,15 @@ A big temperature with the sky drawn beside it, how the next 12 hours will go as
 
 Weather comes from [Open-Meteo](https://open-meteo.com/). There is no API key and no registration. The request is made **by your browser**, not by the Lastboard server, so the browser you read the dashboard on needs to be able to reach `open-meteo.com`.
 
-## Choosing a location
+## Choosing locations
 
-The settings open on their own the first time you add the widget. Type a city, press **Search**, and pick a result — the coordinates fill in for you. You can also type the latitude and longitude yourself, which is the way to point the widget at somewhere no search will find.
+The settings open on their own the first time you add the widget. In the **General** tab, type a city, press **Search**, and pick a result: it joins the **Locations** list. A place is found by its name; there are no coordinates to type. **Until there is one it shows "Choose Location".**
 
-The coordinates are what the widget actually uses. **Until they are set it shows "Choose Location".** The city name is only a label: change it and the weather stays the same.
+A widget can hold up to **six** locations. Drag one by its grip, or move it with the arrow keys, to put them in order. The first is the one shown until you choose another.
 
-When you pick a city, the widget's title takes its name, unless you have given it one of your own.
+With more than one, the name on the widget's top border becomes a list: press it and choose the location to show. The choice is kept in the browser you made it in, and is not saved with the board. A widget with no title of its own wears the name of the location on show; one with a title of its own shows it followed by the location.
+
+When you add the first location, the widget's title takes its name, unless you have given it one of your own.
 
 ## Views
 
@@ -52,8 +54,7 @@ A wider widget has room for more figures: what it feels like, the wind, the humi
 
 | Option | Default | Description |
 | :--- | :--- | :--- |
-| **City** | Empty | The name shown on the widget, and what the search box looks up. |
-| **Coords** | Empty | Latitude and longitude. Filled in by the search, editable by hand. |
+| **Locations** | Empty | Up to six cities, found by searching their name. The first is shown until another is chosen from the widget's name. |
 | **Forecast Days** | 5 | How many days the forecast holds, from **1 to 6**. A narrow widget shows two a column at most. |
 | **High / Low** | On | Today's. |
 | **Feels like**, **Wind**, **Humidity**, **Rain** | On | What it feels like, the wind now, the humidity now and today's chance of rain. |
@@ -90,7 +91,7 @@ The curve of **Now** and the chart of **Wind** run from the current hour to 12 h
 
 ## Notes
 
-- Weather is refreshed every **15 minutes**, and that interval is fixed. A response is reused for those 15 minutes, so several widgets on the same coordinates make one request between them.
+- Weather is refreshed every **15 minutes**, and that interval is fixed. A response is reused for those 15 minutes, so several widgets on the same place make one request between them.
 - If a request fails the widget retries quietly a couple of times before showing an error state, and tries again at the next refresh.
 - Temperatures, wind speeds and amounts of rain follow **Measurement Units** in your preferences (°C, km/h and mm, or °F, mph and inches) unless the widget has units of its own.
 - The air quality is asked of Open-Meteo too, at `air-quality-api.open-meteo.com`, and only by a widget that shows it.
