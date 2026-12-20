@@ -526,7 +526,7 @@ dialog.dialog--side .actions app-button {
 
 .look-size__head[hidden] { display: none; }
 .look-size__head > * { pointer-events: auto; }
-.look-size__tools { display: flex; gap: 6px; min-height: 26px; }
+.look-size__tools { display: flex; justify-content: flex-end; gap: 6px; min-height: 26px; }
 
 .look-size__tool {
     display: flex;
