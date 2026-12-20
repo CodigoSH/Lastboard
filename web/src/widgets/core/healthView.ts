@@ -644,9 +644,14 @@ export const HEALTH_CSS = `
 /* One size for the figures, whatever their shape; a narrow cell takes a smaller one. */
 .kpis.hk .kpi { container: hcell / inline-size; }
 .kpis.hk .kpi b { font-size: calc(30px * var(--fs, 1)); font-weight: var(--fig-weight, 300); letter-spacing: -.04em; }
-@container hcell (max-width: 135px) { .kpis.hk .kpi.ringed b { font-size: calc(25px * var(--fs, 1)); } }
-@container hcell (max-width: 80px) { .kpis.hk .kpi b, .kpis.hk .kpi.ringed b { font-size: calc(22px * var(--fs, 1)); } }
-@container hcell (max-width: 64px) { .kpis.hk .kpi b, .kpis.hk .kpi.ringed b { font-size: calc(17px * var(--fs, 1)); } }
+@container hcell (max-width: 80px) { .kpis.hk .kpi:not(.ringed) b { font-size: calc(22px * var(--fs, 1)); } }
+@container hcell (max-width: 64px) { .kpis.hk .kpi:not(.ringed) b { font-size: calc(17px * var(--fs, 1)); } }
+/* Beside a dial the figure takes what the dial leaves: the three digits grow with the size, the unit keeps its own, so a full "100%" or "100°C" is not cut.
+   The dial is 36px with its gap, 26px from 94px of cell down, and gone below 82px (see the shared blocks). */
+.kpis.hk .kpi.ringed b { font-size: min(calc(30px * var(--fs, 1)), calc((100cqw - 44px - 22px * var(--fs, 1)) / 1.75)); }
+@container hcell (max-width: 135px) { .kpis.hk .kpi.ringed b { font-size: min(calc(25px * var(--fs, 1)), calc((100cqw - 44px - 22px * var(--fs, 1)) / 1.75)); } }
+@container hcell (max-width: 94px) { .kpis.hk .kpi.ringed b { font-size: min(calc(25px * var(--fs, 1)), calc((100cqw - 32px - 22px * var(--fs, 1)) / 1.75)); } }
+@container hcell (max-width: 82px) { .kpis.hk .kpi.ringed b { font-size: min(calc(25px * var(--fs, 1)), calc((100cqw - 22px * var(--fs, 1)) / 1.75)); } }
 .hv .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 .cores.round { grid-auto-rows: minmax(0, auto); align-content: center; }
 /* Not the bare names: ".gauge" is the large dial of the Rings. */
@@ -688,6 +693,12 @@ export const HEALTH_CSS = `
 }
 @container hcells (max-width: 250px) {
     .mcs:not(.one) .mc b { font-size: calc(19px * var(--fs, 1)); }
+}
+
+/* A tile one column wide has no room for the two speeds side by side: one over the other, each as large as the width allows. */
+@container (max-width: 190px) {
+    .nethead { flex-direction: column; align-items: center; gap: 6px; padding-inline: 6px; }
+    .nethead b { font-size: clamp(11px, calc((100cqw - 44px) / 1.75), calc(22px * var(--fs, 1))); }
 }
 
 /* Narrow tiles: smaller figures. */
