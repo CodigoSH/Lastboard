@@ -547,15 +547,18 @@ dialog.dialog--side .actions app-button {
 .look-size__tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .look-size__tool[hidden] { display: none; }
 
-/* The line on the size tried is a card: it shows when there is something to say, and its room is kept when there is not. */
+/* What is said of the size tried is a card: a badge with the sign of what it is, the title and what is behind it, and the
+   change of size. It is drawn only when there is something to say, and its room is kept when there is not. */
 .look-size__note {
+    --tone: var(--accent);
     box-sizing: border-box;
     margin: 0;
-    min-height: calc(2 * 1.3em + 18px);
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    padding: 8px 10px;
+    min-height: 62px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
     border: 1px solid transparent;
     border-radius: var(--radius);
     font-size: 12px;
@@ -563,29 +566,48 @@ dialog.dialog--side .actions app-button {
     color: var(--text-main);
 }
 
+.look-size__note[data-tone="warn"] { --tone: var(--warning-color, #f59e0b); }
+.look-size__note[data-tone="info"] { --tone: var(--info-color, #60a5fa); }
+.look-size__note[data-tone="ok"] { --tone: var(--success-color, #22c55e); }
+
 .look-size__note:not(:empty) {
-    background: var(--card-bg, var(--surface, var(--canvas)));
-    border-color: var(--border);
-    border-inline-start: 3px solid var(--accent);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    background: linear-gradient(0deg, color-mix(in srgb, var(--tone) 9%, transparent), color-mix(in srgb, var(--tone) 9%, transparent)), var(--card-bg, var(--surface, var(--canvas)));
+    border-color: color-mix(in srgb, var(--tone) 38%, var(--border));
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
 }
 
-.look-size__note svg { flex: none; width: 15px; height: 15px; margin-top: 0.05em; color: var(--accent); }
+.look-size__note .badge {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--tone) 18%, transparent);
+    color: var(--tone);
+}
 
-.look-size__note span {
+.look-size__note .badge svg { width: 16px; height: 16px; }
+.look-size__note .body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.look-size__note b { font-weight: 600; letter-spacing: 0.01em; }
+
+.look-size__note .detail {
+    font-size: 11px;
+    color: var(--text-dim);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
 
-.look-size__note--warn:not(:empty) {
-    background: rgba(245, 158, 11, 0.1);
-    border-color: rgba(245, 158, 11, 0.45);
-    border-inline-start-color: var(--warning-color, #f59e0b);
+.look-size__note .change {
+    padding: 3px 7px;
+    border: 1px solid color-mix(in srgb, var(--tone) 35%, var(--border));
+    border-radius: 999px;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--tone);
 }
-
-.look-size__note--warn svg { color: var(--warning-color, #f59e0b); }
 
 /* A section that gets smaller: what leaves it, shown under the section. */
 .look-ejected {

@@ -36,16 +36,17 @@ export function constrainSize(w: number, h: number, item: Pick<GridItem, 'type' 
 /** Whether the item can take a size where it stands, and how many of its own it would have to let go of. */
 export type SizeCheck =
     | { ok: true; eject: number }
-    /** `small`: under what the item can be. `space`: the board has no room for it there. */
-    | { ok: false; reason: 'small' | 'space' };
+    /** `small`: under what the item can be (`min` is what it can be at least). `edge`: it would go past the board's limits. `blocked`: another item is in the way. */
+    | { ok: false; reason: 'small'; min: Cells }
+    | { ok: false; reason: 'edge' | 'blocked' };
 
 export function checkSize(item: GridItem, to: Cells, items: GridItem[], columns: number): SizeCheck {
     if (to.w === item.w && to.h === item.h) return { ok: true, eject: 0 };
     const l = resizeLimits(item);
-    if (to.w < l.minW || to.h < l.minH) return { ok: false, reason: 'small' };
-    if (to.w > l.maxW || to.h > l.maxH) return { ok: false, reason: 'space' };
+    if (to.w < l.minW || to.h < l.minH) return { ok: false, reason: 'small', min: { w: l.minW, h: l.minH } };
+    if (to.w > l.maxW || to.h > l.maxH || item.x + to.w - 1 > columns) return { ok: false, reason: 'edge' };
     const where = { x: item.x, y: item.y, w: to.w, h: to.h, id: item.id, parent_id: item.parent_id };
-    if (!collisionService.calculateDropValidity(where, items, columns).valid) return { ok: false, reason: 'space' };
+    if (!collisionService.calculateDropValidity(where, items, columns).valid) return { ok: false, reason: 'blocked' };
     const inside = item.type === 'section' ? items.filter(i => i.parent_id === item.id) : [];
     return { ok: true, eject: inside.length ? collisionService.planSectionResize(inside, to.w, to.h).eject.length : 0 };
 }

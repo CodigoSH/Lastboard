@@ -32,23 +32,23 @@ describe('itemResize', () => {
         expect(checkSize(a, { w: 2, h: 1 }, [a], 12)).toEqual({ ok: true, eject: 0 });
     });
 
-    test('under the minimum is said apart from having no room', () => {
+    test('under the minimum is said apart from having no room, and says what the minimum is', () => {
         const a = widget(1, 'clock', 1, 1, 2, 1);
-        expect(checkSize(a, { w: 1, h: 1 }, [a], 12)).toEqual({ ok: false, reason: 'small' });
+        expect(checkSize(a, { w: 1, h: 1 }, [a], 12)).toEqual({ ok: false, reason: 'small', min: { w: 2, h: 1 } });
         const note = widget(2, 'notepad', 5, 1, 2, 2);
-        expect(checkSize(note, { w: 2, h: 1 }, [note], 12)).toEqual({ ok: false, reason: 'small' });
+        expect(checkSize(note, { w: 2, h: 1 }, [note], 12)).toMatchObject({ ok: false, reason: 'small' });
     });
 
     test('a neighbour in the way, or the edge of the board, leave no room', () => {
         const a = widget(1, 'docker', 1, 1, 2, 2);
         const next = widget(2, 'docker', 4, 1, 2, 2);
         expect(checkSize(a, { w: 3, h: 2 }, [a, next], 12)).toEqual({ ok: true, eject: 0 });
-        expect(checkSize(a, { w: 4, h: 2 }, [a, next], 12)).toEqual({ ok: false, reason: 'space' });
+        expect(checkSize(a, { w: 4, h: 2 }, [a, next], 12)).toEqual({ ok: false, reason: 'blocked' });
         const last = widget(3, 'docker', 11, 1, 2, 1);
-        expect(checkSize(last, { w: 3, h: 1 }, [last], 12)).toEqual({ ok: false, reason: 'space' });
+        expect(checkSize(last, { w: 3, h: 1 }, [last], 12)).toEqual({ ok: false, reason: 'edge' });
         // A board with fewer columns ends sooner.
         const narrow = widget(4, 'docker', 5, 1, 2, 1);
-        expect(checkSize(narrow, { w: 3, h: 1 }, [narrow], 6)).toEqual({ ok: false, reason: 'space' });
+        expect(checkSize(narrow, { w: 3, h: 1 }, [narrow], 6)).toEqual({ ok: false, reason: 'edge' });
         expect(checkSize(narrow, { w: 2, h: 3 }, [narrow], 6)).toEqual({ ok: true, eject: 0 });
     });
 
@@ -65,7 +65,7 @@ describe('itemResize', () => {
     test('a section cannot grow over the item below it', () => {
         const s = section(1, 1, 1, 3, 2);
         const below = widget(2, 'docker', 1, 3, 3, 1);
-        expect(checkSize(s, { w: 3, h: 3 }, [s, below], 12)).toEqual({ ok: false, reason: 'space' });
+        expect(checkSize(s, { w: 3, h: 3 }, [s, below], 12)).toEqual({ ok: false, reason: 'blocked' });
         expect(checkSize(s, { w: 3, h: 2 }, [s, below], 12)).toEqual({ ok: true, eject: 0 });
     });
 

@@ -2,7 +2,7 @@
  * The size a preview is tried at: the bar above it, with the usual sizes, the grid of every size, and the button that
  * swaps one for the other. It holds the size tried and says when it changes; what is drawn at it is the preview's.
  */
-import { clampCells, sameCells, tilePixels, type Cells, type Metrics } from '../../../services/previewSize';
+import { cellsLabel, clampCells, sameCells, tilePixels, type Cells, type Metrics } from '../../../services/previewSize';
 import type { SizeNote } from './sizeOnBoard';
 
 export interface SizePicker {
@@ -19,7 +19,7 @@ export interface SizePicker {
 const NONE: SizePicker = { cells: () => null, board: () => {}, pixels: () => null, room: () => 0 };
 
 /** The height kept at the top of the preview for its buttons and the line under them, so the tile does not move when they show. */
-const HEAD = 96;
+const HEAD = 104;
 
 /**
  * Keeps room in the preview's box, above and below the tile, and gives what is left to draw it in. The box's own size
@@ -29,6 +29,36 @@ export function stageRoom(stage: HTMLElement, top: number, bottom = 0): { width:
     stage.style.paddingTop = top ? `${top}px` : '';
     stage.style.paddingBottom = bottom ? `${bottom}px` : '';
     return { width: stage.clientWidth, height: stage.clientHeight - top - bottom };
+}
+
+const ICONS: Record<string, string> = {
+    warn: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    ok: '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
+};
+
+/** The card's parts: a badge with the sign of the tone, the title with what is behind it, and the change of size. */
+function noteParts(note: SizeNote): HTMLElement[] {
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[note.tone]}</svg>`;
+    const body = document.createElement('span');
+    body.className = 'body';
+    const title = document.createElement('b');
+    title.textContent = note.title;
+    body.append(title);
+    if (note.detail) {
+        const detail = document.createElement('span');
+        detail.className = 'detail';
+        detail.textContent = note.detail;
+        body.append(detail);
+    }
+    // Sizes read the same in every language, left to right.
+    const change = document.createElement('span');
+    change.className = 'change';
+    change.dir = 'ltr';
+    change.textContent = `${cellsLabel(note.from)} → ${cellsLabel(note.to)}`;
+    return [badge, body, change];
 }
 
 /**
@@ -79,25 +109,9 @@ export function sizePicker(root: ShadowRoot, onChange: () => void, note?: (to: C
         const said = tried && note ? note(tried) : null;
         if (noteEl) {
             noteEl.replaceChildren();
-            if (said) {
-                // A triangle for what stops the size, a circle for what it would do.
-                const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                icon.setAttribute('viewBox', '0 0 24 24');
-                icon.setAttribute('fill', 'none');
-                icon.setAttribute('stroke', 'currentColor');
-                icon.setAttribute('stroke-width', '1.8');
-                icon.setAttribute('stroke-linecap', 'round');
-                icon.setAttribute('stroke-linejoin', 'round');
-                icon.setAttribute('aria-hidden', 'true');
-                icon.innerHTML = said.warn
-                    ? '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>'
-                    : '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>';
-                const text = document.createElement('span');
-                text.textContent = said.text;
-                noteEl.append(icon, text);
-            }
-            noteEl.title = said?.text ?? '';
-            noteEl.classList.toggle('look-size__note--warn', !!said?.warn);
+            if (said) noteEl.append(...noteParts(said));
+            noteEl.title = said ? [said.title, said.detail].filter(Boolean).join('. ') : '';
+            noteEl.dataset.tone = said?.tone ?? '';
         }
         const shown = now();
         for (const b of sizes.querySelectorAll<HTMLButtonElement>('.look-size__btn')) {
