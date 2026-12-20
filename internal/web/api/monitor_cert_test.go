@@ -535,3 +535,20 @@ func TestTheDaysOfACertificateWarningAreKeptWithinWhatMakesSense(t *testing.T) {
 		t.Error("the window does not follow the days")
 	}
 }
+
+// With the warning switched off nothing is said about a certificate, near its end or expired, and the page still
+// knows when it ends.
+func TestACertificateIsNotWarnedOfWhenTheAccountSwitchedTheWarningOff(t *testing.T) {
+	r, h := newAlertRig(t), newAlertHook(t)
+	cfg := channels(1, h)
+	cfg.CertWarnOff = true
+	for _, left := range []time.Duration{5 * 24 * time.Hour, -time.Hour} {
+		r.m.evalCert(context.Background(), r.item, seenCert{expires: time.Now().Add(left)}, cfg)
+		r.settle()
+		r.want(h, "", "the warning is off")
+	}
+	cfg.CertWarnOff = false
+	r.m.evalCert(context.Background(), r.item, seenCert{expires: time.Now().Add(5 * 24 * time.Hour)}, cfg)
+	r.settle()
+	r.want(h, "certificate_expiring", "switched on again, it is told")
+}

@@ -243,7 +243,7 @@ func (m *MonitorScheduler) evalCert(ctx context.Context, it MonitoredItem, seen 
 			healthClient.CloseIdleConnections()
 		}
 	}
-	if expires.IsZero() || len(targets) == 0 {
+	if expires.IsZero() || len(targets) == 0 || cfg.CertWarnOff {
 		return
 	}
 	stage := certStage(expires, now, window)

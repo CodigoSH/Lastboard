@@ -192,6 +192,8 @@ type monitorSettings struct {
 	FailThreshold int      `json:"fail_threshold"` // consecutive fails before a down alert
 	CertWarnDays  int      `json:"cert_warn_days"` // days before a certificate expires that it is warned of; sent as 0 it keeps what is saved
 	RetentionDays int      `json:"retention_days"` // how long the history is kept; read-only
+	// CertWarnOn says the account is warned of certificates; a pointer so that "not sent" keeps what is saved.
+	CertWarnOn *bool `json:"cert_warn_on,omitempty"`
 
 	// The wording this account chose for its alerts. A pointer so that "not sent" keeps what is
 	// saved (a page that has not reloaded since these existed sends the whole form without them)
@@ -251,6 +253,8 @@ func (h *MonitorHandler) GetSettings(w http.ResponseWriter, r *http.Request) {
 		CertWarnDays:  certWarnDaysOf(h.getSetting(uid, keyMonCertDays)),
 		RetentionDays: monitorRetentionDays,
 	}
+	certOn := h.getSetting(uid, keyMonCertOn) != "0"
+	settings.CertWarnOn = &certOn
 	for _, f := range settings.alertTextFields() {
 		v := h.getSetting(uid, f.key)
 		*f.val = &v
@@ -295,6 +299,9 @@ func (h *MonitorHandler) UpdateSettings(w http.ResponseWriter, r *http.Request) 
 	} else {
 		s.CertWarnDays = certWarnDaysOf(h.getSetting(uid, keyMonCertDays))
 	}
+	if s.CertWarnOn != nil {
+		values[keyMonCertOn] = map[bool]string{true: "1", false: "0"}[*s.CertWarnOn]
+	}
 	// Only the texts that were sent are written, cleaned; the others keep what they had.
 	for _, f := range s.alertTextFields() {
 		if *f.val != nil {
@@ -314,6 +321,8 @@ func (h *MonitorHandler) UpdateSettings(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 	s.AlertsEnabled = len(s.NotifyMethods) > 0
+	certOn := h.getSetting(uid, keyMonCertOn) != "0"
+	s.CertWarnOn = &certOn
 	for _, f := range s.alertTextFields() {
 		v := h.getSetting(uid, f.key)
 		*f.val = &v
