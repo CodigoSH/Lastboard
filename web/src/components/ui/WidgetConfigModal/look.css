@@ -502,7 +502,7 @@ dialog.dialog--side .actions app-button {
 
     .side .look-stage {
         flex: none;
-        height: 160px;
+        height: 230px;
     }
 }
 
@@ -547,19 +547,45 @@ dialog.dialog--side .actions app-button {
 .look-size__tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .look-size__tool[hidden] { display: none; }
 
+/* The line on the size tried is a card: it shows when there is something to say, and its room is kept when there is not. */
 .look-size__note {
+    box-sizing: border-box;
     margin: 0;
-    min-height: calc(2 * 1.3em);
+    min-height: calc(2 * 1.3em + 18px);
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
     font-size: 12px;
     line-height: 1.3;
-    color: var(--text-dim);
+    color: var(--text-main);
+}
+
+.look-size__note:not(:empty) {
+    background: var(--card-bg, var(--surface, var(--canvas)));
+    border-color: var(--border);
+    border-inline-start: 3px solid var(--accent);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.look-size__note svg { flex: none; width: 15px; height: 15px; margin-top: 0.05em; color: var(--accent); }
+
+.look-size__note span {
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
 
-.look-size__note--warn { color: var(--warning-color, #f59e0b); }
+.look-size__note--warn:not(:empty) {
+    background: rgba(245, 158, 11, 0.1);
+    border-color: rgba(245, 158, 11, 0.45);
+    border-inline-start-color: var(--warning-color, #f59e0b);
+}
+
+.look-size__note--warn svg { color: var(--warning-color, #f59e0b); }
 
 /* A section that gets smaller: what leaves it, shown under the section. */
 .look-ejected {

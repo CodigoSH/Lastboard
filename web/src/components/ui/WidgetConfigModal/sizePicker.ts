@@ -19,7 +19,7 @@ export interface SizePicker {
 const NONE: SizePicker = { cells: () => null, board: () => {}, pixels: () => null, room: () => 0 };
 
 /** The height kept at the top of the preview for its buttons and the line under them, so the tile does not move when they show. */
-const HEAD = 70;
+const HEAD = 96;
 
 /**
  * Keeps room in the preview's box, above and below the tile, and gives what is left to draw it in. The box's own size
@@ -78,7 +78,24 @@ export function sizePicker(root: ShadowRoot, onChange: () => void, note?: (to: C
         // A size that cannot be given is tried all the same, to look at it: the note says so.
         const said = tried && note ? note(tried) : null;
         if (noteEl) {
-            noteEl.textContent = said?.text ?? '';
+            noteEl.replaceChildren();
+            if (said) {
+                // A triangle for what stops the size, a circle for what it would do.
+                const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                icon.setAttribute('viewBox', '0 0 24 24');
+                icon.setAttribute('fill', 'none');
+                icon.setAttribute('stroke', 'currentColor');
+                icon.setAttribute('stroke-width', '1.8');
+                icon.setAttribute('stroke-linecap', 'round');
+                icon.setAttribute('stroke-linejoin', 'round');
+                icon.setAttribute('aria-hidden', 'true');
+                icon.innerHTML = said.warn
+                    ? '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>'
+                    : '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>';
+                const text = document.createElement('span');
+                text.textContent = said.text;
+                noteEl.append(icon, text);
+            }
             noteEl.title = said?.text ?? '';
             noteEl.classList.toggle('look-size__note--warn', !!said?.warn);
         }
