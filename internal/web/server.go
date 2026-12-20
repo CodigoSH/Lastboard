@@ -538,6 +538,9 @@ func (s *Server) routes() {
 	s.Router.Handle("POST /api/import/parse", protect(need(access.BoardTransfer, impExpHandler.ImportParse)))
 	s.Router.Handle("GET /api/monitor/history", middleware.GzipJSON(protect(need(access.WatchMonitor, monitorHandler.GetHistory))))
 	s.Router.Handle("DELETE /api/monitor/history", protect(need(access.WatchMonitor, monitorHandler.ClearHistory)))
+	// Hold back the alerts of one service for a while; its checks and history go on.
+	s.Router.Handle("POST /api/monitor/mute", protect(need(access.WatchMonitor, monitorHandler.SetMute)))
+	s.Router.Handle("DELETE /api/monitor/mute", protect(need(access.WatchMonitor, monitorHandler.ClearMute)))
 	s.Router.Handle("GET /api/monitor/checks", middleware.GzipJSON(protect(need(access.WatchMonitor, monitorHandler.GetChecks))))
 	s.Router.Handle("GET /api/monitor/overview", middleware.GzipJSON(protect(need(access.WatchMonitor, monitorHandler.GetOverview))))
 	s.Router.Handle("GET /api/monitor/trend", middleware.GzipJSON(protect(need(access.WatchMonitor, monitorHandler.GetTrend))))

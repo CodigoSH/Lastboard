@@ -128,9 +128,22 @@ func (m *MonitorScheduler) evalAlertCode(ctx context.Context, it MonitoredItem, 
 	if name == "" {
 		name = it.URL
 	}
+	// A muted bookmark is checked and recorded as always; what would be sent waits.
+	// Nothing is marked as told, so an outage still going on when the mute ends
+	// is told by the next check as any other.
+	muted := m.store.Muted(it.ID, now)
 	for _, t := range targets {
 		news, knows := told[t.Channel]
 		switch {
+		case muted && down && !knows:
+			continue
+		case muted && up && knows:
+			// Its recovery is not sent; what was told of the outage is dropped
+			// with it, or the next outage would find the channel "told" and stay silent.
+			if err := m.store.ForgetTold(it.ID, t.Channel, toldDown); err != nil {
+				slog.Error("monitor: dropping what a mute kept back", "item", it.ID, "channel", t.Channel, "error", err)
+				return
+			}
 		case down && !knows:
 			m.deliver(ctx, it, t, t.Channel+"|"+toldDown, cfg.outageNotice(name, fails, code), func() error {
 				return m.store.MarkTold(it.ID, t.Channel, toldDown, since, it.URL, destOf(t))

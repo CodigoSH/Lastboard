@@ -233,6 +233,10 @@ func (m *MonitorScheduler) evalCert(ctx context.Context, it MonitoredItem, seen 
 	if stage == certFine {
 		return
 	}
+	// Muted, a warning waits: nothing is marked as told, so it goes out once the mute is over.
+	if m.store.Muted(it.ID, now) {
+		return
+	}
 	what := certWarning(stage, expires)
 	told, err := m.store.Told(it.ID, what)
 	if err != nil {

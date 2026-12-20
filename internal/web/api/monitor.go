@@ -590,6 +590,10 @@ type overviewRow struct {
 	// CertShortLived is a certificate renewed every few days (see certShortLife):
 	// nearing its end is how it always is, so only its expiry is worth a look.
 	CertShortLived bool `json:"cert_short_lived,omitempty"`
+	// Muted says its alerts are held back, and MutedUntil until when; null with
+	// Muted true is until they are turned back on.
+	Muted      bool       `json:"muted"`
+	MutedUntil *time.Time `json:"muted_until"`
 }
 
 // GetOverview returns a 24h status summary for every monitored bookmark the user
@@ -619,6 +623,12 @@ func (h *MonitorHandler) GetOverview(w http.ResponseWriter, r *http.Request) {
 	}
 
 	certs, err := h.store.Certs(userID)
+	if err != nil {
+		http.Error(w, "general.internal_error", http.StatusInternalServerError)
+		return
+	}
+
+	mutes, err := h.store.Mutes(userID, now)
 	if err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
 		return
@@ -662,6 +672,9 @@ func (h *MonitorHandler) GetOverview(w http.ResponseWriter, r *http.Request) {
 		if c, ok := certFor(certs, it); ok {
 			at := c.expires
 			row.CertExpiresAt, row.CertShortLived = &at, c.shortLived()
+		}
+		if m, ok := mutes[it.ID]; ok {
+			row.Muted, row.MutedUntil = true, m.until
 		}
 		if row.Status == "down" {
 			// An outage's own start, however long ago: the same figure the

@@ -270,6 +270,14 @@ func initSchema(db *sql.DB) error {
 			PRIMARY KEY (item_id, what, channel),
 			FOREIGN KEY(item_id) REFERENCES items(id) ON DELETE CASCADE
 		) WITHOUT ROWID;`,
+		// A bookmark whose alerts are muted, until when (Unix seconds); 0 is until
+		// it is turned back on. Its checks and history go on: only what would be
+		// sent is held back, and goes out by itself once the mute is over.
+		`CREATE TABLE IF NOT EXISTS monitor_mutes (
+			item_id INTEGER PRIMARY KEY,
+			until   INTEGER NOT NULL DEFAULT 0,
+			FOREIGN KEY(item_id) REFERENCES items(id) ON DELETE CASCADE
+		);`,
 		// Append-only monitoring history. Keyed by item_id (the monitor IS the
 		// bookmark), so ON DELETE CASCADE prunes a bookmark's history with it.
 		// latency_ms is NULL when the check failed; status_code is 0 with no response.
