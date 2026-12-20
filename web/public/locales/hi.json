@@ -1526,6 +1526,7 @@
   "widget.look.preview": "आपके चुने जा रहे रूप में विजेट",
   "widget.preview.size": "पूर्वावलोकन का आकार",
   "widget.preview.size_reset": "बोर्ड पर इसका आकार",
+  "widget.preview.size_custom": "कस्टम",
   "widget.look.view": "दृश्य",
   "widget.look.view_day": "दिन",
   "widget.look.view_world": "दुनिया",

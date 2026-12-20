@@ -1526,6 +1526,7 @@
   "widget.look.preview": "O widget com a aparência que está escolhendo",
   "widget.preview.size": "Tamanho da pré-visualização",
   "widget.preview.size_reset": "Tamanho no quadro",
+  "widget.preview.size_custom": "Personalizado",
   "widget.look.view": "Vista",
   "widget.look.view_day": "Dia",
   "widget.look.view_world": "Mundo",

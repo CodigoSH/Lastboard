@@ -1526,6 +1526,7 @@
   "widget.look.preview": "আপনি যে রূপ বাছছেন তাতে উইজেটটি",
   "widget.preview.size": "প্রিভিউয়ের আকার",
   "widget.preview.size_reset": "বোর্ডে যে আকার আছে",
+  "widget.preview.size_custom": "কাস্টম",
   "widget.look.view": "দৃশ্য",
   "widget.look.view_day": "দিন",
   "widget.look.view_world": "বিশ্ব",

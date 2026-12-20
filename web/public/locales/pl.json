@@ -1526,6 +1526,7 @@
   "widget.look.preview": "Widget z wybieranym wyglądem",
   "widget.preview.size": "Rozmiar podglądu",
   "widget.preview.size_reset": "Rozmiar na tablicy",
+  "widget.preview.size_custom": "Własny",
   "widget.look.view": "Widok",
   "widget.look.view_day": "Dzień",
   "widget.look.view_world": "Świat",

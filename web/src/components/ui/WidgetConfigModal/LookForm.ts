@@ -167,9 +167,11 @@ function sizeBar(): string {
     for (let h = 1; h <= MAX_H; h++) for (let w = 1; w <= MAX_W; w++) grid += cell(w, h);
     return `<div class="look-size" id="look-size" role="group" aria-label="${esc(t('widget.preview.size'))}" hidden>
         <div class="look-size__row">
-            <div class="look-size__sizes">${SIZE_SHORTCUTS.map(c =>
+            <div class="look-size__sizes" id="look-size-sizes">${SIZE_SHORTCUTS.map(c =>
                 `<button type="button" class="look-size__btn" data-w="${c.w}" data-h="${c.h}" aria-pressed="false" title="${cellsLabel(c)}" aria-label="${cellsLabel(c)}">${sizeIcon(c)}</button>`).join('')}</div>
-            <div class="look-size__pick" id="look-size-pick" dir="ltr" style="--cols:${MAX_W}" title="${esc(t('widget.preview.size_reset'))}">${grid}</div>
+            <div class="look-size__pick" id="look-size-pick" dir="ltr" style="--cols:${MAX_W}" title="${esc(t('widget.preview.size_reset'))}" hidden>${grid}</div>
+            <button type="button" class="look-size__btn look-size__custom" id="look-size-custom" aria-pressed="false" title="${esc(t('widget.preview.size_custom'))}" aria-label="${esc(t('widget.preview.size_custom'))}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
         </div>
     </div>`;
 }
@@ -548,11 +550,20 @@ function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<stri
         }
     };
 
+    /** Whether the grid of every size is shown in place of the usual sizes. */
+    let custom = false;
+    const showCustom = (on: boolean) => {
+        custom = on;
+        bar!.querySelector<HTMLElement>('#look-size-sizes')!.hidden = on;
+        pick!.hidden = !on;
+        bar!.querySelector('#look-size-custom')!.setAttribute('aria-pressed', String(on));
+    };
+
     const syncBar = () => {
         if (!bar || !board) return;
         const now = shownCells();
         bar.hidden = false;
-        for (const b of bar.querySelectorAll<HTMLButtonElement>('.look-size__btn')) {
+        for (const b of bar.querySelectorAll<HTMLButtonElement>('.look-size__sizes .look-size__btn')) {
             b.setAttribute('aria-pressed', String(sameCells(now, at(b))));
         }
         light(null);
@@ -567,7 +578,9 @@ function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<stri
     };
     bar?.addEventListener('click', e => {
         const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.look-size__btn, .look-cell');
-        if (b) choose(at(b));
+        if (!b) return;
+        if (b.id === 'look-size-custom') showCustom(!custom);
+        else choose(at(b));
     });
     pick?.addEventListener('pointerover', e => {
         const b = (e.target as HTMLElement).closest<HTMLElement>('.look-cell');

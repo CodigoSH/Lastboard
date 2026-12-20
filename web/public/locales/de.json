@@ -1526,6 +1526,7 @@
   "widget.look.preview": "Das Widget mit dem gerade gewählten Aussehen",
   "widget.preview.size": "Größe der Vorschau",
   "widget.preview.size_reset": "Größe auf dem Board",
+  "widget.preview.size_custom": "Benutzerdefiniert",
   "widget.look.view": "Ansicht",
   "widget.look.view_day": "Tag",
   "widget.look.view_world": "Welt",

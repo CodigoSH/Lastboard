@@ -1526,6 +1526,7 @@
   "widget.look.preview": "Il widget con l’aspetto che stai scegliendo",
   "widget.preview.size": "Dimensione dell’anteprima",
   "widget.preview.size_reset": "Dimensione sulla bacheca",
+  "widget.preview.size_custom": "Personalizzato",
   "widget.look.view": "Vista",
   "widget.look.view_day": "Giorno",
   "widget.look.view_world": "Mondo",

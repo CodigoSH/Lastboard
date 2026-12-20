@@ -1526,6 +1526,7 @@
   "widget.look.preview": "選択中の見た目のウィジェット",
   "widget.preview.size": "プレビューのサイズ",
   "widget.preview.size_reset": "ボード上のサイズ",
+  "widget.preview.size_custom": "カスタム",
   "widget.look.view": "表示形式",
   "widget.look.view_day": "一日",
   "widget.look.view_world": "ワールド",

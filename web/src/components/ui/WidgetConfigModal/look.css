@@ -346,17 +346,20 @@ dialog.dialog--side .actions app-button {
     flex-direction: column;
     gap: 6px;
     flex: none;
-    align-items: center;
 }
 
-.look-size[hidden] { display: none; }
+.look-size[hidden],
+.look-size__sizes[hidden],
+.look-size__pick[hidden] { display: none; }
 
 .look-size__btn {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 34px;
-    height: 100%;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 38px;
+    height: 28px;
     padding: 0;
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -372,17 +375,20 @@ dialog.dialog--side .actions app-button {
 /* Every size the board allows, as cells: the ones the size takes are filled, the ones under the pointer are lit. */
 .look-size__row {
     display: flex;
-    align-items: stretch;
+    align-items: center;
     justify-content: center;
-    gap: 14px;
+    gap: 6px;
 }
 
 .look-size__sizes {
-    display: grid;
-    grid-template-columns: repeat(3, auto);
-    grid-template-rows: repeat(2, 1fr);
-    gap: 6px;
+    display: flex;
+    flex: 1 1 auto;
+    gap: 4px;
 }
+
+/* The button that swaps the sizes for the grid keeps its place and its width. */
+.look-size__custom { flex: none; width: 34px; margin-inline-start: 6px; }
+.look-size__custom svg { width: 18px; height: 18px; }
 
 .look-size__pick {
     display: grid;

@@ -1526,6 +1526,7 @@
   "widget.look.preview": "Виджет с выбираемым видом",
   "widget.preview.size": "Размер предпросмотра",
   "widget.preview.size_reset": "Размер на доске",
+  "widget.preview.size_custom": "Свой размер",
   "widget.look.view": "Вид",
   "widget.look.view_day": "День",
   "widget.look.view_world": "Мир",

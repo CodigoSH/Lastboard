@@ -1526,6 +1526,7 @@
   "widget.look.preview": "The widget with the look you are choosing",
   "widget.preview.size": "Preview size",
   "widget.preview.size_reset": "Size on the board",
+  "widget.preview.size_custom": "Custom",
   "widget.look.view": "View",
   "widget.look.view_day": "Day",
   "widget.look.view_world": "World",

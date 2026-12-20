@@ -1526,6 +1526,7 @@
   "widget.look.preview": "De widget met het uiterlijk dat je kiest",
   "widget.preview.size": "Grootte van het voorbeeld",
   "widget.preview.size_reset": "Grootte op het bord",
+  "widget.preview.size_custom": "Aangepast",
   "widget.look.view": "Weergave",
   "widget.look.view_day": "Dag",
   "widget.look.view_world": "Wereld",

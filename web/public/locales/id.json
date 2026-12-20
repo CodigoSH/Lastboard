@@ -1526,6 +1526,7 @@
   "widget.look.preview": "Widget dengan tampilan yang sedang dipilih",
   "widget.preview.size": "Ukuran pratinjau",
   "widget.preview.size_reset": "Ukuran di papan",
+  "widget.preview.size_custom": "Kustom",
   "widget.look.view": "Tampilan",
   "widget.look.view_day": "Hari",
   "widget.look.view_world": "Dunia",
