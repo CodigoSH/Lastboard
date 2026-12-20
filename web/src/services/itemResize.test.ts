@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { checkSize, constrainSize, resizeLimits } from './itemResize';
+import { collisionService } from './collisionService';
 import type { GridItem } from '../types';
 
 const widget = (id: number, widgetId: string, x: number, y: number, w: number, h: number): GridItem =>
@@ -66,5 +67,15 @@ describe('itemResize', () => {
         const below = widget(2, 'docker', 1, 3, 3, 1);
         expect(checkSize(s, { w: 3, h: 3 }, [s, below], 12)).toEqual({ ok: false, reason: 'space' });
         expect(checkSize(s, { w: 3, h: 2 }, [s, below], 12)).toEqual({ ok: true, eject: 0 });
+    });
+
+    test('what a smaller section keeps is placed where the section would show it', () => {
+        const kids = [bookmark(10, 1, 1, 1), bookmark(11, 2, 1, 1), bookmark(12, 3, 1, 1), bookmark(13, 4, 1, 1)];
+        const plan = collisionService.planSectionResize(kids, 2, 2);
+        expect(plan.eject).toHaveLength(0);
+        expect(plan.layout.map(k => [k.id, k.x, k.y])).toEqual([[10, 1, 1], [11, 2, 1], [12, 1, 2], [13, 2, 2]]);
+        const small = collisionService.planSectionResize(kids, 2, 1);
+        expect(small.layout.map(k => k.id)).toEqual([10, 11]);
+        expect(small.eject.map(k => k.id)).toEqual([12, 13]);
     });
 });

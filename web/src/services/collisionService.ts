@@ -202,11 +202,13 @@ export const collisionService = {
      * An ejected child takes no room, so a smaller one after it can still use
      * the space it would have had.
      */
-    planSectionResize<T extends { x: number; y: number; w: number; h: number }>(children: T[], newW: number, newH: number): { keep: T[]; eject: T[] } {
+    planSectionResize<T extends { x: number; y: number; w: number; h: number }>(children: T[], newW: number, newH: number): { keep: T[]; eject: T[]; layout: T[] } {
         const ordered = children.toSorted((a, b) => (a.y - b.y) || (a.x - b.x));
         const placed: { x: number; y: number; w: number; h: number }[] = [];
         const keep: T[] = [];
         const eject: T[] = [];
+        // What is kept, each in the place it takes: where the section would show it.
+        const layout: T[] = [];
         for (const child of ordered) {
             if (child.w > newW || child.h > newH) {
                 eject.push(child);
@@ -219,8 +221,9 @@ export const collisionService = {
             }
             placed.push({ x: slot.x, y: slot.y, w: child.w, h: child.h });
             keep.push(child);
+            layout.push({ ...child, x: slot.x, y: slot.y });
         }
-        return { keep, eject };
+        return { keep, eject, layout };
     },
 
     /**

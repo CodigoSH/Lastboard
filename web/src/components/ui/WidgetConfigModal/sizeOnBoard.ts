@@ -16,3 +16,16 @@ export function whyNot(check: SizeCheck | null): string | null {
     if (!check || check.ok) return null;
     return i18n.t(check.reason === 'small' ? 'widget.preview.too_small' : 'widget.preview.no_space');
 }
+
+/** What is said under the preview about the size tried: why it cannot be given, or what it would take out of a section. */
+export interface SizeNote { text: string; warn: boolean }
+
+export function noteFor(itemId: number, to: Cells): SizeNote | null {
+    const check = checkOnBoard(itemId, to);
+    const why = whyNot(check);
+    if (why) return { text: why, warn: true };
+    if (check?.ok && check.eject > 0) {
+        return { text: i18n.t('widget.preview.eject_note', { count: i18n.formatNumber(check.eject) }), warn: false };
+    }
+    return null;
+}

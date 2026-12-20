@@ -3,6 +3,7 @@
  * swaps one for the other. It holds the size tried and says when it changes; what is drawn at it is the preview's.
  */
 import { clampCells, sameCells, tilePixels, type Cells, type Metrics } from '../../../services/previewSize';
+import type { SizeNote } from './sizeOnBoard';
 
 export interface SizePicker {
     /** The size tried, in cells; null while it is the one the tile has on the board. */
@@ -15,20 +16,28 @@ export interface SizePicker {
 
 const NONE: SizePicker = { cells: () => null, board: () => {}, pixels: () => null };
 
-/** `why` says what stops a size from being given to the tile, in words, or null when nothing does. */
-export function sizePicker(root: ShadowRoot, onChange: () => void, why?: (to: Cells) => string | null): SizePicker {
+/**
+ * `note` says what there is to know about a size before it is saved: what stops it from being given to the tile, or
+ * what it would take out of a section. The sizes tried are remembered, so a step can be taken back and taken again.
+ */
+export function sizePicker(root: ShadowRoot, onChange: () => void, note?: (to: Cells) => SizeNote | null): SizePicker {
     const bar = root.getElementById('look-size');
     const pick = bar?.querySelector<HTMLElement>('#look-size-pick') ?? null;
     if (!bar || !pick) return NONE;
     const sizes = bar.querySelector<HTMLElement>('#look-size-sizes')!;
     const custom = bar.querySelector<HTMLElement>('#look-size-custom')!;
-    /** In the corner of the preview: back to the size the tile has on the board, shown only when another is tried. */
-    const back = root.getElementById('look-size-back');
-    const rest = back?.title ?? '';
+    const undo = bar.querySelector<HTMLButtonElement>('#look-size-undo');
+    const redo = bar.querySelector<HTMLButtonElement>('#look-size-redo');
+    /** Back to the size the tile has on the board now (the preview only: nothing on the board is touched). */
+    const reset = bar.querySelector<HTMLButtonElement>('#look-size-reset');
+    const noteEl = bar.querySelector<HTMLElement>('#look-size-note');
     const cellButtons = [...pick.querySelectorAll<HTMLButtonElement>('.look-cell')];
     const at = (b: HTMLElement): Cells => ({ w: Number(b.dataset.w), h: Number(b.dataset.h) });
 
     let tried: Cells | null = null;
+    // The sizes tried before this one and the ones taken back, null being the board's own.
+    let past: (Cells | null)[] = [];
+    let future: (Cells | null)[] = [];
     let metrics: Metrics | null = null;
     let grid = false;
     const now = (): Cells => tried ?? (metrics ? { w: metrics.cols, h: metrics.rows } : { w: 1, h: 1 });
@@ -46,13 +55,15 @@ export function sizePicker(root: ShadowRoot, onChange: () => void, why?: (to: Ce
     };
 
     const sync = () => {
-        if (back) {
-            back.hidden = tried === null;
-            // A size that cannot be given is tried all the same, to look at it: the arrow says so.
-            const stop = tried && why ? why(tried) : null;
-            back.classList.toggle('look-size__back--warn', !!stop);
-            back.title = stop ?? rest;
-            back.setAttribute('aria-label', stop ?? rest);
+        if (undo) undo.disabled = past.length === 0;
+        if (redo) redo.disabled = future.length === 0;
+        if (reset) reset.disabled = tried === null;
+        // A size that cannot be given is tried all the same, to look at it: the note says so.
+        const said = tried && note ? note(tried) : null;
+        if (noteEl) {
+            noteEl.textContent = said?.text ?? '';
+            noteEl.title = said?.text ?? '';
+            noteEl.classList.toggle('look-size__note--warn', !!said?.warn);
         }
         const shown = now();
         for (const b of sizes.querySelectorAll<HTMLButtonElement>('.look-size__btn')) {
@@ -62,10 +73,16 @@ export function sizePicker(root: ShadowRoot, onChange: () => void, why?: (to: Ce
     };
 
     /** Tries another size: the board's own again when it is the one the tile has. */
+    const go = (next: Cells | null) => {
+        if (next === tried || (next && tried && sameCells(next, tried))) return;
+        past.push(tried);
+        future = [];
+        tried = next;
+        onChange();
+    };
     const choose = (next: Cells) => {
         const c = clampCells(next);
-        tried = metrics && c.w === metrics.cols && c.h === metrics.rows ? null : c;
-        onChange();
+        go(metrics && c.w === metrics.cols && c.h === metrics.rows ? null : c);
     };
 
     const showGrid = (on: boolean) => {
@@ -77,7 +94,19 @@ export function sizePicker(root: ShadowRoot, onChange: () => void, why?: (to: Ce
         onChange();
     };
 
-    back?.addEventListener('click', () => { tried = null; onChange(); });
+    undo?.addEventListener('click', () => {
+        if (!past.length) return;
+        future.push(tried);
+        tried = past.pop()!;
+        onChange();
+    });
+    redo?.addEventListener('click', () => {
+        if (!future.length) return;
+        past.push(tried);
+        tried = future.pop()!;
+        onChange();
+    });
+    reset?.addEventListener('click', () => go(null));
     bar.addEventListener('click', e => {
         const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.look-size__btn, .look-cell');
         if (!b) return;
@@ -133,7 +162,6 @@ export function sizePicker(root: ShadowRoot, onChange: () => void, why?: (to: Ce
         board(m) {
             metrics = m;
             bar.hidden = !m;
-            if (back && !m) back.hidden = true;
             if (m) sync();
         },
         pixels: () => (metrics ? (tried ? tilePixels(tried, metrics) : { w: metrics.width, h: metrics.height }) : null),

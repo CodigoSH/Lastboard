@@ -511,37 +511,59 @@ dialog.dialog--side .actions app-button {
 }
 
 
-/* Back to the size the tile has on the board, in the corner of the preview. */
-.look-size__back {
-    position: absolute;
-    top: 8px;
-    inset-inline-end: 8px;
+/* Under the sizes: step back, step forward and go back to the size the tile has now, then the note on the size tried.
+   The note's room is kept, so the preview does not jump when a word appears. */
+.look-size__tools { display: flex; gap: 6px; }
+
+.look-size__tool {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
+    width: 28px;
     height: 26px;
     padding: 0;
-    border: 1px solid rgba(var(--accent-rgb), 0.45);
+    border: 1px solid var(--border);
     border-radius: var(--radius);
-    background: var(--card-bg, var(--surface, var(--canvas)));
-    color: var(--accent);
+    background: transparent;
+    color: var(--text-dim);
     cursor: pointer;
-    animation: look-back-in 0.15s ease-out;
 }
 
-.look-size__back[hidden] { display: none; }
-.look-size__back svg { width: 14px; height: 14px; }
-.look-size__back:hover { border-color: var(--accent); background: rgba(var(--accent-rgb), 0.12); }
-.look-size__back:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.look-size__tool svg { width: 15px; height: 15px; }
+.look-size__tool:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: rgba(var(--accent-rgb), 0.12); }
+.look-size__tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.look-size__tool:disabled { opacity: 0.35; cursor: default; }
 
-/* A size the board cannot give: it can still be looked at. */
-.look-size__back--warn { border-color: var(--warning-color, #f59e0b); color: var(--warning-color, #f59e0b); }
-.look-size__back--warn:hover { border-color: var(--warning-color, #f59e0b); background: rgba(245, 158, 11, 0.14); }
+.look-size__note {
+    margin: 0;
+    min-height: calc(2 * 1.3em);
+    font-size: 12px;
+    line-height: 1.3;
+    color: var(--text-dim);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
 
-@keyframes look-back-in { from { opacity: 0; transform: scale(0.85); } }
+.look-size__note--warn { color: var(--warning-color, #f59e0b); }
 
-@media (prefers-reduced-motion: reduce) { .look-size__back { animation: none; } }
+/* A section that gets smaller: what leaves it, shown under the section. */
+.look-ejected {
+    position: absolute;
+    inset-inline: 8px;
+    bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-sizing: border-box;
+    justify-self: stretch;
+    height: 56px;
+    padding-inline: 8px;
+    border: 1px dashed rgba(var(--accent-rgb), 0.55);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
 
 /* The look's buttons share the window's row with Save: small, and Save takes what is left. */
 .dialog--side .actions { gap: 8px; align-items: stretch; }

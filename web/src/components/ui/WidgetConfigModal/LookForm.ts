@@ -4,7 +4,7 @@ import { i18n } from '../../../services/i18n';
 import { cleanWidgetTitle } from '../../../services/widgetTitle';
 import { cellsLabel, MAX_H, MAX_W, SIZE_SHORTCUTS, sizeIcon, type Cells } from '../../../services/previewSize';
 import { sizePicker } from './sizePicker';
-import { checkOnBoard, whyNot } from './sizeOnBoard';
+import { noteFor } from './sizeOnBoard';
 import { chosenPlace, PLACES_CHEVRON, pillName, weatherPlaces } from '../../../services/weatherPlaces';
 import { userStore } from '../../../store/userStore';
 import { noteFontSize, noteShows } from '../../../widgets/shell/noteFrame';
@@ -162,6 +162,9 @@ const footButton = (id: string, label: string, drawing: string) =>
  * going back to it is choosing it). Hidden until there is a widget to try it on.
  */
 function sizeBar(): string {
+    const tool = (id: string, label: string, drawing: string) =>
+        `<button type="button" class="look-size__tool" id="${id}" title="${esc(t(label))}" aria-label="${esc(t(label))}" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${drawing}</svg></button>`;
     const cell = (w: number, h: number) =>
         `<button type="button" class="look-cell" data-w="${w}" data-h="${h}" tabindex="-1" title="${cellsLabel({ w, h })}" aria-label="${cellsLabel({ w, h })}"></button>`;
     let grid = '';
@@ -170,10 +173,16 @@ function sizeBar(): string {
         <div class="look-size__row">
             <div class="look-size__sizes" id="look-size-sizes">${SIZE_SHORTCUTS.map(c =>
                 `<button type="button" class="look-size__btn" data-w="${c.w}" data-h="${c.h}" aria-pressed="false" title="${cellsLabel(c)}" aria-label="${cellsLabel(c)}">${sizeIcon(c)}</button>`).join('')}</div>
-            <div class="look-size__pick" id="look-size-pick" dir="ltr" style="--cols:${MAX_W}" title="${esc(t('widget.preview.size_reset'))}" hidden>${grid}</div>
+            <div class="look-size__pick" id="look-size-pick" dir="ltr" style="--cols:${MAX_W}" hidden>${grid}</div>
             <button type="button" class="look-size__btn look-size__custom" id="look-size-custom" aria-pressed="false" title="${esc(t('widget.preview.size_custom'))}" aria-label="${esc(t('widget.preview.size_custom'))}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
         </div>
+        <div class="look-size__tools">
+            ${tool('look-size-undo', 'widget.preview.size_undo', '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>')}
+            ${tool('look-size-redo', 'widget.preview.size_redo', '<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>')}
+            ${tool('look-size-reset', 'widget.preview.size_reset', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>')}
+        </div>
+        <p class="look-size__note" id="look-size-note" aria-live="polite"></p>
     </div>`;
 }
 
@@ -186,8 +195,6 @@ export function lookSideTemplate(): string {
         ${sizeBar()}
         <div class="look-stage">
             <div class="look-tile" id="look-tile" role="img" aria-label="${esc(t('widget.look.preview'))}" inert></div>
-            <button type="button" class="look-size__back" id="look-size-back" title="${esc(t('widget.preview.size_reset'))}" aria-label="${esc(t('widget.preview.size_reset'))}" hidden>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
         </div>`;
 }
 
@@ -534,7 +541,7 @@ function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<stri
     let card: HTMLElement | null = null;
     let inside: HTMLElement | null = null;
     let source: (HTMLElement & { drawnWith?(look: Look, content?: object, size?: Cells): string }) | null = null;
-    const sizes = sizePicker(host.getRootNode() as ShadowRoot, () => { take(); if (last) paint(...last); }, to => whyNot(checkOnBoard(itemId, to)));
+    const sizes = sizePicker(host.getRootNode() as ShadowRoot, () => { take(); if (last) paint(...last); }, to => noteFor(itemId, to));
 
     const take = () => {
         const tile = document.querySelector('bookmark-grid')?.shadowRoot?.querySelector<HTMLElement>(`.bookmark-grid__card[data-id="${itemId}"]`);

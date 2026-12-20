@@ -113,9 +113,9 @@ The buttons under the preview are the same: [saved styles](#saved-styles) serve 
 
 ## Size
 
-Above the preview are the usual sizes, one icon each, and **Custom**, which swaps them for a grid of every size: click a cell, or drag over the grid and let go where you want it. The preview is redrawn at that size, because a widget shows different things in a small tile and in a large one. A round arrow in the corner of the preview, shown while the size is not the board's, goes back to the size it has on the board.
+Above the preview are the usual sizes, one icon each, and **Custom**, which swaps them for a grid of every size: click a cell, or drag over the grid and let go where you want it. The preview is redrawn at that size, because a widget shows different things in a small tile and in a large one. Under the sizes are three buttons: **Undo** and **Redo** step through the sizes you have tried, and **Back to the current size** returns to the one the widget has on the board now. They only move the preview: nothing on the board changes until you press **Save**.
 
-The size you pick is the size the widget takes when you press **Save**, if the board has room for it. If it does not (a neighbour is in the way, it is off the edge, or the widget cannot be that small), the arrow turns amber with the reason, and **Save** asks whether to keep everything else and leave the size as it is. A section that gets smaller than its contents asks first, with how many items would leave it for the board. Bookmarks have no size to choose.
+The size you pick is the size the widget takes when you press **Save**, if the board has room for it. Under the buttons a line says what to know about the size you are trying: that there is no room for it (a neighbour is in the way, or it is off the edge), that the widget cannot be that small, or, for a section, how many items would leave it. A section that gets smaller shows what stays inside it and, in a strip under it, what would go to the board. If you save a size the board cannot give, **Save** asks whether to keep everything else and leave the size as it is; a section that would let go of items asks first. Bookmarks have no size to choose.
 
 ## Good to know
 
