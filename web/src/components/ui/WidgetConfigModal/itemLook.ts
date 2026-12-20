@@ -7,6 +7,7 @@ import boardCss from '../../dashboard/BookmarkGrid/BookmarkGrid.css' with { type
 import { writeLook, type Look } from '../../../services/widgetLook';
 import type { GridItem } from '../../../types';
 import type { LookPreview } from './LookForm';
+import { sizePicker } from './sizePicker';
 
 export type ItemKind = 'bookmark' | 'section';
 
@@ -30,6 +31,8 @@ const parse = (content: unknown): Record<string, unknown> => {
  */
 export function itemPreview(host: HTMLElement, kind: ItemKind, item: () => { item: GridItem; children?: GridItem[] } | null): LookPreview {
     let last: Look | null = null;
+    // A section can be tried at other sizes: what is inside it is placed by the cells it takes. A bookmark has one.
+    const sizes = kind === 'section' ? sizePicker(host.getRootNode() as ShadowRoot, () => { if (last) paint(last); }) : null;
     const tile = `.bookmark-grid__${kind === 'section' ? 'section' : 'card'}`;
 
     const paint = (look: Look) => {
@@ -43,14 +46,24 @@ export function itemPreview(host: HTMLElement, kind: ItemKind, item: () => { ite
         const content = parse(now.item.content);
         writeLook(content, look);
         const onBoard = document.querySelector('bookmark-grid')?.shadowRoot?.querySelector<HTMLElement>(`${tile}[data-id="${now.item.id}"]`);
-        const [w, h] = onBoard?.offsetWidth ? [onBoard.offsetWidth, onBoard.offsetHeight] : SIZE[kind];
+        const [boardW, boardH] = onBoard?.offsetWidth ? [onBoard.offsetWidth, onBoard.offsetHeight] : SIZE[kind];
+        // The cells it takes on the board, and the size of one: read from the section as the board draws it.
+        let drawn = now.item;
+        let [w, h] = [boardW, boardH];
+        if (sizes) {
+            const cols = Math.max(1, Math.min(drawn.w || 1, 12)), rows = Math.max(1, drawn.h || 1);
+            sizes.board({ cols, rows, width: boardW, height: boardH, gap: parseFloat(getComputedStyle(document.querySelector('bookmark-grid')!).columnGap) || 16 });
+            const tried = sizes.cells();
+            if (tried) drawn = { ...drawn, w: tried.w, h: tried.h };
+            ({ w, h } = sizes.pixels()!);
+        }
         // A bookmark is small: it is shown larger, so that its border and its name can be judged.
         const scale = Math.min(kind === 'bookmark' ? 1.5 : 1, (clientWidth - 32) / w, (clientHeight - 32) / h);
         host.style.width = `${w * scale}px`;
         host.style.height = `${h * scale}px`;
 
         const bookmarks = [
-            { ...now.item, x: 1, y: 1, parent_id: undefined, content: JSON.stringify(content) },
+            { ...drawn, x: 1, y: 1, parent_id: undefined, content: JSON.stringify(content) },
             ...(now.children ?? []),
         ] as GridItem[];
         const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' });

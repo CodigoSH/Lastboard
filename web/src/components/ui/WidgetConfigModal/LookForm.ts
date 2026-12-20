@@ -2,7 +2,8 @@ import boardCss from '../../dashboard/BookmarkGrid/BookmarkGrid.css' with { type
 import { escapeHtml as esc } from '../../../services/escape';
 import { i18n } from '../../../services/i18n';
 import { cleanWidgetTitle } from '../../../services/widgetTitle';
-import { cellsLabel, clampCells, MAX_H, MAX_W, sameCells, SIZE_SHORTCUTS, sizeIcon, tilePixels, type Cells, type Metrics } from '../../../services/previewSize';
+import { cellsLabel, MAX_H, MAX_W, SIZE_SHORTCUTS, sizeIcon, type Cells } from '../../../services/previewSize';
+import { sizePicker } from './sizePicker';
 import { chosenPlace, PLACES_CHEVRON, pillName, weatherPlaces } from '../../../services/weatherPlaces';
 import { userStore } from '../../../store/userStore';
 import { noteFontSize, noteShows } from '../../../widgets/shell/noteFrame';
@@ -528,77 +529,7 @@ function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<stri
     let card: HTMLElement | null = null;
     let inside: HTMLElement | null = null;
     let source: (HTMLElement & { drawnWith?(look: Look, content?: object, size?: Cells): string }) | null = null;
-    /** The size tried, in cells; null while it is the one the tile has on the board. */
-    let cells: Cells | null = null;
-    /** The tile as the board has it: how many cells it takes and how big they are. */
-    let board: Metrics | null = null;
-    const bar = (host.getRootNode() as ShadowRoot).getElementById?.('look-size') ?? null;
-    const shownCells = (): Cells => cells ?? (board ? { w: board.cols, h: board.rows } : { w: 1, h: 1 });
-
-    const pick = bar?.querySelector<HTMLElement>('#look-size-pick') ?? null;
-    const pickCells = pick ? [...pick.querySelectorAll<HTMLButtonElement>('.look-cell')] : [];
-    const at = (b: HTMLElement): Cells => ({ w: Number(b.dataset.w), h: Number(b.dataset.h) });
-    /** What the cells light up as: the size under the pointer or the focus, else the one tried. */
-    const light = (over: Cells | null) => {
-        const now = shownCells();
-        for (const b of pickCells) {
-            const c = at(b);
-            b.classList.toggle('on', c.w <= now.w && c.h <= now.h);
-            b.classList.toggle('hot', !!over && c.w <= over.w && c.h <= over.h);
-            b.classList.toggle('home', !!board && c.w === board.cols && c.h === board.rows);
-            b.tabIndex = sameCells(c, now) ? 0 : -1;
-        }
-    };
-
-    /** Whether the grid of every size is shown in place of the usual sizes. */
-    let custom = false;
-    const showCustom = (on: boolean) => {
-        custom = on;
-        bar!.querySelector<HTMLElement>('#look-size-sizes')!.hidden = on;
-        pick!.hidden = !on;
-        bar!.querySelector('#look-size-custom')!.setAttribute('aria-pressed', String(on));
-    };
-
-    const syncBar = () => {
-        if (!bar || !board) return;
-        const now = shownCells();
-        bar.hidden = false;
-        for (const b of bar.querySelectorAll<HTMLButtonElement>('.look-size__sizes .look-size__btn')) {
-            b.setAttribute('aria-pressed', String(sameCells(now, at(b))));
-        }
-        light(null);
-    };
-
-    /** Tries another size: the board's own again when it is the one the tile has. */
-    const choose = (next: Cells | null) => {
-        const c = next && clampCells(next);
-        cells = c && board && c.w === board.cols && c.h === board.rows ? null : c;
-        take();
-        if (last) paint(...last);
-    };
-    bar?.addEventListener('click', e => {
-        const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.look-size__btn, .look-cell');
-        if (!b) return;
-        if (b.id === 'look-size-custom') showCustom(!custom);
-        else choose(at(b));
-    });
-    pick?.addEventListener('pointerover', e => {
-        const b = (e.target as HTMLElement).closest<HTMLElement>('.look-cell');
-        if (b) light(at(b));
-    });
-    pick?.addEventListener('pointerleave', () => light(null));
-    pick?.addEventListener('focusin', e => light(at(e.target as HTMLElement)));
-    pick?.addEventListener('focusout', () => light(null));
-    // One stop for the tab key, and the arrows move between the cells.
-    pick?.addEventListener('keydown', e => {
-        const from = at(e.target as HTMLElement);
-        const step: Record<string, [number, number]> = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
-        const d = step[e.key];
-        if (!d) return;
-        e.preventDefault();
-        const to = clampCells({ w: from.w + d[0], h: from.h + d[1] });
-        pickCells.find(b => sameCells(at(b), to))?.focus();
-    });
+    const sizes = sizePicker(host.getRootNode() as ShadowRoot, () => { take(); if (last) paint(...last); });
 
     const take = () => {
         const tile = document.querySelector('bookmark-grid')?.shadowRoot?.querySelector<HTMLElement>(`.bookmark-grid__card[data-id="${itemId}"]`);
@@ -606,19 +537,18 @@ function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<stri
         // A board drawn as a phone's list has no widgets to copy: no empty box in its place.
         host.parentElement?.classList.toggle('look-stage--none', !tile);
         if (!tile || !widget?.shadowRoot) {
-            if (bar) bar.hidden = true;
+            sizes.board(null);
             return;
         }
         const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
         // The cells of the board it stands on: the size of one is read from this tile, which takes whole cells and gaps.
         const style = getComputedStyle(tile);
-        board = {
+        sizes.board({
             cols: parseInt(style.getPropertyValue('--w')) || 1, rows: parseInt(style.getPropertyValue('--h')) || 1,
             width: tile.offsetWidth, height: tile.offsetHeight,
             gap: parseFloat(getComputedStyle((tile.getRootNode() as ShadowRoot).host).columnGap) || 0,
-        };
-        const { w, h } = cells ? tilePixels(cells, board) : { w: tile.offsetWidth, h: tile.offsetHeight };
-        syncBar();
+        });
+        const { w, h } = sizes.pixels()!;
         root.innerHTML = `<style>${boardCss}
             :host { display: block; position: relative; padding: 0; }
             .bookmark-grid__card { width: ${w}px; height: ${h}px !important; max-width: none; max-height: none; aspect-ratio: auto !important; transition: none; }</style>
@@ -673,7 +603,7 @@ function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<stri
         inside.toggleAttribute('data-lined', look.view === 'lined');
         // What is drawn changes too, so the widget itself is asked for it: it has the readings.
         const body = source?.drawnWith && inside.shadowRoot!.querySelector('.root');
-        if (body) body.innerHTML = source!.drawnWith!(look, content, cells ?? undefined);
+        if (body) body.innerHTML = source!.drawnWith!(look, content, sizes.cells() ?? undefined);
     };
 
     /** What of this tile can be drawn otherwise, as its widget marks it. */

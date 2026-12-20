@@ -391,6 +391,8 @@ dialog.dialog--side .actions app-button {
 .look-size__custom svg { width: 18px; height: 18px; }
 
 .look-size__pick {
+    touch-action: none;
+    user-select: none;
     display: grid;
     grid-template-columns: repeat(var(--cols), 16px);
     gap: 3px;
