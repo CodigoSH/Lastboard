@@ -12,6 +12,8 @@ import { accessAllows } from '../../../services/access';
 import { userStore } from '../../../store/userStore';
 import { showStatusTip, updateStatusTip, hideStatusTip } from './statusTooltip';
 import { diffItems } from './itemDiff';
+import { choosePlace, chosenPlace, weatherPlaces } from '../../../services/weatherPlaces';
+import { escapeHtml } from '../../../services/escape';
 // Widgets
 import '../../../widgets/core/ClockWidget';
 import '../../../widgets/core/NotepadWidget';
@@ -480,6 +482,26 @@ class BookmarkGrid extends HTMLElement {
             return;
         }
 
+        // The pill of a weather tile with several places: opens the list they are chosen from.
+        const placePill = target.closest('.widget-title--places') as HTMLElement | null;
+        if (placePill) {
+            e.preventDefault();
+            e.stopPropagation();
+            this._togglePlaceMenu(parseInt(placePill.dataset.places || '0'), placePill);
+            return;
+        }
+        const placeItem = target.closest('.place-item') as HTMLElement | null;
+        if (placeItem) {
+            e.preventDefault();
+            e.stopPropagation();
+            const id = this._menuTargetId;
+            this._closeKebabMenu();
+            choosePlace(id, parseInt(placeItem.dataset.index || '0'));
+            // The pill is drawn from the choice: a redraw brings it up to date and leaves the widgets where they are.
+            this.render();
+            return;
+        }
+
         if (!this.isEditing) return;
 
         const kebabBtn = target.closest('.kebab-btn');
@@ -590,10 +612,27 @@ class BookmarkGrid extends HTMLElement {
         setTimeout(finish, 350); // safety net if onfinish never fires
     }
 
-    /** Positions the shared kebab menu next to the clicked button, flipping it
-     *  above / right-aligning it so it stays on screen. */
-    private _openKebabMenu(id: number, anchor: HTMLElement) {
-        const menu = this.shadowRoot!.getElementById('kebab-menu') as HTMLElement | null;
+    /** Opens (or closes, on a second press) the list of places of the weather tile whose pill was pressed. */
+    private _togglePlaceMenu(id: number, pill: HTMLElement) {
+        const menu = this.shadowRoot!.getElementById('place-menu') as HTMLElement | null;
+        const item = this.allItems.find(b => b.id === id);
+        if (!menu || !item) return;
+        if (!menu.hidden && this._menuTargetId === id) { this._closeKebabMenu(); return; }
+        let content: any = item.content;
+        try { if (typeof content === 'string') content = JSON.parse(content); } catch { return; }
+        const places = weatherPlaces(content);
+        const at = chosenPlace(id, places.length);
+        const check = '<svg class="place-check" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+        menu.innerHTML = places.map((p, i) => `<button type="button" class="kebab-item place-item" role="menuitemradio" aria-checked="${i === at}" data-index="${i}"><span class="place-name">${escapeHtml(p.city)}</span>${i === at ? check : ''}</button>`).join('');
+        this._closeKebabMenu();
+        this._openKebabMenu(id, pill, 'place-menu', true);
+    }
+
+    /** Positions a shared menu next to the clicked button, flipping it
+     *  above / aligning it so it stays on screen. `fromStart`: the menu opens
+     *  from the button's start edge, not its end. */
+    private _openKebabMenu(id: number, anchor: HTMLElement, menuId = 'kebab-menu', fromStart = false) {
+        const menu = this.shadowRoot!.getElementById(menuId) as HTMLElement | null;
         if (!menu) return;
         this._menuTargetId = id;
 
@@ -610,7 +649,7 @@ class BookmarkGrid extends HTMLElement {
         const mw = menu.offsetWidth || 180;
         const mh = menu.offsetHeight || 130;
 
-        let desiredLeft = r.right - mw;                        // right-align to the button
+        let desiredLeft = fromStart ? r.left : r.right - mw;   // aligned to the button
         if (desiredLeft < 8) desiredLeft = 8;
         if (desiredLeft + mw > window.innerWidth - 8) desiredLeft = window.innerWidth - 8 - mw;
 
@@ -634,8 +673,10 @@ class BookmarkGrid extends HTMLElement {
     }
 
     private _closeKebabMenu() {
-        const menu = this.shadowRoot!.getElementById('kebab-menu') as HTMLElement | null;
-        if (menu) menu.hidden = true;
+        for (const menuId of ['kebab-menu', 'place-menu']) {
+            const menu = this.shadowRoot!.getElementById(menuId) as HTMLElement | null;
+            if (menu) menu.hidden = true;
+        }
         this._menuTargetId = 0;
         this._unbindMenuDismiss();
     }

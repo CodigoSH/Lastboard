@@ -1130,3 +1130,22 @@
 .kebab-item:hover { background: rgba(128, 128, 128, 0.15); }
 .kebab-item.menu-delete:hover { color: #ef4444; }
 
+/* The pill of a weather tile with several places: a button that opens the list of them. */
+.bookmark-grid__card .widget-title--places {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    appearance: none;
+    cursor: pointer;
+}
+.widget-title--places .widget-title__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.widget-title--places .widget-title__chevron { flex: 0 0 auto; opacity: 0.75; }
+.widget-title--places:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.place-menu { max-width: 260px; }
+.place-menu .kebab-item { justify-content: space-between; }
+.place-menu .place-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.place-menu .place-item[aria-checked="true"] { color: var(--accent); }
+.place-menu .place-check { flex: 0 0 auto; }
+

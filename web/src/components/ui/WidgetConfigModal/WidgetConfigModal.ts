@@ -9,6 +9,7 @@ import { escapeHtml as esc } from '../../../services/escape';
 import { cityPlace, clockTimezone, searchCities, type City } from '../../../services/cityGeocoder';
 import { isSupportedTimeZone } from '../../../services/timeZone';
 import { clockCountdown, clockZones, MAX_ZONES, type ClockZone } from '../../../widgets/core/clockView';
+import { MAX_PLACES, storePlaces, weatherPlaces, type WeatherPlace } from '../../../services/weatherPlaces';
 import { MONITOR_PARTS } from '../../../widgets/core/monitorView';
 import { RAIN_UNITS, shownFrom, TEMP_UNITS, unitsFrom, WEATHER_PARTS, WIND_UNITS } from '../../../widgets/core/weatherView';
 import { apiService } from '../../../services/apiService';
@@ -80,6 +81,8 @@ class WidgetConfigModal extends HTMLElement {
     private _pickedCity = '';
     /** The clock's other zones, as this edit has them. */
     private _clockZones: ClockZone[] = [];
+    /** The weather widget's places, as this edit has them: the first is the one it shows until another is chosen. */
+    private _weatherPlaces: WeatherPlace[] = [];
     /** How a widget's tile looks, as it was and as its tab has it now. A section keeps the two above. */
     private _look: Look = { ...PLAIN_LOOK };
     private _lookForm: ReturnType<typeof initLookForm> | null = null;
@@ -247,6 +250,19 @@ class WidgetConfigModal extends HTMLElement {
                 if (weatherSearchBtn) {
                     weatherSearchBtn.addEventListener('click', () => this.searchWeatherCity());
                 }
+                this._weatherPlaces = weatherPlaces(content);
+                this.drawPlaces();
+                this.shadowRoot.getElementById('weather-places')?.addEventListener('click', e => {
+                    const button = (e.target as HTMLElement | null)?.closest?.('.zone-remove') as HTMLElement | null;
+                    if (!button) return;
+                    const row = button.closest<HTMLElement>('.zone-row')!;
+                    const at = [...row.parentElement!.children].indexOf(row);
+                    this.takePlaceOrder();
+                    const before = this._weatherPlaces[0]?.city ?? '';
+                    this._weatherPlaces.splice(at, 1);
+                    this.followFirstPlace(before);
+                    this.drawPlaces();
+                });
 
                 // Stepper
                 const daysInput = this.shadowRoot.getElementById('weather-days') as HTMLInputElement;
@@ -591,15 +607,11 @@ class WidgetConfigModal extends HTMLElement {
     }
 
     private readWeather(newContent: Record<string, any>): void {
-        const cityInput = this.shadowRoot?.getElementById('weather-city') as HTMLInputElement;
-        const latInput = this.shadowRoot?.getElementById('weather-lat') as HTMLInputElement;
-        const lonInput = this.shadowRoot?.getElementById('weather-lon') as HTMLInputElement;
         const forecastInput = this.shadowRoot?.getElementById('weather-forecast') as HTMLInputElement;
         const daysInput = this.shadowRoot?.getElementById('weather-days') as HTMLInputElement;
 
-        newContent.city = cityInput?.value || '';
-        newContent.latitude = parseFloat(latInput?.value) || 0;
-        newContent.longitude = parseFloat(lonInput?.value) || 0;
+        this.takePlaceOrder();
+        storePlaces(newContent, this._weatherPlaces);
         newContent.showForecast = forecastInput?.checked || false;
         const root = this.shadowRoot!;
         const checked = Object.fromEntries(WEATHER_PARTS.map(p => [p, (root.getElementById(`weather-show-${p}`) as HTMLInputElement | null)?.checked]));
@@ -1022,11 +1034,40 @@ class WidgetConfigModal extends HTMLElement {
 
     private searchWeatherCity() {
         return this.searchCity('weather', (picked, input) => {
-            this.nameAfter(picked.name, this.savedCity());
-            input.value = picked.name;
-            (this.shadowRoot?.getElementById('weather-lat') as HTMLInputElement).value = String(picked.latitude);
-            (this.shadowRoot?.getElementById('weather-lon') as HTMLInputElement).value = String(picked.longitude);
+            input.value = '';
+            this.takePlaceOrder();
+            const before = this._weatherPlaces[0]?.city ?? '';
+            this._weatherPlaces = [...this._weatherPlaces, { city: picked.name, latitude: picked.latitude, longitude: picked.longitude }].slice(0, MAX_PLACES);
+            this.followFirstPlace(before);
+            this.drawPlaces();
         });
+    }
+
+    /** A tile named after its first place goes on being named after it when another place takes its turn. */
+    private followFirstPlace(before: string) {
+        const first = this._weatherPlaces[0]?.city;
+        if (first && first !== before) this.nameAfter(first, before);
+    }
+
+    private drawPlaces() {
+        const list = this.shadowRoot?.getElementById('weather-places');
+        if (list) {
+            list.innerHTML = zoneRows(this._weatherPlaces, DRAG_HANDLE);
+            bindRowReorder(list, this.shadowRoot!, { row: '.zone-row', handle: '.row-grip' });
+        }
+        const add = this.shadowRoot?.getElementById('weather-place-add');
+        if (add) add.style.display = this._weatherPlaces.length < MAX_PLACES ? '' : 'none';
+        this.redrawPreview();
+    }
+
+    /** The places in the order their rows were dragged into, each row naming the place it was drawn from. */
+    private takePlaceOrder() {
+        const rows = this.shadowRoot?.querySelectorAll<HTMLElement>('#weather-places .zone-row');
+        if (!rows?.length) return;
+        const order = [...rows].map(r => this._weatherPlaces[Number(r.dataset.zone)]).filter((p): p is WeatherPlace => !!p);
+        if (order.length !== this._weatherPlaces.length) return;
+        this._weatherPlaces = order;
+        rows.forEach((r, i) => { r.dataset.zone = String(i); });
     }
 
     private searchZone() {

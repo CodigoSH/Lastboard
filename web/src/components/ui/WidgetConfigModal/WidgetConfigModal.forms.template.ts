@@ -4,7 +4,6 @@ import { telemetryInterval } from '../../../widgets/core/telemetryInterval';
 import { MARKDOWN_PARTS, noteFontSize, noteShows } from '../../../widgets/shell/noteFrame';
 import { apiShows, resolveViewMode, rowsOf, type ApiPart } from '../../../widgets/core/apiView';
 import { metricsOf, telemetryShows, type TelemetryPart } from '../../../widgets/core/telemetryView';
-import type { ClockZone } from '../../../widgets/core/clockView';
 import { monitorShows, type MonitorPart } from '../../../widgets/core/monitorView';
 import { showsForecast, weatherShows, type WeatherPart } from '../../../widgets/core/weatherView';
 import { dockerShows, type DockerPart } from '../../../services/dockerWidget';
@@ -40,35 +39,40 @@ export function clockForm(content: any): string {
             <label>${i18n.t('widget.weather.results')}</label>
             <div id="clock-results" class="weather-results"></div>
         </div>
+
+        <div class="field-group">
+            <label>${i18n.t('widget.clock.other_zones')}</label>
+            <div id="clock-zones" class="zone-list"></div>
+            <div id="clock-zone-add" class="input-row">
+                <input type="text" id="clock-zone-city" placeholder="${esc(i18n.t('widget.clock.city_placeholder'))}" aria-label="${esc(i18n.t('widget.clock.other_zones'))}"/>
+                <app-button variant="ghost" id="clock-zone-search-btn">${i18n.t('widget.weather.search')}</app-button>
+            </div>
+            <small>${i18n.t('widget.clock.zones_hint')}</small>
+        </div>
+
+        <div class="field-group" id="clock-zone-results-container" style="display:none;">
+            <label>${i18n.t('widget.weather.results')}</label>
+            <div id="clock-zone-results" class="weather-results"></div>
+        </div>
     `;
 }
 
 export function weatherForm(content: any): string {
-    const city = content.city || '';
-    const lat = content.latitude || '';
-    const lon = content.longitude || '';
     const forecastDays = content.forecastDays || 5;
     return `
         <div class="field-group">
-            <label>${i18n.t('widget.weather.city')}</label>
-            <div class="input-row">
-                <input type="text" id="weather-city" value="${esc(city)}" placeholder="${i18n.t('widget.weather.city_placeholder')}"/>
+            <label>${i18n.t('widget.weather.places')}</label>
+            <div id="weather-places" class="zone-list"></div>
+            <div id="weather-place-add" class="input-row">
+                <input type="text" id="weather-city" placeholder="${esc(i18n.t('widget.weather.city_placeholder'))}" aria-label="${esc(i18n.t('widget.weather.city'))}"/>
                 <app-button variant="ghost" id="weather-search-btn">${i18n.t('widget.weather.search')}</app-button>
             </div>
-            <small>${i18n.t('widget.weather.city_desc')}</small>
+            <small>${i18n.t('widget.weather.places_hint')}</small>
         </div>
 
         <div class="field-group" id="weather-results-container" style="display:none;">
             <label>${i18n.t('widget.weather.results')}</label>
             <div id="weather-results" class="weather-results"></div>
-        </div>
-
-        <div class="field-group">
-            <label>${i18n.t('widget.weather.coordinates')}</label>
-            <div class="input-row">
-                <input type="number" id="weather-lat" value="${attr(lat)}" placeholder="${i18n.t('general.latitude')}" step="0.0001" />
-                <input type="number" id="weather-lon" value="${attr(lon)}" placeholder="${i18n.t('general.longitude')}" step="0.0001" />
-            </div>
         </div>
 
         <div class="field-group row-aligned" id="weather-days-row">
@@ -132,14 +136,6 @@ export function clockShowForm(content: any): string {
                 check('clock-countdown-show', 'widget.clock.countdown_elsewhere', content.showCountdown !== false))
             + `<small class="svc-hint">${esc(i18n.t('widget.clock.countdown_hint'))}</small>`)}
         ${footGroup('clock-foot', content.showFoot !== false, [check('clock-sun', 'widget.weather.show_sun', !!content.showSun)], '')}
-        ${group('widget.clock.other_zones', `
-            <div id="clock-zones" class="zone-list"></div>
-            <div class="field-group" id="clock-zone-add"><div class="input-row">
-                <input type="text" id="clock-zone-city" placeholder="${esc(i18n.t('widget.clock.city_placeholder'))}" aria-label="${esc(i18n.t('widget.clock.city'))}"/>
-                <app-button variant="ghost" id="clock-zone-search-btn">${i18n.t('widget.weather.search')}</app-button>
-            </div></div>
-            <div id="clock-zone-results-container" style="display:none;"><div id="clock-zone-results" class="weather-results"></div></div>
-            <small class="svc-hint">${i18n.t('widget.clock.zones_hint')}</small>`)}
         <small class="svc-hint">${i18n.t('widget.show_size_hint')}</small>
     </div>`;
 }
@@ -199,8 +195,8 @@ export function apiShowForm(content: any): string {
     </div>`;
 }
 
-/** The other zones a clock has, each with the grip it is arranged by and its way out. */
-export function zoneRows(zones: ClockZone[], grip: string): string {
+/** The other zones a clock has (or the places of a weather widget), each with the grip it is arranged by and its way out. */
+export function zoneRows(zones: { city: string }[], grip: string): string {
     const arrange = esc(i18n.t('widget.drag_to_arrange'));
     return zones.map((z, i) => `<div class="zone-row" data-zone="${i}"><span class="row-grip" role="button" tabindex="0" aria-label="${arrange}" title="${arrange}">${grip}</span><span class="zone-city">${esc(z.city)}</span>
         <button type="button" class="zone-remove" data-zone="${i}" aria-label="${esc(`${i18n.t('general.delete')}: ${z.city}`)}">×</button></div>`).join('');

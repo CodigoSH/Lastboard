@@ -170,17 +170,37 @@ describe('saving while the window moves on', () => {
 });
 
 describe('the weather', () => {
-    const WEATHER = { 'weather-city': 'Madrid', 'weather-lat': '40.4', 'weather-lon': '-3.7', 'weather-days': '4', 'weather-forecast': true };
+    const WEATHER = { 'weather-days': '4', 'weather-forecast': true };
+    const MADRID_AT = { city: 'Madrid', latitude: 40.4, longitude: -3.7 };
+    const LONDON_AT = { city: 'London', latitude: 51.5, longitude: -0.1 };
+    const withPlaces = (fields: Record<string, string | boolean>, places: object[]) => {
+        const modal: any = form(fields);
+        modal._weatherPlaces = places;
+        return modal;
+    };
 
     test('saves only what was turned off', () => {
         const out: any = {};
-        form({ ...WEATHER, 'weather-show-hourly': false, 'weather-show-sun': true }).readWeather(out);
-        expect(out).toEqual({ city: 'Madrid', latitude: 40.4, longitude: -3.7, showForecast: true, forecastDays: 4, show: { hourly: false } });
+        withPlaces({ ...WEATHER, 'weather-show-hourly': false, 'weather-show-sun': true }, [MADRID_AT]).readWeather(out);
+        expect(out).toEqual({ ...MADRID_AT, showForecast: true, forecastDays: 4, show: { hourly: false } });
+    });
+
+    test('keeps the first place as its own and the others after it', () => {
+        const out: any = {};
+        withPlaces(WEATHER, [MADRID_AT, LONDON_AT]).readWeather(out);
+        expect([out.city, out.latitude, out.longitude]).toEqual(['Madrid', 40.4, -3.7]);
+        expect(out.places).toEqual([LONDON_AT]);
+    });
+
+    test('with no place left has none to show, and its older others go with it', () => {
+        const out: any = { ...MADRID_AT, places: [LONDON_AT] };
+        withPlaces(WEATHER, []).readWeather(out);
+        expect([out.city, out.latitude, out.longitude, out.places]).toEqual(['', 0, 0, undefined]);
     });
 
     test('with everything back on has nothing left to say', () => {
         const out: any = { show: { hourly: false } };
-        form({ ...WEATHER, 'weather-show-hourly': true }).readWeather(out);
+        withPlaces({ ...WEATHER, 'weather-show-hourly': true }, [MADRID_AT]).readWeather(out);
         expect(out.show).toBeUndefined();
     });
 });

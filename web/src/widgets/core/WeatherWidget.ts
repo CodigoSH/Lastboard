@@ -2,6 +2,7 @@ import { i18n } from '../../services/i18n';
 import { shortSpan } from '../../services/serviceWidgets';
 import { dashboardStore } from '../../store/dashboardStore';
 import { userStore } from '../../store/userStore';
+import { chosenPlace, onPlaceChosen, weatherPlaces } from '../../services/weatherPlaces';
 import { stateHtml } from '../service/serviceView.template';
 import { BLOCK_HOST_CSS, BLOCKS_CSS } from '../shell/blocks';
 import { bindChartKeys, chartUnder, focusedChart, leaveChart, pointAtChart, refocusChart } from '../shell/chartPointer';
@@ -127,6 +128,7 @@ class WeatherWidget extends HTMLElement {
             dashboardStore.subscribe(() => this.takeContent()),
             i18n.subscribe(() => this.draw()),
             userStore.subscribe(() => this.draw()),
+            onPlaceChosen(id => { if (id === this._itemId) this.takeContent(); }),
         ];
         this._timer = window.setInterval(() => void this.load(), REFRESH_MS);
         // The curve draws itself as the tile arrives, and not at every reading after.
@@ -163,7 +165,7 @@ class WeatherWidget extends HTMLElement {
             config = typeof item?.content === 'string' ? JSON.parse(item.content) : item?.content as any;
         } catch { return; }
         const airWas = weatherShows(this._config, 'air');
-        if (config?.widgetId === 'weather') this._config = config;
+        if (config?.widgetId === 'weather') this._config = this.atChosenPlace(config);
         const key = `${this._config.latitude},${this._config.longitude}`;
         // The air turned on is read now, not at the next refresh.
         if (key === this._key && !airWas && weatherShows(this._config, 'air')) void this.load();
@@ -174,6 +176,14 @@ class WeatherWidget extends HTMLElement {
             void this.load();
         }
         this.draw();
+    }
+
+    /** The widget with the place this browser has chosen in the place of its first. */
+    private atChosenPlace(config: WeatherConfig): WeatherConfig {
+        const places = weatherPlaces(config);
+        if (places.length < 2) return config;
+        const at = places[chosenPlace(this._itemId, places.length)];
+        return { ...config, city: at.city, latitude: at.latitude, longitude: at.longitude };
     }
 
     private hasPlace(): boolean {
