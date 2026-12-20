@@ -33,7 +33,7 @@ const DEFAULT_MONITOR_SETTINGS = {
     notify_methods: ['ntfy'],
     fail_threshold: 2,
     cert_warn_days: 14,
-    cert_warn_on: true,
+    cert_warn_on: false,
 };
 
 type MonitorSettings = typeof DEFAULT_MONITOR_SETTINGS;

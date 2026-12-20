@@ -2282,7 +2282,7 @@ class SettingsContent extends HTMLElement {
                     monitoringOn: this.monitoring.mode === 'background',
                     failThreshold: this.monitoring.fail_threshold,
                     certWarnDays: (this.monitoring.cert_warn_days || 14),
-                    certWarnOn: this.monitoring.cert_warn_on !== false,
+                    certWarnOn: this.monitoring.cert_warn_on === true,
                     push: this.push,
                     alertTextsOpen: this.alertTextsOpen,
                     texts: this.monitoring as Record<string, unknown>,
