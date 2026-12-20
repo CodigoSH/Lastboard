@@ -360,8 +360,8 @@ svg { display: block; flex: none; }
 .group { margin-block-end: 6px; }
 .group__h { margin-block: 14px 8px; }
 
-/* A card has a width of its own: with 1fr the tracks stretch to the row, and the room the side panel takes would make every card swell. */
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(262px, 320px)); gap: 10px; }
+/* The tracks share the whole row, so no strip is left empty beside the last column. auto-fill keeps the empty tracks, so a short row never swells its few cards, and a card grows at most to the width at which one more column would fit. */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(262px, 1fr)); gap: 10px; }
 @media (max-width: 640px) { .cards { grid-template-columns: minmax(0, 1fr); } }
 .unit { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; min-height: 116px; }
 .unit__h { display: flex; align-items: center; gap: 9px; min-width: 0; }
