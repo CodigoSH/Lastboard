@@ -1152,6 +1152,8 @@
   "settings.notify_token_saved": "Token sudah tersimpan dan disembunyikan. Ketik yang baru untuk menggantinya, atau kosongkan kolom untuk menghapusnya.",
   "settings.fail_threshold": "Kegagalan sebelum peringatan",
   "settings.fail_threshold_desc": "Pemeriksaan gagal berturut-turut sebelum peringatan mati.",
+  "settings.cert_warn_days": "Peringatan sertifikat (hari)",
+  "settings.cert_warn_days_desc": "Berapa hari sebelum sertifikat kedaluwarsa Anda diperingatkan, satu kali. Sertifikat yang berlaku 28 hari atau kurang hanya diperingatkan setelah kedaluwarsa.",
   "settings.notify_test_btn": "Kirim uji",
   "settings.notify_test_ok": "Notifikasi uji terkirim",
   "settings.notifications": "Notifikasi",

@@ -869,7 +869,7 @@ class MonitorPage extends HTMLElement {
         if (!el) return;
         const t = this.t;
         const ready = this.loaded && !this.failed;
-        const warn = ready ? attentionCount(attentionList(this.scope(), this.setup?.mode ?? 'background')) : 0;
+        const warn = ready ? attentionCount(attentionList(this.scope(), this.setup?.mode ?? 'background', this.setup?.cert_warn_days)) : 0;
         const ongoing = this.outages.filter(o => o.end === null).length;
         const html = tabsHtml([
             { id: 'overview', label: t('infra.tab_overview'), count: warn > 0 ? warn : undefined, bad: true },
@@ -942,8 +942,8 @@ class MonitorPage extends HTMLElement {
             chart = chartHtml('fleet', spec);
             this.charts.set('fleet', { spec, at: s.at });
         }
-        const items = attentionList(scope, this.setup?.mode ?? 'background');
-        const attn = `<section class="box"><span class="pill">${escapeHtml(t('dockerpage.attention'))}<span class="pill__n">${escapeHtml(fmt.num(attentionCount(items)))}</span></span>${attentionHtml(items, this.byId(), t, fmt, this.faceOfId)}</section>`;
+        const items = attentionList(scope, this.setup?.mode ?? 'background', this.setup?.cert_warn_days);
+        const attn = `<section class="box"><span class="pill">${escapeHtml(t('dockerpage.attention'))}<span class="pill__n">${escapeHtml(fmt.num(attentionCount(items)))}</span></span>${attentionHtml(items, this.byId(), t, fmt, this.faceOfId, this.setup?.cert_warn_days)}</section>`;
         const mine = new Set(scope.map(r => r.item_id));
         const recent = this.outages.filter(o => o.item_id !== undefined && mine.has(o.item_id));
         return `${kpisHtml(totals, this.setup, sparks, t, fmt)}

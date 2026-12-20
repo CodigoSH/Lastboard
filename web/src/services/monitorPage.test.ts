@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
-    attentionCount, attentionList, groupOutagesByService, outageInsights, bucketLatency, countByFilter, fillGaps, filterOutages, fleetTotals, groupRows, isSlow, lowestAvailability,
+    attentionCount, attentionList, certOf, groupOutagesByService, outageInsights, bucketLatency, countByFilter, fillGaps, filterOutages, fleetTotals, groupRows, isSlow, lowestAvailability,
     outageTotals, outagesDue, historyDue, HISTORY_REFRESH_MS, latencySeries, OUTAGES_CALM_MS, OUTAGES_DOWN_MS, passes, readRow, statusSignature, sortOutages, sortRows, stateOf, trendSeries, type Outage, type ServiceRow,
 } from './monitorPage';
 
@@ -318,5 +318,26 @@ describe('the chart of a service from the points the server folded', () => {
     test('a bucket with no answer repeats the one before it', () => {
         const r = latencySeries([{ at: '2026-11-01T00:00:00Z', mean_ms: 10 }, { at: '2026-11-01T01:00:00Z', mean_ms: null }, { at: '2026-11-01T02:00:00Z', mean_ms: 30 }]);
         expect(r.values).toEqual([10, 10, 30]);
+    });
+});
+
+describe('the days a certificate is warned of', () => {
+    const now = Date.parse('2026-12-20T12:00:00Z');
+    const endsIn = (days: number) => row({ name: 'a', cert_expires_at: new Date(now + days * 86400000).toISOString() });
+    test('14 unless the account chose another number', () => {
+        expect(certOf(endsIn(20), now)?.state).toBe('fine');
+        expect(certOf(endsIn(14), now)?.state).toBe('soon');
+    });
+    test('a month out is soon for an account that asked for 30, and the attention list says so', () => {
+        expect(certOf(endsIn(25), now, 30)?.state).toBe('soon');
+        expect(certOf(endsIn(25), now, 7)?.state).toBe('fine');
+        expect(attentionList([endsIn(25)], 'background', 30).some(a => a.kind === 'cert')).toBe(true);
+        expect(attentionList([endsIn(25)], 'background').some(a => a.kind === 'cert')).toBe(false);
+    });
+    test('a short-lived one is never soon until the days are chosen, and then they hold for it too', () => {
+        const short = row({ name: 's', cert_expires_at: new Date(now + 5 * 86400000).toISOString(), cert_short_lived: true });
+        expect(certOf(short, now)?.state).toBe('fine');
+        expect(certOf(short, now, 7)?.state).toBe('soon');
+        expect(certOf(short, now, 3)?.state).toBe('fine');
     });
 });

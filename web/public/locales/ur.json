@@ -1152,6 +1152,8 @@
   "settings.notify_token_saved": "ایک ٹوکن محفوظ اور پوشیدہ ہے۔ بدلنے کے لیے نیا ٹوکن لکھیں، یا ہٹانے کے لیے خانہ خالی کر دیں۔",
   "settings.fail_threshold": "انتباہ سے پہلے ناکامیاں",
   "settings.fail_threshold_desc": "ڈاؤن الرٹ سے پہلے مسلسل ناکام چیکس۔",
+  "settings.cert_warn_days": "سرٹیفکیٹ کی اطلاع (دن)",
+  "settings.cert_warn_days_desc": "سرٹیفکیٹ کی میعاد ختم ہونے سے کتنے دن پہلے ایک بار اطلاع دی جائے۔ جو سرٹیفکیٹ 28 دن یا کم چلتا ہے اس کی اطلاع میعاد ختم ہونے کے بعد ہی دی جاتی ہے۔",
   "settings.notify_test_btn": "ٹیسٹ بھیجیں",
   "settings.notify_test_ok": "ٹیسٹ نوٹیفکیشن بھیج دی گئی",
   "settings.notifications": "اطلاعات",

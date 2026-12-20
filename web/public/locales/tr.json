@@ -1152,6 +1152,8 @@
   "settings.notify_token_saved": "Bir belirteç kayıtlı ve gizli. Değiştirmek için yenisini yazın veya kaldırmak için alanı boşaltın.",
   "settings.fail_threshold": "Uyarıdan önceki hata sayısı",
   "settings.fail_threshold_desc": "Çöküş uyarısından önceki ardışık başarısız kontrol sayısı.",
+  "settings.cert_warn_days": "Sertifika uyarısı (gün)",
+  "settings.cert_warn_days_desc": "Bir sertifikanın bitmesine kaç gün kala bir kez uyarılacağınız. 28 gün veya daha kısa süreli bir sertifika yalnızca süresi dolduktan sonra uyarır.",
   "settings.notify_test_btn": "Test gönder",
   "settings.notify_test_ok": "Test bildirimi gönderildi",
   "settings.notifications": "Bildirimler",

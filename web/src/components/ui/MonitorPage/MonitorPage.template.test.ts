@@ -316,7 +316,8 @@ describe('the panel', () => {
         expect(drawerFooterHtml(r, t, fmt)).toContain('data-act="clear"');
         expect(drawerFooterHtml({ ...r, url: '' }, t, fmt)).not.toContain('data-act="visit"');
         expect(drawerFooterHtml(r, t, fmt)).toContain('aria-label="[monitorpage.open_service]"');
-        expect(drawerFooterHtml(r, t, fmt)).not.toContain('<span>[monitorpage.open_service]</span>');
+        expect(drawerFooterHtml(r, t, fmt)).toContain('<span class="act__t">[monitorpage.open_service]</span>');
+        expect(drawerFooterHtml(r, t, fmt)).toContain('<span>[monitorpage.mute]</span>');
     });
     test('the footer offers to mute, and the menu lists 1, 5 and 10 minutes, a number of the own and until turned on', () => {
         expect(drawerFooterHtml(r, t, fmt)).toContain('data-act="mute-menu"');

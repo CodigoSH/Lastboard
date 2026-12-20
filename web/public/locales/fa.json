@@ -1152,6 +1152,8 @@
   "settings.notify_token_saved": "یک توکن ذخیره و پنهان شده است. برای جایگزینی، توکن جدیدی بنویسید یا برای حذف، کادر را خالی کنید.",
   "settings.fail_threshold": "شکست‌ها پیش از هشدار",
   "settings.fail_threshold_desc": "تعداد بررسی‌های ناموفق پیاپی پیش از هشدار قطعی.",
+  "settings.cert_warn_days": "هشدار گواهی (روز)",
+  "settings.cert_warn_days_desc": "چند روز پیش از انقضای گواهی یک بار به شما هشدار داده شود. برای گواهی‌ای که ۲۸ روز یا کمتر اعتبار دارد، هشدار فقط پس از انقضا ارسال می‌شود.",
   "settings.notify_test_btn": "ارسال آزمایش",
   "settings.notify_test_ok": "اعلان آزمایشی ارسال شد",
   "settings.notifications": "اعلان‌ها",

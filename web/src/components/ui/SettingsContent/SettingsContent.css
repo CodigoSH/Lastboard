@@ -293,6 +293,9 @@ dialog::backdrop {
     box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
+/* The number of days before a certificate expires: a short box, not a whole line. */
+.settings-content__input.settings-content__input--days { width: 88px; flex: none; text-align: center; }
+
 .settings-content__select {
     appearance: none;
     cursor: pointer;

@@ -65,7 +65,7 @@ class SettingsContent extends HTMLElement {
     private storingIcons = false;
     private importFormat = 'auto';
     private monitoring: {
-        mode: string; interval_sec: number; fail_threshold: number;
+        mode: string; interval_sec: number; fail_threshold: number; cert_warn_days?: number;
         // Read-only: alerts are on when any channel is. The channels are their own list (see `channels`).
         alerts_enabled?: boolean; notify_methods?: string[];
         // The wording this account chose for its alerts; empty is the translated default.
@@ -449,6 +449,16 @@ class SettingsContent extends HTMLElement {
                 case 'channel-toggle':
                     this.toggleChannel(Number((el as HTMLElement).dataset.index ?? -1), (el as HTMLInputElement).checked);
                     break;
+                case 'cert-days': {
+                    // A number of days, kept within what the server accepts; an empty or wrong box puts back what was saved.
+                    const box = el as HTMLInputElement;
+                    const days = Math.round(Number(box.value));
+                    if (!box.value.trim() || !Number.isFinite(days) || days < 1) { box.value = String((this.monitoring.cert_warn_days || 14)); break; }
+                    const kept = Math.min(days, 90);
+                    box.value = String(kept);
+                    this.saveMonitoring({ cert_warn_days: kept }, { typed: true });
+                    break;
+                }
                 case 'alert-text': {
                     // Only the four known fields, whatever the markup says.
                     const key = (el as HTMLElement).dataset.textKey;
@@ -1116,7 +1126,7 @@ class SettingsContent extends HTMLElement {
     /** Draws only if something these sections show is not what is on screen. */
     private showMonitoring() {
         const shown = (m: typeof this.monitoring) => JSON.stringify([
-            m.mode, m.interval_sec, m.fail_threshold,
+            m.mode, m.interval_sec, m.fail_threshold, m.cert_warn_days,
             ...ALERT_TEXT_KEYS.map(k => (m as Record<string, unknown>)[k] ?? ''),
         ]);
         const next = this.monitoringWithPending();
@@ -2260,6 +2270,7 @@ class SettingsContent extends HTMLElement {
                     max: this.channelsMax,
                     monitoringOn: this.monitoring.mode === 'background',
                     failThreshold: this.monitoring.fail_threshold,
+                    certWarnDays: (this.monitoring.cert_warn_days || 14),
                     push: this.push,
                     alertTextsOpen: this.alertTextsOpen,
                     texts: this.monitoring as Record<string, unknown>,

@@ -679,6 +679,8 @@ export interface NotificationsView {
     /** 24/7 monitoring is on: alerts only go out while it is. */
     monitoringOn: boolean;
     failThreshold: number;
+    /** How many days before a certificate expires the account is warned. */
+    certWarnDays: number;
     push: PushView | undefined;
     alertTextsOpen: boolean;
     /** The account's own wording, for the fold of advanced texts. */
@@ -725,6 +727,12 @@ export const notificationsTemplate = (v: NotificationsView) => {
                         <h3>${i18n.t('settings.fail_threshold')}${infoTip(i18n.t('settings.fail_threshold_desc'))}</h3>
                     </div>
                     <app-select id="fail-threshold" value="${v.failThreshold}"></app-select>
+                </div>
+                <div class="settings-content__action-row">
+                    <div class="settings-content__action-info">
+                        <h3>${i18n.t('settings.cert_warn_days')}${infoTip(i18n.t('settings.cert_warn_days_desc'))}</h3>
+                    </div>
+                    <input type="number" id="cert-warn-days" class="settings-content__input settings-content__input--days" min="1" max="90" step="1" inputmode="numeric" data-change="cert-days" value="${v.certWarnDays}" aria-label="${i18n.t('settings.cert_warn_days')}">
                 </div>
                 ${alertTextsTemplate(v.texts, v.alertTextsOpen)}
             </div>

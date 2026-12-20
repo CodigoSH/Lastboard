@@ -1152,6 +1152,8 @@
   "settings.notify_token_saved": "Er is een token opgeslagen en verborgen. Typ een nieuw token om het te vervangen, of maak het veld leeg om het te verwijderen.",
   "settings.fail_threshold": "Fouten vóór een melding",
   "settings.fail_threshold_desc": "Opeenvolgende mislukte controles vóór een storingsmelding.",
+  "settings.cert_warn_days": "Certificaatwaarschuwing (dagen)",
+  "settings.cert_warn_days_desc": "Hoeveel dagen voordat een certificaat verloopt u eenmalig wordt gewaarschuwd. Bij een certificaat dat 28 dagen of korter geldig is, volgt de waarschuwing pas na het verlopen.",
   "settings.notify_test_btn": "Test sturen",
   "settings.notify_test_ok": "Testmelding verzonden",
   "settings.notifications": "Meldingen",

@@ -1152,6 +1152,8 @@
   "settings.notify_token_saved": "A token is saved and hidden. Type a new one to replace it, or empty the field to remove it.",
   "settings.fail_threshold": "Failures before an alert",
   "settings.fail_threshold_desc": "Consecutive failed checks before a down alert.",
+  "settings.cert_warn_days": "Certificate warning (days)",
+  "settings.cert_warn_days_desc": "How many days before a certificate expires you are warned, once. A certificate that lasts 28 days or less is only warned of once it has expired.",
   "settings.notify_test_btn": "Send test",
   "settings.notify_test_ok": "Test notification sent",
   "settings.notifications": "Notifications",

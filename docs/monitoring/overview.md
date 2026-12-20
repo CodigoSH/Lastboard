@@ -43,10 +43,12 @@ The status dots on the board and the background monitor use the same choice. Two
 A check does not verify certificates, so a service with a certificate of its own is monitored like any other. With 24/7 monitoring on, each check of an `https` address also notes **when its certificate expires**:
 
 - The service's panel on the status page says until when it is valid.
-- With **14 days or less** left, and once it has expired, the service is listed under what needs attention.
-- Your alert channels are told **once** when it comes within the 14 days and **once** when it has expired. Each certificate is told apart by when it ends: a renewed one is warned about when its own time comes, also if it ends before the one it replaced. If one address answers with different certificates in turn, you are told about each one once, not every time they swap.
-- A certificate that lasts **four weeks or less** — one a local CA such as Caddy's internal one hands out, renewed every few hours or days — always has less than 14 days left, so it gets no early warning and is not listed for it: you hear of it only if it expires, which means it was not renewed.
+- With the days you chose or fewer left (**14** unless you change it, see below), and once it has expired, the service is listed under what needs attention.
+- Your alert channels are told **once** when it comes within those days and **once** when it has expired. Each certificate is told apart by when it ends: a renewed one is warned about when its own time comes, also if it ends before the one it replaced. If one address answers with different certificates in turn, you are told about each one once, not every time they swap.
+- A certificate that lasts **four weeks or less** — one a local CA such as Caddy's internal one hands out, renewed every few hours or days — always has less than 14 days left, so **until you choose a number of days** it gets no early warning and is not listed for it: you hear of it only if it expires, which means it was not renewed. Once you choose one, your number holds for these too, and they are warned of whenever they are within it (so a low number, such as 2 or 3, suits them best).
 - The warning follows the same rules as every alert (see [When an alert is sent](#when-an-alert-is-sent)): each channel gets it once it takes it, a channel that fails is tried again, and one turned on later still hears of it.
+
+**How many days before** is yours to set: **Certificate warning (days)**, in the **Alerts** card of **Settings → Notifications** (it appears once you have a channel), takes a number from **1 to 90** and is saved when you leave the box; until you set one, 14 applies. Each account has its own, and the status page follows it. A certificate already warned of is not warned of again when you change the number.
 
 An expired certificate does **not** count as the service being down. The date is that of the address in the bookmark: if it redirects somewhere else, such as a sign-in page, the certificate of that other address is not the one noted.
 

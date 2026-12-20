@@ -1152,6 +1152,8 @@
   "settings.notify_token_saved": "Hay un token guardado y oculto. Escribe uno nuevo para reemplazarlo, o vacía el campo para quitarlo.",
   "settings.fail_threshold": "Fallos antes de avisar",
   "settings.fail_threshold_desc": "Comprobaciones fallidas seguidas antes de avisar de caída.",
+  "settings.cert_warn_days": "Aviso de certificado (días)",
+  "settings.cert_warn_days_desc": "Cuántos días antes de que caduque un certificado se te avisa, una sola vez. Un certificado que dura 28 días o menos solo avisa cuando ya ha caducado.",
   "settings.notify_test_btn": "Enviar prueba",
   "settings.notify_test_ok": "Notificación de prueba enviada",
   "settings.notifications": "Notificaciones",

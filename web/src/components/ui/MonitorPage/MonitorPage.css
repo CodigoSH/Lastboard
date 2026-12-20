@@ -12,32 +12,21 @@
 .face--lg img { width: 100%; height: 100%; object-fit: contain; }
 .face--lg svg { width: 18px; height: 18px; }
 
-/* The panel's footer: open and clear are icons at the end. The button that holds back the alerts waits out of sight at the
-   start and grows out of it when the pointer comes to the footer (or a key does); while a mute is open or on, it stays. */
+/* The panel's footer: the button that holds back the alerts is always whole, at the start. Open and clear are icons at the
+   end, and each one on its own widens to the end to say its name while the pointer is over it. */
 .dr__f--svc { position: relative; align-items: center; }
-.act--ico { flex: none; inline-size: 38px; padding: 0; }
-.act--mute { flex: none; padding-inline: 14px; white-space: nowrap; }
+.act--mute { flex: 0 1 auto; min-inline-size: 0; padding-inline: 14px; white-space: nowrap; }
 .act--mute svg { flex: none; }
-.dr__f--svc .mute {
-    display: flex;
-    max-inline-size: 0;
-    margin-inline-end: -8px;
-    opacity: 0;
-    overflow: hidden;
-    pointer-events: none;
-    transition: max-inline-size 0.36s cubic-bezier(0.22, 1, 0.36, 1), margin-inline-end 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+.act--mute span { overflow: hidden; text-overflow: ellipsis; }
+.act--mute.is-on { border-color: rgba(var(--warn-rgb), 0.45); color: var(--warn); }
+.act--ico { flex: none; padding-inline: 0; inline-size: 38px; gap: 0; overflow: hidden; white-space: nowrap; transition: inline-size 0.32s cubic-bezier(0.22, 1, 0.36, 1), padding-inline 0.32s cubic-bezier(0.22, 1, 0.36, 1), gap 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.15s, color 0.15s, background 0.15s; }
+.act--ico svg { flex: none; }
+.act--ico .act__t { max-inline-size: 0; opacity: 0; overflow: hidden; transition: max-inline-size 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease; }
+@media (hover: hover) {
+    .act--ico:hover, .act--ico:focus-visible { inline-size: auto; padding-inline: 12px; gap: 8px; }
+    .act--ico:hover .act__t, .act--ico:focus-visible .act__t { max-inline-size: 160px; opacity: 1; }
 }
-.dr__f--svc:hover .mute, .dr__f--svc:focus-within .mute, .dr__f--svc .mute.is-open, .dr__f--svc .mute.is-on {
-    max-inline-size: 280px;
-    margin-inline-end: 0;
-    opacity: 1;
-    pointer-events: auto;
-}
-@media (hover: none) {
-    .dr__f--svc .mute { max-inline-size: 280px; margin-inline-end: 0; opacity: 1; pointer-events: auto; }
-}
-@media (prefers-reduced-motion: reduce) { .dr__f--svc .mute { transition: none; } }
-.mute.is-on .act--mute { border-color: rgba(var(--warn-rgb), 0.45); color: var(--warn); }
+@media (prefers-reduced-motion: reduce) { .act--ico, .act--ico .act__t { transition: none; } }
 
 /* The lengths a mute is offered for, over the button. */
 .mmenu {

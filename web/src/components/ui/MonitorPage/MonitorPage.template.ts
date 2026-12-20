@@ -103,6 +103,8 @@ export interface MonitoringSetup {
     /** The kinds of the channels that are on (ntfy, gotify, webhook, push): alerts go to every one. */
     notify_methods: string[];
     fail_threshold: number;
+    /** How many days before a certificate expires the account is warned of it. */
+    cert_warn_days?: number;
     retention_days: number;
 }
 
@@ -185,7 +187,7 @@ export function certText(c: Cert, t: T, fmt: Fmt): string {
 /** The address of the icon a service wears, by its id: the bookmark's own, or '' for the board's default. */
 export type FaceOf = (itemId: number | undefined) => string;
 
-export function attentionHtml(items: AttentionItem[], rows: Map<number, ServiceRow>, t: T, fmt: Fmt, faceOf?: FaceOf): string {
+export function attentionHtml(items: AttentionItem[], rows: Map<number, ServiceRow>, t: T, fmt: Fmt, faceOf?: FaceOf, certWarnDays?: number): string {
     if (!items.length) return `<div class="allok">${icon('check', 22)}<span>${e(t('infra.all_ok'))}</span></div>`;
     return `<div class="attn">${items.map(a => {
         if (a.kind === 'off') {
@@ -200,7 +202,7 @@ export function attentionHtml(items: AttentionItem[], rows: Map<number, ServiceR
             sub = r ? downLine(r, t, fmt) : '';
             tone = 'bad';
         } else if (a.kind === 'cert') {
-            const cert = r ? certOf(r) : null;
+            const cert = r ? certOf(r, Date.now(), certWarnDays) : null;
             title = `${t('monitorpage.cert')} · ${name}`;
             sub = cert ? certText(cert, t, fmt) : '';
             tone = cert?.state === 'expired' ? 'bad' : 'warn';
@@ -479,8 +481,8 @@ export interface SummaryData {
 }
 
 /** The panel's certificate fact; nothing for an address that has shown none. */
-function certFact(r: ServiceRow, t: T, fmt: Fmt, fact: (k: string, v: string) => string): string {
-    const cert = certOf(r);
+function certFact(r: ServiceRow, t: T, fmt: Fmt, fact: (k: string, v: string) => string, warnDays?: number): string {
+    const cert = certOf(r, Date.now(), warnDays);
     return cert ? fact(t('monitorpage.cert'), e(certText(cert, t, fmt))) : '';
 }
 
@@ -494,7 +496,7 @@ export function summaryTabHtml(d: SummaryData, t: T, fmt: Fmt): string {
         fact(t('monitorpage.f_last'), r.checked_at ? e(fmt.date(r.checked_at)) : '—'),
         fact(t('monitorpage.col_result'), r.checked_at ? `<span title="${e(causeCode(r.status_code))}">${e(answerText(r.status === 'up', r.status_code, t, r.failure))}</span>` : '—'),
         fact(t('monitor.current'), e(fmt.ms(r.latency_ms))),
-        certFact(r, t, fmt, fact),
+        certFact(r, t, fmt, fact, d.setup?.cert_warn_days),
         fact(t('monitor.avg_24h'), e(fmt.ms(r.avg_ms_24h))),
         d.setup ? fact(t('monitorpage.f_interval'), e(t('monitorpage.every', { time: fmt.span(d.setup.interval_sec) }))) : '',
         d.setup?.alerts_enabled && d.setup.mode === 'background' ? fact(t('monitorpage.threshold'), e(fmt.num(d.setup.fail_threshold))) : '',
@@ -552,15 +554,15 @@ function muteMenuHtml(menu: MuteMenu, t: T, fmt: Fmt): string {
 }
 
 /**
- * Open the service and clear its data are icons at the end; the button that holds back its alerts is at the
- * start and slides out when the pointer comes to the footer, or stays where it is while it matters (open, or on).
+ * The button that holds back the alerts is always whole, at the start. Open the service and clear its data are icons
+ * at the end, and each one widens to show its name while the pointer is over it.
  */
 export function drawerFooterHtml(row: ServiceRow, t: T, fmt: Fmt, menu: MuteMenu = 'closed'): string {
     const ico = (attr: string, label: string, ic: 'link' | 'trash', cls = '') =>
-        `<button type="button" class="act act--ico${cls}" ${attr} title="${e(label)}" aria-label="${e(label)}">${icon(ic, 16)}</button>`;
+        `<button type="button" class="act act--ico${cls}" ${attr} aria-label="${e(label)}">${icon(ic, 16)}<span class="act__t">${e(label)}</span></button>`;
     const lead = row.muted
-        ? `<div class="mute is-on"><button type="button" class="act act--mute" data-act="unmute">${icon('bell', 15)}<span>${e(t('monitorpage.unmute'))}</span></button></div>`
-        : `<div class="mute${menu === 'closed' ? '' : ' is-open'}"><button type="button" class="act act--mute" data-act="mute-menu" aria-haspopup="menu" aria-expanded="${menu !== 'closed'}">${icon('bellOff', 15)}<span>${e(t('monitorpage.mute'))}</span></button></div>`;
+        ? `<button type="button" class="act act--mute is-on" data-act="unmute">${icon('bell', 15)}<span>${e(t('monitorpage.unmute'))}</span></button>`
+        : `<button type="button" class="act act--mute" data-act="mute-menu" aria-haspopup="menu" aria-expanded="${menu !== 'closed'}">${icon('bellOff', 15)}<span>${e(t('monitorpage.mute'))}</span></button>`;
     return `${lead}${row.muted ? '' : muteMenuHtml(menu, t, fmt)}<span class="pspacer"></span>`
         + (row.url ? ico('data-act="visit"', t('monitorpage.open_service'), 'link') : '')
         + ico('data-act="clear"', t('monitor.clear_data'), 'trash', ' act--bad');

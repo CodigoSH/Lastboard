@@ -161,8 +161,8 @@ export function fleetTotals(rows: ServiceRow[]): FleetTotals {
 
 // ── Certificates ───────────────────────────────────────────────────────────
 
-/** How long before it expires a certificate is worth a look: what the server warns at. */
-export const CERT_WARN_MS = 14 * 86400000;
+/** How many days before it expires a certificate is worth a look, until the account says otherwise: what the server warns at. */
+export const CERT_WARN_DAYS = 14;
 
 export interface Cert {
     state: 'fine' | 'soon' | 'expired';
@@ -172,13 +172,17 @@ export interface Cert {
 }
 
 /** The certificate of a row's address; null when none has been seen. */
-export function certOf(r: ServiceRow, nowMs = Date.now()): Cert | null {
+/** `warnDays`: the days the account chose; none (0) is the default of 14, with no early warning for a short-lived one. */
+export function certOf(r: ServiceRow, nowMs = Date.now(), warnDays = 0): Cert | null {
     const at = r.cert_expires_at;
     const left = at ? Date.parse(at) - nowMs : NaN;
     if (!at || !Number.isFinite(left)) return null;
     if (left <= 0) return { state: 'expired', days: 0, at };
-    // A short-lived one is never "soon": it would be so at every renewal of a service that is fine.
-    return { state: left <= CERT_WARN_MS && !r.cert_short_lived ? 'soon' : 'fine', days: Math.ceil(left / 86400000), at };
+    // Until the account chooses its days, a short-lived one is never "soon": it would be so at every renewal of a
+    // service that is fine. Chosen, the days hold for every certificate.
+    const chosen = warnDays > 0;
+    const soon = left <= (chosen ? warnDays : CERT_WARN_DAYS) * 86400000 && (chosen || !r.cert_short_lived);
+    return { state: soon ? 'soon' : 'fine', days: Math.ceil(left / 86400000), at };
 }
 
 export type AttentionKind = 'off' | 'down' | 'cert' | 'slow' | 'unstable' | 'none';
@@ -200,12 +204,12 @@ const ATTENTION_RANK: Record<AttentionKind, number> = { down: 0, off: 1, cert: 2
  * fact that nothing is being recorded (when 24/7 is off), then the slow ones,
  * then those that have never been checked.
  */
-export function attentionList(rows: ServiceRow[], mode: string): AttentionItem[] {
+export function attentionList(rows: ServiceRow[], mode: string, certWarnDays = 0): AttentionItem[] {
     const out: AttentionItem[] = [];
     if (mode !== 'background') out.push({ kind: 'off' });
     for (const r of rows) {
         // Its own warning, beside whatever else the service has to say.
-        const cert = certOf(r);
+        const cert = certOf(r, Date.now(), certWarnDays);
         if (cert && cert.state !== 'fine') out.push({ kind: 'cert', id: r.item_id, name: r.name });
         const s = stateOf(r);
         if (s === 'down' || s === 'slow' || s === 'none') out.push({ kind: s, id: r.item_id, name: r.name });
