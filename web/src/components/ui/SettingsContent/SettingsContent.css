@@ -293,8 +293,32 @@ dialog::backdrop {
     box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
-/* The number of days before a certificate expires: a short box, not a whole line. */
-.settings-content__input.settings-content__input--days { width: 88px; flex: none; text-align: center; }
+/* The options of the Alerts card: tiles that share the width, a column when there is no room for two. */
+.alert-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; padding-block: 6px 14px; }
+.alert-opt {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: rgba(128, 128, 128, 0.05);
+}
+.alert-opt__h { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px; }
+.alert-opt__h h3 { margin: 0; display: flex; align-items: center; gap: 6px; }
+.alert-opt app-select { width: 100%; }
+
+/* + N −: the number between its two buttons, one day at a time. */
+.stepper { display: flex; align-items: stretch; height: var(--control-h); border: 1px solid var(--border); border-radius: var(--radius-control); background: rgba(255, 255, 255, 0.05); overflow: hidden; transition: opacity 0.2s var(--ease-standard); }
+.stepper.is-off { opacity: 0.45; }
+.stepper__b { flex: none; inline-size: 44px; font-size: 18px; line-height: 1; color: var(--text-main); background: transparent; border: 0; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.stepper__b:hover:not(:disabled) { background: rgba(var(--accent-rgb), 0.14); color: var(--accent); }
+.stepper__b:disabled { cursor: not-allowed; }
+.stepper__n { flex: 1; min-inline-size: 0; text-align: center; font: 600 14px var(--font-mono); color: var(--text-main); background: transparent; border: 0; border-inline: 1px solid var(--border); outline: none; appearance: textfield; -moz-appearance: textfield; }
+.stepper__n::-webkit-outer-spin-button, .stepper__n::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.stepper__n:focus { background: rgba(var(--accent-rgb), 0.08); }
 
 .settings-content__select {
     appearance: none;

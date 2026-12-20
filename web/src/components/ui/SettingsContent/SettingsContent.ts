@@ -65,7 +65,7 @@ class SettingsContent extends HTMLElement {
     private storingIcons = false;
     private importFormat = 'auto';
     private monitoring: {
-        mode: string; interval_sec: number; fail_threshold: number; cert_warn_days?: number;
+        mode: string; interval_sec: number; fail_threshold: number; cert_warn_days?: number; cert_warn_on?: boolean;
         // Read-only: alerts are on when any channel is. The channels are their own list (see `channels`).
         alerts_enabled?: boolean; notify_methods?: string[];
         // The wording this account chose for its alerts; empty is the translated default.
@@ -195,6 +195,14 @@ class SettingsContent extends HTMLElement {
             const el = (e.target as HTMLElement).closest('[data-action]') as HTMLElement | null;
             if (!el) return;
             switch (el.dataset.action) {
+                case 'cert-days-up':
+                case 'cert-days-down': {
+                    // One day at a time, kept between 1 and 90; the box shows it at once and the save follows.
+                    const now = this.monitoring.cert_warn_days || 14;
+                    const next = Math.min(90, Math.max(1, now + (el.dataset.action === 'cert-days-up' ? 1 : -1)));
+                    if (next !== now) this.saveMonitoring({ cert_warn_days: next });
+                    break;
+                }
                 case 'click-file':
                     (root.getElementById(el.dataset.file!) as HTMLElement | null)?.click();
                     break;
@@ -448,6 +456,9 @@ class SettingsContent extends HTMLElement {
                     break;
                 case 'channel-toggle':
                     this.toggleChannel(Number((el as HTMLElement).dataset.index ?? -1), (el as HTMLInputElement).checked);
+                    break;
+                case 'cert-toggle':
+                    this.saveMonitoring({ cert_warn_on: (el as HTMLInputElement).checked });
                     break;
                 case 'cert-days': {
                     // A number of days, kept within what the server accepts; an empty or wrong box puts back what was saved.
@@ -1126,7 +1137,7 @@ class SettingsContent extends HTMLElement {
     /** Draws only if something these sections show is not what is on screen. */
     private showMonitoring() {
         const shown = (m: typeof this.monitoring) => JSON.stringify([
-            m.mode, m.interval_sec, m.fail_threshold, m.cert_warn_days,
+            m.mode, m.interval_sec, m.fail_threshold, m.cert_warn_days, m.cert_warn_on,
             ...ALERT_TEXT_KEYS.map(k => (m as Record<string, unknown>)[k] ?? ''),
         ]);
         const next = this.monitoringWithPending();
@@ -2271,6 +2282,7 @@ class SettingsContent extends HTMLElement {
                     monitoringOn: this.monitoring.mode === 'background',
                     failThreshold: this.monitoring.fail_threshold,
                     certWarnDays: (this.monitoring.cert_warn_days || 14),
+                    certWarnOn: this.monitoring.cert_warn_on !== false,
                     push: this.push,
                     alertTextsOpen: this.alertTextsOpen,
                     texts: this.monitoring as Record<string, unknown>,

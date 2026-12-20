@@ -681,6 +681,8 @@ export interface NotificationsView {
     failThreshold: number;
     /** How many days before a certificate expires the account is warned. */
     certWarnDays: number;
+    /** The account is warned of certificates at all. */
+    certWarnOn: boolean;
     push: PushView | undefined;
     alertTextsOpen: boolean;
     /** The account's own wording, for the fold of advanced texts. */
@@ -722,17 +724,25 @@ export const notificationsTemplate = (v: NotificationsView) => {
         ${v.channels.length > 0 ? `<div class="bento-card">
             <h3 class="settings-content__title">${i18n.t('settings.alerts')}</h3>
             <div class="settings-content__action-group">
-                <div class="settings-content__action-row">
-                    <div class="settings-content__action-info">
-                        <h3>${i18n.t('settings.fail_threshold')}${infoTip(i18n.t('settings.fail_threshold_desc'))}</h3>
+                <div class="alert-opts">
+                    <div class="alert-opt">
+                        <div class="alert-opt__h"><h3>${i18n.t('settings.fail_threshold')}${infoTip(i18n.t('settings.fail_threshold_desc'))}</h3></div>
+                        <app-select id="fail-threshold" value="${v.failThreshold}"></app-select>
                     </div>
-                    <app-select id="fail-threshold" value="${v.failThreshold}"></app-select>
-                </div>
-                <div class="settings-content__action-row">
-                    <div class="settings-content__action-info">
-                        <h3>${i18n.t('settings.cert_warn_days')}${infoTip(i18n.t('settings.cert_warn_days_desc'))}</h3>
+                    <div class="alert-opt">
+                        <div class="alert-opt__h">
+                            <h3>${i18n.t('settings.cert_warn_days')}${infoTip(i18n.t('settings.cert_warn_days_desc'))}</h3>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="cert-warn-toggle" data-change="cert-toggle" aria-label="${i18n.t('settings.cert_warn_days')}" ${v.certWarnOn ? 'checked' : ''}>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="stepper${v.certWarnOn ? '' : ' is-off'}" role="group" aria-label="${i18n.t('settings.cert_warn_days')}">
+                            <button type="button" class="stepper__b" data-action="cert-days-up" aria-label="${i18n.t('settings.cert_warn_days')} +1" ${v.certWarnOn ? '' : 'disabled'}>+</button>
+                            <input type="number" id="cert-warn-days" class="stepper__n" min="1" max="90" step="1" inputmode="numeric" data-change="cert-days" value="${v.certWarnDays}" aria-label="${i18n.t('settings.cert_warn_days')}" ${v.certWarnOn ? '' : 'disabled'}>
+                            <button type="button" class="stepper__b" data-action="cert-days-down" aria-label="${i18n.t('settings.cert_warn_days')} −1" ${v.certWarnOn ? '' : 'disabled'}>−</button>
+                        </div>
                     </div>
-                    <input type="number" id="cert-warn-days" class="settings-content__input settings-content__input--days" min="1" max="90" step="1" inputmode="numeric" data-change="cert-days" value="${v.certWarnDays}" aria-label="${i18n.t('settings.cert_warn_days')}">
                 </div>
                 ${alertTextsTemplate(v.texts, v.alertTextsOpen)}
             </div>
