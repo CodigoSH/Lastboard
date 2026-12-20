@@ -3,7 +3,7 @@ import { curveQuery, CURVE_MAX_NODES, hostError, mergeHosts } from './proxmoxHos
 import type { PxHost } from './proxmoxApi';
 
 const host = (id: string, name: string, extra: Partial<PxHost> = {}): PxHost => ({
-    id, name, cluster: false, caps: { read: true, power: false }, nodes: [], guests: [], stores: [], ...extra,
+    id, name, cluster: false, caps: { read: true, power: false, syslog: false }, nodes: [], guests: [], stores: [], ...extra,
 });
 
 describe('the hosts of a round that arrives host by host', () => {

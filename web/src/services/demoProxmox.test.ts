@@ -17,7 +17,7 @@ describe('the demo overview', () => {
     test('has the shape the page and the widget read', () => {
         const o = buildOverview(at(12));
         expect(Object.keys(o).sort()).toEqual(['caps', 'cluster', 'guests', 'icons', 'nodes', 'stores']);
-        expect(o.caps).toEqual({ read: true, power: true });
+        expect(o.caps).toEqual({ read: true, power: true, syslog: true });
         // One node: a demo that claimed a cluster would draw a heading nobody
         // in the demo owns.
         expect(o.cluster).toBe(false);

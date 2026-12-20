@@ -15,7 +15,7 @@ const evil = '<img src=x onerror=alert(1)>';
 const node = (o: Partial<PxNode> = {}): PxNode => ({ name: 'pve1', status: 'online', cpu: 10, mem: 40, disk: 20, threads: 8, cores: 4, mem_used: 4, mem_total: 10, disk_used: 2, disk_total: 10, uptime: 5, loadavg: null, guests: 1, ...o });
 const guest = (o: Partial<PxGuest> = {}): PxGuest => ({ vmid: 100, name: 'web', kind: 'lxc', node: 'pve1', running: true, cpu: 5, mem: 100, mem_total: 1000, uptime: 10, ...o });
 const store = (o: Partial<PxStore> = {}): PxStore => ({ name: 'local', node: 'pve1', kind: 'dir', used: 50, total: 100, percent: 50, shared: false, ...o });
-const host = (o: Partial<PxHost> = {}): PxHost => ({ id: 'h1', name: 'Home', cluster: false, caps: { read: true, power: true }, nodes: [node()], guests: [guest()], stores: [store()], ...o });
+const host = (o: Partial<PxHost> = {}): PxHost => ({ id: 'h1', name: 'Home', cluster: false, caps: { read: true, power: true, syslog: true }, nodes: [node()], guests: [guest()], stores: [store()], ...o });
 const view = (g: PxGuest, o: Partial<GuestView> = {}): GuestView => ({ hostId: 'h1', hostName: 'Home', showHost: false, guest: g, link: '', face: '', selected: false, ...o });
 const drawer = (v: GuestView, o: Partial<GuestDrawer> = {}): GuestDrawer => ({ view: v, hostName: 'Home', chart: '', canPower: true, busy: false, bookmarkUrl: '', hasChosenIcon: false, uptime: 86400, ...o });
 const noLinks: LinkOf = () => '';

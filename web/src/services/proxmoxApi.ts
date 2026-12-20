@@ -42,7 +42,7 @@ export interface PxHost {
     /** Set when this host could not be read. The others still were. */
     error?: string;
     cluster: boolean;
-    caps: { read: boolean; power: boolean };
+    caps: { read: boolean; power: boolean; syslog: boolean };
     nodes: PxNode[];
     guests: PxGuest[];
     stores: PxStore[];

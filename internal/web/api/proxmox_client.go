@@ -319,6 +319,8 @@ func ratio(used, total int64) float64 {
 type proxmoxCaps struct {
 	Read      bool `json:"read"`
 	PowerMgmt bool `json:"power"`
+	// Syslog is Sys.Syslog: the node's system log is only offered when it is held.
+	Syslog bool `json:"syslog"`
 }
 
 // fetchCaps reads /access/permissions and looks at what the token holds on the
@@ -387,6 +389,7 @@ func capsFrom(perms map[string]map[string]int) proxmoxCaps {
 	return proxmoxCaps{
 		Read:      has("VM.Audit") && has("Sys.Audit"),
 		PowerMgmt: has("VM.PowerMgmt"),
+		Syslog:    has("Sys.Syslog"),
 	}
 }
 

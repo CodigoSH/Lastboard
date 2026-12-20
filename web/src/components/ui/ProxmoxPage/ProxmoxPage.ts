@@ -389,6 +389,16 @@ class ProxmoxPage extends HTMLElement {
         return h.caps?.power === true && accessAllows(userStore.getUser(), 'proxmox_control');
     }
 
+    /** The system log needs Sys.Syslog on the host; without it the tab is not offered rather than offered to explain itself. */
+    private mayJournal(h: PxHost): boolean { return h.caps?.syslog === true; }
+
+    private hasJournal(): boolean { return this.scope().some(h => this.mayJournal(h)); }
+
+    /** A System log asked for (an address, a filter that left it without a host) where none can be read lands on the overview. */
+    private settleTab() {
+        if (this.tab === 'syslog' && this.ready() && !this.hasJournal()) { this.tab = 'overview'; this.navReplace(); }
+    }
+
     /** What the drawer is showing, resolved against the latest reading, or null when it is gone. */
     private current(): Current | null {
         const s = this.sel;
@@ -1000,6 +1010,7 @@ class ProxmoxPage extends HTMLElement {
     private paintTabs() {
         const el = this.$('tabs');
         if (!el) return;
+        this.settleTab();
         const t = this.t;
         const tt = this.ready() ? fleetTotals(this.scope(), this.linkOf) : null;
         const html = tabsHtml([
@@ -1007,7 +1018,7 @@ class ProxmoxPage extends HTMLElement {
             { id: 'machines', label: t('proxmox.machines'), count: tt?.guests },
             { id: 'storage', label: t('proxmox.storage'), count: tt?.storeCount },
             { id: 'tasks', label: t('proxmox.tasks') },
-            { id: 'syslog', label: t('proxmox.syslog') },
+            ...(this.ready() && this.hasJournal() ? [{ id: 'syslog', label: t('proxmox.syslog') }] : []),
         ], this.tab, n => this.fmt.num(n));
         if (html === this.last.tabs) return;
         this.last.tabs = html;
@@ -1041,6 +1052,7 @@ class ProxmoxPage extends HTMLElement {
             return;
         }
 
+        this.settleTab();
         // Nothing is asked for a tab nobody is looking at.
         if (this.tab !== 'tasks') this.pageTasks.stop();
         if (this.tab !== 'syslog') this.pageJournal.stop();
@@ -1161,21 +1173,26 @@ class ProxmoxPage extends HTMLElement {
     }
 
     /** The node a Tasks or System log tab reads: the one chosen, or the first in view. */
-    private pickedNode(): { host: PxHost; node: FleetNode } | null {
-        const nodes = fleetNodes(this.scope());
+    private pickedNode(kind: 'tasks' | 'syslog'): { host: PxHost; node: FleetNode } | null {
+        const nodes = this.pickable(kind);
         if (!nodes.length) return null;
         const found = nodes.find(n => `${n.hostId}/${n.name}` === this.nodePick) ?? nodes[0];
         const host = this.hostOf(found.hostId);
         return host ? { host, node: found } : null;
     }
 
+    /** The nodes a tab can read: for the system log, those of hosts whose token may. */
+    private pickable(kind: 'tasks' | 'syslog'): FleetNode[] {
+        return fleetNodes(kind === 'syslog' ? this.scope().filter(h => this.mayJournal(h)) : this.scope());
+    }
+
     private paintNodePicker(kind: 'tasks' | 'syslog') {
         const wrap = this.$('np-wrap');
         const slot = this.$('np-slot');
         if (!wrap || !slot) return;
-        const picked = this.pickedNode();
+        const picked = this.pickedNode(kind);
         const several = this.hosts.length > 1;
-        const options = fleetNodes(this.scope()).map(n => ({ value: `${n.hostId}/${n.name}`, label: several ? `${n.hostName} · ${n.name}` : n.name }));
+        const options = this.pickable(kind).map(n => ({ value: `${n.hostId}/${n.name}`, label: several ? `${n.hostName} · ${n.name}` : n.name }));
         const html = options.length
             ? `<div class="tools"><app-select id="node-pick"></app-select>${kind === 'tasks' ? `<span class="pspacer"></span>${viewSegHtml(this.viewMode, this.t)}` : ''}</div>`
             : `<div class="empty">${escapeHtml(this.t('proxmoxpage.pick_node'))}</div>`;
@@ -1193,11 +1210,11 @@ class ProxmoxPage extends HTMLElement {
 
     // ── The drawer ──
 
-    private drawerTabs(kind: Current['kind']): { id: DrawerTab; label: string }[] {
+    private drawerTabs(kind: Current['kind'], host: PxHost): { id: DrawerTab; label: string }[] {
         const t = this.t;
         const summary = { id: 'summary' as const, label: t('infra.tab_summary') };
         if (kind === 'guest') return [summary, { id: 'tasks', label: t('proxmox.tasks') }];
-        if (kind === 'node') return [summary, { id: 'tasks', label: t('proxmox.tasks') }, { id: 'syslog', label: t('proxmox.syslog') }];
+        if (kind === 'node') return [summary, { id: 'tasks', label: t('proxmox.tasks') }, ...(this.mayJournal(host) ? [{ id: 'syslog' as const, label: t('proxmox.syslog') }] : [])];
         return [summary];
     }
 
@@ -1215,7 +1232,7 @@ class ProxmoxPage extends HTMLElement {
         let hHtml = '';
         let bHtml = '';
         let fHtml = '';
-        const tabList = this.drawerTabs(c.kind);
+        const tabList = this.drawerTabs(c.kind, c.host);
         if (!tabList.some(x => x.id === this.drawerTab)) this.drawerTab = 'summary';
         const slot = '<div class="panel-slot" id="dr-slot"></div>';
 

@@ -11,7 +11,7 @@ export interface PxHostRef { id: string; name: string }
 
 /** A host that could not be read, in the place of its answer: the others still draw. */
 export function hostError(ref: PxHostRef, error: string): PxHost {
-    return { id: ref.id, name: ref.name, error, cluster: false, caps: { read: false, power: false }, nodes: [], guests: [], stores: [] };
+    return { id: ref.id, name: ref.name, error, cluster: false, caps: { read: false, power: false, syslog: false }, nodes: [], guests: [], stores: [] };
 }
 
 /**

@@ -31,7 +31,7 @@ export interface DemoPxStore {
 
 export interface DemoPxOverview {
     cluster: boolean;
-    caps: { read: boolean; power: boolean };
+    caps: { read: boolean; power: boolean; syslog: boolean };
     nodes: DemoPxNode[];
     guests: DemoPxGuest[];
     stores: DemoPxStore[];
@@ -167,7 +167,7 @@ export function buildOverview(now: number = Date.now()): DemoPxOverview {
     return {
         cluster: false,
         // The demo shows the buttons, so the page can be tried in full.
-        caps: { read: true, power: true },
+        caps: { read: true, power: true, syslog: true },
         nodes,
         guests,
         stores,

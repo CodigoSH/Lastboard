@@ -348,3 +348,23 @@ func TestTheCertificateChoiceNeverSharesAClient(t *testing.T) {
 	}
 	resp.Body.Close()
 }
+
+// The node's system log is offered only to a token that holds Sys.Syslog, which
+// neither PVEAuditor nor the documented role carries.
+func TestTheSystemLogFollowsSysSyslog(t *testing.T) {
+	without := map[string]map[string]int{
+		"/": {"Datastore.Audit": 1, "Sys.Audit": 1, "VM.Audit": 1, "VM.PowerMgmt": 1},
+	}
+	if capsFrom(without).Syslog {
+		t.Error("a token without Sys.Syslog must not be offered the system log")
+	}
+	with := map[string]map[string]int{
+		"/": {"Sys.Audit": 1, "VM.Audit": 1, "Sys.Syslog": 1},
+	}
+	if got := capsFrom(with); !got.Syslog || got.PowerMgmt {
+		t.Errorf("Sys.Syslog alone should grant the log and nothing else: %+v", got)
+	}
+	if capsFrom(nil).Syslog {
+		t.Error("no permissions at all should grant nothing")
+	}
+}

@@ -20,7 +20,7 @@ const dockerHost = { id: 'h1', name: 'nas', type: 'agent' as const, url: 'x' };
 const silent = (error: string): HostRows => ({ host: dockerHost, containers: [], loaded: true, error });
 
 const proxmoxHost = (error: string): PxHost =>
-    ({ id: 'p1', name: 'pve', error, cluster: false, caps: { read: false, power: false }, nodes: [], guests: [], stores: [] });
+    ({ id: 'p1', name: 'pve', error, cluster: false, caps: { read: false, power: false, syslog: false }, nodes: [], guests: [], stores: [] });
 
 describe('a member without the local network', () => {
     test('is told so about a Docker host that is listed', () => {

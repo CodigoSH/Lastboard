@@ -15,7 +15,7 @@ const store = (over: Partial<PxStore> = {}): PxStore => ({
     name: 'local', node: 'pve1', kind: 'dir', used: 50, total: 100, percent: 50, shared: false, ...over,
 });
 const host = (over: Partial<PxHost> = {}): PxHost => ({
-    id: 'h1', name: 'Home', cluster: false, caps: { read: true, power: true },
+    id: 'h1', name: 'Home', cluster: false, caps: { read: true, power: true, syslog: true },
     nodes: [node()], guests: [guest()], stores: [store()], ...over,
 });
 const noLinks: LinkOf = () => '';
