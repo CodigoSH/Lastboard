@@ -51,6 +51,9 @@ export function pillName(title: string, places: WeatherPlace[], index: number): 
     return `${title} · ${shown}`;
 }
 
+/** The arrow on the pill of a tile with several places. */
+export const PLACES_CHEVRON = `<svg class="widget-title__chevron" viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+
 /* ------------------------------------------------------------ the one on show */
 
 const KEY = (itemId: number) => `lastboard.weather.place.${itemId}`;

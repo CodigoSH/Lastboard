@@ -1,6 +1,8 @@
 import boardCss from '../../dashboard/BookmarkGrid/BookmarkGrid.css' with { type: 'text' };
 import { escapeHtml as esc } from '../../../services/escape';
 import { i18n } from '../../../services/i18n';
+import { cleanWidgetTitle } from '../../../services/widgetTitle';
+import { chosenPlace, PLACES_CHEVRON, pillName, weatherPlaces } from '../../../services/weatherPlaces';
 import { userStore } from '../../../store/userStore';
 import { noteFontSize, noteShows } from '../../../widgets/shell/noteFrame';
 import { falling, marksIn, shownLimit, typedPair, type LimitMark } from '../../../widgets/shell/limits';
@@ -461,9 +463,15 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
     return { look: () => look, check, shown, redraw: draw };
 }
 
-/** The pill on the tile's border with the name being written: added, renamed or taken away. */
-function titled(card: HTMLElement, value: unknown): void {
-    const name = typeof value === 'string' ? value : '';
+/**
+ * The pill on the tile's border with the name being written: added, renamed or taken away. A weather widget with
+ * several places always has one, with the arrow of its list, and the name of the place that is on show.
+ */
+function titled(card: HTMLElement, content: Record<string, unknown>, itemId: number): void {
+    const written = typeof content.title === 'string' ? content.title : '';
+    const places = content.widgetId === 'weather' ? weatherPlaces(content) : [];
+    const choosing = places.length > 1;
+    const name = choosing ? pillName(cleanWidgetTitle(written), places, chosenPlace(itemId, places.length)) : written;
     let pill = card.querySelector<HTMLElement>(':scope > .widget-title');
     if (!name && !pill) return;
     if (name && !pill) {
@@ -477,6 +485,11 @@ function titled(card: HTMLElement, value: unknown): void {
         pill!.remove();
         card.dataset.top = '0px';
         card.dataset.kind = '';
+        return;
+    }
+    pill!.className = choosing ? 'widget-title widget-title--places' : 'widget-title';
+    if (choosing) {
+        pill!.innerHTML = `<span class="widget-title__name">${esc(name)}</span>${PLACES_CHEVRON}`;
         return;
     }
     const icon = pill!.querySelector('img');
@@ -541,7 +554,7 @@ function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<stri
         // The preview is of the widget as it would be saved: what the other tabs hold, not only the look.
         const content = draft();
         if (content) {
-            titled(card, content.title);
+            titled(card, content, itemId);
             if (widgetId === 'notepad' || widgetId === 'markdown') {
                 inside.setAttribute('data-font', noteFontSize(content.fontSize));
                 if (widgetId === 'markdown') inside.toggleAttribute('data-sans', !noteShows(content, 'mono'));

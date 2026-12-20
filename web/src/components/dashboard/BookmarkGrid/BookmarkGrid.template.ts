@@ -11,7 +11,7 @@ import { resolveIconUrl } from '../../../services/iconUrl';
 import { userStore } from '../../../store/userStore';
 import { insideStyle, itemStyle, readLook, tileClass, tileStyle } from '../../../services/widgetLook';
 import { cleanWidgetTitle, widgetTakesPill } from '../../../services/widgetTitle';
-import { chosenPlace, pillName, weatherPlaces } from '../../../services/weatherPlaces';
+import { chosenPlace, PLACES_CHEVRON, pillName, weatherPlaces } from '../../../services/weatherPlaces';
 
 /** A bookmark's or a section's look: its border, then what else its owner chose. */
 const itemLook = (data: any, isEditing: boolean) => {
@@ -36,7 +36,6 @@ const borderStyle = (data: { borderColor?: unknown; borderWidth?: unknown }, isE
 const ICON_EDIT = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>`;
 const ICON_TRASH = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>`;
 const ICON_MOVE = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>`;
-const ICON_CHEVRON = `<svg class="widget-title__chevron" viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
 const ICON_KEBAB = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="19" r="1.7"></circle></svg>`;
 
 /** Selection checkbox shown on each card in selection mode (top-left corner). */
@@ -175,7 +174,7 @@ function renderBookmarkCard(b: GridItem, data: any, isEditing: boolean, vPos: { 
             ${!isTouchDevice ? `style="--x: ${vPos.x}; --y: ${vPos.y}; --w: ${clampedW}; --h: ${finalH}; ${tileStyle(look, isEditing)}"` : ''}>
 
             ${cardControl(b.id, isEditing, selecting, selected)}
-            ${title && choosing && !isEditing ? `<button type="button" class="widget-title widget-title--places" data-places="${b.id}" aria-haspopup="menu" title="${esc(title)}"><span class="widget-title__name">${esc(title)}</span>${ICON_CHEVRON}</button>`
+            ${title && choosing && !isEditing ? `<button type="button" class="widget-title widget-title--places" data-places="${b.id}" aria-haspopup="menu" title="${esc(title)}"><span class="widget-title__name">${esc(title)}</span>${PLACES_CHEVRON}</button>`
                 : title ? `<span class="widget-title" title="${esc(title)}">${pillIcon(widgetId, data)}${esc(title)}</span>` : ''}
             ${widgetAllowed(userStore.getUser(), widgetId, data.source || 'local') ? `<${tagName}
                 item-id="${b.id}"
