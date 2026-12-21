@@ -270,6 +270,28 @@ button.right-drawer__menu-item {
     background: rgba(var(--danger-rgb), 0.05) !important;
 }
 
+/* "New update!" beside About in the menu. */
+.right-drawer__update {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--danger-color);
+    background: rgba(var(--danger-rgb), 0.1);
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid rgba(var(--danger-rgb), 0.2);
+    white-space: nowrap;
+    animation: blink-badge 2s infinite;
+}
+
+@keyframes blink-badge {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .right-drawer__update { animation: none; }
+}
+
 /* Narrow windows: a 240px nav column beside the settings would leave the
    settings themselves in what is left, which on a phone was a hundred pixels.
    The window goes edge to edge and the nav becomes a band across the top —
@@ -278,6 +300,20 @@ button.right-drawer__menu-item {
 @media (max-width: 900px) {
     :host {
         --drawer-margin: 8px;
+    }
+
+    /* The words do not fit in a band: the same red dot the bar's panel icon wears says it, and the text
+       stays for a screen reader. */
+    .right-drawer__update {
+        flex: none;
+        inline-size: 8px;
+        block-size: 8px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: var(--danger-color);
+        font-size: 0;
+        margin-inline-start: 2px;
     }
 
     .right-drawer__sheet {

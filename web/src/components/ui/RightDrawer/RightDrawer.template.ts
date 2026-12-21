@@ -100,8 +100,7 @@ export const panelInnerTemplate = ({ user, selectedSection, updateAvailable }: R
                         <span>${i18n.t('settings.about')}</span>
                     </div>
                     ${updateAvailable && (user.role?.toLowerCase() === 'admin' || user.role === 'Administrator') ? `
-                        <span style="font-size: 10px; font-weight: 600; color: var(--danger-color); background: rgba(var(--danger-rgb), 0.1); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(var(--danger-rgb), 0.2); animation: blink-badge 2s infinite;">${i18n.t('settings.update_available')}</span>
-                        <style>@keyframes blink-badge { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }</style>
+                        <span class="right-drawer__update">${i18n.t('settings.update_available')}</span>
                     ` : ''}
                 </div>
             </nav>
