@@ -5,7 +5,7 @@
     padding: 4px 8px;
     background: rgba(var(--danger-rgb), 0.15);
     border: 1px solid rgba(var(--danger-rgb), 0.3);
-    border-radius: 4px;
+    border-radius: var(--radius-pill);
     margin-inline-end: 12px;
 }
 

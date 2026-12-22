@@ -47,7 +47,7 @@ dialog::backdrop {
     padding: 0 24px;
     background: transparent;
     height: 56px;
-    border-radius: var(--radius) var(--radius) 0 0;
+    border-radius: var(--radius-window) var(--radius-window) 0 0;
     flex-shrink: 0;
 }
 

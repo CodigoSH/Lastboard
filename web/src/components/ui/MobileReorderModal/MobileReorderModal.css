@@ -12,7 +12,7 @@
 
 .sheet {
     background: var(--panel, #1a1a2e);
-    border-radius: 16px 16px 0 0;
+    border-radius: var(--radius-window) var(--radius-window) 0 0;
     width: 100%;
     max-width: 600px;
     max-height: 85vh;
@@ -45,7 +45,7 @@
     padding: 4px;
     display: flex;
     align-items: center;
-    border-radius: 6px;
+    border-radius: var(--radius-pill);
     transition: color 0.15s;
 }
 .btn-close:hover { color: var(--text-main, #fff); }
@@ -83,7 +83,7 @@
     cursor: default;
     user-select: none;
     transition: background 0.15s;
-    border-radius: 8px;
+    border-radius: var(--radius);
     margin: 2px 8px;
 }
 .item.drag-over {
@@ -125,7 +125,7 @@
 .item-icon {
     width: 32px;
     height: 32px;
-    border-radius: 8px;
+    border-radius: var(--radius);
     object-fit: contain;
     flex-shrink: 0;
     background: var(--panel-secondary, rgba(255,255,255,0.05));
@@ -133,7 +133,7 @@
 .item-icon-placeholder {
     width: 32px;
     height: 32px;
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: var(--panel-secondary, rgba(255,255,255,0.05));
     flex-shrink: 0;
     display: flex;
@@ -163,7 +163,7 @@
     margin: -6px 0;
     display: flex;
     align-items: center;
-    border-radius: 6px;
+    border-radius: var(--radius-pill);
     transition: color 0.15s, background 0.15s;
 }
 .eye-btn:hover { color: var(--text-main, #fff); }
@@ -191,7 +191,7 @@
     flex: 1;
     padding: 12px;
     border: none;
-    border-radius: 10px;
+    border-radius: var(--radius);
     background: var(--accent, #6366f1);
     color: #fff;
     font-size: 15px;
@@ -204,7 +204,7 @@
 .btn-cancel {
     padding: 12px 16px;
     border: 1px solid var(--border, rgba(255,255,255,0.1));
-    border-radius: 10px;
+    border-radius: var(--radius);
     background: none;
     color: var(--text-dim, rgba(255,255,255,0.5));
     font-size: 15px;

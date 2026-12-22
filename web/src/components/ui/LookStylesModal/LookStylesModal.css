@@ -6,7 +6,7 @@ dialog {
     padding: 0;
     border: 1px solid var(--paper-border);
     border-top: 1px solid var(--paper-border-top);
-    border-radius: var(--radius);
+    border-radius: var(--radius-window);
     background: var(--paper-bg);
     backdrop-filter: var(--modal-blur);
     -webkit-backdrop-filter: var(--modal-blur);
@@ -73,7 +73,7 @@ dialog::backdrop {
     margin: 0 4px 8px;
     padding: 4px 6px 4px 4px;
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--radius);
     background: var(--surface);
     transition: border-color 0.2s, box-shadow 0.2s;
 }
@@ -90,7 +90,7 @@ dialog::backdrop {
     gap: 12px;
     padding: 6px 8px 6px 6px;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-pill);
     background: none;
     color: var(--text-main);
     font: inherit;
@@ -109,7 +109,7 @@ dialog::backdrop {
     flex: none;
     width: 44px;
     height: 32px;
-    border-radius: 7px;
+    border-radius: var(--radius-pill);
     border: 1px solid var(--edge, var(--card-border, var(--border)));
     background: var(--tile-bg, var(--surface));
 }
@@ -162,7 +162,7 @@ dialog::backdrop {
     height: 32px;
     padding: 0;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: none;
     color: var(--text-dim);
     cursor: pointer;

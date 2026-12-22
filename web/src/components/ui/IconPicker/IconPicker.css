@@ -170,7 +170,7 @@
     font-size: 7px;
     font-weight: 700;
     padding: 1px 3px;
-    border-radius: 3px;
+    border-radius: var(--radius-pill);
     color: #fff;
     z-index: 2;
 }

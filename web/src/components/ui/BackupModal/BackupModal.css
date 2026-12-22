@@ -127,7 +127,7 @@ dialog[open] {
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 4px;
+    border-radius: var(--radius-detail);
     transition: color 0.2s;
     flex-shrink: 0;
 }

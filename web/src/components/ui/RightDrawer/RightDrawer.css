@@ -67,7 +67,7 @@
 
     background: var(--surface-solid);
     border: 1px solid var(--border);
-    border-radius: 14px;
+    border-radius: var(--radius-window);
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
     color: var(--text-main);
     z-index: 2;
@@ -175,7 +175,7 @@
     background: rgba(var(--accent-rgb), 0.1);
     padding: 2px clamp(6px, 1.5cqi, 10px);
     border: 1px solid rgba(var(--accent-rgb), 0.2);
-    border-radius: 2px;
+    border-radius: var(--radius-pill);
 }
 
 .right-drawer__body {
@@ -217,7 +217,7 @@
     color: var(--text-dim);
     text-decoration: none;
     font-size: clamp(12px, 1.8cqi, 13px);
-    border-radius: 6px;
+    border-radius: var(--radius-pill);
     transition: all 0.15s ease;
     cursor: pointer;
     margin: 0 clamp(6px, 1.5cqi, 8px);
@@ -277,7 +277,7 @@
     color: var(--danger-color);
     background: rgba(var(--danger-rgb), 0.1);
     padding: 2px 6px;
-    border-radius: 4px;
+    border-radius: var(--radius-pill);
     border: 1px solid rgba(var(--danger-rgb), 0.2);
     white-space: nowrap;
     animation: blink-badge 2s infinite;
@@ -310,7 +310,7 @@
         block-size: 8px;
         padding: 0;
         border: 0;
-        border-radius: 50%;
+        border-radius: var(--radius-pill);
         background: var(--danger-color);
         font-size: 0;
         margin-inline-start: 2px;
@@ -323,7 +323,7 @@
         max-height: none;
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto minmax(0, 1fr);
-        border-radius: 12px;
+        border-radius: var(--radius-window);
     }
 
     .right-drawer__panel {
@@ -384,7 +384,7 @@
     .right-drawer__menu-item--active {
         border-inline-end: none;
         border-bottom: 2px solid var(--accent);
-        border-radius: 6px;
+        border-radius: var(--radius-pill);
     }
 
     .right-drawer__footer {

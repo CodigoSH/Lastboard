@@ -48,7 +48,7 @@ dialog[open] {
     padding: 0 24px;
     background: transparent;
     height: 56px;
-    border-radius: var(--radius) var(--radius) 0 0;
+    border-radius: var(--radius-window) var(--radius-window) 0 0;
     flex-shrink: 0;
 }
 
@@ -147,8 +147,6 @@ dialog[open] {
     font-size: 13px;
     cursor: pointer;
     transition: all 0.2s;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
     display: flex;
     align-items: center;
     justify-content: center;

@@ -130,6 +130,9 @@
     --radius: 8px;
     /* Every pill of the interface: badges, chips, counters and the names on a card's edge. Dots, switches and bars stay round. */
     --radius-pill: 6px;
+    /* Every other corner of the interface is one of three: a window, a control or card (--radius), and a detail such as a key or a line of code. */
+    --radius-window: 14px;
+    --radius-detail: 4px;
     --spacing-sm: 12px;
     --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', 'Fira Code', monospace;

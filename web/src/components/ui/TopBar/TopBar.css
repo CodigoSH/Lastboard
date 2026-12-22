@@ -31,7 +31,7 @@
     gap: 8px;
     color: inherit;
     text-decoration: none;
-    border-radius: 6px;
+    border-radius: var(--radius-pill);
 }
 .top-bar__brand:focus-visible {
     outline: 2px solid var(--accent);
@@ -43,7 +43,7 @@
     height: 24px;
     object-fit: contain;
     flex-shrink: 0;
-    border-radius: 4px;
+    border-radius: var(--radius-detail);
 }
 
 .top-bar__title {
@@ -57,7 +57,7 @@
 
 .top-bar__demo-badge {
     padding: 3px 8px;
-    border-radius: 4px;
+    border-radius: var(--radius-pill);
     background: rgba(var(--accent-rgb, 0, 122, 255), 0.1);
     border: 1px solid var(--accent);
     color: var(--accent);
@@ -133,7 +133,7 @@
 .top-bar__toggle:hover {
     opacity: 0.7;
     background: rgba(128, 128, 128, 0.1);
-    border-radius: 4px;
+    border-radius: var(--radius-pill);
 }
 
 /* Between the board's own controls and what takes the screen from it. */
@@ -194,7 +194,7 @@ dashboard-switcher.disabled {
     align-items: center;
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 20px;
+    border-radius: var(--radius);
     padding: 0;
     height: 32px;
     transition: all 0.3s var(--ease-out);
@@ -233,7 +233,7 @@ dashboard-switcher.disabled {
     background: none;
     border: none;
     color: var(--text-main);
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 11px;
     outline: none;
     padding: 0;
@@ -315,7 +315,7 @@ dashboard-switcher.disabled {
     inset-inline-end: 80px;
     background: var(--surface-solid, #1a1b1e);
     border: 1px solid var(--border);
-    border-radius: 4px;
+    border-radius: var(--radius);
     padding: 4px;
     display: none;
     flex-direction: column;
@@ -333,10 +333,10 @@ dashboard-switcher.disabled {
 .add-menu-item {
     padding: 8px 12px;
     font-size: 11px;
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     color: var(--text-dim);
     cursor: pointer;
-    border-radius: 3px;
+    border-radius: var(--radius-pill);
     transition: all 0.2s var(--ease-standard);
     display: flex;
     align-items: center;
@@ -482,7 +482,7 @@ dashboard-switcher.disabled {
     font-weight: 600;
     cursor: pointer;
     padding: 4px 6px;
-    border-radius: 8px;
+    border-radius: var(--radius);
 }
 
 .tb-bulk__move:hover:not(:disabled) { color: var(--accent); }
@@ -497,7 +497,7 @@ dashboard-switcher.disabled {
     color: var(--text-dim);
     cursor: pointer;
     padding: 4px;
-    border-radius: 8px;
+    border-radius: var(--radius);
     line-height: 0;
 }
 

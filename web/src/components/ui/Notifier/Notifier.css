@@ -90,7 +90,7 @@
     font: inherit;
     font-weight: 600;
     padding: 4px 8px;
-    border-radius: calc(var(--radius) - 4px);
+    border-radius: var(--radius-detail);
     white-space: nowrap;
 }
 
@@ -108,7 +108,7 @@
     cursor: pointer;
     color: var(--text-dim, var(--text-main));
     padding: 3px;
-    border-radius: 4px;
+    border-radius: var(--radius-detail);
     line-height: 0;
 }
 

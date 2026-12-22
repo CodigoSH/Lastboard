@@ -98,7 +98,7 @@ dialog[open] {
     padding: 0 24px;
     height: 56px;
     background: transparent;
-    border-radius: var(--radius) var(--radius) 0 0;
+    border-radius: var(--radius-window) var(--radius-window) 0 0;
 }
 
 .modal-title {
@@ -674,7 +674,7 @@ dialog[open] {
     text-transform: uppercase;
     letter-spacing: 0.05em;
     padding: 2px 6px;
-    border-radius: 4px;
+    border-radius: var(--radius-pill);
     /* One line: in the narrow hosts column "Local (socket)" was breaking in
        two and making every row a different height. */
     white-space: nowrap;
@@ -754,7 +754,7 @@ dialog[open] {
     color: var(--text-dim);
     display: flex;
     align-items: center;
-    border-radius: 4px;
+    border-radius: var(--radius-detail);
     transition: color 0.2s;
 }
 
@@ -794,7 +794,7 @@ dialog[open] {
     align-items: center;
     gap: 4px;
     padding-inline-start: 6px;
-    border-radius: 6px;
+    border-radius: var(--radius-pill);
 }
 
 .monitor-service-item .monitor-service-row {
@@ -807,7 +807,7 @@ dialog[open] {
     align-items: center;
     gap: 10px;
     padding: 7px 8px;
-    border-radius: 6px;
+    border-radius: var(--radius-pill);
     font-size: 13px;
     cursor: pointer;
     transition: background 0.15s;
@@ -911,7 +911,7 @@ dialog[open] {
     align-items: center;
     gap: 10px;
     padding: 5px 8px;
-    border-radius: 6px;
+    border-radius: var(--radius-pill);
     transition: background 0.15s;
 }
 
@@ -938,7 +938,7 @@ dialog[open] {
     opacity: 0.55;
     cursor: grab;
     touch-action: none;
-    border-radius: 4px;
+    border-radius: var(--radius-detail);
     transition: opacity 0.15s, color 0.15s;
 }
 
@@ -1004,7 +1004,8 @@ dialog[open] {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
     font-size: 11px;
     color: var(--text-dim);
 }
@@ -1195,7 +1196,7 @@ dialog[open] {
     all: unset;
     width: 22px;
     height: 22px;
-    border-radius: 6px;
+    border-radius: var(--radius-pill);
     text-align: center;
     line-height: 22px;
     font-size: 15px;

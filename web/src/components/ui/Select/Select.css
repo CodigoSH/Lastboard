@@ -79,7 +79,7 @@
     right: 0;
     background: var(--surface-solid);
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--radius);
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
     z-index: 99999;
     max-height: 0;
@@ -126,7 +126,7 @@
     color: var(--text-main);
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius);
     outline: none;
 }
 

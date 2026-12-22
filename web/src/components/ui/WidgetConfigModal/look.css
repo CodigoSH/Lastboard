@@ -256,7 +256,7 @@ dialog.dialog--side .actions app-button {
     width: 24px;
     height: 24px;
     padding: 0;
-    border-radius: 7px;
+    border-radius: var(--radius-pill);
     border: 1px solid var(--card-border, var(--border));
     background: var(--s);
     cursor: pointer;
@@ -582,7 +582,7 @@ dialog.dialog--side .actions app-button {
     place-items: center;
     width: 30px;
     height: 30px;
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: color-mix(in srgb, var(--tone) 18%, transparent);
     color: var(--tone);
 }

@@ -6,7 +6,7 @@
 dialog.dialog-base {
     background: var(--paper-bg);
     border: 1px solid var(--border);
-    border-radius: 20px;
+    border-radius: var(--radius-window);
     padding: 24px;
     /* The width includes the padding and the border: with the default content-box,
        95vw plus them was wider than a phone's screen. */
@@ -54,7 +54,7 @@ dialog::backdrop {
     border: 1px solid var(--border);
     color: var(--text-dim);
     padding: 8px;
-    border-radius: 12px;
+    border-radius: var(--radius);
     cursor: pointer;
     transition: all 0.2s;
     display: flex;
@@ -81,7 +81,7 @@ dialog::backdrop {
 .card {
     background: var(--card-bg-inactive);
     border: 1px solid var(--border);
-    border-radius: 14px;
+    border-radius: var(--radius);
     padding: 12px 14px;
     cursor: pointer;
     transition: transform 0.2s var(--ease-bounce), background 0.2s, border-color 0.2s, box-shadow 0.2s;
@@ -122,7 +122,7 @@ dialog::backdrop {
     flex-shrink: 0;
     background: var(--surface-solid);
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--radius);
     display: flex;
     align-items: center;
     justify-content: center;

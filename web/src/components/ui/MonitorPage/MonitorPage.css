@@ -8,7 +8,7 @@
 @media (max-width: 700px) { .pg .stale > .err { margin-inline: 14px; } }
 
 /* A service's face in the panel, the size of a title. */
-.face--lg { width: 40px; height: 40px; border-radius: 10px; }
+.face--lg { width: 40px; height: 40px; border-radius: var(--radius); }
 .face--lg img { width: 100%; height: 100%; object-fit: contain; }
 .face--lg svg { width: 18px; height: 18px; }
 
@@ -39,7 +39,7 @@
     flex-direction: column;
     gap: 2px;
     padding: 6px;
-    border-radius: 12px;
+    border-radius: var(--radius);
     border: 1px solid var(--card-border);
     background: var(--panel);
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
@@ -47,7 +47,7 @@
 }
 @keyframes mmenu-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .mmenu { animation: none; } }
-.mmenu__i { text-align: start; padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--text-main); }
+.mmenu__i { text-align: start; padding: 9px 12px; border-radius: var(--radius-pill); font-size: 13px; font-weight: 600; color: var(--text-main); }
 .mmenu__i:hover, .mmenu__i:focus-visible { background: rgba(var(--accent-rgb), 0.12); color: var(--accent-text); outline: none; }
 .mmenu__sep { block-size: 1px; margin: 4px 2px; background: var(--card-border); }
 .mmenu__c { display: flex; gap: 6px; padding: 4px; }
@@ -56,7 +56,7 @@
     min-inline-size: 0;
     block-size: 34px;
     padding-inline: 10px;
-    border-radius: 8px;
+    border-radius: var(--radius);
     border: 1px solid var(--card-border);
     background: var(--surface-solid);
     color: var(--text-main);
@@ -99,17 +99,17 @@
 .task.out { text-align: start; }
 .task .ok { color: var(--success-text); }
 .task b { display: block; font-weight: 600; font-size: 13px; }
-.task small { display: block; font: 500 11px/1.4 var(--font-mono); color: var(--text-dim); }
+.task small { display: block; font: 500 12px/1.4 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text-dim); }
 
 /* The three figures on top of the outages tab. */
 .inc-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-block-end: 14px; }
 .inc-sum .card { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
 .inc-sum b { font-size: 24px; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.inc-sum small { font: 500 11px/1.4 var(--font-mono); color: var(--text-dim); }
+.inc-sum small { font: 500 12px/1.4 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text-dim); }
 @media (max-width: 900px) { .inc-sum { grid-template-columns: 1fr; } }
 
 /* One check, in the panel: when, what it answered, how fast, and how it went. */
-.chk { display: grid; grid-template-columns: 82px 72px minmax(0, 1fr); gap: 10px; padding: 7px 14px; border-block-start: 1px solid var(--card-border); font: 500 12px/1.4 var(--font-mono); }
+.chk { display: grid; grid-template-columns: 82px 72px minmax(0, 1fr); gap: 10px; padding: 7px 14px; border-block-start: 1px solid var(--card-border); font: 500 12px/1.4 var(--font-sans); font-variant-numeric: tabular-nums; }
 .chk:first-child { border-block-start: 0; }
 .chk .bad { color: var(--danger); }
 

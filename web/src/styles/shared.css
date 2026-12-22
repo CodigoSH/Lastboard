@@ -12,6 +12,14 @@
  * the single definition of a primitive.
  */
 
+/* --- Typeface ------------------------------------------------------------ */
+
+/* A browser gives buttons and fields a typeface of its own instead of the one
+   around them. Without this, any that did not name one came out in Arial. */
+:where(button, input, select, textarea) {
+    font-family: inherit;
+}
+
 /* --- Scrollbars ---------------------------------------------------------- */
 
 /* One scrollbar look everywhere. Applied to every element rather than through
@@ -61,7 +69,7 @@
  * browser's `dialog:not([open]) { display: none }` and leaves a ghost painted
  * after closing. Components that need a flex body set it on `dialog[open]`. */
 .dialog-base {
-    border-radius: var(--radius);
+    border-radius: var(--radius-window);
     box-shadow: var(--paper-shadow);
     color: var(--text-main);
     width: clamp(300px, 85cqi, 400px);

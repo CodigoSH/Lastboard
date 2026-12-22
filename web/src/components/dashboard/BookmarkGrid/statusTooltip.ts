@@ -16,7 +16,7 @@ const CSS = `
     max-width: 240px;
     background: var(--surface-solid, #1b1e24);
     border: 1px solid var(--border, #2c313a);
-    border-radius: 10px;
+    border-radius: var(--radius, 8px);
     box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
     padding: 10px 12px;
     font-family: var(--font-sans, system-ui);

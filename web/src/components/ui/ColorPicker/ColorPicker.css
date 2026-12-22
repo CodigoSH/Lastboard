@@ -14,7 +14,7 @@
     margin: 0;
     padding: 0;
     border: none;
-    border-radius: 4px;
+    border-radius: var(--radius-detail);
     /* Matches swatch radius */
     background: transparent;
     cursor: pointer;
@@ -32,12 +32,12 @@
 
 .color-native::-webkit-color-swatch {
     border: none;
-    border-radius: 4px;
+    border-radius: var(--radius-detail);
 }
 
 .color-native::-moz-color-swatch {
     border: none;
-    border-radius: 4px;
+    border-radius: var(--radius-detail);
 }
 
 .color-native:focus-visible {
