@@ -22,7 +22,7 @@ const ICON_CLOSE = `<svg viewBox="0 0 24 24" style="width: 20px; height: 20px; f
 export const MAX_LABEL = 24;
 
 export const userDialogTemplate = (t: T, pwToggle: string) => `
-    <dialog id="user-modal" class="user-dialog">
+    <dialog id="user-modal" class="dialog-base user-dialog">
         <div class="modal-header">
             <h3 class="modal-title" id="user-modal-title"></h3>
             <button class="modal-close" data-action="close-modal" data-modal="user-modal" aria-label="${t('general.close')}">${ICON_CLOSE}</button>

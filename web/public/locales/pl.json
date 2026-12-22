@@ -70,7 +70,7 @@
   "auth.welcome": "Witaj",
   "bookmark.add": "Dodaj zakładkę",
   "bookmark.move": "Przenieś",
-  "bookmark.move_to": "Przenieś do… (Panel)",
+  "bookmark.move_to": "Przenieś do…",
   "bookmark.move_no_targets": "Brak innych pulpitów do przeniesienia.",
   "bookmark.border_color": "Kolor obramowania",
   "bookmark.border_width": "Szerokość obramowania",
@@ -1713,5 +1713,11 @@
   "seed.notes_add": "Dodaj własne zakładki i widżety",
   "seed.notes_click": "Kliknij kafelek, aby otworzyć usługę",
   "seed.notes_search": "Szukaj z górnego paska",
-  "widget.clock.countdown_skipped": "Tej godziny tego dnia nie ma: odliczanie potrwa do {time}."
+  "widget.clock.countdown_skipped": "Tej godziny tego dnia nie ma: odliczanie potrwa do {time}.",
+  "general.no_match": "Nic na tym panelu nie pasuje do wyszukiwania.",
+  "general.add": "Dodaj",
+  "update.docker_how": "Zaktualizuj obraz i utwórz kontener ponownie. Z Docker Compose:",
+  "update.backup_first": "Najpierw tworzona jest kopia bazy danych.",
+  "icons.popular": "Popularne",
+  "dashboard.move_keys": "Przesuwanie strzałkami w górę i w dół"
 }

@@ -1,6 +1,6 @@
 import { availableLocales } from '../locales/metadata';
 import { Locale } from '../locales/types';
-import { translate, sortLocales, resolveLanguage, formatDateTime, formatNumber, formatSpan, formatDuration, directionOf, localeIsStale } from './i18n.helpers';
+import { translate, sortLocales, resolveLanguage, formatDateTime, formatNumber, formatSpan, formatAgo, formatDuration, directionOf, localeIsStale } from './i18n.helpers';
 
 class I18nService {
     private currentLanguage: string = 'en';
@@ -134,6 +134,11 @@ class I18nService {
 
     public formatSpan(fromMs: number, nowMs?: number): string | null {
         return formatSpan(this.currentLanguage, fromMs, nowMs);
+    }
+
+    /** A moment said from now: "5 minutes ago". */
+    public formatAgo(fromMs: number, nowMs?: number): string {
+        return formatAgo(this.currentLanguage, fromMs, nowMs);
     }
 
     public subscribe(listener: (locale: Locale) => void): () => void {

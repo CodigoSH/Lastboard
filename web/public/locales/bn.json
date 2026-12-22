@@ -70,7 +70,7 @@
   "auth.welcome": "স্বাগতম",
   "bookmark.add": "বুকমার্ক যোগ করুন",
   "bookmark.move": "সরান",
-  "bookmark.move_to": "সরান… (ড্যাশবোর্ড)",
+  "bookmark.move_to": "সরান…",
   "bookmark.move_no_targets": "সরানোর জন্য অন্য কোনো ড্যাশবোর্ড নেই।",
   "bookmark.border_color": "সীমানা রঙ",
   "bookmark.border_width": "সীমানা প্রস্থ",
@@ -1713,5 +1713,11 @@
   "seed.notes_add": "নিজের বুকমার্ক ও উইজেট যোগ করুন",
   "seed.notes_click": "পরিষেবা খুলতে টাইলে ক্লিক করুন",
   "seed.notes_search": "উপরের বার থেকে খুঁজুন",
-  "widget.clock.countdown_skipped": "সেদিন এই সময়টি নেই: গণনা হবে {time} পর্যন্ত।"
+  "widget.clock.countdown_skipped": "সেদিন এই সময়টি নেই: গণনা হবে {time} পর্যন্ত।",
+  "general.no_match": "এই ড্যাশবোর্ডে অনুসন্ধানের সাথে কিছু মেলেনি।",
+  "general.add": "যোগ করুন",
+  "update.docker_how": "ইমেজ আপডেট করে কন্টেইনারটি আবার তৈরি করুন। Docker Compose দিয়ে:",
+  "update.backup_first": "প্রথমে ডেটাবেসের একটি কপি তৈরি হয়।",
+  "icons.popular": "জনপ্রিয়",
+  "dashboard.move_keys": "উপর ও নিচের তীর দিয়ে সরান"
 }

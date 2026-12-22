@@ -70,7 +70,7 @@
   "auth.welcome": "स्वागत है",
   "bookmark.add": "बुकमार्क जोड़ें",
   "bookmark.move": "ले जाएँ",
-  "bookmark.move_to": "यहाँ ले जाएँ… (डैशबोर्ड)",
+  "bookmark.move_to": "यहाँ ले जाएँ…",
   "bookmark.move_no_targets": "ले जाने के लिए कोई अन्य डैशबोर्ड नहीं है।",
   "bookmark.border_color": "सीमा का रंग",
   "bookmark.border_width": "सीमा की चौड़ाई",
@@ -1713,5 +1713,11 @@
   "seed.notes_add": "अपने बुकमार्क और विजेट जोड़ें",
   "seed.notes_click": "सेवा खोलने के लिए टाइल पर क्लिक करें",
   "seed.notes_search": "ऊपरी पट्टी से खोजें",
-  "widget.clock.countdown_skipped": "उस दिन यह समय नहीं होता: गिनती {time} तक होगी।"
+  "widget.clock.countdown_skipped": "उस दिन यह समय नहीं होता: गिनती {time} तक होगी।",
+  "general.no_match": "इस डैशबोर्ड पर खोज से मेल खाता कुछ नहीं है।",
+  "general.add": "जोड़ें",
+  "update.docker_how": "इमेज अपडेट करें और कंटेनर फिर से बनाएँ। Docker Compose के साथ:",
+  "update.backup_first": "पहले डेटाबेस की एक प्रति बनाई जाती है।",
+  "icons.popular": "लोकप्रिय",
+  "dashboard.move_keys": "ऊपर और नीचे के तीरों से ले जाएँ"
 }

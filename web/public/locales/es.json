@@ -70,7 +70,7 @@
   "auth.welcome": "Bienvenido de nuevo",
   "bookmark.add": "Añadir marcador",
   "bookmark.move": "Mover",
-  "bookmark.move_to": "Mover a… (Tablero)",
+  "bookmark.move_to": "Mover a…",
   "bookmark.move_no_targets": "No hay otros tableros a los que mover.",
   "bookmark.border_color": "Color del borde",
   "bookmark.border_width": "Grosor del borde",
@@ -1713,5 +1713,11 @@
   "seed.notes_add": "Añade tus marcadores y widgets",
   "seed.notes_click": "Pulsa una baldosa para abrir su servicio",
   "seed.notes_search": "Busca desde la barra superior",
-  "widget.clock.countdown_skipped": "Esa hora no existe ese día: se contará hasta las {time}."
+  "widget.clock.countdown_skipped": "Esa hora no existe ese día: se contará hasta las {time}.",
+  "general.no_match": "Nada en este tablero coincide con tu búsqueda.",
+  "general.add": "Añadir",
+  "update.docker_how": "Actualiza la imagen y vuelve a crear el contenedor. Con Docker Compose:",
+  "update.backup_first": "Antes se hace una copia de la base de datos.",
+  "icons.popular": "Populares",
+  "dashboard.move_keys": "Mover con las flechas arriba y abajo"
 }

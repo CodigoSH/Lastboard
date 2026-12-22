@@ -70,7 +70,7 @@
   "auth.welcome": "خوش آمدید",
   "bookmark.add": "بک مارک شامل کریں",
   "bookmark.move": "منتقل کریں",
-  "bookmark.move_to": "یہاں منتقل کریں… (ڈیش بورڈ)",
+  "bookmark.move_to": "یہاں منتقل کریں…",
   "bookmark.move_no_targets": "منتقل کرنے کے لیے کوئی اور ڈیش بورڈ نہیں۔",
   "bookmark.border_color": "بارڈر کا رنگ",
   "bookmark.border_width": "بارڈر کی چوڑائی",
@@ -1713,5 +1713,11 @@
   "seed.notes_add": "اپنے بک مارک اور وجیٹ شامل کریں",
   "seed.notes_click": "سروس کھولنے کے لیے ٹائل پر کلک کریں",
   "seed.notes_search": "اوپری پٹی سے تلاش کریں",
-  "widget.clock.countdown_skipped": "اس دن یہ وقت نہیں ہوتا: گنتی {time} تک ہوگی۔"
+  "widget.clock.countdown_skipped": "اس دن یہ وقت نہیں ہوتا: گنتی {time} تک ہوگی۔",
+  "general.no_match": "اس ڈیش بورڈ پر تلاش سے ملتی کوئی چیز نہیں۔",
+  "general.add": "شامل کریں",
+  "update.docker_how": "امیج اپ ڈیٹ کریں اور کنٹینر دوبارہ بنائیں۔ Docker Compose کے ساتھ:",
+  "update.backup_first": "پہلے ڈیٹابیس کی ایک نقل بنائی جاتی ہے۔",
+  "icons.popular": "مقبول",
+  "dashboard.move_keys": "اوپر اور نیچے کے تیروں سے منتقل کریں"
 }

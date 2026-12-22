@@ -70,7 +70,7 @@
   "auth.welcome": "Benvenuto",
   "bookmark.add": "Aggiungi segnalibro",
   "bookmark.move": "Sposta",
-  "bookmark.move_to": "Sposta in… (Dashboard)",
+  "bookmark.move_to": "Sposta in…",
   "bookmark.move_no_targets": "Nessun'altra dashboard disponibile.",
   "bookmark.border_color": "Colore del bordo",
   "bookmark.border_width": "Spessore del bordo",
@@ -1713,5 +1713,11 @@
   "seed.notes_add": "Aggiungi i tuoi segnalibri e widget",
   "seed.notes_click": "Fai clic su un riquadro per aprire il servizio",
   "seed.notes_search": "Cerca dalla barra in alto",
-  "widget.clock.countdown_skipped": "Quell'ora quel giorno non esiste: si conterà fino alle {time}."
+  "widget.clock.countdown_skipped": "Quell'ora quel giorno non esiste: si conterà fino alle {time}.",
+  "general.no_match": "Niente in questa dashboard corrisponde alla ricerca.",
+  "general.add": "Aggiungi",
+  "update.docker_how": "Aggiornare l’immagine e ricreare il container. Con Docker Compose:",
+  "update.backup_first": "Prima viene fatta una copia del database.",
+  "icons.popular": "Popolari",
+  "dashboard.move_keys": "Spostare con le frecce su e giù"
 }

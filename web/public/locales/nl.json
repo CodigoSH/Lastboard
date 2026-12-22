@@ -70,7 +70,7 @@
   "auth.welcome": "Welkom",
   "bookmark.add": "Bladwijzer toevoegen",
   "bookmark.move": "Verplaatsen",
-  "bookmark.move_to": "Verplaatsen naar… (Dashboard)",
+  "bookmark.move_to": "Verplaatsen naar…",
   "bookmark.move_no_targets": "Geen andere dashboards beschikbaar.",
   "bookmark.border_color": "Kleur van de rand",
   "bookmark.border_width": "Breedte van de rand",
@@ -1713,5 +1713,11 @@
   "seed.notes_add": "Voeg je eigen bladwijzers en widgets toe",
   "seed.notes_click": "Klik op een tegel om de dienst te openen",
   "seed.notes_search": "Zoek via de bovenbalk",
-  "widget.clock.countdown_skipped": "Die tijd bestaat die dag niet: er wordt tot {time} geteld."
+  "widget.clock.countdown_skipped": "Die tijd bestaat die dag niet: er wordt tot {time} geteld.",
+  "general.no_match": "Niets op dit dashboard komt overeen met de zoekopdracht.",
+  "general.add": "Toevoegen",
+  "update.docker_how": "Werk de image bij en maak de container opnieuw aan. Met Docker Compose:",
+  "update.backup_first": "Eerst wordt een kopie van de database gemaakt.",
+  "icons.popular": "Populair",
+  "dashboard.move_keys": "Verplaatsen met de pijlen omhoog en omlaag"
 }

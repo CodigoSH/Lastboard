@@ -189,12 +189,10 @@ export function supportText(d: ServerDetails): string {
     ].filter(Boolean).join('\n');
 }
 
-const DIALOG_STYLE = 'background: var(--paper-bg); backdrop-filter: var(--modal-blur); -webkit-backdrop-filter: var(--modal-blur); color: var(--text-main); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;';
-
 const dialog = (id: string, title: string, count: string, body: string, t: T) => `
-    <dialog id="${id}" class="about-dialog" style="${DIALOG_STYLE} width: 640px; max-width: calc(100vw - 32px);">
+    <dialog id="${id}" class="dialog-base about-dialog" aria-labelledby="${id}-title">
         <div class="modal-header">
-            <h3 class="modal-title">${esc(title)}${count ? `<span class="modal-count" id="${id}-count">${esc(count)}</span>` : ''}</h3>
+            <h3 class="modal-title" id="${id}-title">${esc(title)}${count ? `<span class="modal-count" id="${id}-count">${esc(count)}</span>` : ''}</h3>
             <button class="modal-close" data-action="close-modal" data-modal="${id}" aria-label="${esc(t('general.close'))}">${ICON.close()}</button>
         </div>
         ${body}
@@ -256,9 +254,9 @@ export function serverDialogHtml(d: ServerDetails | null, t: T, fmt: Fmt): strin
             ${group(t('server_info.install'), install)}
             ${group(t('server_info.config'), config)}
             <textarea class="about-support" id="support-text" readonly hidden rows="4" aria-label="${esc(t('server_info.copy'))}">${esc(supportText(d))}</textarea>
-            <div class="about-details__foot">
-                <app-button data-action="copy-support">${ICON.copy(15)}<span>${esc(t('server_info.copy'))}</span></app-button>
-            </div>
+        </div>
+        <div class="about-details__foot">
+            <app-button data-action="copy-support">${ICON.copy(15)}<span>${esc(t('server_info.copy'))}</span></app-button>
         </div>`, t);
 }
 

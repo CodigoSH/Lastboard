@@ -70,7 +70,7 @@
   "auth.welcome": "Bienvenue",
   "bookmark.add": "Ajouter un signet",
   "bookmark.move": "Déplacer",
-  "bookmark.move_to": "Déplacer vers… (Tableau de bord)",
+  "bookmark.move_to": "Déplacer vers…",
   "bookmark.move_no_targets": "Aucun autre tableau de bord disponible.",
   "bookmark.border_color": "Couleur de la bordure",
   "bookmark.border_width": "Épaisseur de la bordure",
@@ -1713,5 +1713,11 @@
   "seed.notes_add": "Ajoutez vos favoris et widgets",
   "seed.notes_click": "Cliquez sur une tuile pour ouvrir son service",
   "seed.notes_search": "Cherchez depuis la barre du haut",
-  "widget.clock.countdown_skipped": "Cette heure n'existe pas ce jour-là : le décompte ira jusqu'à {time}."
+  "widget.clock.countdown_skipped": "Cette heure n'existe pas ce jour-là : le décompte ira jusqu'à {time}.",
+  "general.no_match": "Rien sur ce tableau ne correspond à la recherche.",
+  "general.add": "Ajouter",
+  "update.docker_how": "Mettre à jour l’image et recréer le conteneur. Avec Docker Compose :",
+  "update.backup_first": "Une copie de la base de données est faite avant.",
+  "icons.popular": "Populaires",
+  "dashboard.move_keys": "Déplacer avec les flèches haut et bas"
 }

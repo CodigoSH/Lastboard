@@ -11,7 +11,7 @@ import { apiService } from '../../../services/apiService';
 import { importService } from '../../../services/importService';
 import { ImportTooLargeError } from '../../../services/importPlan';
 import { attentionCardHtml, attentionListHtml, serverDialogHtml, supportText, type AttentionItem, type ServerDetails } from './aboutPanel.template';
-import { aboutFmt, aboutT, accountTemplate, deviceName, sessionsListTemplate, type SessionsView, type TwoFactorView, twoFactorIdle, type PasskeysView, passkeysIdle, themeTemplate, personalizationTemplate, columnsShare, MIN_COLUMNS, MAX_COLUMNS, usersTemplate, advancedTemplate, dataTemplate, monitoringTemplate, notificationsTemplate, proxmoxTemplate, dockerTemplate, aboutTemplate, updateZoneTemplate, type PxSettingsHost, type PxHostStatus, type DockerRowStatus } from './SettingsContent.template';
+import { aboutFmt, aboutT, accountTemplate, deviceName, sessionsListTemplate, type SessionsView, type TwoFactorView, twoFactorIdle, type PasskeysView, passkeysIdle, themeTemplate, personalizationTemplate, columnsShare, MIN_COLUMNS, MAX_COLUMNS, usersTemplate, advancedTemplate, dataTemplate, monitoringTemplate, notificationsTemplate, proxmoxTemplate, dockerTemplate, aboutTemplate, beyondUpdate, updateZoneTemplate, type PxSettingsHost, type PxHostStatus, type DockerRowStatus } from './SettingsContent.template';
 import { askProxmox } from '../../../services/proxmoxApi';
 import { sameHostUrl } from '../../../services/proxmoxMatch';
 import { User, UserPreferences } from '../../../types';
@@ -916,7 +916,7 @@ class SettingsContent extends HTMLElement {
         const root = this.shadowRoot;
         const host = root?.getElementById('attention-host');
         if (!root || !host) return;
-        const items = this.attentionNow();
+        const items = beyondUpdate(this.attentionNow(), this.updateInfo);
         host.innerHTML = attentionCardHtml(items, aboutT, aboutFmt);
         const body = root.getElementById('attention-body');
         if (body) body.innerHTML = attentionListHtml(items, aboutT, aboutFmt);
@@ -1198,6 +1198,8 @@ class SettingsContent extends HTMLElement {
 
         const title = root.getElementById('proxmox-modal-title');
         if (title) title.textContent = i18n.t(h ? 'general.edit' : 'settings.proxmox_add');
+        const save = root.getElementById('proxmox-save');
+        if (save) save.textContent = i18n.t(h ? 'general.save' : 'general.add');
         this.openHostWindow('proxmox-modal');
     }
 
@@ -1440,6 +1442,8 @@ class SettingsContent extends HTMLElement {
 
         const title = root.getElementById('docker-modal-title');
         if (title) title.textContent = i18n.t(h ? 'general.edit' : 'docker.add_new_host');
+        const save = root.getElementById('docker-save');
+        if (save) save.textContent = i18n.t(h ? 'general.save' : 'general.add');
         this.openHostWindow('docker-modal');
     }
 
@@ -1659,6 +1663,8 @@ class SettingsContent extends HTMLElement {
 
         const title = root.getElementById('channel-modal-title');
         if (title) title.textContent = i18n.t(c ? 'general.edit' : 'notify.add');
+        const save = root.getElementById('channel-save');
+        if (save) save.textContent = i18n.t(c ? 'general.save' : 'general.add');
         const dialog = root.getElementById('channel-modal') as HTMLDialogElement | null;
         // What was learned while the window was open (the result of a test) is drawn once it closes.
         dialog?.addEventListener('close', () => this.render(), { once: true });

@@ -48,6 +48,10 @@
 
     /* Paper */
     --paper-bg: rgba(255, 255, 255, 0.75);
+    /* A window over the board. Nearly solid on light: what is behind showed through it as stains. */
+    --window-bg: rgba(255, 255, 255, 0.97);
+    /* The thin edge that brings a white mark out of a light card, and on dark a black one out of a dark card. */
+    --icon-halo: drop-shadow(0 0 0.6px rgba(0, 0, 0, 0.6));
     --paper-border: rgba(255, 255, 255, 0.5);
     --paper-border-top: rgba(255, 255, 255, 0.9);
     --paper-shadow:
@@ -186,6 +190,8 @@
 
     /* Paper */
     --paper-bg: rgba(36, 36, 36, 0.5);
+    --window-bg: rgba(36, 36, 36, 0.5);
+    --icon-halo: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.7));
     --paper-border: rgba(255, 255, 255, 0.06);
     --paper-border-top: rgba(255, 255, 255, 0.1);
     --paper-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3);

@@ -70,7 +70,7 @@
   "auth.welcome": "Добро пожаловать",
   "bookmark.add": "Добавить закладку",
   "bookmark.move": "Переместить",
-  "bookmark.move_to": "Переместить в… (Панель)",
+  "bookmark.move_to": "Переместить в…",
   "bookmark.move_no_targets": "Нет других панелей для перемещения.",
   "bookmark.border_color": "Цвет границы",
   "bookmark.border_width": "Толщина границы",
@@ -1713,5 +1713,11 @@
   "seed.notes_add": "Добавьте свои закладки и виджеты",
   "seed.notes_click": "Нажмите на плитку, чтобы открыть сервис",
   "seed.notes_search": "Ищите через верхнюю панель",
-  "widget.clock.countdown_skipped": "Такого времени в этот день нет: отсчёт идёт до {time}."
+  "widget.clock.countdown_skipped": "Такого времени в этот день нет: отсчёт идёт до {time}.",
+  "general.no_match": "На этой панели ничего не найдено.",
+  "general.add": "Добавить",
+  "update.docker_how": "Обновите образ и создайте контейнер заново. С Docker Compose:",
+  "update.backup_first": "Сначала создаётся копия базы данных.",
+  "icons.popular": "Популярные",
+  "dashboard.move_keys": "Перемещение стрелками вверх и вниз"
 }

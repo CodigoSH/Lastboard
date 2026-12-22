@@ -70,7 +70,7 @@
   "auth.welcome": "欢迎",
   "bookmark.add": "添加书签",
   "bookmark.move": "移动",
-  "bookmark.move_to": "移动到…（仪表板）",
+  "bookmark.move_to": "移动到…",
   "bookmark.move_no_targets": "没有其他可移动到的仪表板。",
   "bookmark.border_color": "边框颜色",
   "bookmark.border_width": "边框宽度",
@@ -1713,5 +1713,11 @@
   "seed.notes_add": "添加您的书签和小组件",
   "seed.notes_click": "点击磁贴打开对应服务",
   "seed.notes_search": "从顶部栏搜索",
-  "widget.clock.countdown_skipped": "当天没有这个时间：将倒计时至 {time}。"
+  "widget.clock.countdown_skipped": "当天没有这个时间：将倒计时至 {time}。",
+  "general.no_match": "此仪表板上没有匹配的内容。",
+  "general.add": "添加",
+  "update.docker_how": "更新镜像并重新创建容器。使用 Docker Compose：",
+  "update.backup_first": "更新前会先备份数据库。",
+  "icons.popular": "热门",
+  "dashboard.move_keys": "用上下方向键移动"
 }

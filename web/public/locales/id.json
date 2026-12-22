@@ -70,7 +70,7 @@
   "auth.welcome": "Selamat datang",
   "bookmark.add": "Tambah bookmark",
   "bookmark.move": "Pindahkan",
-  "bookmark.move_to": "Pindahkan ke… (Dasbor)",
+  "bookmark.move_to": "Pindahkan ke…",
   "bookmark.move_no_targets": "Tidak ada dasbor lain untuk dituju.",
   "bookmark.border_color": "Warna bingkai",
   "bookmark.border_width": "Lebar bingkai",
@@ -1713,5 +1713,11 @@
   "seed.notes_add": "Tambahkan bookmark dan widget Anda",
   "seed.notes_click": "Klik ubin untuk membuka layanannya",
   "seed.notes_search": "Cari dari bilah atas",
-  "widget.clock.countdown_skipped": "Jam itu tidak ada pada hari tersebut: hitungan sampai {time}."
+  "widget.clock.countdown_skipped": "Jam itu tidak ada pada hari tersebut: hitungan sampai {time}.",
+  "general.no_match": "Tidak ada yang cocok dengan pencarian di dasbor ini.",
+  "general.add": "Tambah",
+  "update.docker_how": "Perbarui image dan buat ulang kontainernya. Dengan Docker Compose:",
+  "update.backup_first": "Salinan basis data dibuat terlebih dahulu.",
+  "icons.popular": "Populer",
+  "dashboard.move_keys": "Pindahkan dengan panah atas dan bawah"
 }

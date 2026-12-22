@@ -10,8 +10,8 @@ export const mobileReorderTemplate = (bodyHtml: string, css: string): string => 
             <div class="overlay" id="overlay">
                 <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mr-title">
                     <div class="header">
-                        <span class="header-title" id="mr-title">${i18n.t('mobile_reorder.title') || 'Reorder for mobile'}</span>
-                        <button class="btn-close" id="btn-close" aria-label="${i18n.t('mobile_reorder.cancel') || 'Cancel'}">
+                        <span class="modal-title" id="mr-title">${i18n.t('mobile_reorder.title') || 'Reorder for mobile'}</span>
+                        <button class="modal-close" id="btn-close" aria-label="${i18n.t('mobile_reorder.cancel') || 'Cancel'}">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                                 <path d="M18 6L6 18M6 6l12 12"/>
                             </svg>

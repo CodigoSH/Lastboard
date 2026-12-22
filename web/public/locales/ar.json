@@ -70,7 +70,7 @@
   "auth.welcome": "أهلا بك",
   "bookmark.add": "إضافة إشارة مرجعية",
   "bookmark.move": "نقل",
-  "bookmark.move_to": "نقل إلى… (لوحة القيادة)",
+  "bookmark.move_to": "نقل إلى…",
   "bookmark.move_no_targets": "لا توجد لوحات أخرى للنقل إليها.",
   "bookmark.border_color": "لون الحدود",
   "bookmark.border_width": "عرض الحدود",
@@ -1713,5 +1713,11 @@
   "seed.notes_add": "أضف إشاراتك المرجعية وأدواتك",
   "seed.notes_click": "انقر على مربع لفتح خدمته",
   "seed.notes_search": "ابحث من الشريط العلوي",
-  "widget.clock.countdown_skipped": "هذه الساعة غير موجودة في ذلك اليوم: سيُحتسب حتى {time}."
+  "widget.clock.countdown_skipped": "هذه الساعة غير موجودة في ذلك اليوم: سيُحتسب حتى {time}.",
+  "general.no_match": "لا شيء في هذه اللوحة يطابق البحث.",
+  "general.add": "إضافة",
+  "update.docker_how": "حدّث الصورة ثم أنشئ الحاوية من جديد. باستخدام Docker Compose:",
+  "update.backup_first": "تُنشأ أولًا نسخة من قاعدة البيانات.",
+  "icons.popular": "الشائعة",
+  "dashboard.move_keys": "النقل بسهمي الأعلى والأسفل"
 }

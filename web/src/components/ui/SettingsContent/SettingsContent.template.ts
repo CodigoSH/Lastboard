@@ -75,8 +75,6 @@ export const deviceName = (userAgent: string): string => {
     return `${b} · ${OS_NAMES[os]}`;
 };
 
-const DIALOG_STYLE = 'background: var(--paper-bg); backdrop-filter: var(--modal-blur); -webkit-backdrop-filter: var(--modal-blur); color: var(--text-main); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;';
-
 /** One sign-in, on one line, in the columns the header names. */
 const sessionRowTemplate = (s: SessionRow) => {
     const seen = i18n.formatDateTime(s.last_seen, { dateStyle: 'medium', timeStyle: 'short' });
@@ -118,7 +116,7 @@ export const sessionsCardTemplate = (view: SessionsView) => `
                     : ''}
         </div>
 
-    <dialog id="sessions-modal" style="${DIALOG_STYLE} width: 720px; max-width: calc(100vw - 32px);">
+    <dialog id="sessions-modal" class="dialog-base sessions-dialog">
         <div class="modal-header">
             <h3 class="modal-title">${i18n.t('sessions.title')}<span class="modal-count" id="sessions-modal-count">${view.status === 'ready' ? esc(String(view.items.length)) : ''}</span></h3>
             <button class="modal-close" data-action="close-modal" data-modal="sessions-modal" aria-label="${i18n.t('general.close')}">
@@ -306,14 +304,14 @@ export const accountTemplate = (user: User, sessions: SessionsView = { status: '
             <div class="settings-content__form-group">
                 <label class="settings-content__label">${i18n.t('settings.new_password')}</label>
                 <div class="pw-wrap">
-                    <input type="password" id="new-password" class="settings-content__input" placeholder="••••••••">
+                    <input type="password" id="new-password" class="settings-content__input" autocomplete="new-password">
                     ${pwToggle()}
                 </div>
             </div>
             <div class="settings-content__form-group">
                 <label class="settings-content__label">${i18n.t('settings.confirm_password')}</label>
                 <div class="pw-wrap">
-                    <input type="password" id="confirm-password" class="settings-content__input" placeholder="••••••••">
+                    <input type="password" id="confirm-password" class="settings-content__input" autocomplete="new-password">
                     ${pwToggle()}
                 </div>
             </div>
@@ -379,17 +377,17 @@ export const themeTemplate = (prefs: Prefs, colorMap: Record<string, string>, co
                     <div class="settings-content__form-group" style="margin-bottom: 0;">
                         <label class="settings-content__label">${i18n.t('settings.theme')}</label>
                         <div class="settings-content__segmented-control">
-                            <button class="settings-content__segment ${!prefs.theme || prefs.theme === 'dark' ? 'active' : ''}"
-                                    data-action="set-theme" data-theme="dark">
-                                🌙 ${i18n.t('settings.dark')}
-                            </button>
                             <button class="settings-content__segment ${prefs.theme === 'light' ? 'active' : ''}"
                                     data-action="set-theme" data-theme="light">
-                                ☀️ ${i18n.t('settings.light')}
+                                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>${i18n.t('settings.light')}
+                            </button>
+                            <button class="settings-content__segment ${!prefs.theme || prefs.theme === 'dark' ? 'active' : ''}"
+                                    data-action="set-theme" data-theme="dark">
+                                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>${i18n.t('settings.dark')}
                             </button>
                             <button class="settings-content__segment ${prefs.theme === 'system' ? 'active' : ''}"
                                     data-action="set-theme" data-theme="system">
-                                🖥️ ${i18n.t('settings.theme_system')}
+                                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>${i18n.t('settings.theme_system')}
                             </button>
                         </div>
                     </div>
@@ -710,7 +708,7 @@ export const notificationsTemplate = (v: NotificationsView) => {
     const t = (key: string, params?: Record<string, string>) => i18n.t(key, params);
     const ctx = {
         devices: v.push ? v.push.devices.length : null,
-        when: (s: number) => i18n.formatSpan(s * 1000) ?? i18n.formatDateTime(unixToDate(s), { timeStyle: 'short' }),
+        when: (s: number) => i18n.formatAgo(s * 1000),
     };
     return `
     <div class="bento-grid">
@@ -738,9 +736,9 @@ export const notificationsTemplate = (v: NotificationsView) => {
                             </label>
                         </div>
                         <div class="stepper${v.certWarnOn ? '' : ' is-off'}" role="group" aria-label="${i18n.t('settings.cert_warn_days')}">
-                            <button type="button" class="stepper__b" data-action="cert-days-up" aria-label="${i18n.t('settings.cert_warn_days')} +1" ${v.certWarnOn ? '' : 'disabled'}>+</button>
-                            <input type="number" id="cert-warn-days" class="stepper__n" min="1" max="90" step="1" inputmode="numeric" data-change="cert-days" value="${v.certWarnDays}" aria-label="${i18n.t('settings.cert_warn_days')}" ${v.certWarnOn ? '' : 'disabled'}>
                             <button type="button" class="stepper__b" data-action="cert-days-down" aria-label="${i18n.t('settings.cert_warn_days')} −1" ${v.certWarnOn ? '' : 'disabled'}>−</button>
+                            <input type="number" id="cert-warn-days" class="stepper__n" min="1" max="90" step="1" inputmode="numeric" data-change="cert-days" value="${v.certWarnDays}" aria-label="${i18n.t('settings.cert_warn_days')}" ${v.certWarnOn ? '' : 'disabled'}>
+                            <button type="button" class="stepper__b" data-action="cert-days-up" aria-label="${i18n.t('settings.cert_warn_days')} +1" ${v.certWarnOn ? '' : 'disabled'}>+</button>
                         </div>
                     </div>
                 </div>
@@ -850,7 +848,7 @@ export const proxmoxTemplate = (
         </div>
     </div>
 
-    <dialog id="proxmox-modal" style="background: var(--paper-bg); backdrop-filter: var(--modal-blur); -webkit-backdrop-filter: var(--modal-blur); color: var(--text-main); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; width: 440px; max-width: calc(100vw - 32px);">
+    <dialog id="proxmox-modal" class="dialog-base host-dialog" aria-labelledby="proxmox-modal-title">
         <div class="modal-header">
             <h3 class="modal-title" id="proxmox-modal-title">${i18n.t('settings.proxmox_add')}</h3>
             <button class="modal-close" data-action="close-modal" data-modal="proxmox-modal" aria-label="${i18n.t('general.close')}">
@@ -902,7 +900,7 @@ export const proxmoxTemplate = (
         </div>
 
         <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px;">
-            <app-button variant="primary" data-action="save-proxmox-host">${i18n.t('general.save')}</app-button>
+            <app-button variant="primary" data-action="save-proxmox-host" id="proxmox-save">${i18n.t('general.save')}</app-button>
         </div>
     </dialog>
 `;
@@ -1001,7 +999,7 @@ export const dockerTemplate = (
         </div>
     </div>
 
-    <dialog id="docker-modal" style="background: var(--paper-bg); backdrop-filter: var(--modal-blur); -webkit-backdrop-filter: var(--modal-blur); color: var(--text-main); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; width: 440px; max-width: calc(100vw - 32px);">
+    <dialog id="docker-modal" class="dialog-base host-dialog" aria-labelledby="docker-modal-title">
         <div class="modal-header">
             <h3 class="modal-title" id="docker-modal-title">${i18n.t('docker.add_new_host')}</h3>
             <button class="modal-close" data-action="close-modal" data-modal="docker-modal" aria-label="${i18n.t('general.close')}">
@@ -1064,7 +1062,7 @@ export const dockerTemplate = (
         </div>
 
         <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px;">
-            <app-button variant="primary" data-action="save-docker-host">${i18n.t('general.save')}</app-button>
+            <app-button variant="primary" data-action="save-docker-host" id="docker-save">${i18n.t('general.save')}</app-button>
         </div>
     </dialog>
 `;
@@ -1216,15 +1214,16 @@ export const updateStatusTemplate = (isAdmin: boolean, updateInfo: any) => {
         // installation that cannot replace its own binary (an image run elsewhere).
         const known = updateInfo.is_docker === true;
         return `
-            <div style="background: rgba(var(--info-rgb), 0.1); border: 1px solid rgba(var(--info-rgb), 0.3); padding: 16px; border-radius: var(--radius); width: 100%; text-align: left;">
+            <div style="background: rgba(var(--info-rgb), 0.1); border: 1px solid rgba(var(--info-rgb), 0.3); padding: 16px; border-radius: var(--radius); width: 100%; box-sizing: border-box; text-align: start;">
                     <div style="display: flex; gap: 12px; align-items: flex-start;">
                     <svg viewBox="0 0 24 24" style="width: 24px; height: 24px; fill: var(--accent); flex-shrink: 0;"><path d="M21 12l-4.37-6.16c-.37-.52-.98-.84-1.63-.84h-3V4c0-1.1-.9-2-2-2s-2 .9-2 2v1H5c-.65 0-1.26.32-1.63.84L-1 12v3h2v4c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-4h2v-3zm-11 7H7v-3h3v3zm-5 0H2v-3h3v3zm12 0h-3v-3h3v3z"/></svg>
                     <div>
                         <h4 style="margin: 0 0 4px 0; font-size: 14px; color: var(--text-main);">${esc(i18n.t(known ? 'settings.docker_mode' : 'settings.image_mode'))}</h4>
                         <p style="margin: 0; font-size: 13px; color: var(--text-dim);">
                             ${esc(i18n.t(known ? 'settings.docker_desc' : 'settings.image_desc'))}<br>
-                            ${updateInfo.available ? `<strong style="color: var(--accent);">${i18n.t('settings.new_version_notif')} (${updateInfo.latest_version})</strong>` : i18n.t('settings.up_to_date_docker_msg')}
+                            ${updateInfo.available ? `<strong style="color: var(--accent-text);">${i18n.t('settings.new_version_notif')} (${esc(updateInfo.latest_version)})</strong>` : i18n.t('settings.up_to_date_docker_msg')}
                         </p>
+                        ${updateInfo.available ? `<app-button variant="primary" data-action="perform-update" style="display: block; width: fit-content; margin-top: 12px;">${esc(i18n.t('attention.update_act'))}</app-button>` : ''}
                     </div>
                     </div>
             </div>
@@ -1295,6 +1294,10 @@ export const updateZoneTemplate = (isAdmin: boolean, updateInfo: any, isChecking
     `;
 };
 
+/** What needs attention besides the new version, which the card above already announces: once is enough. */
+export const beyondUpdate = (items: AttentionItem[], updateInfo: { available?: boolean } | null): AttentionItem[] =>
+    updateInfo?.available ? items.filter(i => i.key !== 'update') : items;
+
 /** The words and formats the About pieces take, from the translation singleton. */
 export const aboutT: AboutT = (key, params) => i18n.t(key, params);
 export const aboutFmt: AboutFmt = {
@@ -1320,7 +1323,7 @@ export const aboutTemplate = (version: string, updateInfo: any, role: string, be
                 </div>
             </div>
 
-            ${isAdmin ? `<div id="attention-host">${attentionCardHtml(attention, aboutT, aboutFmt)}</div>` : ''}
+            ${isAdmin ? `<div id="attention-host">${attentionCardHtml(beyondUpdate(attention, updateInfo), aboutT, aboutFmt)}</div>` : ''}
 
             ${isAdmin ? `
             <!-- The beta switch used to float over the corner of the card above,
@@ -1355,6 +1358,6 @@ export const aboutTemplate = (version: string, updateInfo: any, role: string, be
              </div>
          </div>
      </div>
-     ${isAdmin ? attentionDialogHtml(attention, aboutT, aboutFmt) + serverDialogHtml(details, aboutT, aboutFmt) : ''}
+     ${isAdmin ? attentionDialogHtml(beyondUpdate(attention, updateInfo), aboutT, aboutFmt) + serverDialogHtml(details, aboutT, aboutFmt) : ''}
         `;
 };

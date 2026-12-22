@@ -24,25 +24,11 @@ dialog.dialog-base[open] { display: flex; flex-direction: column; }
 }
 /* The window's content sits in one wrapper: it is the column, so the list can scroll and the footer stays in view. */
 #content { display: flex; flex-direction: column; flex: 1; min-block-size: 0; }
-dialog::backdrop { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(8px); }
-
 /* ── Header ─────────────────────────────────────────────────────────────── */
 .header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 24px 28px 4px; }
-.title-group h3 {
-    margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em;
-    background: linear-gradient(135deg, var(--text-main) 0%, var(--text-dim) 100%);
-    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-}
+
+.modal-close svg { stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; }
 .title-group p { margin: 4px 0 0; color: var(--text-dim); font-size: 13.5px; }
-.close-btn {
-    inline-size: 36px; block-size: 36px; flex: none; display: grid; place-items: center; cursor: pointer; padding: 0;
-    border: 1px solid var(--border); border-radius: var(--radius); background: transparent; color: var(--text-dim);
-    transition: all 0.2s;
-}
-.close-btn svg { inline-size: 16px; block-size: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; }
-.close-btn:hover, .close-btn:focus-visible {
-    background: rgba(var(--accent-rgb), 0.1); transform: rotate(90deg); color: var(--accent-text); border-color: rgba(var(--accent-rgb), 0.3); outline: none;
-}
 
 /* ── Fields: the same inputs and the same dropdowns wherever they are ─────── */
 .field { display: flex; flex-direction: column; gap: 5px; min-inline-size: 0; }
@@ -353,7 +339,7 @@ app-select.alt { flex: none; inline-size: 38px; --select-padding: 0 10px; --sele
 @media (max-width: 640px) {
     dialog.dialog-base { width: calc(100vw - 24px); max-height: calc(100dvh - 24px); border-radius: var(--radius-window); }
     .header { padding: 18px 18px 2px; gap: 10px; }
-    .title-group h3 { font-size: 20px; }
+
     /* Room for the list matters more than the sentence under the title on a phone. */
     .title-group p { display: none; }
     .tools { padding: 12px 18px 0; gap: 8px; }

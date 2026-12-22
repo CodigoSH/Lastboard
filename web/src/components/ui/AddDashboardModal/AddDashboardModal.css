@@ -3,25 +3,14 @@
 }
 
 dialog {
-    background: var(--paper-bg);
-    backdrop-filter: var(--modal-blur);
-    -webkit-backdrop-filter: var(--modal-blur);
-    border: 1px solid var(--paper-border);
     border-top: 1px solid var(--paper-border-top);
     padding: 0;
     overflow: visible;
     display: none;
     flex-direction: column;
 }
-
 dialog[open] {
     display: flex;
-}
-
-dialog::backdrop {
-    background: var(--overlay-bg);
-    backdrop-filter: var(--modal-blur);
-    -webkit-backdrop-filter: var(--modal-blur);
 }
 
 dialog[open] {
@@ -44,40 +33,12 @@ dialog[open] {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid var(--card-border);
     padding: 0 24px;
     background: transparent;
     height: 56px;
     border-radius: var(--radius-window) var(--radius-window) 0 0;
     flex-shrink: 0;
-}
-
-.modal-title {
-    font-size: 14px;
-    font-weight: 600;
-}
-
-.modal-close {
-    background: transparent;
-    border: 1px solid var(--border);
-    color: var(--text-dim);
-    padding: 8px;
-    border-radius: var(--radius);
-    cursor: pointer;
-    transition: all 0.2s;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-}
-
-.modal-close:focus { outline: none; }
-.modal-close:hover {
-    background: rgba(var(--accent-rgb), 0.1);
-    transform: rotate(90deg);
-    color: var(--accent-text);
-    border-color: rgba(var(--accent-rgb), 0.3);
 }
 
 .modal-body {

@@ -55,12 +55,6 @@ dialog {
    at rgba(0, 0, 0, 0.1) with no blur, against rgba(0, 0, 0, 0.6) and blur(12px)
    everywhere else. Opening one over the settings window left the window at full
    brightness, as if the dialog were floating loose on top of it. */
-dialog::backdrop {
-    background: var(--overlay-bg);
-    backdrop-filter: var(--modal-blur);
-    -webkit-backdrop-filter: var(--modal-blur);
-}
-
 .settings-content__section-spacer {
     margin-top: 16px;
 }
@@ -145,39 +139,6 @@ dialog::backdrop {
     margin-bottom: clamp(16px, 3cqi, 24px);
     border-bottom: 1px solid var(--border);
     padding-bottom: clamp(8px, 1.8cqi, 12px);
-}
-
-.modal-title {
-    font-size: clamp(15px, 2.5cqi, 18px);
-    font-weight: 600;
-    color: var(--text-main);
-    margin: 0;
-}
-
-.modal-close {
-    background: transparent;
-    border: 1px solid var(--border);
-    color: var(--text-dim);
-    padding: clamp(6px, 1.5cqi, 8px);
-    border-radius: var(--radius);
-    cursor: pointer;
-    transition: all 0.2s;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: clamp(32px, 6cqi, 36px);
-    height: clamp(32px, 6cqi, 36px);
-}
-
-.modal-close:focus {
-    outline: none;
-}
-
-.modal-close:hover {
-    background: rgba(var(--accent-rgb), 0.1);
-    transform: rotate(90deg);
-    color: var(--accent-text);
-    border-color: rgba(var(--accent-rgb), 0.3);
 }
 
 /* Form Controls */
@@ -282,8 +243,8 @@ dialog::backdrop {
 
 .settings-content__select,
 .settings-content__input {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--border);
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
     color: var(--text-main);
     height: var(--control-h);
     padding: 0 12px;
@@ -1096,7 +1057,7 @@ button {
     border: 1px solid var(--feature-card-border);
     border-radius: var(--radius-window);
     width: 100%;
-    box-shadow: var(--float-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    box-shadow: var(--card-shadow);
     backdrop-filter: blur(40px);
     -webkit-backdrop-filter: blur(40px);
     transition: transform 0.3s ease, box-shadow 0.3s ease;
@@ -1169,10 +1130,7 @@ button {
     margin: 0;
     line-height: 1;
     letter-spacing: 0.02em;
-    background: linear-gradient(135deg, var(--text-main) 0%, var(--text-dim) 100%);
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: var(--text-main);
     color: var(--text-main);
     /* Fallback */
 }
@@ -1317,7 +1275,7 @@ button {
 .about-need__link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* The details dialog: a group's name over a card of label and value lines, a bar under a value that has one. */
-.about-details { max-height: min(70vh, 640px); overflow-y: auto; }
+.about-details { max-height: min(calc(100vh - 230px), 600px); overflow-y: auto; }
 .about-group { margin: 16px 0 6px; font: 600 10.5px/1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
 .about-kvs { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .about-kv { display: grid; grid-template-columns: 11rem minmax(0, 1fr); align-items: center; column-gap: 16px; padding: 10px 14px; border-top: 1px solid var(--border); font-size: 13px; }
@@ -1327,14 +1285,14 @@ button {
 .about-kv__v small { margin-inline-start: 6px; font-weight: 400; color: var(--text-dim); }
 .about-meter { grid-column: 2; width: 100%; height: 6px; margin-top: 6px; border: 0; border-radius: 3px; appearance: none; background: rgba(127, 127, 127, 0.18); }
 .about-meter::-webkit-meter-bar { height: 6px; border: 0; border-radius: 3px; background: rgba(127, 127, 127, 0.18); }
-.about-meter::-webkit-meter-optimum-value { border-radius: 3px; background: var(--accent); }
+.about-meter::-webkit-meter-optimum-value { border-radius: 3px; background: var(--success-color); }
 .about-meter::-webkit-meter-suboptimum-value { border-radius: 3px; background: var(--warning-color); }
 .about-meter::-webkit-meter-even-less-good-value { border-radius: 3px; background: var(--danger-color); }
-.about-meter::-moz-meter-bar { border-radius: 3px; background: var(--accent); }
+.about-meter::-moz-meter-bar { border-radius: 3px; background: var(--success-color); }
 .about-meter:-moz-meter-sub-optimum::-moz-meter-bar { background: var(--warning-color); }
 .about-meter:-moz-meter-sub-sub-optimum::-moz-meter-bar { background: var(--danger-color); }
 .about-support { width: 100%; box-sizing: border-box; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-dim); color: var(--text-main); font: 500 12px/1.5 var(--font-sans); font-variant-numeric: tabular-nums; resize: none; }
-.about-details__foot { display: flex; justify-content: flex-end; margin-top: 16px; }
+.about-details__foot { display: flex; justify-content: flex-end; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--card-border); }
 .about-details__foot app-button { width: fit-content; min-width: 160px; }
 .about-details__foot app-button svg { margin-inline-end: 6px; vertical-align: -3px; }
 
@@ -1544,7 +1502,6 @@ input:checked+.slider:before {
     color: #fff;
 }
 
-
 /* A hypervisor in the list: a dot for what it is doing, its name, and what it
    last answered — which is the address until it has answered anything. */
 .px-row { gap: 12px; }
@@ -1604,13 +1561,7 @@ input:checked+.slider:before {
     white-space: nowrap;
 }
 
-.user-dialog {
-    background: var(--paper-bg);
-    backdrop-filter: var(--modal-blur);
-    -webkit-backdrop-filter: var(--modal-blur);
-    color: var(--text-main);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-window);
+dialog.user-dialog {
     padding: 24px;
     width: 600px;
     max-width: calc(100vw - 32px);
@@ -1663,9 +1614,19 @@ input:checked+.slider:before {
     grid-column: 1 / -1;
 }
 
-.user-dialog .settings-content__input {
+/* In a window the fields share its width; the cap is for a field alone in a wide card. */
+dialog :is(.settings-content__input, .settings-content__form-group) {
     max-width: none;
 }
+
+dialog:is(.host-dialog, .about-dialog, .sessions-dialog) {
+    box-sizing: border-box;
+    padding: 24px;
+    width: 440px;
+    max-width: calc(100vw - 32px);
+}
+dialog.about-dialog { width: 640px; }
+dialog.sessions-dialog { width: 720px; }
 
 .user-dialog__hint {
     font-size: 11px;
@@ -1879,7 +1840,6 @@ input:checked+.slider:before {
     }
 }
 
-
 /* Two-step sign-in card */
 .two-factor__head {
     display: flex;
@@ -2045,3 +2005,6 @@ dialog .settings-content__action-info p { max-width: none; }
 .field-head { display: flex; align-items: center; }
 .field-head > .settings-content__label { margin-bottom: 0; }
 .field-head { margin-bottom: 8px; }
+
+/* The icon of an option keeps its distance from the name. */
+.settings-content__segment svg { margin-inline-end: 6px; flex-shrink: 0; }

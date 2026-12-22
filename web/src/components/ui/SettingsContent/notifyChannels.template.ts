@@ -133,7 +133,7 @@ export function channelsCardHtml(v: CardView, t: T, ctx: RowContext): string {
  */
 export function channelModalHtml(t: T): string {
     return `
-    <dialog id="channel-modal" style="background: var(--paper-bg); backdrop-filter: var(--modal-blur); -webkit-backdrop-filter: var(--modal-blur); color: var(--text-main); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; width: 440px; max-width: calc(100vw - 32px);">
+    <dialog id="channel-modal" class="dialog-base host-dialog" aria-labelledby="channel-modal-title">
         <div class="modal-header">
             <h3 class="modal-title" id="channel-modal-title">${esc(t('notify.add'))}</h3>
             <button class="modal-close" data-action="close-modal" data-modal="channel-modal" aria-label="${esc(t('general.close'))}">${ICON_CLOSE}</button>
@@ -198,7 +198,7 @@ export function channelModalHtml(t: T): string {
 
         <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;">
             <app-button variant="ghost" data-action="test-channel">${esc(t('settings.notify_test_btn'))}</app-button>
-            <app-button variant="primary" data-action="save-channel">${esc(t('general.save'))}</app-button>
+            <app-button variant="primary" data-action="save-channel" id="channel-save">${esc(t('general.save'))}</app-button>
         </div>
     </dialog>`;
 }

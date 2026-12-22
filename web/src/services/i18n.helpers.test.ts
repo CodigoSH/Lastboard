@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { translate, sortLocales, resolveLanguage, formatDateTime, formatNumber, directionOf, formatSpan, formatDuration } from './i18n.helpers';
+import { translate, sortLocales, resolveLanguage, formatDateTime, formatNumber, directionOf, formatSpan, formatAgo, formatDuration } from './i18n.helpers';
 
 describe('translate', () => {
     const en = { greeting: 'Hello', welcome: 'Welcome {name}', multi: '{a} and {b}' };
@@ -137,6 +137,24 @@ describe('directionOf', () => {
         expect(directionOf('ar-EG')).toBe('rtl');
         expect(directionOf('AR')).toBe('rtl');
         expect(directionOf('en-GB')).toBe('ltr');
+    });
+});
+
+describe('formatAgo', () => {
+    const now = new Date('2026-09-14T12:00:00Z').getTime();
+    const ago = (minutes: number, lang = 'en') => formatAgo(lang, now - minutes * 60_000, now);
+
+    it('carries the word that says it is past, in the language it is read in', () => {
+        expect(ago(5)).toBe('5 minutes ago');
+        expect(ago(5, 'es')).toBe('hace 5 minutos');
+        expect(ago(5, 'de')).toBe('vor 5 Minuten');
+    });
+
+    it('goes from now to minutes, hours and days', () => {
+        expect(ago(0.2)).toBe('now');
+        expect(ago(90)).toBe('2 hours ago');
+        expect(ago(24 * 60)).toBe('yesterday');
+        expect(ago(7 * 24 * 60)).toBe('7 days ago');
     });
 });
 

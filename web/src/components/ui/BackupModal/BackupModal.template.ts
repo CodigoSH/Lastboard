@@ -8,7 +8,7 @@ const field = (id: string, label: string, tight: boolean) => `
     <div class="password-input-group${tight ? ' tight' : ''}">
         <label for="${id}">${label}</label>
         <div class="pw-wrap">
-            <input type="password" id="${id}" class="password-input" placeholder="••••••••" autocomplete="new-password">
+            <input type="password" id="${id}" class="password-input" autocomplete="new-password">
             <button type="button" class="pw-toggle" aria-label="${i18n.t('auth.toggle_password')}">${eye}</button>
         </div>
     </div>`;

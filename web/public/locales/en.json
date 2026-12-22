@@ -70,7 +70,7 @@
   "auth.welcome": "Welcome back!",
   "bookmark.add": "Add Bookmark",
   "bookmark.move": "Move",
-  "bookmark.move_to": "Move to… (Dashboard)",
+  "bookmark.move_to": "Move to…",
   "bookmark.move_no_targets": "No other dashboards to move to.",
   "bookmark.border_color": "Border Color",
   "bookmark.border_width": "Border Width",
@@ -1713,5 +1713,11 @@
   "seed.notes_add": "Add your own bookmarks & widgets",
   "seed.notes_click": "Click a tile to open its service",
   "seed.notes_search": "Search from the top bar",
-  "widget.clock.countdown_skipped": "That time does not happen on that day: it will count to {time}."
+  "widget.clock.countdown_skipped": "That time does not happen on that day: it will count to {time}.",
+  "general.no_match": "Nothing on this board matches your search.",
+  "general.add": "Add",
+  "update.docker_how": "Update the image and create the container again. With Docker Compose:",
+  "update.backup_first": "A copy of the database is made first.",
+  "icons.popular": "Popular",
+  "dashboard.move_keys": "Move with the up and down arrows"
 }

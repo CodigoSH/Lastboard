@@ -252,6 +252,19 @@ export function formatSpan(
 }
 
 /**
+ * A moment said from now, with the word for it: "5 minutes ago", "hace 5 minutos", "vor 5 Minuten". formatSpan names the
+ * span alone, and after "Last alert delivered" that read as how long it took. Under a minute it is "now".
+ */
+export function formatAgo(locale: string, fromMs: number, nowMs: number = Date.now()): string {
+    const minutes = Math.max(0, Math.round((nowMs - fromMs) / 60000));
+    const rel = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+    if (minutes < 1) return rel.format(0, 'second');
+    if (minutes < 60) return rel.format(-minutes, 'minute');
+    const hours = Math.round(minutes / 60);
+    return hours < 24 ? rel.format(-hours, 'hour') : rel.format(-Math.round(hours / 24), 'day');
+}
+
+/**
  * The languages Lastboard ships that are written right to left.
  *
  * Kept as a list rather than asked of Intl, because Intl.Locale's textInfo is

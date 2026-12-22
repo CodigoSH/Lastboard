@@ -3,20 +3,15 @@
 }
 
 dialog {
-    background: var(--paper-bg);
-    backdrop-filter: var(--modal-blur);
-    -webkit-backdrop-filter: var(--modal-blur);
-    border: 1px solid var(--paper-border);
     border-top: 1px solid var(--paper-border-top);
     padding: 0;
     /* Cap the height and scroll the body, so the footer with Save is always
        reachable no matter how tall the form gets. This only works because the
        select dropdowns are positioned fixed inside dialogs (see Select.ts);
-       with the old absolute positioning a scrolling ancestor clipped them. */
+    with the old absolute positioning a scrolling ancestor clipped them. */
     max-height: min(88vh, 900px);
     overflow: hidden;
 }
-
 /* The column layout goes on [open] only: setting `display` on the bare dialog
    overrides the browser's `dialog:not([open]) { display: none }`, which left a
    ghost of the modal painted after closing it. */
@@ -67,12 +62,6 @@ dialog.dialog--wide #api-preset {
     max-width: 320px;
 }
 
-dialog::backdrop {
-    background: var(--overlay-bg);
-    backdrop-filter: var(--modal-blur);
-    -webkit-backdrop-filter: var(--modal-blur);
-}
-
 dialog[open] {
     animation: modalIn 0.3s var(--ease-bounce);
 }
@@ -94,44 +83,11 @@ dialog[open] {
     justify-content: space-between;
     align-items: center;
     margin-bottom: 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid var(--card-border);
     padding: 0 24px;
     height: 56px;
     background: transparent;
     border-radius: var(--radius-window) var(--radius-window) 0 0;
-}
-
-.modal-title {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 600;
-    color: var(--text-main);
-}
-
-.modal-close {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--text-dim);
-    padding: 8px;
-    border-radius: var(--radius);
-    cursor: pointer;
-    transition: all 0.2s;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-}
-
-.modal-close:focus {
-    outline: none;
-}
-
-.modal-close:hover {
-    background: rgba(var(--accent-rgb), 0.1);
-    transform: rotate(90deg);
-    color: var(--accent-text);
-    border-color: rgba(var(--accent-rgb), 0.3);
 }
 
 .tab-container {
@@ -610,11 +566,9 @@ dialog[open] {
    — "Agent v1.1.1" — so they always leave room. Beside the name, the buttons
    cut every name longer than a word. */
 .host-item {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-        "name name"
-        "meta actions";
+    /* The name takes a line; what kind it is and the tick share the next while both fit whole, and split when they do not. */
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 4px 12px;
     flex-shrink: 0;
@@ -688,9 +642,9 @@ dialog[open] {
 }
 
 .host-item > .host-info { display: contents; }
-.host-item > .host-info > .host-name { grid-area: name; }
-.host-item > .host-info > .host-meta { grid-area: meta; }
-.host-item > .host-actions { grid-area: actions; }
+.host-item > .host-info > .host-name { flex: 1 0 100%; }
+.host-item > .host-info > .host-meta { flex: none; max-width: 100%; }
+.host-item > .host-actions { margin-inline-start: auto; }
 
 /* The type tag, then the release an agent reports: quieter, and empty until
    the agent answers — and empty if it does not. */
