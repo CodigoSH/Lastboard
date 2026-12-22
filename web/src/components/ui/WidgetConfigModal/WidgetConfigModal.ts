@@ -1358,7 +1358,7 @@ class WidgetConfigModal extends HTMLElement {
                 <input type="checkbox" class="px-machine tick"
                        ${isGuestShown(settings, h.id, g.vmid) ? 'checked' : ''}
                        title="${esc(i18n.t('docker.container_visible'))}" />
-                <input type="text" class="docker-label"
+                <input type="text" class="docker-label" title="${esc(g.name)}"
                        value="${esc(entry.label || '')}" placeholder="${esc(g.name)}" />
                 <span class="px-machine-meta">${kind} ${g.vmid} · ${esc(g.node)}</span>
             </div>`;
@@ -1765,7 +1765,7 @@ class WidgetConfigModal extends HTMLElement {
                 <input type="checkbox" class="docker-container tick"
                        ${showing ? 'checked' : ''}
                        title="${esc(i18n.t('docker.container_visible'))}" />
-                <input type="text" class="docker-label"
+                <input type="text" class="docker-label" title="${esc(name)}"
                        value="${esc(entry.label || '')}" placeholder="${esc(name)}" />
                 <span class="px-machine-meta" title="${esc(c.Image)}">${esc(c.Image)}</span>
             </div>`;

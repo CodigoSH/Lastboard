@@ -887,6 +887,7 @@ dialog[open] {
 }
 
 .docker-containers {
+    container-type: inline-size;
     max-height: 260px;
     overflow-y: auto;
     border: 1px solid var(--border);
@@ -915,13 +916,18 @@ dialog[open] {
     transition: background 0.15s;
 }
 
-/* Narrow dialogs stack the name and the address instead of squeezing both. */
-@media (max-width: 520px) {
+/* A narrow list, such as the one beside the hosts, stacks the name and what it is instead of cutting both. */
+@container (max-width: 380px) {
     .docker-container-row {
         grid-template-columns: auto auto minmax(0, 1fr);
+        row-gap: 0;
+    }
+    .docker-container-row > :is(.row-grip, .tick) {
+        grid-row: 1 / span 2;
     }
     .docker-container-row .px-machine-meta {
         grid-column: 3 / -1;
+        padding-block: 0 4px;
     }
 }
 
@@ -986,6 +992,17 @@ dialog[open] {
     background: transparent;
     border-color: transparent;
     font-size: 13px;
+    text-overflow: ellipsis;
+}
+
+/* Until it is renamed, the name it has is what is written here: a name to read, not a hint. */
+.docker-container-row input[type="text"].docker-label::placeholder {
+    color: var(--text-main);
+    opacity: 1;
+}
+
+.docker-container-row input[type="text"].docker-label:focus::placeholder {
+    color: var(--input-placeholder);
 }
 
 .docker-container-row input[type="text"].docker-label:hover {
