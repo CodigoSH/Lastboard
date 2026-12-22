@@ -42,7 +42,7 @@ export const userDialogTemplate = (t: T, pwToggle: string) => `
                         <input type="password" id="user-password" class="settings-content__input" autocomplete="new-password">
                         ${pwToggle}
                     </div>
-                    <p class="settings-content__text-dim user-dialog__hint" id="user-password-hint" hidden>${t('users.new_password_hint')}</p>
+                    <p class="settings-content__text-dim user-dialog__hint" id="user-password-hint" hidden>${t('settings.password_leave_blank')}<br>${t('users.new_password_hint')}</p>
                 </div>
                 <div class="settings-content__form-group user-dialog__wide">
                     <div class="field-head"><label class="settings-content__label" for="user-label">${t('users.label')}</label>${infoTip(t('users.label_hint'))}</div>

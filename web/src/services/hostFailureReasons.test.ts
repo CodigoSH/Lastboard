@@ -76,12 +76,14 @@ describe('a reason that does not fit on one line', () => {
     };
 
     test('is read whole on the row of a host in Preferences', async () => {
-        expect(await rule('SettingsContent/SettingsContent.css', '.px-row__note--bad')).toContain('white-space: normal');
+        const css = await rule('SettingsContent/SettingsContent.css', '.px-row__note');
+        expect(css).toContain('overflow-wrap: anywhere');
+        expect(css).not.toContain('nowrap');
     });
 
-    test('is read whole under a host that is down in either list of what needs a look', async () => {
-        // The Docker list marks that row with data-hostcard, the Proxmox one with data-go="host".
-        const selector = '.attn__row[data-hostcard] .attn__t span,\n.attn__row[data-go="host"] .attn__t span';
-        expect(await rule('infra/infra.css', selector)).toContain('white-space: normal');
+    test('is read whole in every list of what needs a look', async () => {
+        const css = await rule('infra/infra.css', '.attn__t span');
+        expect(css).toContain('overflow-wrap: anywhere');
+        expect(css).not.toContain('nowrap');
     });
 });

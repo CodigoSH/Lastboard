@@ -55,11 +55,9 @@ dialog[open] {
 }
 
 .form-group label {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
     color: var(--label-text);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
 }
 
 .form-group input {
