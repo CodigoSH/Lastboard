@@ -1719,5 +1719,6 @@
   "update.docker_how": "Update the image and create the container again. With Docker Compose:",
   "update.backup_first": "A copy of the database is made first.",
   "icons.popular": "Popular",
-  "dashboard.move_keys": "Move with the up and down arrows"
+  "dashboard.move_keys": "Move with the up and down arrows",
+  "monitor.overview_empty_hint": "Edit a bookmark and choose a corner in “{field}” to start monitoring it."
 }

@@ -46,6 +46,19 @@ function monitor() {
     };
 }
 
+describe('with nothing being watched', () => {
+    test('the page says how to start, and its tab carries no count of things to look at', async () => {
+        const { page, html, open } = monitor();
+        bench.browser.setFetch(async (url) => new Response(url.includes('/api/monitor/overview') ? '[]' : '{}', { status: 200 }));
+        await open();
+        expect(html('body')).toContain('monitor.overview_empty_hint');
+        page.setup = { mode: 'off' };
+        page.paintTabs();
+        expect(html('tabs')).toContain('infra.tab_overview');
+        expect(html('tabs')).not.toContain('n--bad');
+    });
+});
+
 describe('a refresh that fails', () => {
     test('says that what is on screen was read before, and when', async () => {
         const m = monitor();

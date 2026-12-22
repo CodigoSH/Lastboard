@@ -1719,5 +1719,6 @@
   "update.docker_how": "امیج اپ ڈیٹ کریں اور کنٹینر دوبارہ بنائیں۔ Docker Compose کے ساتھ:",
   "update.backup_first": "پہلے ڈیٹابیس کی ایک نقل بنائی جاتی ہے۔",
   "icons.popular": "مقبول",
-  "dashboard.move_keys": "اوپر اور نیچے کے تیروں سے منتقل کریں"
+  "dashboard.move_keys": "اوپر اور نیچے کے تیروں سے منتقل کریں",
+  "monitor.overview_empty_hint": "کسی بک مارک میں ترمیم کریں اور “{field}” میں ایک کونا منتخب کریں تاکہ اس کی نگرانی شروع ہو۔"
 }

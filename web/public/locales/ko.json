@@ -1719,5 +1719,6 @@
   "update.docker_how": "이미지를 업데이트하고 컨테이너를 다시 만드세요. Docker Compose 사용 시:",
   "update.backup_first": "먼저 데이터베이스 사본을 만듭니다.",
   "icons.popular": "인기",
-  "dashboard.move_keys": "위아래 화살표 키로 이동"
+  "dashboard.move_keys": "위아래 화살표 키로 이동",
+  "monitor.overview_empty_hint": "북마크를 편집하고 “{field}”에서 모서리를 선택하면 모니터링이 시작됩니다."
 }

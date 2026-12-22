@@ -1719,5 +1719,6 @@
   "update.docker_how": "ایمیج را به‌روز کنید و کانتینر را دوباره بسازید. با Docker Compose:",
   "update.backup_first": "ابتدا یک نسخه از پایگاه داده گرفته می‌شود.",
   "icons.popular": "محبوب",
-  "dashboard.move_keys": "جابه‌جایی با کلیدهای بالا و پایین"
+  "dashboard.move_keys": "جابه‌جایی با کلیدهای بالا و پایین",
+  "monitor.overview_empty_hint": "یک نشانک را ویرایش کنید و در «{field}» یک گوشه را انتخاب کنید تا نظارت بر آن آغاز شود."
 }

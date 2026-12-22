@@ -1719,5 +1719,6 @@
   "update.docker_how": "Обновите образ и создайте контейнер заново. С Docker Compose:",
   "update.backup_first": "Сначала создаётся копия базы данных.",
   "icons.popular": "Популярные",
-  "dashboard.move_keys": "Перемещение стрелками вверх и вниз"
+  "dashboard.move_keys": "Перемещение стрелками вверх и вниз",
+  "monitor.overview_empty_hint": "Измените закладку и выберите угол в поле «{field}», чтобы начать её отслеживать."
 }

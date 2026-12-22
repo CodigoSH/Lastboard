@@ -1719,5 +1719,6 @@
   "update.docker_how": "इमेज अपडेट करें और कंटेनर फिर से बनाएँ। Docker Compose के साथ:",
   "update.backup_first": "पहले डेटाबेस की एक प्रति बनाई जाती है।",
   "icons.popular": "लोकप्रिय",
-  "dashboard.move_keys": "ऊपर और नीचे के तीरों से ले जाएँ"
+  "dashboard.move_keys": "ऊपर और नीचे के तीरों से ले जाएँ",
+  "monitor.overview_empty_hint": "किसी बुकमार्क को संपादित करें और “{field}” में एक कोना चुनें, तब उसकी निगरानी शुरू होगी।"
 }

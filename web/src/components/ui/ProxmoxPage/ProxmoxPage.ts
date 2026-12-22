@@ -1,3 +1,4 @@
+import { setupButtonHtml } from '../infra/setupButton';
 import { windowOver } from '../../../services/windowOver';
 import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { apiService } from '../../../services/apiService';
@@ -1049,7 +1050,7 @@ class ProxmoxPage extends HTMLElement {
 
         if (!this.loaded) { this.setBody(body, 'overview', `<div class="empty">${escapeHtml(t('general.loading'))}</div>`); return; }
         if (this.error) {
-            this.setBody(body, 'overview', `<div class="empty"><b>${escapeHtml(t(this.error))}</b></div>`);
+            this.setBody(body, 'overview', `<div class="empty"><b>${escapeHtml(t(this.error))}</b>${this.error === 'proxmox.not_configured' ? setupButtonHtml(t('settings.proxmox_add')) : ''}</div>`);
             return;
         }
 

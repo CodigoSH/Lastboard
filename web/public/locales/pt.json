@@ -1719,5 +1719,6 @@
   "update.docker_how": "Atualize a imagem e crie o contêiner de novo. Com Docker Compose:",
   "update.backup_first": "Antes é feita uma cópia do banco de dados.",
   "icons.popular": "Populares",
-  "dashboard.move_keys": "Mover com as setas para cima e para baixo"
+  "dashboard.move_keys": "Mover com as setas para cima e para baixo",
+  "monitor.overview_empty_hint": "Edite um favorito e escolha um canto em «{field}» para começar a monitorizá-lo."
 }

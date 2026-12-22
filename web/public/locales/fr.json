@@ -1719,5 +1719,6 @@
   "update.docker_how": "Mettre à jour l’image et recréer le conteneur. Avec Docker Compose :",
   "update.backup_first": "Une copie de la base de données est faite avant.",
   "icons.popular": "Populaires",
-  "dashboard.move_keys": "Déplacer avec les flèches haut et bas"
+  "dashboard.move_keys": "Déplacer avec les flèches haut et bas",
+  "monitor.overview_empty_hint": "Modifiez un signet et choisissez un coin dans « {field} » pour commencer à le surveiller."
 }

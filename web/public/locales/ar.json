@@ -1719,5 +1719,6 @@
   "update.docker_how": "حدّث الصورة ثم أنشئ الحاوية من جديد. باستخدام Docker Compose:",
   "update.backup_first": "تُنشأ أولًا نسخة من قاعدة البيانات.",
   "icons.popular": "الشائعة",
-  "dashboard.move_keys": "النقل بسهمي الأعلى والأسفل"
+  "dashboard.move_keys": "النقل بسهمي الأعلى والأسفل",
+  "monitor.overview_empty_hint": "عدّل إشارة مرجعية واختر زاوية في «{field}» لبدء مراقبتها."
 }

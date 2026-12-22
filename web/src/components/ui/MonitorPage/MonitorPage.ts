@@ -872,7 +872,8 @@ class MonitorPage extends HTMLElement {
         if (!el) return;
         const t = this.t;
         const ready = this.loaded && !this.failed;
-        const warn = ready ? attentionCount(attentionList(this.scope(), this.setup?.mode ?? 'background', this.setup?.cert_warn_days)) : 0;
+        // With nothing being watched the page says so, and there is no list a count could lead to.
+        const warn = ready && this.rows.length ? attentionCount(attentionList(this.scope(), this.setup?.mode ?? 'background', this.setup?.cert_warn_days)) : 0;
         const ongoing = this.outages.filter(o => o.end === null).length;
         const html = tabsHtml([
             { id: 'overview', label: t('infra.tab_overview'), count: warn > 0 ? warn : undefined, bad: true },
@@ -902,7 +903,7 @@ class MonitorPage extends HTMLElement {
         // frame only when what is on screen is not its own, and a "Loading" written in its name passed for it.
         if (!this.loaded) { this.setBody(body, 'overview', `<div class="empty">${escapeHtml(t('general.loading'))}</div>`); return; }
         if (this.failed) { this.setBody(body, 'overview', `<div class="err" role="alert">${icon('alert', 18)}<span>${escapeHtml(t('docker.connection_error'))}</span></div>`); return; }
-        if (!this.rows.length) { this.setBody(body, 'overview', `<div class="empty"><b>${escapeHtml(t('monitor.overview_empty'))}</b></div>`); return; }
+        if (!this.rows.length) { this.setBody(body, 'overview', `<div class="empty"><b>${escapeHtml(t('monitor.overview_empty'))}</b>${escapeHtml(t('monitor.overview_empty_hint', { field: t('bookmark.status_position') }))}</div>`); return; }
 
         if (this.tab === 'overview') {
             this.charts.clear();

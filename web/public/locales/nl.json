@@ -1719,5 +1719,6 @@
   "update.docker_how": "Werk de image bij en maak de container opnieuw aan. Met Docker Compose:",
   "update.backup_first": "Eerst wordt een kopie van de database gemaakt.",
   "icons.popular": "Populair",
-  "dashboard.move_keys": "Verplaatsen met de pijlen omhoog en omlaag"
+  "dashboard.move_keys": "Verplaatsen met de pijlen omhoog en omlaag",
+  "monitor.overview_empty_hint": "Bewerk een bladwijzer en kies een hoek bij ‘{field}’ om die te monitoren."
 }

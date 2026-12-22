@@ -1,3 +1,4 @@
+import { setupButtonHtml } from '../infra/setupButton';
 import { windowOver } from '../../../services/windowOver';
 import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { i18n } from '../../../services/i18n';
@@ -1079,7 +1080,7 @@ class DockerPage extends HTMLElement {
         if (!this.loaded) { this.setBody(body, 'overview', `<div class="empty">${escapeHtml(t('general.loading'))}</div>`); return; }
         if (this.fatal) { this.setBody(body, 'overview', hostErrorHtml(this.fatal, '', t)); return; }
         if (this.noHosts) {
-            this.setBody(body, 'overview', `<div class="empty"><b>${escapeHtml(t('docker.no_hosts_configured'))}</b>${escapeHtml(t('docker.configure_hint'))}<app-button variant="primary" data-open-settings>${escapeHtml(t('docker.add_new_host'))}</app-button></div>`);
+            this.setBody(body, 'overview', `<div class="empty"><b>${escapeHtml(t('docker.no_hosts_configured'))}</b>${setupButtonHtml(t('docker.add_new_host'), t('docker.configure_hint'))}</div>`);
             return;
         }
 

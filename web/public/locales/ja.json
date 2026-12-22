@@ -1719,5 +1719,6 @@
   "update.docker_how": "イメージを更新し、コンテナを作り直してください。Docker Compose の場合：",
   "update.backup_first": "その前にデータベースのコピーを作成します。",
   "icons.popular": "人気",
-  "dashboard.move_keys": "上下の矢印キーで移動"
+  "dashboard.move_keys": "上下の矢印キーで移動",
+  "monitor.overview_empty_hint": "ブックマークを編集し、「{field}」で角を選ぶと監視が始まります。"
 }

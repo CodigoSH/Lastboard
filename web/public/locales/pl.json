@@ -1719,5 +1719,6 @@
   "update.docker_how": "Zaktualizuj obraz i utwórz kontener ponownie. Z Docker Compose:",
   "update.backup_first": "Najpierw tworzona jest kopia bazy danych.",
   "icons.popular": "Popularne",
-  "dashboard.move_keys": "Przesuwanie strzałkami w górę i w dół"
+  "dashboard.move_keys": "Przesuwanie strzałkami w górę i w dół",
+  "monitor.overview_empty_hint": "Edytuj zakładkę i wybierz róg w polu „{field}”, aby zacząć ją monitorować."
 }

@@ -1719,5 +1719,6 @@
   "update.docker_how": "更新镜像并重新创建容器。使用 Docker Compose：",
   "update.backup_first": "更新前会先备份数据库。",
   "icons.popular": "热门",
-  "dashboard.move_keys": "用上下方向键移动"
+  "dashboard.move_keys": "用上下方向键移动",
+  "monitor.overview_empty_hint": "编辑一个书签，在“{field}”中选择一个角落，即可开始监控。"
 }
