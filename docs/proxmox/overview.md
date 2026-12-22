@@ -178,7 +178,7 @@ Click a task to read its log, up to its first 1,000 lines, with a button to copy
 
 ### System log
 
-The **System log** tab, and a node's panel, show the last 200 lines of the node's own log, with **Refresh** and copy buttons. The system log is optional and needs one more privilege: add `Sys.Syslog` to the token's role (`pveum role modify Lastboard --privs "Sys.Audit Sys.Syslog Datastore.Audit VM.Audit VM.PowerMgmt"`, leaving out `VM.PowerMgmt` if your role does not have it). Without it the tab shows a note saying so, and nothing else is affected.
+The **System log** tab, and a node's panel, show the last 200 lines of the node's own log, with **Refresh** and copy buttons. The system log is optional and needs one more privilege: add `Sys.Syslog` to the token's role (`pveum role modify Lastboard --privs "Sys.Audit Sys.Syslog Datastore.Audit VM.Audit VM.PowerMgmt"`, leaving out `VM.PowerMgmt` if your role does not have it). Without it the tab is not shown, on the page or in the panel, and nothing else is affected. With several hypervisors, it lists the nodes of those whose token can read it.
 
 ## Starting and stopping
 

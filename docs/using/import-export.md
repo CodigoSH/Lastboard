@@ -57,7 +57,7 @@ Because the icons travel inside the file, restoring on a machine with no interne
 
 ## Export (YAML)
 
-Downloads your configuration as **open, documented YAML** — no lock-in, easy to read, edit, and version-control. The file lists each dashboard and its bookmarks:
+**Export bookmarks (YAML)** downloads your bookmarks and sections, without the widgets, as **open, documented YAML** — no lock-in, easy to read, edit, and version-control. The file lists each dashboard and its bookmarks:
 
 ```yaml
 version: 1
@@ -90,7 +90,7 @@ Bring dashboards in from another tool or a native export. **Import always create
 | Format | Source file |
 | :--- | :--- |
 | **Detect automatically** | The default: any of the files below |
-| **Native (Lastboard YAML)** | A file produced by *Export (YAML)* above |
+| **Native (Lastboard YAML)** | A file produced by *Export bookmarks (YAML)* above |
 | **Homepage — services.yaml** | Homepage's services configuration |
 | **Homepage — bookmarks.yaml** | Homepage's bookmarks configuration |
 | **Dashy — conf.yml** | A Dashy configuration file |
