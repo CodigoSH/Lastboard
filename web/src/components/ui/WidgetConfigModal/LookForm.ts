@@ -5,6 +5,7 @@ import { cleanWidgetTitle } from '../../../services/widgetTitle';
 import { cellsLabel, MAX_H, MAX_W, SIZE_SHORTCUTS, sizeIcon, type Cells } from '../../../services/previewSize';
 import { sizePicker, stageRoom } from './sizePicker';
 import { noteFor } from './sizeOnBoard';
+import { fitNameGaps } from '../../../services/nameGap';
 import { chosenPlace, PLACES_CHEVRON, pillName, weatherPlaces } from '../../../services/weatherPlaces';
 import { userStore } from '../../../store/userStore';
 import { noteFontSize, noteShows } from '../../../widgets/shell/noteFrame';
@@ -23,7 +24,7 @@ import { openLookStyles } from '../LookStylesModal/LookStylesModal';
 
 const t = (key: string, params?: Record<string, string>) => i18n.t(key, params);
 
-type Choice = 'bg' | 'width' | 'line' | 'corners' | 'text' | 'figures' | 'digits' | 'chart' | 'view' | 'pill' | 'shadow' | 'density';
+type Choice = 'bg' | 'width' | 'line' | 'corners' | 'text' | 'figures' | 'digits' | 'chart' | 'view' | 'pill' | 'pillShape' | 'shadow' | 'density';
 type Colour = 'accent' | 'second' | 'bgColor' | 'edge' | 'ink' | 'pillColour';
 
 const CHOICES: Record<Exclude<Choice, 'view'>, [value: string, label: string][]> = {
@@ -37,6 +38,7 @@ const CHOICES: Record<Exclude<Choice, 'view'>, [value: string, label: string][]>
     chart: [['line', 'widget.look.chart_line'], ['area', 'widget.look.chart_area'], ['bars', 'widget.look.chart_bars'],
         ['steps', 'widget.look.chart_steps'], ['dots', 'widget.look.chart_dots'], ['heat', 'widget.look.chart_heat']],
     pill: [['', 'widget.look.pill_edge'], ['fill', 'widget.look.pill_fill'], ['bare', 'widget.look.pill_bare'], ['none', 'widget.look.pill_none']],
+    pillShape: [['', 'widget.look.shape_round'], ['soft', 'widget.look.shape_soft'], ['square', 'widget.look.shape_square'], ['text', 'widget.look.shape_text'], ['tile', 'widget.look.shape_tile']],
     shadow: [['none', 'widget.look.shadow_none'], ['', 'widget.look.shadow_soft'], ['strong', 'widget.look.shadow_strong']],
     density: [['tight', 'widget.look.density_tight'], ['', 'widget.look.density_normal'], ['loose', 'widget.look.density_loose']],
 };
@@ -137,7 +139,7 @@ export function lookFormTemplate(widgetId: unknown): string {
             ${group('widget.look.colours', (parts.accent ? colours('accent', isItem(widgetId) ? 'widget.look.name_colour' : 'widget.look.accent') : '')
                 + (parts.second ? colours('second', 'widget.look.second') : '') + (isItem(widgetId) ? '' : colours('ink', 'widget.look.ink'))
                 + (widgetId === 'api' ? '<div id="look-each"></div>' : ''))}
-            ${widgetId === 'bookmark' ? '' : `<div id="look-name">${group('widget.title_label', choice('pill', 'widget.look.pill') + (isItem(widgetId) ? '' : colours('pillColour', 'widget.look.name_colour')))}</div>`}
+            <div id="look-name">${group('widget.title_label', (widgetId === 'bookmark' ? '' : choice('pill', 'widget.look.pill')) + choice('pillShape', 'widget.look.pill_shape') + (isItem(widgetId) ? '' : colours('pillColour', 'widget.look.name_colour')))}</div>
             ${group('widget.look.background', `${choice('bg', 'widget.look.background')}${colours('bgColor', 'widget.look.bg_colour')}
                 <label class="look-opt" id="look-tint-row"><span class="look-lab">${esc(t('widget.look.strength'))} <output id="look-tint-value" dir="ltr"></output></span>
                     <input type="range" id="look-tint" min="${TINT_MIN}" max="${TINT_MAX}"></label>
@@ -417,7 +419,11 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
         if (name) {
             name.hidden = !preview.named();
             // A section's name is its frame's own label: it cannot go inside it.
-            name.querySelector<HTMLElement>('[data-value="bare"]')!.hidden = widgetId === 'section';
+            const inside = name.querySelector<HTMLElement>('[data-value="bare"]');
+            if (inside) inside.hidden = widgetId === 'section';
+            // A shape is of a name on the border, and the letters alone cannot be filled.
+            name.querySelector<HTMLElement>('[data-choice="pillShape"]')!.hidden = look.pill === 'bare' || look.pill === 'none';
+            name.querySelector<HTMLElement>('[data-look="pillShape"][data-value="text"]')!.hidden = look.pill === 'fill';
             // A section has one colour for its title, under Colours.
             const colour = name.querySelector<HTMLElement>('[data-colour="pillColour"]');
             if (colour) colour.hidden = look.pill === 'none';
@@ -624,6 +630,7 @@ function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<stri
         inside.style.cssText = insideStyle(look, false, widgetId);
         inside.toggleAttribute('data-lined', look.view === 'lined');
         // What is drawn changes too, so the widget itself is asked for it: it has the readings.
+        fitNameGaps(card.getRootNode() as ShadowRoot);
         const body = source?.drawnWith && inside.shadowRoot!.querySelector('.root');
         if (body) body.innerHTML = source!.drawnWith!(look, content, sizes.cells() ?? undefined);
     };

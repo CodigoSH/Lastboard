@@ -87,6 +87,7 @@ A [saved style](#saved-styles) does not carry the view: each widget keeps its ow
 | **Text color** | The theme's | The words and figures of a widget. The quiet ones take a fainter shade of it. Bookmarks and sections have only **Title color**. |
 | **Color of each value** | The theme's | On the API widget: a color of its own for each value it reads. It wins over the main color; a value in amber or red under **Color by value** wins over both. Saved styles do not carry it. |
 | **Position**, under **Title** | On the border | The title **On the border**, **Filled** with a color there, **Inside** the tile, or **Hidden**. Offered when the widget has a title. |
+| **Title shape**, under **Title** | Round | The pill of a title **On the border** or **Filled**: **Round**, **Soft** corners, **Square**, **Text only** (the letters on the border line, which breaks for them; not for a filled one), or **As the tile**, which follows **Corners**. |
 | **Title color** | Gray | The title, or what a **Filled** one is filled with: your main color until you choose. |
 | **Border Color** | The theme's | It goes round the name on the tile's top border too. |
 | **Border Width** | Thin | None, Thin, Regular or Thick. |
@@ -106,6 +107,7 @@ A [bookmark](../getting-started/bookmarks.md) and a section have the same tab, w
 | **Quick style** | **Normal**, **Tinted**, **Solid**, **Line** or **Clean**, as [above](#quick-style). |
 | **Title color** | The name under, over or inside a bookmark, and the title of a section. |
 | **Position**, under **Title** | On a section: its title **On the border**, **Filled** or **Hidden**. |
+| **Title shape**, under **Title** | As on a widget, for a section and for a bookmark whose name is on the border. |
 | **Background**, **Background color**, **Strength**, **Transparency**, **Shadow** | As on a widget. |
 | **Border Color**, **Border Width**, **Style**, **Corners**, **Letter size** | As on a widget. The letter size is that of the title. |
 

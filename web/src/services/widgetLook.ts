@@ -28,6 +28,8 @@ export interface Look {
     ink: string;
     /** Where the name goes: '' on the top edge, filled with a colour there, inside the tile, or not shown. */
     pill: '' | 'fill' | 'bare' | 'none';
+    /** The shape of the name on the border: '' is round, 'text' the name alone, 'tile' as the tile's corners are. */
+    pillShape: '' | 'soft' | 'square' | 'text' | 'tile';
     /** The colour of the name; '' is the quiet grey, or the accent when it is filled. */
     pillColour: string;
     /** How much of the background lets the board through, in percent. */
@@ -88,7 +90,7 @@ const switched = (v: unknown): Switch => (v === true || v === 'on' ? 'on' : v ==
 export const PLAIN_LOOK: Readonly<Look> = {
     accent: '', second: '', bg: 'theme', bgColor: '#60a5fa', tint: 14,
     edge: '', width: 1, line: 'solid', corners: 'theme', text: 'normal',
-    ink: '', pill: '', pillColour: '', alpha: 0, shadow: '', density: '',
+    ink: '', pill: '', pillShape: '', pillColour: '', alpha: 0, shadow: '', density: '',
     figures: '', digits: '', chart: '', smooth: '', extremes: false, threshold: '', levels: false, view: '', limits: {}, colours: {},
 };
 
@@ -139,6 +141,7 @@ export function readLook(content: object | null | undefined): Look {
         ink: hex(l.ink),
         pill: oneOf(l.pill, ['fill', 'bare', 'none'], ''),
         pillColour: hex(l.pillColour),
+        pillShape: oneOf(l.pillShape, ['soft', 'square', 'text', 'tile'], ''),
         alpha: Number.isInteger(alpha) && alpha > 0 && alpha <= ALPHA_MAX ? alpha : 0,
         shadow: oneOf(l.shadow, ['none', 'strong'], ''),
         density: oneOf(l.density, ['tight', 'loose'], ''),
@@ -181,7 +184,7 @@ export function writeLook(content: Record<string, unknown>, look: Look): void {
     content.borderColor = look.edge;
     content.borderWidth = look.width;
     const kept: Record<string, unknown> = {};
-    for (const key of ['accent', 'second', 'bg', 'line', 'corners', 'text', 'ink', 'pill', 'pillColour', 'alpha', 'shadow', 'density', 'figures', 'digits', 'chart', 'smooth', 'extremes', 'threshold', 'levels', 'view'] as const) {
+    for (const key of ['accent', 'second', 'bg', 'line', 'corners', 'text', 'ink', 'pill', 'pillShape', 'pillColour', 'alpha', 'shadow', 'density', 'figures', 'digits', 'chart', 'smooth', 'extremes', 'threshold', 'levels', 'view'] as const) {
         if (look[key] !== PLAIN_LOOK[key]) kept[key] = look[key];
     }
     if (Object.keys(look.limits).length) kept.limits = look.limits;
@@ -352,9 +355,22 @@ const DIGITS: Record<Exclude<Look['digits'], ''>, string> = {
     thin: '--fig-font: var(--font-sans); --fig-weight: 200; --fig-spacing: -.03em;',
 };
 
+/**
+ * The shape the name takes on the border, '' for the round one. A name inside the tile or hidden has none, and a
+ * filled one cannot be its letters alone: there would be nothing to fill.
+ */
+function nameShape(look: Look): '' | 'soft' | 'square' | 'text' {
+    if (look.pill === 'bare' || look.pill === 'none') return '';
+    if (look.pillShape === 'tile') return look.corners === 'square' ? 'square' : look.corners === 'theme' ? 'soft' : '';
+    return look.pillShape === 'text' && look.pill === 'fill' ? '' : look.pillShape;
+}
+
 /** What a tile's look says that no variable can: a border on the side a line starts from, and where the name goes. */
-export const tileClass = (look: Look, isEditing: boolean): string => isEditing ? ''
-    : `${look.line === 'side' ? ' edge-side' : ''}${look.pill ? ` pill-${look.pill}` : ''}`;
+export function tileClass(look: Look, isEditing: boolean): string {
+    if (isEditing) return '';
+    const shape = nameShape(look);
+    return `${look.line === 'side' ? ' edge-side' : ''}${look.pill ? ` pill-${look.pill}` : ''}${shape ? ` name-${shape}` : ''}`;
+}
 
 /**
  * What the widget inside is drawn with. Not on the tile: its edit and writing borders take the account's accent,

@@ -22,6 +22,7 @@ import '../../../widgets/core/TelemetryWidget';
 import '../../../widgets/core/WeatherWidget';
 import '../../../widgets/core/DockerWidget';
 import { foldText } from '../../../services/foldText';
+import { fitNameGaps } from '../../../services/nameGap';
 import css from './BookmarkGrid.css' with { type: 'text' };
 
 /**
@@ -1250,6 +1251,7 @@ class BookmarkGrid extends HTMLElement {
         const next = document.createElement('div');
         next.innerHTML = html;
         this._patchChildren(root as unknown as Element, next);
+        fitNameGaps(root);
     }
 
     /**

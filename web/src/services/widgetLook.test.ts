@@ -275,3 +275,27 @@ describe('a colour for each figure', () => {
         expect(insideStyle({ ...PLAIN_LOOK, accent: '#40c057' }, false, 'service')).not.toContain('--fig-ink');
     });
 });
+
+describe('the shape of the name on the border', () => {
+    test('is round until one is chosen, and then comes back as it was written', () => {
+        expect(tileClass(look(), false)).toBe('');
+        expect(tileClass(look({ pillShape: 'soft' }), false)).toBe(' name-soft');
+        expect(tileClass(look({ pillShape: 'square' }), false)).toBe(' name-square');
+        expect(readLook(stored({ pillShape: 'text' })).pillShape).toBe('text');
+        expect(readLook({ look: { pillShape: 'star' } }).pillShape).toBe('');
+        expect(tileClass(look({ pillShape: 'soft' }), true)).toBe('');
+    });
+
+    test("'as the tile' takes its corners", () => {
+        expect(tileClass(look({ pillShape: 'tile', corners: 'square' }), false)).toBe(' name-square');
+        expect(tileClass(look({ pillShape: 'tile', corners: 'theme' }), false)).toBe(' name-soft');
+        expect(tileClass(look({ pillShape: 'tile', corners: 'round' }), false)).toBe('');
+    });
+
+    test('has nothing to shape inside the tile or hidden, and a filled one cannot be its letters alone', () => {
+        expect(tileClass(look({ pill: 'bare', pillShape: 'square' }), false)).toBe(' pill-bare');
+        expect(tileClass(look({ pill: 'none', pillShape: 'text' }), false)).toBe(' pill-none');
+        expect(tileClass(look({ pill: 'fill', pillShape: 'text' }), false)).toBe(' pill-fill');
+        expect(tileClass(look({ pill: 'fill', pillShape: 'soft' }), false)).toBe(' pill-fill name-soft');
+    });
+});

@@ -403,6 +403,53 @@
     min-height: 0;
 }
 
+/* The shape of a name on the border. Round is what the rules above draw. */
+.bookmark-grid__card.name-soft .widget-title,
+.bookmark-grid__card.name-soft.label-section .bookmark-grid__label,
+.bookmark-grid__section.name-soft .section-title {
+    border-radius: var(--radius-pill);
+}
+
+.bookmark-grid__card.name-square .widget-title,
+.bookmark-grid__card.name-square.label-section .bookmark-grid__label,
+.bookmark-grid__section.name-square .section-title {
+    border-radius: 0;
+}
+
+/* The letters alone, on the line of the border, hovered or not: in the main ink, as half of them stand on the board
+   and half on the tile. */
+.bookmark-grid__card.name-text .widget-title,
+.bookmark-grid__card.name-text.label-section .bookmark-grid__label,
+.bookmark-grid__section.name-text .section-title {
+    background: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    color: var(--pill-ink, var(--name, var(--text-main)));
+    text-shadow: 0 0 3px var(--surface-solid), 0 0 6px var(--surface-solid);
+}
+
+/* And the line breaks for them: the tile's border is drawn again over itself, to be cut where the name is. The
+   tile keeps its own border's width and colour, painted with nothing. One with a line on one side only has none
+   above to break, and a note open for writing keeps its thick edge whole. */
+.bookmark-grid__section.name-text:not(.edge-side):has(> .section-title),
+.bookmark-grid__card.name-text:not(.edge-side):has(> .widget-title):not(:has(> [writing])),
+.bookmark-grid__card.name-text.label-section:not(.edge-side) {
+    border-image: linear-gradient(transparent, transparent) 1;
+}
+
+.bookmark-grid__section.name-text:not(.edge-side):has(> .section-title)::before,
+.bookmark-grid__card.name-text:not(.edge-side):has(> .widget-title):not(:has(> [writing]))::before,
+.bookmark-grid__card.name-text.label-section:not(.edge-side)::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--edge-w));
+    border: var(--edge-w) var(--edge-style) transparent;
+    border-color: inherit;
+    border-radius: inherit;
+    pointer-events: none;
+    clip-path: polygon(0 0, var(--gap-from, 0px) 0, var(--gap-from, 0px) calc(var(--edge-w) + 2px), var(--gap-to, 0px) calc(var(--edge-w) + 2px), var(--gap-to, 0px) 0, 100% 0, 100% 100%, 0 100%);
+}
+
 /* A border on one side only, the one a line of text starts from. */
 .bookmark-grid__section.edge-side,
 .bookmark-grid__card.edge-side:not(:has(> [writing])) {

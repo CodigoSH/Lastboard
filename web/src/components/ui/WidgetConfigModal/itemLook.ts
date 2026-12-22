@@ -4,6 +4,7 @@
  */
 import { template } from '../../dashboard/BookmarkGrid/BookmarkGrid.template';
 import boardCss from '../../dashboard/BookmarkGrid/BookmarkGrid.css' with { type: 'text' };
+import { fitNameGaps } from '../../../services/nameGap';
 import { writeLook, type Look } from '../../../services/widgetLook';
 import type { GridItem } from '../../../types';
 import type { LookPreview } from './LookForm';
@@ -99,6 +100,7 @@ export function itemPreview(host: HTMLElement, kind: ItemKind, item: () => { ite
                 max-width: none !important; max-height: none !important; aspect-ratio: auto !important; margin: 0;
                 transform: scale(${scale}); transform-origin: 0 0; animation: none !important; transition: none !important; }</style>
             <div class="stage-box">${nested ? `<div class="bookmark-grid__nested-content">${html}</div>` : html}</div>`;
+        fitNameGaps(root);
     };
 
     /** The strip of what leaves the section: each as the board draws a bookmark, smaller, with an arrow to the board. */
@@ -131,6 +133,10 @@ export function itemPreview(host: HTMLElement, kind: ItemKind, item: () => { ite
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>${cards}${more}`;
     };
 
-    const named = () => kind === 'section' && !!String(parse(item()?.item.content).title ?? '').trim();
+    // Only a name on the border has a place and a shape to choose: a section's, or a bookmark's put there.
+    const named = () => {
+        const content = parse(item()?.item.content);
+        return kind === 'section' ? !!String(content.title ?? '').trim() : content.labelPos === 'section';
+    };
     return { take: () => { if (last) paint(last); }, paint, can: () => null, named, size: () => sizes?.cells() ?? null };
 }
