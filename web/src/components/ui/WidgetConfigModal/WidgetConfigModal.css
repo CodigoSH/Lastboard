@@ -130,7 +130,7 @@ dialog[open] {
 .modal-close:hover {
     background: rgba(var(--accent-rgb), 0.1);
     transform: rotate(90deg);
-    color: var(--accent);
+    color: var(--accent-text);
     border-color: rgba(var(--accent-rgb), 0.3);
 }
 
@@ -388,7 +388,7 @@ dialog[open] {
 
 .stepper-btn:hover {
     background: rgba(var(--accent-rgb), 0.1);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 .stepper-btn:active {
@@ -478,7 +478,7 @@ dialog[open] {
 
 /* Active State */
 .tab-btn.active {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
     opacity: 1;
 }
@@ -682,7 +682,7 @@ dialog[open] {
     overflow: hidden;
     text-overflow: ellipsis;
     background: rgba(var(--accent-rgb), 0.12);
-    color: var(--accent);
+    color: var(--accent-text);
     flex-shrink: 0;
     width: fit-content;
 }
@@ -756,6 +756,11 @@ dialog[open] {
     align-items: center;
     border-radius: 4px;
     transition: color 0.2s;
+}
+
+@media (pointer: coarse) {
+    .pw-toggle { overflow: visible; }
+    .pw-toggle::before { content: ""; position: absolute; inset: -9px; }
 }
 
 .pw-toggle:hover { color: var(--text-main); }
@@ -942,7 +947,7 @@ dialog[open] {
 .zone-row:hover .row-grip,
 .row-grip:focus-visible {
     opacity: 1;
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 .row-grip:active {
@@ -1102,7 +1107,7 @@ dialog[open] {
 }
 
 .svc-test small.svc-ok {
-    color: var(--success-color);
+    color: var(--success-text);
 }
 
 .svc-test small.svc-bad {
@@ -1298,7 +1303,7 @@ dialog[open] {
 }
 
 .lim-dir[aria-pressed="true"] {
-    color: var(--accent);
+    color: var(--accent-text);
     border-color: var(--accent);
 }
 

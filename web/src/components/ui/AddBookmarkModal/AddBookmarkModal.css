@@ -80,7 +80,7 @@ dialog[open] {
 .modal-close:hover {
     background: rgba(var(--accent-rgb), 0.1);
     transform: rotate(90deg);
-    color: var(--accent);
+    color: var(--accent-text);
     border-color: rgba(var(--accent-rgb), 0.3);
 }
 
@@ -215,7 +215,7 @@ dialog[open] {
 }
 
 .tab-btn.active {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
     opacity: 1;
 }
@@ -440,7 +440,7 @@ dialog[open] {
 
 .dropdown-item.selected {
     background: rgba(var(--accent-rgb), 0.1);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 .dropdown-item svg {
@@ -501,7 +501,7 @@ dialog[open] {
 
 .btn-primary {
     background: transparent;
-    color: var(--accent);
+    color: var(--accent-text);
     border: 2px solid var(--accent);
 }
 

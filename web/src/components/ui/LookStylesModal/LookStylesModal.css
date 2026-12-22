@@ -58,7 +58,7 @@ dialog::backdrop {
 .modal-close:hover {
     background: rgba(var(--accent-rgb), 0.1);
     border-color: rgba(var(--accent-rgb), 0.3);
-    color: var(--accent);
+    color: var(--accent-text);
     transform: rotate(90deg);
 }
 
@@ -169,7 +169,7 @@ dialog::backdrop {
 }
 
 .item-action svg { width: 16px; height: 16px; }
-.item-action:hover { color: var(--accent); background: rgba(var(--accent-rgb), 0.1); }
+.item-action:hover { color: var(--accent-text); background: rgba(var(--accent-rgb), 0.1); }
 .item-action--danger:hover { color: #ef4444; background: rgba(239, 68, 68, 0.1); }
 
 @media (pointer: coarse) {

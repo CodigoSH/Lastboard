@@ -176,7 +176,7 @@ dialog::backdrop {
 .modal-close:hover {
     background: rgba(var(--accent-rgb), 0.1);
     transform: rotate(90deg);
-    color: var(--accent);
+    color: var(--accent-text);
     border-color: rgba(var(--accent-rgb), 0.3);
 }
 
@@ -264,6 +264,11 @@ dialog::backdrop {
     flex-shrink: 0;
 }
 
+@media (pointer: coarse) {
+    .pw-toggle { overflow: visible; }
+    .pw-toggle::before { content: ""; position: absolute; inset: -9px; }
+}
+
 .pw-toggle:hover {
     color: var(--text-main);
 }
@@ -314,7 +319,7 @@ dialog::backdrop {
 .stepper { display: flex; align-items: stretch; height: var(--control-h); border: 1px solid var(--border); border-radius: var(--radius-control); background: rgba(255, 255, 255, 0.05); overflow: hidden; transition: opacity 0.2s var(--ease-standard); }
 .stepper.is-off { opacity: 0.45; }
 .stepper__b { flex: none; inline-size: 44px; font-size: 18px; line-height: 1; color: var(--text-main); background: transparent; border: 0; cursor: pointer; transition: background 0.15s, color 0.15s; }
-.stepper__b:hover:not(:disabled) { background: rgba(var(--accent-rgb), 0.14); color: var(--accent); }
+.stepper__b:hover:not(:disabled) { background: rgba(var(--accent-rgb), 0.14); color: var(--accent-text); }
 .stepper__b:disabled { cursor: not-allowed; }
 .stepper__n { flex: 1; min-inline-size: 0; text-align: center; font: 600 14px var(--font-mono); color: var(--text-main); background: transparent; border: 0; border-inline: 1px solid var(--border); outline: none; appearance: textfield; -moz-appearance: textfield; }
 .stepper__n::-webkit-outer-spin-button, .stepper__n::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
@@ -411,15 +416,14 @@ dialog::backdrop {
 }
 
 .user-role-tag {
-    font-size: clamp(9px, 1.2cqi, 10px);
+    font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     padding: 2px clamp(4px, 1cqi, 6px);
     border-radius: 4px;
     background: rgba(var(--accent-rgb), 0.12);
-    /* Darkened on the light theme, where the accent on its own wash is hard to read. */
-    color: color-mix(in srgb, var(--accent) var(--bright, 100%), black);
+    color: var(--accent-text);
     width: fit-content;
 }
 
@@ -676,7 +680,7 @@ dialog::backdrop {
 }
 
 .grid-ctl__ticks span.on {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 700;
 }
 
@@ -700,23 +704,24 @@ dialog::backdrop {
 }
 
 .settings-content__avatar-container {
-    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
 }
 
 .settings-content__edit-overlay {
-    position: absolute;
-    bottom: -2px;
-    inset-inline-end: -2px;
-    background: var(--canvas);
     border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    padding: 3px 8px;
     color: var(--text-dim);
-    font-family: var(--font-mono);
-    font-size: clamp(8px, 1.1cqi, 9px);
-    padding: 1px clamp(3px, 0.8cqi, 4px);
-    border-radius: 2px;
-    text-transform: uppercase;
-    /* One line: the label is wider than the avatar it sits on, and broke in two. */
+    font-size: 11px;
+    line-height: 1.3;
     white-space: nowrap;
+}
+
+.settings-content__avatar-container:hover .settings-content__edit-overlay {
+    color: var(--text-main);
 }
 
 .settings-content__profile-name {
@@ -1138,7 +1143,7 @@ button {
     align-items: center;
     gap: 6px;
     background: rgba(var(--accent-rgb), 0.1);
-    color: var(--accent);
+    color: var(--accent-text);
     border: 1px solid rgba(var(--accent-rgb), 0.2);
     padding: 4px 10px;
     border-radius: var(--radius-pill);
@@ -1261,7 +1266,7 @@ button {
 .about-attn__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .about-attn__label { font: 600 10.5px/1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
 .about-attn--warn .about-attn__top svg, .about-attn--warn .about-attn__count { color: var(--warning-color); }
-.about-attn--info .about-attn__top svg, .about-attn--info .about-attn__count { color: var(--accent); }
+.about-attn--info .about-attn__top svg, .about-attn--info .about-attn__count { color: var(--accent-text); }
 .about-attn--ok .about-attn__top svg { color: var(--success-color); }
 .about-attn__main { display: flex; align-items: flex-start; gap: 18px; }
 .about-attn__count { font-size: 30px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -1269,9 +1274,9 @@ button {
 .about-attn__item { overflow-wrap: anywhere; }
 .about-attn__more { font-weight: 500; color: var(--text-dim); }
 .about-attn__foot { display: flex; justify-content: flex-end; }
-.about-attn__see { display: inline-flex; align-items: center; gap: 2px; font: 600 11px/1.3 var(--font-mono); letter-spacing: 0.04em; color: var(--accent); }
+.about-attn__see { display: inline-flex; align-items: center; gap: 2px; font: 600 11px/1.3 var(--font-mono); letter-spacing: 0.04em; color: var(--accent-text); }
 .about-attn__see svg { transform: scaleX(var(--rtl-flip, 1)); }
-.about-attn__ok { margin: 0; font-size: 18px; font-weight: 700; color: var(--success-color); }
+.about-attn__ok { margin: 0; font-size: 18px; font-weight: 700; color: var(--success-text); }
 .about-attn__sub { margin: 0; font: 500 11px/1.4 var(--font-mono); color: var(--text-dim); }
 
 /* A state as a dot: the tone of an item, or whether a setting is on. Off is grey, not red: off is a choice. */
@@ -1299,7 +1304,7 @@ button {
 .about-need__mark { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border: 1px solid var(--border); border-radius: 6px; color: var(--text-dim); }
 .about-need--bad .about-need__mark { color: var(--danger-color); border-color: rgba(var(--danger-rgb), 0.4); background: rgba(var(--danger-rgb), 0.08); }
 .about-need--warn .about-need__mark { color: var(--warning-color); border-color: rgba(var(--warning-rgb), 0.4); background: rgba(var(--warning-rgb), 0.08); }
-.about-need--info .about-need__mark { color: var(--accent); }
+.about-need--info .about-need__mark { color: var(--accent-text); }
 .about-need__text { display: grid; gap: 3px; min-width: 0; font-size: 12.5px; color: var(--text-dim); overflow-wrap: anywhere; }
 .about-need__text b { font-size: 13px; font-weight: 600; color: var(--text-main); }
 .about-need__fix { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-start: 4px; }
@@ -1307,11 +1312,11 @@ button {
 .about-code__copy { display: inline-grid; place-items: center; flex: none; inline-size: 24px; block-size: 24px; padding: 0; border: 1px solid var(--border); border-radius: 5px; background: var(--surface-dim); color: var(--text-dim); cursor: pointer; }
 .about-code__copy:hover, .about-code__copy:focus-visible { color: var(--text-main); border-color: var(--text-dim); }
 .about-code__ok { display: none; }
-.about-code__copy--done { color: var(--success-color); border-color: var(--success-color); }
+.about-code__copy--done { color: var(--success-text); border-color: var(--success-color); }
 .about-code__copy--done .about-code__ic { display: none; }
 .about-code__copy--done .about-code__ok { display: inline-grid; }
 .about-need__fix code { user-select: all; overflow-wrap: anywhere; padding: 1px 6px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface-dim); font: 500 11px/1.5 var(--font-mono); color: var(--text-main); }
-.about-need__link { display: inline-flex; align-items: center; gap: 2px; font: 600 11px/1.3 var(--font-mono); letter-spacing: 0.04em; color: var(--accent); text-decoration: none; }
+.about-need__link { display: inline-flex; align-items: center; gap: 2px; font: 600 11px/1.3 var(--font-mono); letter-spacing: 0.04em; color: var(--accent-text); text-decoration: none; }
 .about-need__link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* The details dialog: a group's name over a card of label and value lines, a bar under a value that has one. */
@@ -1580,7 +1585,7 @@ input:checked+.slider:before {
     white-space: nowrap;
 }
 
-.px-row__note--up { color: var(--success-color); }
+.px-row__note--up { color: var(--success-text); }
 /* Why a host failed can be a whole sentence, and its end is what to do about it. */
 .px-row__note--bad {
     color: var(--danger-color);
@@ -1645,7 +1650,7 @@ input:checked+.slider:before {
     height: 18px;
     border-radius: 50%;
     border: 1px solid rgba(var(--accent-rgb), 0.5);
-    color: var(--accent);
+    color: var(--accent-text);
     font-size: 10px;
     letter-spacing: 0;
 }
@@ -1752,7 +1757,7 @@ input:checked+.slider:before {
     font-size: 10px;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: var(--accent);
+    color: var(--accent-text);
     padding-bottom: 4px;
     border-bottom: 1px solid var(--border);
 }
@@ -1841,7 +1846,7 @@ input:checked+.slider:before {
 
 .user-dialog__list.is-can li::before {
     content: '✓';
-    color: var(--success-color, #22c55e);
+    color: var(--success-text);
 }
 
 .user-dialog__list.is-cannot li {
@@ -2001,9 +2006,17 @@ dialog .settings-content__action-info p { max-width: none; }
     min-width: 0;
     text-overflow: clip;
 }
+/* A finger gets 44px around the mark; nothing drawn changes. */
+@media (pointer: coarse) {
+    .tip::before {
+        content: "";
+        position: absolute;
+        inset: -13px;
+    }
+}
 .tip:hover,
-.tip.open { color: var(--accent); }
-.tip:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.45); color: var(--accent); }
+.tip.open { color: var(--accent-text); }
+.tip:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.45); color: var(--accent-text); }
 .tip-text {
     display: none;
     position: absolute;

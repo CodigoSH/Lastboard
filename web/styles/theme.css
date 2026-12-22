@@ -30,6 +30,8 @@
     --accent: #e8520e;
     --accent-alt: #c2410c;
     --accent-rgb: 232, 82, 14;
+    /* The accent where it is something to read; the accent itself stays for borders and fills. See the end of the sheet. */
+    --accent-text: color-mix(in srgb, var(--accent) 70%, black);
     /* How much a pale colour chosen for a widget keeps of itself: deepened on light, whole on dark. */
     --bright: 70%;
 
@@ -94,6 +96,7 @@
     --danger-rgb: 220, 38, 38;
     --success-color: #16a34a;
     --success-rgb: 22, 163, 74;
+    --success-text: #157a3a;
     --warning-color: #ea580c;
     --warning-rgb: 234, 88, 12;
     --info-color: #0284c7;
@@ -157,6 +160,7 @@
     --off-veil: rgba(0, 0, 0, 0.42);
 
     /* Accents */
+    --accent-text: color-mix(in srgb, var(--accent) 70%, white);
     --bright: 100%;
     --accent-rgb: 232, 82, 14;
     /* Default fallback, overridden by JS */
@@ -218,6 +222,7 @@
     --danger-rgb: 248, 113, 113;
     --success-color: #4ade80;
     --success-rgb: 74, 222, 128;
+    --success-text: #4ade80;
     --warning-color: #fb923c;
     --warning-rgb: 251, 146, 60;
     --info-color: #38bdf8;
@@ -341,4 +346,12 @@ body::before {
 
 :root[dir="rtl"] {
     --rtl-flip: -1;
+}
+
+/* The accent as text. Any colour can be the accent, so its lightness is held where it reads (4.5:1 on a card, and
+   on the accent's own wash for the ones offered) and its hue kept; the strongest colours give up a little chroma,
+   which the screen could not show at that lightness anyway. Without support, the plain mix set above stands. */
+@supports (color: oklch(from red l c h)) {
+    :root { --accent-text: oklch(from var(--accent) min(l, 0.50) min(c, 0.15) h); }
+    :root.dark-mode { --accent-text: oklch(from var(--accent) max(l, 0.72) min(c, 0.15) h); }
 }

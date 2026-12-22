@@ -1268,7 +1268,7 @@ export const updateStatusTemplate = (isAdmin: boolean, updateInfo: any) => {
     }
 
     return `
-        <div style="color: var(--success-color); font-size: 14px; display: flex; align-items: center; gap: 8px; font-weight: 500;">
+        <div style="color: var(--success-text); font-size: 14px; display: flex; align-items: center; gap: 8px; font-weight: 500;">
             <svg viewBox="0 0 24 24" style="width: 20px; height: 20px; fill: currentColor;"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
             <span>${i18n.t('settings.up_to_date')}</span>
         </div>

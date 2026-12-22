@@ -41,7 +41,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(8px); }
 }
 .close-btn svg { inline-size: 16px; block-size: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; }
 .close-btn:hover, .close-btn:focus-visible {
-    background: rgba(var(--accent-rgb), 0.1); transform: rotate(90deg); color: var(--accent); border-color: rgba(var(--accent-rgb), 0.3); outline: none;
+    background: rgba(var(--accent-rgb), 0.1); transform: rotate(90deg); color: var(--accent-text); border-color: rgba(var(--accent-rgb), 0.3); outline: none;
 }
 
 /* ── Fields: the same inputs and the same dropdowns wherever they are ─────── */
@@ -75,7 +75,7 @@ app-select { --select-height: 36px; --select-padding: 0 12px; --select-font-size
     block-size: 36px; padding: 0 12px; font: 600 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;
     color: var(--text-dim); background: transparent; border: 1px solid var(--card-border); border-radius: 10px; transition: all 0.2s;
 }
-.tool:hover { color: var(--accent); border-color: rgba(var(--accent-rgb), 0.4); background: rgba(var(--accent-rgb), 0.06); }
+.tool:hover { color: var(--accent-text); border-color: rgba(var(--accent-rgb), 0.4); background: rgba(var(--accent-rgb), 0.06); }
 .tool[hidden] { display: none; }
 
 /* ── The services, in the house's own box: a frame whose name is a pill on its border ── */
@@ -109,7 +109,7 @@ app-select { --select-height: 36px; --select-padding: 0 12px; --select-font-size
 .head__line { display: flex; align-items: center; gap: 10px; }
 .head__title { font: 700 11px/1 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-main); }
 .head__count {
-    min-inline-size: 22px; padding: 3px 7px; text-align: center; font: 700 10.5px/1 var(--font-mono); color: var(--accent);
+    min-inline-size: 22px; padding: 3px 7px; text-align: center; font: 700 10.5px/1 var(--font-mono); color: var(--accent-text);
     background: rgba(var(--accent-rgb), 0.1); border: 1px solid rgba(var(--accent-rgb), 0.3); border-radius: var(--radius-pill);
 }
 .head__sel { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 10px; font: 600 11px/1 var(--font-mono); letter-spacing: 0.04em; color: var(--text-dim); }
@@ -128,7 +128,7 @@ app-select { --select-height: 36px; --select-padding: 0 12px; --select-font-size
 .addr__edit { display: inline-flex; align-items: center; gap: 8px; flex: 1 1 220px; min-inline-size: 0; }
 .addr__edit > span { font: 600 10.5px/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; flex: none; }
 .addr__edit input { block-size: 30px !important; }
-.tool--text { block-size: 24px; padding: 0 8px; border-color: transparent; color: var(--accent); }
+.tool--text { block-size: 24px; padding: 0 8px; border-color: transparent; color: var(--accent-text); }
 .head__addr .tool { block-size: 28px; }
 .head__hint svg { flex: none; inline-size: 15px; block-size: 15px; margin-block-start: 1px; stroke: var(--warning-color); fill: none; stroke-width: 2; stroke-linecap: round; }
 
@@ -230,10 +230,10 @@ button.face:hover .face__edit, button.face:focus-visible .face__edit { opacity: 
 .chip { flex: 0 1 auto; min-inline-size: 0; max-inline-size: 100%; display: block; line-height: 18px; overflow-wrap: anywhere; white-space: normal; block-size: auto; min-block-size: 20px; padding-block: 1px; }
 .row__health:empty { display: none; }
 .row__health::before { content: ''; inline-size: 6px; block-size: 6px; border-radius: 50%; background: currentColor; flex: none; }
-.row__health[data-h="up"] { color: var(--success-color); border-color: rgba(var(--success-rgb), 0.4); background: rgba(var(--success-rgb), 0.1); }
+.row__health[data-h="up"] { color: var(--success-text); border-color: rgba(var(--success-rgb), 0.4); background: rgba(var(--success-rgb), 0.1); }
 .row__health[data-h="down"] { color: var(--warning-color); border-color: rgba(var(--warning-rgb), 0.4); background: rgba(var(--warning-rgb), 0.1); }
 .row__health[data-h=""] { display: none; }
-.chip--linked { color: var(--accent); border-color: rgba(var(--accent-rgb), 0.45); background: rgba(var(--accent-rgb), 0.09); }
+.chip--linked { color: var(--accent-text); border-color: rgba(var(--accent-rgb), 0.45); background: rgba(var(--accent-rgb), 0.09); }
 
 /* What can be done with it is said with words, and only when the row is touched or focused. */
 .row__actions { display: flex; align-items: center; gap: 4px; opacity: 0; transition: opacity 0.2s; }
@@ -243,7 +243,7 @@ button.face:hover .face__edit, button.face:focus-visible .face__edit { opacity: 
     padding: 6px 10px; font: 600 11px/1 var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; cursor: pointer;
     color: var(--text-dim); background: var(--input-bg); border: 1px solid var(--input-border); border-radius: var(--radius); transition: all 0.2s;
 }
-.act:hover, .act:focus-visible { color: var(--accent); border-color: rgba(var(--accent-rgb), 0.45); background: rgba(var(--accent-rgb), 0.08); outline: none; }
+.act:hover, .act:focus-visible { color: var(--accent-text); border-color: rgba(var(--accent-rgb), 0.45); background: rgba(var(--accent-rgb), 0.08); outline: none; }
 @media (hover: none) { .row__actions { opacity: 1; } }
 
 /* Its fields, folded away until it is edited. */
@@ -298,8 +298,8 @@ app-select.alt { flex: none; inline-size: 38px; --select-padding: 0 10px; --sele
 .status { display: inline-flex; align-items: center; gap: 6px; min-inline-size: 0; font: 600 11.5px/1.2 var(--font-sans, inherit); letter-spacing: 0; text-transform: none; text-align: end; color: var(--text-dim); }
 .status:empty { display: none; }
 .status__dot { flex: none; inline-size: 7px; block-size: 7px; border-radius: 50%; background: currentColor; }
-.status--exists { color: var(--accent); }
-.status--free { color: var(--success-color); }
+.status--exists { color: var(--accent-text); }
+.status--free { color: var(--success-text); }
 .status--mixed { color: var(--warning-color); }
 
 /* The preview: the board's own section — a box with its name on the border — and a tile for each bookmark that will be in it. */
@@ -334,13 +334,13 @@ app-select.alt { flex: none; inline-size: 38px; --select-padding: 0 10px; --sele
     block-size: 30px; padding: 0 10px; font: 600 11px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; cursor: pointer;
     color: var(--text-dim); background: transparent; border: 1px solid var(--card-border); border-radius: 10px; transition: all 0.2s;
 }
-.link:hover { color: var(--accent); border-color: rgba(var(--accent-rgb), 0.4); background: rgba(var(--accent-rgb), 0.06); }
+.link:hover { color: var(--accent-text); border-color: rgba(var(--accent-rgb), 0.4); background: rgba(var(--accent-rgb), 0.06); }
 .btn {
     block-size: 38px; padding: 0 20px; font: 600 12.5px/1 var(--font-sans, inherit); letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; white-space: nowrap;
     color: var(--text-main); background: transparent; border: 1px solid var(--border); border-radius: var(--radius); transition: all 0.2s;
 }
 .btn:hover { border-color: rgba(var(--accent-rgb), 0.45); }
-.btn--primary { color: var(--accent); border: 2px solid var(--accent); }
+.btn--primary { color: var(--accent-text); border: 2px solid var(--accent); }
 .btn--primary:hover { background: rgba(var(--accent-rgb), 0.1); }
 .btn:active { transform: translateY(1px); }
 .btn:disabled { opacity: 0.45; cursor: default; }

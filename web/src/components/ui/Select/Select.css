@@ -69,7 +69,7 @@
 :host([open]) .select-icon {
     transform: rotate(180deg);
     opacity: 1;
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 /* Dropdown Menu - positioned absolutely within wrapper */
@@ -184,7 +184,7 @@
 }
 
 .select-option.selected {
-    color: var(--accent);
+    color: var(--accent-text);
     background: rgba(var(--accent-rgb), 0.1);
     font-weight: 500;
 }

@@ -56,7 +56,7 @@ dialog[open] {
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--accent-text);
     background: rgba(var(--accent-rgb), 0.12);
     border: 1px solid rgba(var(--accent-rgb), 0.3);
     border-radius: var(--radius-pill);
@@ -99,7 +99,7 @@ dialog[open] {
 .modal-close:hover {
     background: rgba(var(--accent-rgb), 0.1);
     transform: rotate(90deg);
-    color: var(--accent);
+    color: var(--accent-text);
     border-color: rgba(var(--accent-rgb), 0.3);
 }
 
@@ -124,7 +124,7 @@ dialog[open] {
 }
 
 .versions__to {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 700;
 }
 

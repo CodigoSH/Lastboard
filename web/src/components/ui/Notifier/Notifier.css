@@ -86,7 +86,7 @@
     background: transparent;
     border: none;
     cursor: pointer;
-    color: var(--accent);
+    color: var(--accent-text);
     font: inherit;
     font-weight: 600;
     padding: 4px 8px;

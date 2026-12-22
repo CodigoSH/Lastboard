@@ -959,7 +959,7 @@
 /* Label: never shrinks, always visible */
 .bookmark-grid__nested-content .bookmark-grid__label {
     flex-shrink: 0;
-    font-size: clamp(9px, 9cqi, 14px);
+    font-size: clamp(11px, 9cqi, 14px);
 }
 
 /* ═══════════════════════════════════════════════════════════════

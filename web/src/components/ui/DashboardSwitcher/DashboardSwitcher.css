@@ -26,7 +26,7 @@
 }
 
 .switcher-trigger.active {
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 .switcher-icon {

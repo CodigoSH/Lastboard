@@ -370,7 +370,7 @@ dialog.dialog--side .actions app-button {
 
 .look-size__btn svg { width: 22px; height: 22px; }
 .look-size__btn:hover { border-color: rgba(var(--accent-rgb), 0.5); color: var(--text-main); }
-.look-size__btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.look-size__btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-text); }
 
 /* Every size the board allows, as cells: the ones the size takes are filled, the ones under the pointer are lit. */
 .look-size__row {
@@ -544,7 +544,7 @@ dialog.dialog--side .actions app-button {
 }
 
 .look-size__tool svg { width: 15px; height: 15px; }
-.look-size__tool:hover { border-color: var(--accent); color: var(--accent); background: rgba(var(--accent-rgb), 0.12); }
+.look-size__tool:hover { border-color: var(--accent); color: var(--accent-text); background: rgba(var(--accent-rgb), 0.12); }
 .look-size__tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .look-size__tool[hidden] { display: none; }
 

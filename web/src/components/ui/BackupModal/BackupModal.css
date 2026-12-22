@@ -68,7 +68,7 @@ dialog[open] {
 .modal-close:hover {
     background: rgba(var(--accent-rgb), 0.1);
     transform: rotate(90deg);
-    color: var(--accent);
+    color: var(--accent-text);
     border-color: rgba(var(--accent-rgb), 0.3);
 }
 
@@ -130,6 +130,11 @@ dialog[open] {
     border-radius: 4px;
     transition: color 0.2s;
     flex-shrink: 0;
+}
+
+@media (pointer: coarse) {
+    .pw-toggle { overflow: visible; }
+    .pw-toggle::before { content: ""; position: absolute; inset: -9px; }
 }
 
 .pw-toggle:hover {

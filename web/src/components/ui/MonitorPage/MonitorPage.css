@@ -48,7 +48,7 @@
 @keyframes mmenu-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .mmenu { animation: none; } }
 .mmenu__i { text-align: start; padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--text-main); }
-.mmenu__i:hover, .mmenu__i:focus-visible { background: rgba(var(--accent-rgb), 0.12); color: var(--accent); outline: none; }
+.mmenu__i:hover, .mmenu__i:focus-visible { background: rgba(var(--accent-rgb), 0.12); color: var(--accent-text); outline: none; }
 .mmenu__sep { block-size: 1px; margin: 4px 2px; background: var(--card-border); }
 .mmenu__c { display: flex; gap: 6px; padding: 4px; }
 .mmenu__c input {

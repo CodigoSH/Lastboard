@@ -327,7 +327,7 @@ app-avatar img {
 }
 
 .tab-btn.active {
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 .tab-btn.active::after {

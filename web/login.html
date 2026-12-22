@@ -138,6 +138,11 @@
             transition: color 0.2s;
         }
 
+        @media (pointer: coarse) {
+            .pw-toggle { overflow: visible; }
+            .pw-toggle::before { content: ""; position: absolute; inset: -9px; }
+        }
+
         .pw-toggle:hover { color: var(--text-main); }
 
         #twoFactorForm .auth-title { margin-top: 8px; text-align: center; }
