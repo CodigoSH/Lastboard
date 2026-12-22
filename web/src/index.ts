@@ -412,6 +412,8 @@ window.addEventListener('drawer-open', () => {
     surfaces.note('drawer', true);
     drawerNav.open({ tab: drawer.section ?? '', sel: null });
     if (topbar) topbar.setState({ drawerOpen: true });
+    // The board is blurred behind the window: Tab must not walk out of the settings and into it.
+    document.querySelector('.main-content')?.toggleAttribute('inert', true);
 });
 // Another section of Preferences changes what the address says, and takes no step of its own.
 window.addEventListener('drawer-section', (e: Event) => {
@@ -421,6 +423,7 @@ window.addEventListener('drawer-close', () => {
     surfaces.note('drawer', false);
     drawerNav.close();
     if (topbar) topbar.setState({ drawerOpen: false });
+    document.querySelector('.main-content')?.toggleAttribute('inert', false);
 });
 window.addEventListener('popstate', (e: PopStateEvent) => {
     const effect = drawerNav.pop(e.state);

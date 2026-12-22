@@ -168,8 +168,8 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     font-family: var(--font-mono);
-    font-size: clamp(9px, 1.2cqi, 10px);
-    color: color-mix(in srgb, var(--accent) var(--bright, 100%), black);
+    font-size: 11px;
+    color: var(--accent-text);
     text-transform: uppercase;
     letter-spacing: 0.1em;
     background: rgba(var(--accent-rgb), 0.1);
@@ -186,7 +186,7 @@
 
 .right-drawer__section-label {
     font-family: var(--font-mono);
-    font-size: clamp(9px, 1.2cqi, 10px);
+    font-size: 11px;
     color: var(--text-dim);
     padding: 0 clamp(12px, 2cqi, 16px) clamp(6px, 1.2cqi, 8px);
     text-transform: uppercase;
@@ -202,9 +202,16 @@
     gap: 2px;
 }
 
+/* Every entry is a <button>, the way out included, so a keyboard reaches them all: these are the resets
+   a button does not inherit. */
 .right-drawer__menu-item {
+    background: none;
+    border: none;
+    font-family: inherit;
+    text-align: start;
     display: flex;
     align-items: center;
+    flex-shrink: 0;
     gap: clamp(8px, 2cqi, 12px);
     padding: clamp(8px, 1.8cqi, 10px) clamp(12px, 2.5cqi, 16px);
     color: var(--text-dim);
@@ -226,11 +233,13 @@
     color: var(--text-main);
     background: var(--surface-active);
     border-inline-end: 2px solid var(--accent);
-    border-radius: 6px 0 0 6px;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
     margin-inline-end: 0;
 }
 
 .right-drawer__menu-item svg {
+    flex-shrink: 0;
     width: clamp(16px, 3cqi, 18px);
     height: clamp(16px, 3cqi, 18px);
     stroke: currentColor;
@@ -247,19 +256,9 @@
     border-top: 1px solid var(--border);
 }
 
-/* The way out is a <button> while every other entry is an <a>, so it needs the
-   resets a button does not inherit. They lived in a `style` attribute on the
-   element, and that attribute carried `padding: 0` — which beat the padding
-   every other menu item gets. On a phone, where the label is hidden and only
-   the icon remains, that left a 16x16 target: a quarter of the 44px a finger
-   needs, for the one control somebody opens this drawer to find.
-   Here instead, where the cascade can be read. */
-button.right-drawer__menu-item {
-    background: none;
-    border: none;
-    font-family: inherit;
-    width: 100%;
-    text-align: start;
+.right-drawer__menu-item:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
 }
 
 .right-drawer__menu-item--logout {
@@ -272,6 +271,7 @@ button.right-drawer__menu-item {
 
 /* "New update!" beside About in the menu. */
 .right-drawer__update {
+    margin-inline-start: auto;
     font-size: 10px;
     font-weight: 600;
     color: var(--danger-color);

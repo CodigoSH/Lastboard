@@ -20,7 +20,6 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    outline: none;
     box-sizing: border-box;
     padding: 0 16px;
     white-space: nowrap;
@@ -44,14 +43,19 @@
 /* Variant: Primary */
 .btn--primary {
     background: transparent;
-    color: var(--accent);
+    color: var(--accent-text);
     border: 2px solid var(--accent);
 }
 
 .btn--primary:hover {
     background: rgba(var(--accent-rgb), 0.1);
-    color: var(--accent);
+    color: var(--accent-text);
     border-color: var(--accent);
+}
+
+.btn:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
 }
 
 .btn:active {
@@ -68,12 +72,12 @@
 /* Variant: Danger (same style as Primary for consistency) */
 .btn--danger {
     background: transparent;
-    color: var(--accent);
+    color: var(--accent-text);
     border: 2px solid var(--accent);
 }
 
 .btn--danger:hover {
     background: rgba(var(--accent-rgb), 0.1);
-    color: var(--accent);
+    color: var(--accent-text);
     border-color: var(--accent);
 }

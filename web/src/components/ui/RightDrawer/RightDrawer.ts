@@ -104,7 +104,10 @@ class RightDrawer extends HTMLElement {
 
     /** The band has no width until the panel is on screen. */
     private measureOnOpen() {
-        requestAnimationFrame(this.updateBandFade);
+        requestAnimationFrame(() => {
+            this.revealSelected();
+            this.updateBandFade();
+        });
         setTimeout(this.updateBandFade, 450);
     }
 
@@ -166,7 +169,10 @@ class RightDrawer extends HTMLElement {
                 'right-drawer__menu-item--active',
                 el.dataset.section === this.selectedSection
             );
+            if (el.dataset.section === this.selectedSection) el.setAttribute('aria-current', 'true');
+            else el.removeAttribute('aria-current');
         });
+        this.revealSelected();
 
         const panel = root.querySelector('.right-drawer__content-panel');
         const body = root.querySelector('.right-drawer__content-body');
@@ -183,6 +189,21 @@ class RightDrawer extends HTMLElement {
                 body.innerHTML = `<settings-content section="${this.selectedSection}"></settings-content>`;
             }
         }
+    }
+
+    /**
+     * On a narrow window the menu is a band that scrolls sideways, and an address can open a section that
+     * sits off its edge. Only the band is moved: scrollIntoView would scroll the page behind as well.
+     */
+    private revealSelected() {
+        const body = this.shadowRoot?.querySelector<HTMLElement>('.right-drawer__body');
+        const item = body?.querySelector<HTMLElement>('.right-drawer__menu-item--active');
+        if (!body || !item || body.scrollWidth <= body.clientWidth) return;
+        const view = body.getBoundingClientRect();
+        const box = item.getBoundingClientRect();
+        if (box.left >= view.left && box.right <= view.right) return;
+        // Physical both ways, so it holds in a mirrored page too.
+        body.scrollBy({ left: box.left + box.width / 2 - (view.left + view.width / 2) });
     }
 
     async performLogout() {
@@ -298,12 +319,18 @@ class RightDrawer extends HTMLElement {
             this.render();
             return;
         }
+        // The rewrite takes the focused entry and the place the band was scrolled to with it.
+        const focused = (this.shadowRoot?.activeElement as HTMLElement | null)?.dataset.section;
+        const scrolled = panel.querySelector('.right-drawer__body')?.scrollLeft ?? 0;
         panel.innerHTML = panelInnerTemplate({
             user: this.currentUser(),
             isOpen: this.isOpen,
             selectedSection: this.selectedSection,
             updateAvailable: this.updateAvailable
         });
+        const band = panel.querySelector('.right-drawer__body');
+        if (band) band.scrollLeft = scrolled;
+        if (focused) panel.querySelector<HTMLElement>(`[data-section="${focused}"]`)?.focus({ preventScroll: true });
         // A language change rewrites the band, so the old node's listener went
         // with it and the ends it measured no longer exist.
         this.watchBandOverflow();
