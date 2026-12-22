@@ -121,8 +121,11 @@
 .right-drawer__content-body {
     flex: 1;
     overflow-y: auto;
+    /* Its bar has a place of its own, so a page that grows past the window does not get narrower. */
+    scrollbar-gutter: stable;
     overscroll-behavior: contain;
-    padding: 28px 32px 40px;
+    padding-block: 28px 40px;
+    padding-inline: 32px 23px;
 }
 
 .right-drawer__header {

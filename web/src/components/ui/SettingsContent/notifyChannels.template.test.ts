@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { NotifyChannel } from '../../../services/notifyChannelList';
-import { channelKinds, channelModalHtml, channelNote, channelRowHtml, channelsCardHtml, channelTitle, typeLabel, type RowContext, type T } from './notifyChannels.template';
+import { headHtml } from './pageParts.template';
+import { channelKinds, channelModalHtml, channelNote, channelRowHtml, channelsHead, channelsRowsHtml, channelTitle, typeLabel, type RowContext, type T } from './notifyChannels.template';
 
 // The text comes back as its key and what went into it, so a test reads what the screen would say.
 const t: T = (key, params) => `[${key}${params ? ':' + JSON.stringify(params) : ''}]`;
@@ -60,9 +61,14 @@ describe('a channel on its row', () => {
     });
 });
 
-describe('the card of channels', () => {
+describe('the page of channels', () => {
     const view = (channels: NotifyChannel[], o: { max?: number; monitoringOn?: boolean } = {}) =>
-        channelsCardHtml({ channels, max: o.max ?? 10, monitoringOn: o.monitoringOn ?? true }, t, ctx);
+        page(channels, o).html;
+    const page = (channels: NotifyChannel[], o: { max?: number; monitoringOn?: boolean } = {}) => {
+        const v = { channels, max: o.max ?? 10, monitoringOn: o.monitoringOn ?? true };
+        const head = channelsHead(v, t, ctx);
+        return { head, html: headHtml({ section: 'notifications', ...head }) + channelsRowsHtml(v, t, ctx) };
+    };
 
     test('offers to add one, and says there are none when there are none', () => {
         const html = view([]);
@@ -100,6 +106,20 @@ describe('the card of channels', () => {
         expect(view([ch({ enabled: false }), ch({ id: 'b' })])).not.toContain('[notify.all_off]');
         expect(view([])).not.toContain('[notify.all_off]');
     });
+
+    test('names in its head the ones that do not deliver, before anything else', () => {
+        const bad = ch({ id: 'b', name: 'Phone', last: { at: 1, ok: false, error: 'timeout' } });
+        const { head } = page([ch(), bad], { monitoringOn: false });
+        expect(head.tone).toBe('bad');
+        expect(head.note).toBe('[notify.failing:{"names":"Phone"}]');
+    });
+
+    test('says it is ready only when alerts can really go out', () => {
+        expect(page([ch()]).head).toMatchObject({ tone: 'ok', note: '[notify.ready]' });
+        expect(page([ch()], { monitoringOn: false }).head).toMatchObject({ tone: 'warn', note: '[settings.monitoring_off]' });
+        expect(page([ch({ enabled: false })]).head.tone).toBe('warn');
+        expect(page([]).head.tone).toBe('idle');
+    });
 });
 
 describe('the window of a channel', () => {
@@ -132,11 +152,11 @@ describe('what a channel says it carries', () => {
     const t: T = (k: string) => `[${k}]`;
     test('the usual says nothing, so a list that never chose does not grow a line each', () => {
         expect(channelKinds({ alerts: true, updates: false }, t)).toBe('');
-        expect(channelRowHtml(ch(), 0, t, ctx)).not.toContain('px-row__kinds');
+        expect(channelRowHtml(ch(), 0, t, ctx)).not.toContain('set-row__kinds');
     });
     test('one that also carries the notice of a new version says both', () => {
         expect(channelKinds({ alerts: true, updates: true }, t)).toBe('[notify.kind_alerts] · [notify.kind_updates]');
-        expect(channelRowHtml(ch({ updates: true }), 0, t, ctx)).toContain('px-row__kinds');
+        expect(channelRowHtml(ch({ updates: true }), 0, t, ctx)).toContain('set-row__kinds');
     });
     test('one that carries only versions, or no longer alerts, says what is left', () => {
         expect(channelKinds({ alerts: false, updates: true }, t)).toBe('[notify.kind_updates]');

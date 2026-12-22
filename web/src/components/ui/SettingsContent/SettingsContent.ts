@@ -11,7 +11,8 @@ import { apiService } from '../../../services/apiService';
 import { importService } from '../../../services/importService';
 import { ImportTooLargeError } from '../../../services/importPlan';
 import { attentionCardHtml, attentionListHtml, beyondUpdate, heroButtonHtml, heroState, heroTextHtml, serverBoxHtml, serverDialogHtml, supportText, type AttentionItem, type ServerDetails } from './aboutPanel.template';
-import { aboutFmt, aboutT, accountTemplate, deviceName, sessionsListTemplate, type SessionsView, type TwoFactorView, twoFactorIdle, type PasskeysView, passkeysIdle, themeTemplate, personalizationTemplate, columnsShare, MIN_COLUMNS, MAX_COLUMNS, usersTemplate, advancedTemplate, dataTemplate, monitoringTemplate, notificationsTemplate, proxmoxTemplate, dockerTemplate, aboutTemplate, type PxSettingsHost, type PxHostStatus, type DockerRowStatus } from './SettingsContent.template';
+import { aboutFmt, aboutT, accountTemplate, deviceName, sessionsListTemplate, type SessionsView, type TwoFactorView, twoFactorIdle, type PasskeysView, passkeysIdle, themeTemplate, personalizationTemplate, columnsShare, MIN_COLUMNS, MAX_COLUMNS, usersTemplate, advancedTemplate, dataTemplate, monitoringTemplate, notificationsTemplate, proxmoxTemplate, dockerTemplate, aboutTemplate, ACCENTS, personalizationNote, servicesIdle, type PxSettingsHost, type PxHostStatus, type DockerRowStatus, type ServicesView, type UserRow, type UsersStatus } from './SettingsContent.template';
+import { fetchMonitorOverview } from '../../../services/monitorOverview';
 import { askProxmox } from '../../../services/proxmoxApi';
 import { sameHostUrl } from '../../../services/proxmoxMatch';
 import { User, UserPreferences } from '../../../types';
@@ -47,9 +48,19 @@ import css from './SettingsContent.css' with { type: 'text' };
 const currentEngine = (group: HTMLElement | null): DockerEngine =>
     group?.querySelector<HTMLElement>('[data-engine].active')?.dataset.engine === 'podman' ? 'podman' : 'docker';
 
+/** How to find again, once the section is drawn anew, the control the keyboard is on. */
+function selectorOf(el: HTMLElement | null | undefined): string {
+    if (!el) return '';
+    if (el.id) return `#${el.id}`;
+    const data = Object.entries(el.dataset ?? {}).filter(([k]) => ['action', 'change', 'step', 'theme', 'color', 'fold', 'index', 'file', 'userId'].includes(k));
+    return el.dataset?.action || el.dataset?.change
+        ? data.map(([k, v]) => `[data-${k.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}="${CSS.escape(v ?? '')}"]`).join('') : '';
+}
+
 class SettingsContent extends HTMLElement {
     private prefs: UserPreferences;
-    private users: User[] = [];
+    private users: Array<User & UserRow> = [];
+    private usersStatus: UsersStatus = 'idle';
     /** The account dialog's choice, kept here and painted into it. */
     private userGrants: Grants = { ...PROFILES[DEFAULT_PROFILE] };
     private userProfile: ProfileName = DEFAULT_PROFILE;
@@ -63,6 +74,7 @@ class SettingsContent extends HTMLElement {
     private pendingIcons = 0;
     /** Bookmarks of mine already served from this instance. */
     private localIcons = 0;
+    private iconsKnown = false;
     private storingIcons = false;
     private importFormat = 'auto';
     private monitoring: {
@@ -94,8 +106,10 @@ class SettingsContent extends HTMLElement {
     private monitoringFailed = false;
     /** The account's push devices and whether this browser can be one. Loaded only when the alert channel is Push. */
     private push: PushView = pushIdle;
-    /** Whether the advanced wording of the alerts is unfolded: kept here because the panel is redrawn on every save. */
-    private alertTextsOpen = false;
+    /** The rows that are open: kept here because the panel is redrawn on every save. */
+    private folds = new Set<string>();
+    /** How the monitored services stand, for the head of Monitoring. */
+    private services: ServicesView = servicesIdle;
     /**
      * Bumped once a save is answered, so a slower GET that started earlier cannot
      * land afterwards and paint the state the user just changed. Until then, what
@@ -167,12 +181,6 @@ class SettingsContent extends HTMLElement {
     private setupDelegation() {
         const root = this.shadowRoot!;
 
-        // A fold's `toggle` does not bubble, so it is heard on the way down.
-        root.addEventListener('toggle', (e) => {
-            const fold = e.target as HTMLElement;
-            if (fold instanceof HTMLDetailsElement && fold.dataset.fold === 'alert-texts') this.alertTextsOpen = fold.open;
-        }, true);
-
         // Keyboard activation for the non-native controls (the avatar / background
         // upload tiles are focusable role="button" divs). matches() (not closest())
         // so a real <button> nested inside — e.g. remove-background — never double-fires.
@@ -196,6 +204,12 @@ class SettingsContent extends HTMLElement {
             const el = (e.target as HTMLElement).closest('[data-action]') as HTMLElement | null;
             if (!el) return;
             switch (el.dataset.action) {
+                case 'toggle-fold':
+                    this.toggleFold(el);
+                    break;
+                case 'view-status':
+                    this.viewStatus();
+                    break;
                 case 'cert-days-up':
                 case 'cert-days-down': {
                     // One day at a time, kept between 1 and 90; the box shows it at once and the save follows.
@@ -490,6 +504,8 @@ class SettingsContent extends HTMLElement {
 
     private unsubscribe: (() => void) | null = null;
     private _renderPending = false;
+    /** The section comes in once; what is drawn again after a save stays where it was. */
+    private drawn = false;
 
     connectedCallback() {
         this.unsubscribe = userStore.subscribe(user => {
@@ -516,6 +532,9 @@ class SettingsContent extends HTMLElement {
         }
         if (section === 'monitoring' || section === 'notifications') {
             this.fetchMonitoring();
+        }
+        if (section === 'monitoring') {
+            this.fetchServices();
         }
         if (section === 'notifications') {
             this.fetchChannels();
@@ -557,11 +576,52 @@ class SettingsContent extends HTMLElement {
 
     async fetchUsers() {
         try {
-            this.users = await userService.getUsers();
-            this.render();
+            this.users = await userService.getUsers() as Array<User & UserRow>;
+            this.usersStatus = 'ready';
         } catch (e) {
             console.error("Failed to fetch users", e);
+            if (this.usersStatus !== 'ready') this.usersStatus = 'error';
         }
+        this.render();
+    }
+
+    /** Opens or closes what is under a row, in place, so that it moves and what is typed in another one stays. */
+    private toggleFold(button: HTMLElement) {
+        const id = button.dataset.fold!;
+        const open = !this.folds.has(id);
+        if (open) this.folds.add(id);
+        else this.folds.delete(id);
+        const fold = this.shadowRoot!.getElementById(`fold-${id}`);
+        fold?.classList.toggle('is-open', open);
+        // Closed, it is out of reach of the keyboard and of a screen reader, not only out of sight.
+        fold?.firstElementChild?.toggleAttribute('inert', !open);
+        const word = (open ? button.dataset.close : button.dataset.open) ?? '';
+        button.textContent = word;
+        button.setAttribute('aria-expanded', String(open));
+        button.setAttribute('aria-label', `${word}: ${button.dataset.about ?? ''}`);
+        if (open) fold?.querySelector<HTMLElement>('input')?.focus();
+    }
+
+    /** The page with the state of every service, in place of the settings. */
+    private async viewStatus() {
+        const { eventBus, EVENTS } = await import('../../../services/EventBus');
+        eventBus.emit(EVENTS.SHOW_MONITOR_OVERVIEW, {});
+    }
+
+    /** How the monitored services stand. A failure leaves the head without that line: the settings still work. */
+    async fetchServices() {
+        try {
+            const rows = await fetchMonitorOverview<{ name: string; status: string }>();
+            this.services = {
+                status: 'ready',
+                total: rows.length,
+                up: rows.filter(x => x.status === 'up').length,
+                down: rows.filter(x => x.status === 'down').map(x => x.name),
+            };
+        } catch {
+            this.services = { ...servicesIdle, status: 'error' };
+        }
+        this.render();
     }
 
     async handleImport(e: Event) {
@@ -624,6 +684,8 @@ class SettingsContent extends HTMLElement {
             if (body) body.innerHTML = sessionsListTemplate(this.sessions);
             const count = this.shadowRoot?.getElementById('sessions-count');
             if (count) count.textContent = i18n.t('sessions.count', { count: String(this.sessions.items.length) });
+            // The head under the dialog says the number too.
+            this.shadowRoot?.getElementById('sessions-modal')?.addEventListener('close', () => this.render(), { once: true });
             const head = this.shadowRoot?.getElementById('sessions-modal-count');
             if (head) head.textContent = String(this.sessions.items.length);
             return;
@@ -998,7 +1060,8 @@ class SettingsContent extends HTMLElement {
     async fetchPendingIcons() {
         try {
             const r = await apiService.get<{ pending: number; local: number }>('/api/icons/pending');
-            const before = `${this.pendingIcons}/${this.localIcons}`;
+            const before = this.iconsKnown ? `${this.pendingIcons}/${this.localIcons}` : '';
+            this.iconsKnown = true;
             this.pendingIcons = r?.pending ?? 0;
             this.localIcons = r?.local ?? 0;
             if (before !== `${this.pendingIcons}/${this.localIcons}`) this.render();
@@ -1887,13 +1950,9 @@ class SettingsContent extends HTMLElement {
 
     applyAccent(color: string) {
         let hex = color;
-        const colorMap: Record<string, string> = {
-            'blue': '#228be6', 'indigo': '#4c6ef5', 'cyan': '#15aabf',
-            'teal': '#12b886', 'orange': '#e8520e', 'red': '#fa5252', 'grape': '#be4bdb'
-        };
 
         if (!color.startsWith('#')) {
-            hex = colorMap[color] || '#e8520e';
+            hex = ACCENTS[color] || '#e8520e';
         }
 
         document.documentElement.style.setProperty('--accent', hex);
@@ -1925,6 +1984,8 @@ class SettingsContent extends HTMLElement {
             // A button turned off drops the keyboard: the slider it moves takes it.
             if (button.disabled && button === held) this.shadowRoot!.getElementById('grid-columns-input')?.focus();
         });
+        const said = this.shadowRoot!.getElementById('set-head-note');
+        if (said) said.textContent = personalizationNote(this.prefs, value);
         document.documentElement.style.setProperty('--user-preferred-columns', value);
     }
 
@@ -1967,6 +2028,8 @@ class SettingsContent extends HTMLElement {
         });
         // Said only when the server took it; otherwise the box goes back to the name it has.
         if (saved) {
+            this.folds.delete('username');
+            this.render();
             if (window.notifier) window.notifier.show(i18n.t('notifier.username_updated'));
         } else {
             this.render();
@@ -2204,6 +2267,7 @@ class SettingsContent extends HTMLElement {
         const input = this.shadowRoot!.getElementById('own-label-input') as HTMLInputElement;
         try {
             await userService.setOwnLabel(input.value);
+            this.folds.delete('label');
             await userStore.fetchUser();
             if (window.notifier) window.notifier.show(i18n.t('users.label_saved'));
         } catch (e) {
@@ -2268,16 +2332,10 @@ class SettingsContent extends HTMLElement {
 
         switch (section) {
             case 'account':
-                return accountTemplate(user, this.sessions, this.twoFactor, this.passkeys);
+                return accountTemplate(user, this.sessions, this.twoFactor, this.passkeys, this.folds);
 
-            case 'theme': {
-                const colorMap: Record<string, string> = {
-                    'blue': '#228be6', 'indigo': '#4c6ef5', 'cyan': '#15aabf',
-                    'teal': '#12b886', 'orange': '#e8520e', 'red': '#fa5252', 'grape': '#be4bdb'
-                };
-                const colors = Object.keys(colorMap);
-                return themeTemplate(this.prefs, colorMap, colors);
-            }
+            case 'theme':
+                return themeTemplate(this.prefs);
 
             case 'personalization': {
                 return personalizationTemplate(this.prefs);
@@ -2287,10 +2345,10 @@ class SettingsContent extends HTMLElement {
                 return advancedTemplate();
 
             case 'data':
-                return dataTemplate(this.pendingIcons, this.localIcons, this.storingIcons, dataSections(userStore.getUser()));
+                return dataTemplate({ known: this.iconsKnown, pending: this.pendingIcons, local: this.localIcons, storing: this.storingIcons }, dataSections(userStore.getUser()));
 
             case 'monitoring':
-                return monitoringTemplate(this.monitoring, this.monitoringLoaded, this.monitoringFailed);
+                return monitoringTemplate(this.monitoring, this.monitoringLoaded, this.monitoringFailed, this.services);
 
             case 'notifications':
                 return notificationsTemplate({
@@ -2303,7 +2361,7 @@ class SettingsContent extends HTMLElement {
                     certWarnDays: (this.monitoring.cert_warn_days || 14),
                     certWarnOn: this.monitoring.cert_warn_on === true,
                     push: this.push,
-                    alertTextsOpen: this.alertTextsOpen,
+                    folds: this.folds,
                     texts: this.monitoring as Record<string, unknown>,
                 });
 
@@ -2314,7 +2372,7 @@ class SettingsContent extends HTMLElement {
                 return proxmoxTemplate(this.proxmox, this.proxmoxLoaded, this.proxmoxFailed, this.proxmoxStatus);
 
             case 'users':
-                return usersTemplate(this.users);
+                return usersTemplate(this.users, user, this.usersStatus);
 
             case 'about':
                 return aboutTemplate(this.version, this.updateInfo, this.isAdministrator(), user.preferences?.beta_updates || false, this.isCheckingUpdates, this.attentionNow(), this.details);
@@ -2589,20 +2647,22 @@ class SettingsContent extends HTMLElement {
     }
 
     private _doRender() {
-        // Saving a column count draws the section again: the keyboard stays on the control that was stepping it.
-        const held = this.shadowRoot!.activeElement as HTMLElement | null;
-        const stepping = held?.id === 'grid-columns-input' ? '#grid-columns-input'
-            : held?.classList.contains('grid-ctl__step') ? `.grid-ctl__step[data-step="${held.dataset.step}"]` : '';
+        const held = selectorOf(this.shadowRoot!.activeElement as HTMLElement | null);
         this.shadowRoot!.innerHTML = `
             <style>${BRAND_CSS}${css}</style>
-            <div class="fade-in">
+            <div${this.drawn ? '' : ' class="fade-in"'}>
                 ${this.getContent(this.getAttribute('section') || 'account')}
             </div>
         `;
 
+        this.drawn = true;
+
         this.initSelects();
 
-        if (stepping) this.shadowRoot!.querySelector<HTMLElement>(stepping)?.focus();
+        if (held) {
+            const again = this.shadowRoot!.querySelector<HTMLElement>(held);
+            (again?.shadowRoot?.querySelector<HTMLElement>('button, [tabindex]') ?? again)?.focus({ preventScroll: true });
+        }
 
         if (this.getAttribute('section') === 'about') {
             this.updateBetaBadgeVisuals();

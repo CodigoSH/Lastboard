@@ -6,19 +6,21 @@ Two of the sections — **Users** and **Advanced** — belong to the administrat
 
 **Preferences save the moment you change them** — there is no "Save" button. Only actions with a real consequence (changing your password or username, managing users, backup/restore, updates) keep an explicit button.
 
+Every section opens with a head that says how its subject stands — which channel does not deliver, which host does not answer, how many of your services respond — and holds its main action. Until the server has answered, it claims nothing. A row with **Change** opens its form right under it, and **Close** folds it away again.
+
 ## My Profile
 
 Manage your personal profile and security.
 
 ![My Profile](../assets/p-profile.png)
 
-- **Avatar** — upload a custom profile picture (use **Change Image**).
-- **Label** — shown under your name in place of **Admin** or **Member**. The administrator types its own here and saves it with **Save label**; a member sees the label the administrator gave it and has no field to change it. See [Labels](#labels).
-- **Username** — change your display name, then **Save Name**. This signs you out on this browser, and you sign in again with the new name.
-- **System Password** — update your login credentials. Enter your current password, then the new one twice (up to 256 characters), and **Change Password**. Every open session of the account ends, this one included, so you sign in again with the new password. A wrong current password counts toward a lockout: after 5 failures within an hour the account waits 5 minutes before it accepts another try, and for an hour after that a single failure makes it wait again.
+- **Avatar** — upload a custom profile picture (**Change Image**, at the top).
+- **Label** — shown under your name in place of **Admin** or **Member**. The administrator presses **Change**, types its own and saves it with **Save label**; a member sees the label the administrator gave it and has no field to change it. See [Labels](#labels).
+- **Username** — **Change**, type the new name, then **Save Name**. This signs you out on this browser, and you sign in again with the new name.
+- **System Password** — update your login credentials. Press **Change** and enter your current password, then the new one twice (up to 256 characters), and **Change Password**. Every open session of the account ends, this one included, so you sign in again with the new password. A wrong current password counts toward a lockout: after 5 failures within an hour the account waits 5 minutes before it accepts another try, and for an hour after that a single failure makes it wait again.
 - **Two-step sign-in** — after your password, ask for a six-digit code from an authenticator app (any app that takes a QR code: Google Authenticator, Microsoft Authenticator, Aegis, 2FAS, 1Password, Bitwarden…). **Turn on** asks for your password, then shows a QR code and the same key as text; scan it, type the code the app shows and **Confirm** within 15 minutes, or start again. Five wrong codes make it wait 15 minutes before it takes another, and for an hour after that one wrong code makes it wait again. You then get ten **recovery codes**, shown only once: **Copy** or **Download** them and keep them somewhere safe — each one signs you in once if you lose the phone. **New recovery codes** replaces them all, and **Turn off** removes the second step; both ask for your password. On the sign-in page, **Use a recovery code** switches the field. Lost the phone and the codes? See [Troubleshooting](../help/troubleshooting.md#i-lost-the-phone-with-my-sign-in-codes).
-- **Passkeys** — sign in with your fingerprint, face or screen lock instead of your password. **Add a passkey** asks for your password and then asks your device to make one (a phone, a laptop with a fingerprint reader, a security key, or a password manager that keeps passkeys); from then on, the key beside **Sign in** on the sign-in page (*Use a passkey*) needs nothing typed, and no two-step code; browsers that can also offer your passkeys in the username box. The key only appears where a passkey can work. Each one is listed with when it was added and last used, and **Remove** deletes it after asking for your password. The password keeps working. Passkeys need Lastboard to be opened over **https with its name** (or as `localhost`): browsers do not offer them on `http://` to another machine or on an IP address, and the card says so.
-- **Active sessions** — the card says how many sign-ins your account has, and **View sessions** opens them in a window: one line for each browser or device, with the browser and system, the address it came from and when it was last used (a long list scrolls). A green dot marks a session used in the last five minutes — the browser is open and talking to the server — and a gray one a session that has been quiet longer. This one is marked **This device**. **Close** signs another one out and **Close all other sessions** signs out every one but this; both ask first, so a stray click does not sign anyone out. Signing out with **Logout** ends this session on the server too, so a copy of its cookie stops working.
+- **Passkeys** — sign in with your fingerprint, face or screen lock instead of your password. **Add** asks for your password and then asks your device to make one (a phone, a laptop with a fingerprint reader, a security key, or a password manager that keeps passkeys); from then on, the key beside **Sign in** on the sign-in page (*Use a passkey*) needs nothing typed, and no two-step code; browsers that can also offer your passkeys in the username box. The key only appears where a passkey can work. Each one is listed with when it was added and last used, and its bin deletes it after asking for your password. The password keeps working. Passkeys need Lastboard to be opened over **https with its name** (or as `localhost`): browsers do not offer them on `http://` to another machine or on an IP address, and the row says so.
+- **Active sessions** — the row says how many sign-ins your account has, and **View sessions** opens them in a window: one line for each browser or device, with the browser and system, the address it came from and when it was last used (a long list scrolls). A green dot marks a session used in the last five minutes — the browser is open and talking to the server — and a gray one a session that has been quiet longer. This one is marked **This device**. **Close** signs another one out and **Close all other sessions** signs out every one but this; both ask first, so a stray click does not sign anyone out. Signing out with **Logout** ends this session on the server too, so a copy of its cookie stops working.
 
 ![The active sessions in their own window: a table with the device, the address and when each was last used, and a green dot for the ones in use](../assets/p-sessions.png)
 
@@ -28,15 +30,15 @@ Everything that changes how the dashboard looks.
 
 ![Look & Feel](../assets/p-look-feel.png)
 
+- **Theme** — **Light**, **Dark**, or **System**, each shown on a small board. *System* follows the device you are reading on and changes with it, so a phone that turns dark at sunset turns Lastboard dark with it.
 - **Accent Color** — pick a preset or set a custom color with the picker.
-- **Dashboard Background** — upload any image (only images are accepted); it is resized in your browser before it is stored, and it fills the screen without distortion. It is a **per-user** setting: one background, behind every one of your dashboards. The **×** on the preview removes it.
-- **Theme** — **Dark**, **Light**, or **System**. *System* follows the device you are reading on and changes with it, so a phone that turns dark at sunset turns Lastboard dark with it.
+- **Dashboard Background** — **Choose image** uploads any image (only images are accepted); it is resized in your browser before it is stored, and it fills the screen without distortion. It is a **per-user** setting: one background, behind every one of your dashboards. Once there is one, **Remove** takes it away.
 
 ## Personalization
 
 ![Personalization](../assets/p-personalization.png)
 
-- **Logo & Panel Name** — customize the title and logo shown in the browser tab and top bar. In the top bar they are a link home: clicking them leaves whatever is open — a full-screen page, the settings — and loads the start page.
+- **Logo and panel name** — the logo is changed at the top of the section and the name in its row; both show in the top bar, where they are a link home: clicking them leaves whatever is open — a full-screen page, the settings — and loads the start page.
 - **Language** — choose from **20 supported languages**.
 - **Measurement Units** — **Metric** (°C, km/h) or **Imperial** (°F, mph). Applies to all compatible widgets (Weather, Telemetry, …).
 - **Grid Layout** — the **Columns** slider, with a **−** and a **+** beside it, sets how many columns the desktop grid uses, from **3 to 16** (default **12**); the small board above it shows how tiles of the same size take less room with more columns. Fewer, wider columns give larger tiles; more columns let you place things precisely. It does not affect the mobile layout, which has an order of its own — see [Bookmarks](../getting-started/bookmarks.md#mobile-visibility-and-ordering).
@@ -47,9 +49,9 @@ The administrator manages who can access the instance, and what each account may
 
 ![Users](../assets/p-users.png)
 
-Each row shows the account's name, its **label** (or its role, when it has none) and, in small type, the name of its permission profile.
+Your own account comes first, marked **You**. Each of the others shows its name, its **label** when it has one and, in small type, the name of its permission profile, with a pencil to edit it and a bin to delete it.
 
-- **Add User** — opens one window to create an account. **Edit** on a row opens the same window filled with that account's current choices. Editing changes the name and, if you type one, the password, which ends the account's open sessions and removes its passkeys: a passkey signs in without the password, so one that somebody else had added would otherwise go on working. The person adds theirs again from **My Profile**; two-step sign-in stays as it was. Your own account is changed from **My Profile**, never from here. Adding an account, giving one a new password and **Delete** ask for your own password; renaming one or changing what it may do does not. A username is 2 to 32 letters, digits, `_` or `-`, and no two accounts have names that differ only in capital letters: `Ana` is refused when `ana` exists.
+- **Add User** — opens one window to create an account. The pencil on a row opens the same window filled with that account's current choices. Editing changes the name and, if you type one, the password, which ends the account's open sessions and removes its passkeys: a passkey signs in without the password, so one that somebody else had added would otherwise go on working. The person adds theirs again from **My Profile**; two-step sign-in stays as it was. Your own account is changed from **My Profile**, never from here. Adding an account, giving one a new password and **Delete** ask for your own password; renaming one or changing what it may do does not. A username is 2 to 32 letters, digits, `_` or `-`, and no two accounts have names that differ only in capital letters: `Ana` is refused when `ana` exists.
 - **Roles** — an instance has exactly one **Admin**: the account created by the Setup Wizard. Every account added afterwards is a **Member**, and there is no way to promote one. If you need to hand the instance over, change the admin account's own username and password rather than creating a second administrator.
 
 An account that signs in with a second step shows a **2FA** tag in the list. If somebody lost both their phone and their recovery codes, open their account and choose **Remove two-step sign-in**: they sign in with the password alone until they turn it on again.
@@ -98,17 +100,17 @@ Only the administrator sets labels. A member sees its own label but cannot chang
 
 ## Monitoring
 
-Turn service monitoring on for your own bookmarks and choose how often the server checks them. Every account has its own settings. Where the alerts go is set in **Notifications**, below. See **[Monitoring & Uptime](../monitoring/overview.md)** for the full guide.
+The head says how many of your services respond and names the ones that are down; **View status** opens the [status page](../monitoring/overview.md#the-status-page). Below it, turn 24/7 monitoring on for your own bookmarks and choose how often the server checks them. Every account has its own settings. Where the alerts go is set in **Notifications**, below. See **[Monitoring & Uptime](../monitoring/overview.md)** for the full guide.
 
 ## Notifications
 
-The channels your alerts are sent through — ntfy, Gotify, a webhook or push notifications — as a list, each with its own switch and what it carries (a service going down and recovering and, for the administrator, the notice of a new version). The push card lists the devices that receive push notifications, and the same section holds the number of failed checks before an alert and the wording of the messages. Every account has its own channels. See **[Notifications](../monitoring/overview.md#notifications)** for each one.
+The channels your alerts are sent through — ntfy, Gotify, a webhook or push notifications — as a list, each with its own switch and what it carries (a service going down and recovering and, for the administrator, the notice of a new version). **This device** turns push on here and lists the devices that receive push notifications, and the same section holds the number of failed checks before an alert and the wording of the messages. Every account has its own channels. See **[Notifications](../monitoring/overview.md#notifications)** for each one.
 
 ## Proxmox
 
 ![Proxmox](../assets/p-proxmox.png)
 
-Connect Lastboard to one or more Proxmox VE hosts — one card each, with a name, address, API token and certificate policy. Saving reads every host straight away and says, per card, what that token can see and whether it may start and stop machines. Each account connects its own hypervisors: yours are never listed to, and never used by, anybody else. See **[Proxmox](../proxmox/overview.md)** for the token recipe and the page it unlocks.
+Connect Lastboard to one or more Proxmox VE hosts — one row each, with a name, address, API token and certificate policy. Saving reads every host straight away and says, on each row, what that token can see and whether it may start and stop machines. Each account connects its own hypervisors: yours are never listed to, and never used by, anybody else. See **[Proxmox](../proxmox/overview.md)** for the token recipe and the page it unlocks.
 
 
 ## Docker / Podman
@@ -123,11 +125,13 @@ Full backup & restore, and importing/exporting dashboards. See **[Import, Export
 
 The backup and its restore are the whole server's, so only the administrator sees them. A member sees the import and export of its own boards if it may *import and export boards*, and the icons below if it may *fetch new icons*; with neither, the section is not there.
 
-It also says where your icons come from — how many of your bookmarks this server serves, and how many still fetch theirs from outside, with a button to bring those in. See **[Where icons are stored](../getting-started/bookmarks.md#boards-made-before-this-existed)**.
+The head says where your icons come from — how many of your bookmarks this server serves, and how many still fetch theirs from outside, with a button to bring those in. See **[Where icons are stored](../getting-started/bookmarks.md#boards-made-before-this-existed)**.
 
 ## Advanced
 
 ![Advanced](../assets/p-advanced.png)
+
+It lists what is erased before you press anything.
 
 - **Reset System** — a safe-guarded "wipe everything" that asks for your password, erases all data, including the copies of the database taken before updates, and returns the instance to a fresh start (the Setup Wizard). This cannot be undone.
 

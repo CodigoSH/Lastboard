@@ -1,5 +1,6 @@
 import { escapeHtml as esc } from '../../../services/escape';
 import { infoTip } from '../../../services/infoTip';
+import { dotHtml, iconButton, rowHtml, switchHtml, type Head } from './pageParts.template';
 import { addableTypes, alertsOn, channelHost, failureText, type ChannelType, type NotifyChannel } from '../../../services/notifyChannelList';
 
 /**
@@ -10,8 +11,6 @@ import { addableTypes, alertsOn, channelHost, failureText, type ChannelType, typ
  */
 export type T = (key: string, params?: Record<string, string>) => string;
 
-const ICON_EDIT = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
-const ICON_DELETE = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>`;
 const ICON_CLOSE = `<svg viewBox="0 0 24 24" style="width: 20px; height: 20px; fill: currentColor;"><path d="M19.41 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>`;
 
 /** The name of a kind. ntfy and Gotify are the products' own names and are not translated. */
@@ -74,26 +73,19 @@ export function channelRowHtml(c: NotifyChannel, index: number, t: T, ctx: RowCo
     const kinds = channelKinds(c, t);
     const test = testNote(c, t, ctx);
     const title = channelTitle(c, t);
-    return `
-    <div class="settings-content__row px-row" data-channel="${esc(c.id)}">
-        <span class="px-row__dot px-row__dot--${note.tone}"></span>
-        <div class="px-row__body">
-            <div class="px-row__name">${esc(title)}</div>
-            <div class="px-row__note px-row__note--${note.tone}">${esc(note.text)}</div>
-            ${test ? `<div class="px-row__note px-row__note--${test.tone}">${esc(test.text)}</div>` : ''}
-            ${kinds ? `<div class="px-row__note px-row__kinds">${esc(kinds)}</div>` : ''}
-        </div>
-        <label class="toggle-switch" title="${esc(t('notify.enabled'))}">
-            <input type="checkbox" data-change="channel-toggle" data-index="${index}" aria-label="${esc(t('notify.enabled'))}: ${esc(title)}" ${c.enabled ? 'checked' : ''}>
-            <span class="slider"></span>
-        </label>
-        <div class="user-actions">
-            <button class="user-action-btn edit" data-action="edit-channel" data-index="${index}"
-                    title="${esc(t('general.edit'))}" aria-label="${esc(t('general.edit'))}: ${esc(title)}">${ICON_EDIT}</button>
-            <button class="user-action-btn delete" data-action="delete-channel" data-index="${index}"
-                    title="${esc(t('action.remove'))}" aria-label="${esc(t('action.remove'))}: ${esc(title)}">${ICON_DELETE}</button>
-        </div>
-    </div>`;
+    const tone = (x: 'up' | 'bad' | 'off' | 'idle') => (x === 'bad' ? 'bad' as const : undefined);
+    return rowHtml({
+        title,
+        note: note.text,
+        noteTone: tone(note.tone),
+        more: [...(test ? [{ text: test.text, tone: tone(test.tone) }] : []), ...(kinds ? [{ text: kinds, cls: 'set-row__kinds' }] : [])],
+        leadHtml: dotHtml(note.tone === 'up' ? 'ok' : note.tone),
+        off: note.tone === 'off',
+        attrs: `data-channel="${esc(c.id)}"`,
+        ctlHtml: switchHtml('channel-toggle', c.enabled, `${t('notify.enabled')}: ${title}`, `data-index="${index}"`)
+            + iconButton('edit', 'edit-channel', t('general.edit'), `data-index="${index}"`, title)
+            + iconButton('remove', 'delete-channel', t('action.remove'), `data-index="${index}"`, title),
+    });
 }
 
 export interface CardView {
@@ -103,28 +95,38 @@ export interface CardView {
     monitoringOn: boolean;
 }
 
-/** The list, with what the person needs to know about it: whether alerts can go out, and whether anything is on. */
-export function channelsCardHtml(v: CardView, t: T, ctx: RowContext): string {
-    const canAddAny = addableTypes(v.channels, v.max).length > 0;
-    return `
-        <div class="bento-card">
-            <div class="settings-content__card-head" style="margin-bottom:16px;">
-                <h3 class="settings-content__title">${esc(t('settings.notifications'))}</h3>
-                ${canAddAny ? `<app-button variant="primary" data-action="add-channel" style="width:auto;">+ ${esc(t('notify.add'))}</app-button>` : ''}
-            </div>
-            <p class="settings-content__text-dim" style="font-size: 13px; margin: 0 0 16px;">${esc(t('notify.desc'))}</p>
-            ${!v.monitoringOn ? `
-            <div class="settings-content__action-row" style="margin-bottom:16px;">
-                <div class="settings-content__action-info"><p>${esc(t('settings.alerts_requires_247'))}</p></div>
-                <app-button variant="ghost" data-action="open-monitoring">${esc(t('notify.open_monitoring'))}</app-button>
-            </div>` : ''}
-            <div class="settings-content__user-list">
-                ${v.channels.map((c, i) => channelRowHtml(c, i, t, ctx)).join('')}
-            </div>
-            ${v.channels.length === 0 ? `<p class="settings-content__text-dim">${esc(t('notify.none'))}</p>` : ''}
-            ${!canAddAny && v.channels.length >= v.max ? `<p class="settings-content__text-dim" style="font-size: 12px;">${esc(t('notify.limit', { count: String(v.max) }))}</p>` : ''}
-            ${v.channels.length > 0 && !alertsOn(v.channels) ? `<p class="settings-content__text-dim" style="font-size: 12px; margin-top: 12px;">${esc(t('notify.all_off'))}</p>` : ''}
-        </div>`;
+/** What the head of the page says of the channels: which one fails first, then what keeps every alert in. */
+export function channelsHead(v: CardView, t: T, ctx: RowContext): Pick<Head, 'title' | 'note' | 'tone' | 'actHtml'> {
+    const failing = v.channels.filter(c => channelNote(c, t, ctx).tone === 'bad' || testNote(c, t, ctx)?.tone === 'bad');
+    const none = v.channels.length === 0;
+    const state = (): { note: string; tone: 'ok' | 'bad' | 'warn' | 'idle' } => {
+        if (none) return { note: t('notify.none'), tone: 'idle' };
+        if (failing.length > 0) return { note: t('notify.failing', { names: failing.map(c => channelTitle(c, t)).join(', ') }), tone: 'bad' };
+        if (!v.monitoringOn) return { note: t('settings.monitoring_off'), tone: 'warn' };
+        if (!alertsOn(v.channels)) return { note: t('notify.all_off'), tone: 'warn' };
+        return { note: t('notify.ready'), tone: 'ok' };
+    };
+    return {
+        title: none ? t('settings.notifications') : t('notify.count', { count: String(v.channels.length) }),
+        ...state(),
+        actHtml: addableTypes(v.channels, v.max).length > 0
+            ? `<app-button variant="filled" data-action="add-channel">${esc(t('notify.add'))}</app-button>` : '',
+    };
+}
+
+/** The list, with what the person needs to know about it: whether alerts can go out, and whether another fits. */
+export function channelsRowsHtml(v: CardView, t: T, ctx: RowContext): string {
+    const full = v.channels.length >= v.max && addableTypes(v.channels, v.max).length === 0;
+    const about = (text: string) => `<p class="set-row set-row--say">${esc(text)}</p>`;
+    return (v.monitoringOn ? '' : rowHtml({
+        title: t('settings.monitoring_mode'),
+        note: t('settings.alerts_requires_247'),
+        leadHtml: dotHtml('warn'),
+        ctlHtml: `<app-button data-action="open-monitoring">${esc(t('notify.open_monitoring'))}</app-button>`,
+    }))
+        + v.channels.map((c, i) => channelRowHtml(c, i, t, ctx)).join('')
+        + (v.channels.length === 0 ? about(t('notify.desc')) : '')
+        + (full ? about(t('notify.limit', { count: String(v.max) })) : '');
 }
 
 /**

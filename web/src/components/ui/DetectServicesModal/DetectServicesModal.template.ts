@@ -266,7 +266,7 @@ export function addressLineHtml(v: Pick<WindowView, 'address' | 'addressEditing'
     if (v.addressEditing) {
         return `<label class="addr__edit"><span>${e(t('detect.address'))}</span><input type="text" id="dt-address" value="${e(v.address)}" spellcheck="false" autocomplete="off"></label><button type="button" class="tool" id="dt-addr-done">${e(t('detect.done'))}</button>`;
     }
-    return `<span class="addr__text">${e(t('detect.address_based', { address: v.address }))}</span><button type="button" class="tool tool--text" id="dt-addr-change">${e(t('detect.address_change'))}</button>`;
+    return `<span class="addr__text">${e(t('detect.address_based', { address: v.address }))}</span><button type="button" class="tool tool--text" id="dt-addr-change">${e(t('action.change'))}</button>`;
 }
 
 /** What the section field shows while nothing has been typed: the title the window would choose, or that there are several. */

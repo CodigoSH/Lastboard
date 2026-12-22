@@ -60,7 +60,7 @@ Open **Settings → Monitoring**. Monitoring is **yours**: the **24/7 monitoring
 - **Off** *(default)* — while Lastboard is open, your browser asks the server to check each service. You get live up/down indicators, but **nothing is recorded**: no history and no alerts.
 - **On** — the server probes every monitored service on the check interval, even when nobody has Lastboard open. This records a continuous history and is what enables alerts.
 
-From this section you can also clear all recorded history (**Clear data**). The status page opens from the status icon in the top bar, which appears once 24/7 monitoring is on.
+From this section you can also clear all recorded history (**Clear data**). **View status** opens the status page. It also opens from the status icon in the top bar, which appears once 24/7 monitoring is on.
 
 ### Check interval
 
@@ -151,7 +151,7 @@ Below the list, in an **Alerts** card, are the settings every channel shares:
 | Setting | Description |
 | :--- | :--- |
 | **Failures before an alert** | How many **consecutive** failed checks trigger a down alert: **1, 2, 3, or 5**. A higher value avoids alerts on brief blips. |
-| **Advanced · alert messages** | The wording of the alerts (see [Language and wording](#language-and-wording-of-alerts)), in a fold that starts closed. |
+| **Alert messages** | The wording of the alerts (see [Language and wording](#language-and-wording-of-alerts)). The row says whether it is Lastboard's own or yours; **Change** opens it. |
 
 An account that had one method set up before channels existed finds it as the first entry of its list when it updates, on or off as its alerts switch was, with its address and token: nothing to do. A backup from before channels is restored the same way, and a channel from before the two kinds keeps carrying alerts and not new versions.
 
@@ -216,7 +216,7 @@ When you are working on a service you do not want to be told it is down. In the 
 
 Every method says the same thing, and says it in **the language of the account that owns the service** (the one it chose under **Personalization → Language**), in all twenty languages Lastboard speaks. An outage names what failed and why — "No response", or the HTTP status the check got back — and how many checks in a row failed; a recovery says how long the service was down.
 
-You can write the wording yourself. Under **Advanced · alert messages**, a fold that starts closed in the **Alerts** card of **Settings → Notifications** (press its title to open it), there is a box for the title and the text of an outage and of a recovery. Each one that you leave empty keeps the translated default, which the box shows as its placeholder, and **Use the default texts** empties all four. What you write is used as you write it, in whatever language you choose, with these markers filled in:
+You can write the wording yourself. Under **Alert messages**, in the **Alerts** card of **Settings → Notifications**, **Change** opens a box for the title and the text of an outage and of a recovery. Each one that you leave empty keeps the translated default, which the box shows as its placeholder, and **Use the default texts** empties all four. What you write is used as you write it, in whatever language you choose, with these markers filled in:
 
 | Marker | Replaced by |
 | :--- | :--- |
@@ -232,7 +232,7 @@ A text is at most 200 characters, and a marker that is not in the table stays as
 Push notifications reach a device while no Lastboard tab is open, which none of the other methods do on their own: ntfy and Gotify need their own app, and a webhook needs something on the other end. It is **off until you choose it**, and nothing is asked of your browser until you press the button.
 
 1. In **Settings → Monitoring**, turn on **24/7 monitoring**. In **Settings → Notifications**, press **+ Add channel**, choose **Push notifications** and save.
-2. On each device you want alerted, open Lastboard, go to **Settings → Notifications** and press **Enable** in the push card. The browser asks permission to show notifications; allow it. This has to be done on the device itself, from a tap, because a browser will not let a page grant that for another.
+2. On each device you want alerted, open Lastboard, go to **Settings → Notifications** and press **Enable** under **This device**. The browser asks permission to show notifications; allow it. This has to be done on the device itself, from a tap, because a browser will not let a page grant that for another.
 3. Open the push channel with **Edit** and press **Send test**. A notification should arrive on every device you enabled.
 
 For the rule of [When an alert is sent](#when-an-alert-is-sent), push is one channel: an alert counts as given once **at least one** of your devices takes it, and a device that could not be reached then is not sent it again.

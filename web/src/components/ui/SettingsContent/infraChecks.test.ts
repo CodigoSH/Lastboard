@@ -155,7 +155,7 @@ async function open(section: 'proxmox' | 'docker') {
         /** The section's markup as last drawn. */
         drawn: (): string => el.shadowRoot.innerHTML,
         /** How many rows carry this dot. The style sheet is in the markup too, hence both class names. */
-        dots: (state: 'up' | 'bad'): number => el.shadowRoot.innerHTML.split(`px-row__dot px-row__dot--${state}"`).length - 1,
+        dots: (state: 'up' | 'bad'): number => el.shadowRoot.innerHTML.split(`set-dot set-dot--${state === 'up' ? 'ok' : 'bad'}"`).length - 1,
         /** Opens the window to add a host and types a name in it. */
         async typing() {
             if (section === 'proxmox') el.openAddProxmoxHost(); else el.fillDockerModal(-1);
@@ -231,7 +231,7 @@ describe('a check of the hypervisors', () => {
         s.state.says = (id: string) => ({ ...failed(id), error: key });
         const page = await open('proxmox');
         expect(page.dots('bad')).toBe(1);
-        expect(page.drawn()).toContain(`px-row__note--bad">${key}<`);
+        expect(page.drawn()).toContain(`is-bad">${key}<`);
     });
 
     test('that starts or ends empty-handed leaves the window being typed in', async () => {

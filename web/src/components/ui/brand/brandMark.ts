@@ -7,13 +7,17 @@ import css from './brandMark.css' with { type: 'text' };
 export const BRAND_CSS: string = css;
 
 const CORNER = 'M7 33 V18 A11 11 0 0 1 18 7 H33 V16 H21 A5 5 0 0 0 16 21 V33 Z';
+const CORNERS = [0, 90, 180, 270].map(a => `<path d="${CORNER}"${a ? ` transform="rotate(${a} 50 50)"` : ''}/>`).join('');
+
+/** The four corners of the mark alone, to hold something else. */
+export const cornersHtml = (cls: string): string => `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">${CORNERS}</svg>`;
 
 export type PieceState = 'off' | 'now' | 'on';
 /** The three panels and the dot. */
 export const PIECES = 4;
 
 export const markHtml = (): string => `<svg class="lb-mark" viewBox="0 0 100 100" aria-hidden="true">
-    <g class="lb-mark__frame">${[0, 90, 180, 270].map(a => `<path d="${CORNER}"${a ? ` transform="rotate(${a} 50 50)"` : ''}/>`).join('')}</g>
+    <g class="lb-mark__frame">${CORNERS}</g>
     <rect class="lb-mark__piece" x="24" y="24" width="25" height="25" rx="8"/>
     <rect class="lb-mark__piece" x="51" y="24" width="25" height="25" rx="8"/>
     <rect class="lb-mark__piece" x="24" y="51" width="25" height="25" rx="8"/>

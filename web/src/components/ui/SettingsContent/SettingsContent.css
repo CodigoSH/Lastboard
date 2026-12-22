@@ -48,17 +48,6 @@ dialog {
     overflow: visible !important;
 }
 
-/* The dialogs that open from inside this panel — add and edit user — dim what
-   is behind them like every other modal in the app.
-   This was the one stylesheet in the app that hosts a <dialog> and never
-   styled its ::backdrop, so those two fell back to the browser's own: measured
-   at rgba(0, 0, 0, 0.1) with no blur, against rgba(0, 0, 0, 0.6) and blur(12px)
-   everywhere else. Opening one over the settings window left the window at full
-   brightness, as if the dialog were floating loose on top of it. */
-.settings-content__section-spacer {
-    margin-top: 16px;
-}
-
 /* The card's own name: a pill on its top border, as the groups of a tile's settings have it. */
 .bento-card .settings-content__title {
     position: absolute;
@@ -79,30 +68,6 @@ dialog {
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--text-dim);
-}
-
-/* What stood beside the name and stays in the card: a button, or the "on" tag. */
-.settings-content__card-head {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 12px;
-}
-
-/* One column, always.
-   Cards side by side is a dashboard idea. In a settings panel it produced a
-   short card stretched next to a tall one and a hole where the third would
-   have gone — and it halved the width every row had to lay a label and its
-   control out in. Settings read top to bottom. */
-.bento-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    /* Room for the pill that stands out above each card. */
-    gap: 26px;
-    padding-top: 10px;
-    margin-bottom: 16px;
-    align-items: start;
 }
 
 /* Each card is one subject: your icons, a full backup, import/export.
@@ -178,26 +143,6 @@ dialog {
     width: fit-content;
 }
 
-/* What closes a form. House rule: every action ends on the right edge of its card — a form's Save as
-   well as a row's button — so a page's buttons line up on one side instead of two. */
-.settings-content__form-actions {
-    margin-top: 24px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 12px;
-}
-
-.settings-content__form-actions app-button {
-    width: fit-content;
-    min-width: 160px;
-}
-
-/* Both classes: with one it weighs the same as the row's own layout below, which then wins by coming later. */
-.settings-content__action-row.settings-content__action-row--hidden {
-    display: none;
-}
-
 /* Password visibility toggle wrapper */
 .pw-wrap {
     position: relative;
@@ -259,23 +204,6 @@ dialog {
     box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
-/* The options of the Alerts card: tiles that share the width, a column when there is no room for two. */
-.alert-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; padding-block: 6px 14px; }
-.alert-opt {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 12px;
-    min-width: 0;
-    padding: 14px 16px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-control);
-    background: rgba(128, 128, 128, 0.05);
-}
-.alert-opt__h { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 24px; }
-.alert-opt__h h3 { margin: 0; display: flex; align-items: center; gap: 6px; }
-.alert-opt app-select { width: 100%; }
-
 /* + N −: the number between its two buttons, one day at a time. */
 .stepper { display: flex; align-items: stretch; height: var(--control-h); border: 1px solid var(--border); border-radius: var(--radius-control); background: rgba(255, 255, 255, 0.05); overflow: hidden; transition: opacity 0.2s var(--ease-standard); }
 .stepper.is-off { opacity: 0.45; }
@@ -325,57 +253,6 @@ dialog {
     transform: translateY(-1px);
 }
 
-/* Users specific */
-.settings-content__user-list {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: clamp(8px, 1.8cqi, 12px);
-    margin-top: clamp(6px, 1.2cqi, 8px);
-    width: 100%;
-}
-
-.settings-content__user-item,
-.settings-content__row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: clamp(8px, 1.8cqi, 12px);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    padding: clamp(10px, 2cqi, 12px) clamp(12px, 2.5cqi, 16px);
-    border-radius: var(--radius);
-    transition: all 0.2s var(--ease-standard);
-    width: 100%;
-    box-sizing: border-box;
-}
-
-.settings-content__user-item:hover,
-.settings-content__row:hover {
-    border-color: rgba(var(--accent-rgb), 0.4);
-    background: rgba(var(--accent-rgb), 0.04);
-}
-
-.user-info {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    gap: clamp(8px, 1.8cqi, 12px);
-}
-
-.user-details {
-    display: flex;
-    flex-direction: column;
-    gap: clamp(2px, 0.5cqi, 4px);
-}
-
-.user-name {
-    font-size: clamp(12px, 1.8cqi, 14px);
-    font-weight: 600;
-    color: var(--text-main);
-}
-
 .user-role-tag {
     font-size: 11px;
     font-weight: 700;
@@ -386,46 +263,6 @@ dialog {
     background: rgba(var(--accent-rgb), 0.12);
     color: var(--accent-text);
     width: fit-content;
-}
-
-.user-actions {
-    display: flex;
-    gap: 4px;
-}
-
-.user-action-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: clamp(28px, 5cqi, 32px);
-    height: clamp(28px, 5cqi, 32px);
-    background: transparent;
-    border: none;
-    color: var(--text-dim);
-    cursor: pointer;
-    border-radius: var(--radius);
-    transition: all 0.2s;
-    opacity: 0.7;
-}
-
-.user-action-btn:hover {
-    background: var(--surface-hover);
-    color: var(--text-main);
-    opacity: 1;
-    transform: scale(1.1);
-}
-
-.user-action-btn.delete:hover {
-    background: rgba(239, 68, 68, 0.1);
-    color: #ef4444;
-}
-
-/* Color Grid */
-.settings-content__color-grid {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    padding: 4px 0;
 }
 
 .settings-content__color-swatch {
@@ -657,41 +494,6 @@ dialog {
     }
 }
 
-/* Profile specific */
-.settings-content__profile-header {
-    display: flex;
-    align-items: center;
-    gap: clamp(12px, 3cqi, 20px);
-}
-
-.settings-content__avatar-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-}
-
-.settings-content__edit-overlay {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
-    padding: 3px 8px;
-    color: var(--text-dim);
-    font-size: 11px;
-    line-height: 1.3;
-    white-space: nowrap;
-}
-
-.settings-content__avatar-container:hover .settings-content__edit-overlay {
-    color: var(--text-main);
-}
-
-.settings-content__profile-name {
-    font-size: clamp(15px, 2.5cqi, 18px);
-    font-weight: 600;
-    display: block;
-    margin-bottom: 2px;
-}
-
 .fade-in {
     animation: fadeIn 0.4s var(--ease-out);
 }
@@ -706,100 +508,6 @@ dialog {
         opacity: 1;
         transform: translateY(0);
     }
-}
-
-/* Dashboard Background Preview */
-.settings-content__background-container {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    background: var(--surface-solid);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    overflow: hidden;
-    cursor: pointer;
-    transition: all 0.2s var(--ease-standard);
-    margin-bottom: 8px;
-}
-
-.settings-content__background-container:hover {
-    border-color: var(--accent);
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
-}
-
-.settings-content__background-preview {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: none;
-}
-
-.settings-content__background-preview.active {
-    display: block;
-}
-
-.settings-content__background-placeholder {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 100%;
-    color: var(--text-dim);
-    font-size: 11px;
-    gap: 8px;
-    background: linear-gradient(45deg, rgba(var(--accent-rgb), 0.03), transparent);
-}
-
-.settings-content__background-placeholder.hidden {
-    display: none;
-}
-
-.settings-content__background-remove {
-    position: absolute;
-    top: 8px;
-    inset-inline-end: 8px;
-    width: 24px;
-    height: 24px;
-    background: rgba(0, 0, 0, 0.6);
-    color: white;
-    border: none;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    backdrop-filter: blur(4px);
-    transition: all 0.2s;
-    z-index: 10;
-    opacity: 0;
-    transform: scale(0.8);
-}
-
-.settings-content__background-container:hover .settings-content__background-remove {
-    opacity: 1;
-    transform: scale(1);
-}
-
-.settings-content__background-remove:hover {
-    background: var(--danger-color);
-    transform: scale(1.1) !important;
-}
-
-.settings-content__background-remove svg {
-    width: 14px;
-    height: 14px;
-}
-
-.settings-content__flex-row {
-    display: flex;
-    gap: clamp(16px, 3cqi, 24px);
-    align-items: flex-start;
-}
-
-.settings-content__flex-col {
-    flex: 1;
-    min-width: 0;
 }
 
 /* Theme Toggle Segmented Control */
@@ -948,16 +656,6 @@ button {
     min-width: 0;
 }
 
-/* Things you press, kept apart from things that save themselves.
-   A switch that takes effect as you flip it and a button that deletes your
-   history were sitting in the same list looking like the same kind of thing.
-   The gap and the rule say they aren't. */
-.settings-content__action-group--actions {
-    margin-top: 8px;
-    padding-top: 8px;
-    border-top: 1px solid var(--border);
-}
-
 /* Everything in the rail ends on the same line. A dropdown fills the rail (it
    holds text that varies), a button is only as wide as its label with a floor
    so a two-word one and a one-word one still look like the same object, and a
@@ -987,12 +685,6 @@ button {
     padding-top: 0;
 }
 
-/* Above a hidden row, a row is the last one seen. A rule of its own: a browser without :has drops the whole list. */
-.settings-content__action-row:has(+ .settings-content__action-row--hidden) {
-    border-bottom: none;
-    padding-bottom: 0;
-}
-
 .settings-content__action-info h3 {
     margin: 0 0 2px 0;
     font-size: 13px;
@@ -1008,44 +700,6 @@ button {
     color: var(--text-dim);
     line-height: 1.5;
     max-width: 56ch;
-}
-
-.settings-content__danger-zone {
-    border: 1px solid rgba(var(--danger-rgb), 0.3);
-    background: rgba(var(--danger-rgb), 0.04);
-    border-radius: var(--radius);
-    padding: 16px 20px;
-    margin-top: 16px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--rail);
-    column-gap: var(--gap-rail);
-    align-items: center;
-    transition: all 0.2s ease;
-}
-
-.settings-content__danger-zone > :last-child {
-    justify-self: end;
-}
-
-.settings-content__danger-zone:hover {
-    background: rgba(var(--danger-rgb), 0.08);
-    border-color: rgba(var(--danger-rgb), 0.5);
-}
-
-.settings-content__danger-title {
-    display: flex;
-    align-items: center;
-    gap: clamp(6px, 1.2cqi, 8px);
-    color: var(--danger-color);
-    font-weight: 600;
-    font-size: clamp(13px, 2cqi, 15px);
-    line-height: 1;
-    margin-bottom: 4px;
-}
-
-.settings-content__danger-title svg {
-    align-self: center;
-    flex-shrink: 0;
 }
 
 @keyframes spin {
@@ -1080,7 +734,7 @@ button {
 }
 
 /* About. A card that says one thing about the version, always at the same size, and a box for each other subject. */
-.about { display: grid; gap: 23px; }
+.set-page { grid-template-columns: minmax(0, 1fr); display: grid; gap: 23px; }
 #attention-host:empty, #server-host:empty { display: none; }
 
 .about-hero {
@@ -1133,21 +787,21 @@ button {
 .about-hero[data-state="busy"] .lb-mark__piece:nth-of-type(3) { animation-delay: 0.36s; }
 
 /* A box whose rows reach its edges: its name on the border, as every card of the settings has it. */
-.about-box { padding: 0; }
-.about-row { display: flex; align-items: center; gap: 14px; box-sizing: border-box; width: 100%; padding: 13px 18px; border: 0; background: none; color: var(--text-dim); font-size: 12.5px; line-height: 1.45; text-align: start; }
-.settings-content__title + .about-row { padding-top: 18px; }
-.about-row + .about-row { border-top: 1px solid var(--card-border); }
-:is(button, label).about-row { cursor: pointer; }
-button.about-row { transition: background-color 0.2s; }
-button.about-row:hover { background: var(--surface-hover); }
-button.about-row:focus-visible { outline-offset: -2px; border-radius: var(--radius); }
-.about-row .about-dot { flex: none; width: 8px; height: 8px; margin: 0 3px; }
-.about-row__text { flex: 1; min-width: 0; }
-.about-row__text b { display: block; font-size: 13.5px; font-weight: 600; color: var(--text-main); }
-.about-row__text span { display: block; }
-.about-row[data-action] .about-row__text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:is(.about-row, .about-more) > svg { flex: none; transform: scaleX(var(--rtl-flip, 1)); }
-.about-box__foot { padding: 10px 18px; border-top: 1px solid var(--card-border); text-align: end; }
+.set-box { padding: 0; }
+.set-row { display: flex; align-items: center; gap: 14px; box-sizing: border-box; width: 100%; min-height: 60px; padding: 13px 18px; border: 0; background: none; color: var(--text-dim); font-size: 12.5px; line-height: 1.45; text-align: start; }
+.settings-content__title + .set-row { padding-top: 18px; }
+.set-row + .set-row { border-top: 1px solid var(--card-border); }
+:is(button, label).set-row { cursor: pointer; }
+button.set-row { transition: background-color 0.2s; }
+button.set-row:hover { background: var(--surface-hover); }
+button.set-row:focus-visible { outline-offset: -2px; border-radius: var(--radius); }
+.set-row .set-dot { flex: none; width: 8px; height: 8px; margin: 0 3px; }
+.set-row__text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.set-row__text b { display: block; font-size: 13.5px; font-weight: 600; color: var(--text-main); }
+.set-row__text span { display: block; }
+.set-row[data-action] .set-row__text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.set-row, .about-more) > svg { flex: none; transform: scaleX(var(--rtl-flip, 1)); }
+.set-box__foot { padding: 10px 18px; border-top: 1px solid var(--card-border); text-align: end; }
 .about-more { display: inline-flex; align-items: center; gap: 3px; padding: 0; border: 0; background: none; color: var(--accent-text); font-size: 12.5px; font-weight: 600; text-align: start; cursor: pointer; }
 .about-more:hover { text-decoration: underline; text-underline-offset: 3px; }
 
@@ -1184,19 +838,149 @@ button.about-row:focus-visible { outline-offset: -2px; border-radius: var(--radi
     .about-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; }
     .about-kpi:nth-child(odd) { border: 0; }
     /* Read whole: there is no pointer to hold over what was cut. */
-    .about-row[data-action] .about-row__text span { white-space: normal; }
+    .set-row[data-action] .set-row__text span { white-space: normal; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .about-hero[data-state="busy"] :is(.lb-mark__frame, .lb-mark__piece) { animation: none; }
 }
 
+/* The head of a page: how its subject stands, and the one thing it is there for. As tall on every page, so going from
+   one to another moves nothing. */
+.set-head { --tone: var(--text-dim); position: relative; display: flex; align-items: center; gap: 26px; box-sizing: border-box; height: 132px; padding-inline: 40px 24px; border: 1px solid var(--card-border); border-radius: var(--radius); background: linear-gradient(110deg, var(--surface-solid), var(--panel) 70%); overflow: hidden; }
+.set-head[data-tone="ok"] { --tone: var(--success-color); }
+.set-head[data-tone="bad"] { --tone: var(--danger-color); }
+.set-head[data-tone="warn"] { --tone: var(--warning-color); }
+.set-head[data-tone="accent"] { --tone: var(--accent); }
+.set-head .lb-tiles { top: 0; inset-inline-start: 0; transform: scaleX(var(--rtl-flip, 1)); }
+.set-head__fig { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 76px; height: 76px; color: var(--accent); }
+.set-head__frame, .set-head__fig > .lb-mark { position: absolute; inset: 0; width: 100%; height: 100%; }
+.set-head__frame { fill: var(--accent); }
+.set-head__fig:has(> .lb-mark) > .set-head__frame { display: none; }
+.set-head__icon { display: grid; }
+.set-head__icon svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 1.4; }
+.set-head__initials { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; color: var(--text-main); }
+.set-head__photo { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; }
+.set-head__logo { width: 46px; height: 46px; object-fit: contain; }
+.set-head__text { position: relative; z-index: 1; flex: 1; min-width: 0; }
+.set-head h2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0; font-size: 21px; font-weight: 700; line-height: 1.2; letter-spacing: -0.026em; font-variant-numeric: tabular-nums; color: var(--text-main); overflow-wrap: anywhere; }
+.set-head p { display: flex; align-items: baseline; gap: 10px; margin: 7px 0 0; font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums; color: var(--text-dim); }
+.set-head p::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 20%, transparent); transform: translateY(-1px); }
+.set-head[data-tone="idle"] p::before { display: none; }
+.set-head p span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-width: 0; overflow-wrap: anywhere; }
+.set-head__act { position: relative; z-index: 1; flex: none; display: flex; align-items: center; gap: 8px; }
+.set-head__act app-button { width: auto; min-width: 132px; }
+
+/* What goes in a row besides its words. */
+.set-row.is-off b { color: var(--text-dim); }
+.set-row__text .is-bad { color: var(--danger-text); }
+.set-row__text .is-ok { color: var(--success-text); }
+.set-row__ctl { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: none; }
+.set-row__ctl app-button { --btn-height: 34px; width: auto; min-width: 104px; }
+.set-row__ctl app-button.is-red { --text-dim: var(--danger-text); --text-main: var(--danger-text); --border-bright: var(--danger-color); }
+.set-row__ctl app-select { width: 200px; }
+.set-row__ctl app-select.is-short { width: 116px; }
+.set-row__ctl app-select:has(~ app-button) { width: 220px; }
+.set-row__ctl > .settings-content__input { width: 200px; }
+.set-row__ctl .stepper { width: 132px; }
+.set-row__ctl .stepper__b { inline-size: 36px; }
+.set-row__ctl .toggle-switch { margin-inline: 6px; }
+.set-row__ctl .toggle-switch:last-child { margin-inline-end: 0; }
+.set-row--say { margin: 0; }
+.set-icon { display: grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; border: 0; background: none; color: var(--text-dim); cursor: pointer; transition: color 0.2s, background-color 0.2s; }
+.set-icon:hover { color: var(--text-main); background: var(--surface-hover); }
+.set-icon--remove:hover { color: var(--danger-text); background: rgba(var(--danger-rgb), 0.1); }
+.set-icon:disabled { opacity: 0.45; pointer-events: none; }
+.set-tag { margin-inline-start: 7px; padding: 1px 7px; border: 1px solid var(--card-border); border-radius: var(--radius-pill); font: 500 11px/1.5 var(--font-sans); color: var(--text-dim); }
+.set-version { margin-inline-start: 7px; padding: 1px 7px; border: 1px solid var(--card-border); border-radius: var(--radius-pill); font: 600 10.5px/1.5 var(--font-mono); color: var(--text-dim); }
+.set-row__text b .set-version { display: inline-block; }
+.set-version--old { color: var(--warning-color); border-color: rgba(var(--warning-rgb), 0.35); background: rgba(var(--warning-rgb), 0.08); }
+.set-avatar { flex: none; width: 36px; height: 36px; margin: 0; font-size: 13px; }
+.set-thumb { flex: none; box-sizing: border-box; width: 84px; height: 52px; border: 1px solid var(--card-border); border-radius: var(--radius); object-fit: cover; }
+.set-thumb--none { display: grid; place-items: center; border-style: dashed; color: var(--text-dim); }
+.set-about { margin: 0 4px; font-size: 13px; line-height: 1.5; color: var(--text-dim); text-wrap: pretty; }
+.set-box__in { padding: 22px 18px 14px; }
+.set-box__in > p { margin-top: 12px; font-size: 12px; }
+
+/* What a row opens under itself: a form, a step, an explanation. */
+.set-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.28s var(--ease-out); }
+.set-fold > div { min-height: 0; overflow: hidden; }
+.set-fold.is-open { grid-template-rows: 1fr; }
+.set-fold + .set-row { border-top: 1px solid var(--card-border); }
+.set-fold__in { display: grid; gap: 12px; padding: 4px 18px 18px; }
+.set-fold__in p { font-size: 12.5px; color: var(--text-dim); }
+.set-fold__in :is(.two-factor__qr, .two-factor__codes) { margin: 0; }
+.set-fold__in :is(.settings-content__input, .settings-content__form-group) { max-width: none; margin-bottom: 0; }
+.set-fold__in > .settings-content__form-group { max-width: var(--field); }
+.set-fold__end { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.set-fold__in app-button { width: auto; min-width: 104px; }
+.set-form { display: flex; align-items: end; gap: 10px; }
+.set-form app-button { flex: none; }
+.set-form--three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.set-field { flex: 1; min-width: 0; }
+
+/* The theme, chosen on a board in small: a system one is both halves. */
+.theme-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 22px 18px 14px; }
+.theme-pick { display: grid; gap: 9px; min-width: 0; padding: 4px; border: 0; background: none; color: var(--text-dim); font-size: 13px; font-weight: 500; overflow: visible; cursor: pointer; }
+.theme-pick[aria-pressed="true"] { color: var(--text-main); }
+.theme-pick__board { position: relative; display: block; border-radius: var(--radius); outline: 2px solid transparent; outline-offset: 2px; transition: outline-color 0.2s; }
+.theme-pick:hover .theme-pick__board { outline-color: var(--card-border); }
+.theme-pick[aria-pressed="true"] .theme-pick__board { outline-color: var(--accent); }
+.theme-pick__name { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; white-space: normal; }
+.theme-pick__name svg { flex: none; }
+.mini { --bg: #121212; --tile: #232120; --line: rgba(255, 255, 255, 0.1); display: block; box-sizing: border-box; height: 98px; padding: 7px; border: 1px solid var(--card-border); border-radius: var(--radius); background: var(--bg); overflow: hidden; }
+.mini--light { --bg: #eef0f4; --tile: #fff; --line: rgba(0, 0, 0, 0.08); }
+.mini + .mini { position: absolute; inset: 0; clip-path: polygon(58% 0, 100% 0, 100% 100%, 42% 100%); }
+.mini__bar { display: block; box-sizing: border-box; height: 8px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 3px; background: var(--tile); }
+.mini__grid { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 19px; grid-auto-flow: dense; gap: 4px; }
+.mini__grid i { border: 1px solid var(--line); border-radius: 4px; background: var(--tile); }
+.mini__grid i.on { background: var(--accent); border-color: transparent; }
+
+.accents { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 24px 18px 20px; }
+.accents .settings-content__color-swatch { flex: none; width: 28px; height: 28px; }
+.accents__line { width: 1px; height: 22px; background: var(--card-border); }
+.accents__other { margin-inline-start: -4px; font-size: 12.5px; color: var(--text-dim); }
+
+.set-wipe { padding: 20px 18px 14px; border-bottom: 1px solid var(--card-border); font-size: 12.5px; }
+.set-wipe p { font-size: 12.5px; color: var(--text-dim); }
+.set-wipe ul { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 8px 0 0; padding: 0; list-style: none; color: var(--text-main); }
+.set-wipe li::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-inline-end: 8px; border-radius: 50%; background: var(--danger-color); vertical-align: 2px; }
+
+@container (max-width: 560px) {
+    .set-head { flex-wrap: wrap; gap: 14px 18px; height: auto; min-height: 112px; padding: 18px; }
+    .set-head h2 { font-size: 19px; }
+    .set-head__fig { width: 62px; height: 62px; }
+    .set-head__icon svg { width: 26px; height: 26px; }
+    .set-head__photo { width: 42px; height: 42px; }
+    .set-head__logo { width: 38px; height: 38px; }
+    .set-head__text { flex: 1 1 60%; }
+    .set-head__act { width: 100%; }
+    .set-head__act app-button { flex: 1; }
+    .set-row:has(> .set-row__ctl) { flex-wrap: wrap; }
+    .set-row:has(> .set-row__ctl) .set-row__text { flex: 1 1 55%; }
+    .set-row__ctl { margin-inline-start: auto; }
+    .set-row__ctl:has(app-select, .settings-content__input) { flex-wrap: wrap; width: 100%; }
+    .set-row__ctl app-select:has(~ app-button), .set-row__ctl app-select:not(.is-short), .set-row__ctl > .settings-content__input { flex: 1 1 150px; width: auto; min-width: 0; max-width: none; }
+    .set-row__ctl app-button { min-width: 92px; }
+    .set-form { flex-direction: column; align-items: stretch; }
+    .set-form--three { grid-template-columns: minmax(0, 1fr); }
+    .set-fold__in app-button { width: 100%; }
+    .theme-picks { gap: 10px; padding-inline: 14px; }
+    .mini { height: 76px; }
+    .mini__grid { grid-auto-rows: 13px; gap: 3px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .set-fold { transition: none; }
+}
+
 /* A state as a dot: the tone of an item, or whether a setting is on. Off is grey, not red: off is a choice. */
-.about-dot { display: inline-block; width: 7px; height: 7px; margin-inline-end: 8px; border-radius: 50%; vertical-align: 1px; background: var(--text-dim); opacity: 0.45; }
-.about-dot--bad { background: var(--danger-color); opacity: 1; }
-.about-dot--warn { background: var(--warning-color); opacity: 1; }
-.about-dot--info { background: var(--accent); opacity: 1; }
-.about-dot--ok { background: var(--success-color); opacity: 1; }
+.set-dot { display: inline-block; width: 7px; height: 7px; margin-inline-end: 8px; border-radius: 50%; vertical-align: 1px; background: var(--text-dim); opacity: 0.45; }
+.set-dot--off { border: 1.5px solid var(--text-dim); box-sizing: border-box; background: none; opacity: 0.7; }
+.set-dot--bad { background: var(--danger-color); opacity: 1; }
+.set-dot--warn { background: var(--warning-color); opacity: 1; }
+.set-dot--info { background: var(--accent); opacity: 1; }
+.set-dot--ok { background: var(--success-color); opacity: 1; }
 
 /* The attention dialog: one line per item, its mark in its tone, the fix under the reason. */
 .about-needs { display: grid; gap: 8px; margin-block-start: 16px; max-height: min(65vh, 560px); overflow-y: auto; }
@@ -1305,31 +1089,14 @@ input:checked+.slider:before {
 }
 
 @container (max-width: 480px) {
-    /* The two-up rows stack. Measured in the panel at 390px: the background
-       uploader and the theme control shared it, the theme column came out
-       141px, and its three segments were handed 43px each for labels needing
-       60-73 — so every label was cut to an ellipsis and the words vanished
-       entirely. Adding "System" made a tight fit an impossible one. */
-    .settings-content__flex-row {
-        flex-direction: column;
-        /* `align-items: flex-start` keeps the two columns level at the top
-           while they sit side by side. Stacked, the cross axis is the width,
-           so the same line stops meaning "align to the top" and starts meaning
-           "do not fill" — each column shrank to its content and the theme
-           control gained nothing from stacking. */
-        align-items: stretch;
-    }
-
     /* One column: the label above, its control below, both full width. */
-    .settings-content__action-row,
-    .settings-content__danger-zone {
+    .settings-content__action-row {
         grid-template-columns: minmax(0, 1fr);
         row-gap: 12px;
         min-height: 0;
     }
 
-    .settings-content__action-row > :not(.settings-content__action-info),
-    .settings-content__danger-zone > :last-child {
+    .settings-content__action-row > :not(.settings-content__action-info) {
         justify-self: stretch;
     }
 
@@ -1357,100 +1124,6 @@ input:checked+.slider:before {
     .settings-content__action-row .toggle-switch {
         justify-self: start;
     }
-
-    .settings-content__profile-header {
-        flex-direction: column;
-        text-align: center;
-    }
-}
-
-.settings-logo-btn {
-    width: 52px;
-    height: 52px;
-    flex-shrink: 0;
-    background: var(--input-bg, rgba(255,255,255,0.05));
-    border: 1px solid var(--input-border, var(--border));
-    border-radius: var(--radius);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    padding: 0;
-    transition: border-color 0.2s;
-}
-
-.settings-logo-btn:hover {
-    border-color: var(--accent);
-}
-
-.settings-logo-remove {
-    position: absolute;
-    top: -6px;
-    inset-inline-end: -6px;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: var(--surface-solid, #1a1b1e);
-    border: 1px solid var(--border);
-    color: var(--text-dim);
-    font-size: 12px;
-    line-height: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    padding: 0;
-    transition: background 0.2s, color 0.2s;
-}
-
-.settings-logo-remove:hover {
-    background: #ef4444;
-    border-color: #ef4444;
-    color: #fff;
-}
-
-/* A hypervisor in the list: a dot for what it is doing, its name, and what it
-   last answered — which is the address until it has answered anything. */
-.px-row { gap: 12px; }
-
-.px-row__dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    background: var(--text-dim);
-}
-
-.px-row__dot--up { background: var(--success-color); }
-.px-row__dot--bad { background: var(--danger-color); }
-.px-row__dot--off { background: var(--border); }
-.px-row__dot--idle { background: var(--text-dim); }
-
-.px-row__body { flex: 1; min-width: 0; }
-
-.px-row__name {
-    font-size: clamp(12px, 1.8cqi, 13px);
-    font-weight: 600;
-    color: var(--text-main);
-    overflow-wrap: anywhere;
-}
-
-/* What it last answered can be a whole sentence, and its end is what to do about it: it is read whole. */
-.px-row__note {
-    font-family: var(--font-sans);
-    font-variant-numeric: tabular-nums;
-    font-size: clamp(10px, 1.4cqi, 11px);
-    color: var(--text-dim);
-    overflow-wrap: anywhere;
-}
-
-.px-row__note--up { color: var(--success-text); }
-.px-row__note--bad { color: var(--danger-color); }
-
-/* Users: what the list says under a name, and the one dialog that creates and edits. */
-.user-profile-name {
-    font-size: 11px;
-    color: var(--text-dim);
 }
 
 .user-role-tag {
@@ -1571,24 +1244,6 @@ dialog.sessions-dialog { width: 720px; }
     font-size: 11px;
     line-height: 1.4;
     color: var(--text-dim);
-}
-
-/* A group of settings kept folded until it is wanted: advanced wording, not something most people change. */
-.settings-content__fold {
-    margin-top: 14px;
-}
-
-.settings-content__fold > summary {
-    cursor: pointer;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-dim);
-    padding: 6px 0;
-}
-
-.settings-content__fold > summary:hover,
-.settings-content__fold[open] > summary {
-    color: var(--text-main);
 }
 
 .user-dialog__custom {
@@ -1727,11 +1382,6 @@ dialog.sessions-dialog { width: 720px; }
 }
 
 @media (max-width: 560px) {
-    /* With a switch and two buttons beside it, what a channel last said was left a column of one word. */
-    .px-row[data-channel] { flex-wrap: wrap; }
-    .px-row[data-channel] .px-row__body { flex-basis: calc(100% - 20px); }
-    .px-row[data-channel] .toggle-switch { margin-inline-start: auto; }
-
     .user-dialog__fields,
     .user-dialog__profiles,
     .user-dialog__summary {
@@ -1778,11 +1428,6 @@ dialog.sessions-dialog { width: 720px; }
     letter-spacing: 0.12em;
 }
 
-.two-factor__buttons {
-    gap: 8px;
-    flex-wrap: wrap;
-}
-
 .two-factor__codes {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -1801,10 +1446,6 @@ dialog.sessions-dialog { width: 720px; }
 .user-dialog__two-factor[hidden] {
     display: none;
 }
-
-/* The release an agent runs, beside the name of its host. */
-.px-row__ver { display: inline-block; margin-inline-start: 8px; padding: 1px 7px; border-radius: var(--radius-pill); border: 1px solid var(--card-border); font: 600 10.5px/1.5 var(--font-mono); color: var(--text-dim); vertical-align: middle; }
-.px-row__ver--old { color: var(--warning-color); border-color: rgba(var(--warning-rgb), 0.35); background: rgba(var(--warning-rgb), 0.08); }
 
 /* In a dialog the row is as wide as the dialog: its text takes what the switch leaves, instead of a fixed rail that squeezed it to half. */
 dialog .settings-content__action-row { grid-template-columns: minmax(0, 1fr) auto; }
@@ -1837,10 +1478,6 @@ dialog .settings-content__action-info p { max-width: none; }
     .sessions-row__seen { grid-column: 1; }
     .sessions-row__act { grid-column: 2; grid-row: 2 / span 2; }
 }
-
-.sessions-summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.sessions-summary p { margin: 0; }
-.sessions-summary app-button { flex: none; inline-size: 150px; }
 
 /* The "i" beside a field or a setting: what it means, on hover with a mouse, on a tap on a phone or a
    tablet, on focus from the keyboard (services/infoTip.ts opens it). A closed tip is not drawn at all,

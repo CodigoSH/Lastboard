@@ -3,6 +3,7 @@ import { escapeHtml as esc } from '../../../services/escape';
 import { parseReleaseNotes } from '../../../services/releaseNotes';
 import { markHtml, tilesHtml, type Focus } from '../brand/brandMark';
 import { typeLabel } from './notifyChannels.template';
+import { box } from './pageParts.template';
 
 /**
  * What About shows: the product and its version in one card that says one thing at a time, whatever needs the
@@ -43,7 +44,6 @@ export interface ServerDetails {
     host?: { cpu_percent: number; cores: number; mem_total_bytes: number; mem_used_bytes: number; temperature?: number };
     config?: { trust_proxy: boolean; proxy_hops: number; auth_proxy: boolean; https: boolean };
 }
-
 
 const svg = (path: string, size = 16) =>
     `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true">${path}</svg>`;
@@ -143,9 +143,6 @@ function words(item: AttentionItem, t: T, fmt: Fmt): Words | null {
 /** How many things are named on the page; the rest are in the dialog. */
 const SHOWN = 2;
 
-const box = (title: string, body: string, id = '') =>
-    `<div class="bento-card about-box"${id ? ` id="${id}"` : ''}><h3 class="settings-content__title">${esc(title)}</h3>${body}</div>`;
-
 /** What needs the administrator: the worst two by name, each one the way to the dialog, and how many more there are. */
 export function attentionCardHtml(items: AttentionItem[], t: T, fmt: Fmt): string {
     const known = attentionInOrder(items).flatMap(item => {
@@ -153,19 +150,19 @@ export function attentionCardHtml(items: AttentionItem[], t: T, fmt: Fmt): strin
         return w ? [{ tone: item.tone, w }] : [];
     });
     const text = (tone: string, title: string, why = '') =>
-        `<i class="about-dot about-dot--${tone}" aria-hidden="true"></i><span class="about-row__text"><b>${esc(title)}</b>${why ? `<span>${esc(why)}</span>` : ''}</span>`;
+        `<i class="set-dot set-dot--${tone}" aria-hidden="true"></i><span class="set-row__text"><b>${esc(title)}</b>${why ? `<span>${esc(why)}</span>` : ''}</span>`;
     if (known.length === 0) {
-        return box(t('attention.title'), `<div class="about-row">${text('ok', t('attention.all_good'), t('attention.nothing'))}</div>`, 'attention-card');
+        return box(t('attention.title'), `<div class="set-row">${text('ok', t('attention.all_good'), t('attention.nothing'))}</div>`, 'attention-card');
     }
     const rest = known.length - SHOWN;
     return box(t('attention.title'), known.slice(0, SHOWN).map(({ tone, w }) =>
-        `<button type="button" class="about-row" data-action="open-attention" aria-haspopup="dialog">${text(tone, w.title, w.why)}${ICON.chevron()}</button>`).join('')
+        `<button type="button" class="set-row" data-action="open-attention" aria-haspopup="dialog">${text(tone, w.title, w.why)}${ICON.chevron()}</button>`).join('')
         + (rest > 0 ? moreHtml('open-attention', t('attention.more', { count: fmt.num(rest) })) : ''), 'attention-card');
 }
 
 /** The way from a box to all there is of it. */
 const moreHtml = (action: string, label: string) =>
-    `<div class="about-box__foot"><button type="button" class="about-more" data-action="${action}" aria-haspopup="dialog">${esc(label)}${ICON.chevron(14)}</button></div>`;
+    `<div class="set-box__foot"><button type="button" class="about-more" data-action="${action}" aria-haspopup="dialog">${esc(label)}${ICON.chevron(14)}</button></div>`;
 
 /**
  * A command or a setting to type, with a button that puts it on the clipboard: selecting it by hand is where a
@@ -222,7 +219,7 @@ export function serverDialogHtml(d: ServerDetails | null, t: T, fmt: Fmt): strin
     const meter = (used: number, total: number, label: string) => total > 0
         ? `<meter class="about-meter" min="0" max="${Math.round(total)}" value="${Math.round(used)}" low="${Math.round(total * 0.75)}" high="${Math.round(total * 0.9)}" optimum="0" aria-label="${esc(label)}"></meter>`
         : '';
-    const state = (on: boolean, text: string) => `<i class="about-dot about-dot--${on ? 'ok' : 'off'}" aria-hidden="true"></i>${esc(text)}`;
+    const state = (on: boolean, text: string) => `<i class="set-dot set-dot--${on ? 'ok' : 'off'}" aria-hidden="true"></i>${esc(text)}`;
     const small = (s: string) => ` <small>${esc(s)}</small>`;
 
     const machine: string[] = [];

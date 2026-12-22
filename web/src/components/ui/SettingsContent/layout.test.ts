@@ -19,45 +19,20 @@ describe('Preferences on a narrow screen', () => {
         }
     });
 
-    it('the name of a card with an add button sits on its border, leaving the button a row of its own', () => {
-        // "Notificaciones" and its button did not fit side by side at 375px.
-        const headers = sources.flatMap(({ code }) =>
-            code.match(/<div class="settings-content__card-head"[^>]*>\s*<h3 class="settings-content__title">[^\n]*\n[^\n]*<app-button[^>]*data-action="(?:add-|open-add-)[^"]*"/g) ?? []);
-        // Users, Proxmox, Docker and the alert channels: finding fewer means the pattern stopped matching.
-        expect(headers.length).toBe(4);
+    it('the head of a page gives its button a line of its own, and what says how it stands is never one line cut short', () => {
         const css = readFileSync(join(import.meta.dir, 'SettingsContent.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-        expect(css).toMatch(/\.bento-card \.settings-content__title \{[^}]*position: absolute;/);
-        expect(css).toMatch(/\.settings-content__card-head \{[^}]*flex-wrap: wrap;/);
-    });
-});
-
-describe('a row of Preferences that is hidden', () => {
-    it('is not shown again by the rule that lays rows out', () => {
-        // Both are a class on the same element: the more specific rule wins, and between equals the later one.
-        const css = readFileSync(join(import.meta.dir, 'SettingsContent.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-        const hiddenRow = ['.settings-content__action-row', '.settings-content__action-row--hidden'];
-        const matching: Array<{ weight: number; display: string }> = [];
-        for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-            const display = body!.match(/(?:^|;)\s*display\s*:\s*([\w-]+)/)?.[1];
-            if (!display) continue;
-            for (const selector of selectors!.split(',').map(s => s.trim())) {
-                const classes = selector.match(/\.[\w-]+/g) ?? [];
-                if (classes.join('') !== selector || !classes.every(c => hiddenRow.includes(c))) continue;
-                matching.push({ weight: classes.length, display });
-            }
+        const narrow = css.slice(css.indexOf('@container (max-width: 560px) {\n    .set-head'));
+        expect(narrow).toMatch(/\.set-head \{[^}]*flex-wrap: wrap;[^}]*height: auto;/);
+        expect(narrow).toMatch(/\.set-head__act \{ width: 100%; \}/);
+        for (const line of css.match(/^\.set-(?:head|row)[^{\n]*\{[^}]*\}/gm) ?? []) {
+            if (!line.startsWith('.set-row[data-action]')) expect(line).not.toContain('nowrap');
         }
-        // The row's own layout and the rule that hides it: finding fewer means the reading stopped matching.
-        expect(matching.length).toBeGreaterThanOrEqual(2);
-        const winner = matching.reduce((a, b) => (b.weight >= a.weight ? b : a));
-        expect(winner.display).toBe('none');
     });
 
-    it('leaves the row above it ending like a last one', () => {
-        // :last-child still points at the hidden row, so the one above kept its line, doubled by the next group's.
-        const css = readFileSync(join(import.meta.dir, 'SettingsContent.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-        const body = css.match(/\.settings-content__action-row:has\(\+ \.settings-content__action-row--hidden\)\s*\{([^{}]*)\}/)?.[1] ?? '';
-        expect(body).toMatch(/border-bottom:\s*none/);
-        expect(body).toMatch(/padding-bottom:\s*0\b/);
+    it('the head of a page is as tall on every page', () => {
+        // Going from one page to another must move nothing: a height that followed its text would.
+        const css = readFileSync(join(import.meta.dir, 'SettingsContent.css'), 'utf8');
+        expect(css).toMatch(/\n\.set-head \{[^}]*[; ]height: 132px;/);
     });
 });
 

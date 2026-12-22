@@ -19,7 +19,7 @@ Both live in the same **Settings → Data** panel:
 
 Saves and restores what you have set up — every user, every dashboard, your settings and your stored icons — as a single file. What the server records while it runs, such as the monitoring history, [is not part of it](#what-a-backup-leaves-out).
 
-- **Backup** — download a complete copy of your instance. It asks for your own password: the file holds every account's password hash and every service's key, so an open session alone is not enough to take it away.
+- **Backup** — **Make a backup** downloads a complete copy of your instance. It asks for your own password: the file holds every account's password hash and every service's key, so an open session alone is not enough to take it away.
 - **Restore** — upload a backup to set an instance up again the way it was when the backup was made. It asks for your own password first: a restore puts back every account and every way of signing in, so an open session alone is not enough for it.
 
 ### What a backup leaves out
@@ -38,7 +38,7 @@ To keep all of that as well, for instance to move a server with its history, cop
 
 A backup holds each account's **Proxmox connections, Docker hosts, monitoring settings and notification channels**, the **icons you chose for Docker containers and Proxmox machines**, the list of services you chose to **ignore** when adding them to the board, the order a phone shows bookmarks in, the **API keys** you typed into your widgets, the **passwords** of Server Health widgets that read another server, the **agent tokens** of Docker hosts, the **Proxmox tokens**, the **tokens of your notification channels** (ntfy, Gotify, webhook), each account's **two-step sign-in secret** and its recovery codes (as hashes, as they are kept), each account's **passkeys** (public keys only), and every account's **password hash**. Downloaded as it is, it carries all of that unencrypted, so treat the file like the database itself.
 
-When you press **Download Backup**, you can type a **password** (and confirm it). The whole file is then sealed under it: nothing inside can be read without it. Leave the fields empty to download the plain file.
+The window that **Make a backup** opens lets you type a **password** (and confirm it). The whole file is then sealed under it: nothing inside can be read without it. Leave the fields empty and press **Download Backup** for the plain file.
 
 - The password is at least **8 characters**, as an account's is. Backups made earlier with a shorter one still restore.
 - The password is **not stored anywhere**. **There is no recovery**: a protected backup whose password is lost cannot be opened.

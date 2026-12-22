@@ -76,7 +76,7 @@ describe('a reason that does not fit on one line', () => {
     };
 
     test('is read whole on the row of a host in Preferences', async () => {
-        const css = await rule('SettingsContent/SettingsContent.css', '.px-row__note');
+        const css = await rule('SettingsContent/SettingsContent.css', '.set-row__text');
         expect(css).toContain('overflow-wrap: anywhere');
         expect(css).not.toContain('nowrap');
     });

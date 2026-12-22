@@ -157,7 +157,7 @@ async function open(section: 'monitoring' | 'notifications') {
     return {
         el, part, drawn,
         drawings: (): number => el.drawings,
-        on247: () => /data-change="monitoring-toggle" checked/.test(drawn()),
+        on247: () => /data-change="monitoring-toggle"[^>]* checked/.test(drawn()),
         threshold: () => /id="fail-threshold" value="(\d+)"/.exec(drawn())?.[1],
         downTitle: () => /data-text-key="text_down_title" maxlength="200" value="([^"]*)"/.exec(drawn())?.[1],
         /** The rows' switches as drawn, first to last. */

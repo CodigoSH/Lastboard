@@ -233,6 +233,8 @@ eventBus.on(EVENTS.SHOW_MOVE_DASHBOARD, async (e: CustomEvent) => {
 });
 
 eventBus.on(EVENTS.SHOW_MONITOR_OVERVIEW, (e: CustomEvent) => {
+    // From the settings it takes their place, as the icon of the bar does.
+    if (surfaces.current === 'drawer') { void surfaces.toggle('monitor'); return; }
     const page = document.querySelector('monitor-page') as any;
     // A tile of the board may ask for a tab and an item: { tab, sel }.
     if (page) page.open(e.detail);
