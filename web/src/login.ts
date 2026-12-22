@@ -81,8 +81,11 @@ bootstrap(async () => {
         setTimeout(() => container.classList.remove('shake'), 500);
     };
 
+    // Straight from the wizard there is nobody to welcome back.
+    const first = sessionStorage.getItem('lastboard_first') === '1';
     const signedIn = () => {
-        notify(i18n.t('auth.welcome'), 'success');
+        notify(i18n.t(first ? 'setup.welcome_admin' : 'auth.welcome'), 'success');
+        sessionStorage.removeItem('lastboard_first');
         setTimeout(() => window.location.href = '/', 500);
     };
 
@@ -93,8 +96,8 @@ bootstrap(async () => {
         const userLabel = document.querySelector('label[for="username"]');
         const passLabel = document.querySelector('label[for="password"]');
 
-        if (titleEl) titleEl.textContent = i18n.t('auth.welcome');
-        if (subtitleEl) subtitleEl.textContent = i18n.t('auth.subtitle');
+        if (titleEl) titleEl.textContent = i18n.t(first ? 'setup.welcome_admin' : 'auth.welcome');
+        if (subtitleEl) subtitleEl.textContent = i18n.t(first ? 'auth.sign_in' : 'auth.subtitle');
         if (userLabel) userLabel.textContent = i18n.t('auth.username');
         if (passLabel) passLabel.textContent = i18n.t('auth.password');
         const rememberText = document.getElementById('rememberMeText');

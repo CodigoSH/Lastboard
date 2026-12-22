@@ -68,7 +68,9 @@ bootstrap(async () => {
     // "system" on a light device should see "system" highlighted, not "light".
     const markSelected = (mode: string) => {
         Object.entries(themeBtns).forEach(([key, btn]) => {
-            if (btn) btn.classList.toggle('selected', key === mode);
+            if (!btn) return;
+            btn.classList.toggle('selected', key === mode);
+            btn.setAttribute('aria-pressed', String(key === mode));
         });
     };
     markSelected(ThemeService.stored());
@@ -315,6 +317,8 @@ bootstrap(async () => {
 
                 notify(i18n.t('setup.welcome_admin'), 'success');
 
+                // The sign-in that follows is the first: it says so instead of welcoming anyone back.
+                sessionStorage.setItem('lastboard_first', '1');
                 setTimeout(() => window.location.href = '/', 1000);
             } else {
                 const errorKey = (await response.text()).trim();
