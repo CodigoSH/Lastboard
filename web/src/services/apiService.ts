@@ -1,5 +1,6 @@
 import { csrfToken } from './csrf';
 import { isForbidden } from './access';
+import { retryOnRateLimit } from './retryOnRateLimit';
 
 /** A failed request: the server's message, and the status it came with. */
 export class ApiError extends Error {
@@ -77,8 +78,9 @@ class ApiService {
         }
     }
 
+    /** Several quick reloads use up what the server allows: a reading refused for that is asked for again, not a fault. */
     async get<T>(url: string): Promise<T> {
-        return this.request<T>(url, { method: 'GET' });
+        return retryOnRateLimit(() => this.request<T>(url, { method: 'GET' }), { attempts: 8 });
     }
 
     async post<T>(url: string, data: unknown): Promise<T> {
