@@ -1214,11 +1214,11 @@ export const aboutFmt: AboutFmt = {
     span: seconds => i18n.formatDuration(seconds, 1),
 };
 
-/** The pages of the project. Each opens in a tab of its own, so the board stays where it is. */
+/** The pages of the project, each with its drawing. Each opens in a tab of its own, so the board stays where it is. */
 const ABOUT_LINKS = [
-    ['https://git.codigosh.com/CodigoSH/Lastboard', 'settings.github'],
-    ['https://support.codigosh.com/codigosh/lastboard', 'action.support'],
-    ['https://opencollective.com/codigosh', 'action.donate'],
+    ['https://git.codigosh.com/CodigoSH/Lastboard', 'settings.github', '<path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.6 4.5l-3.2 15"/>'],
+    ['https://support.codigosh.com/codigosh/lastboard', 'action.support', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.6"/><path d="m5.7 5.7 3.7 3.7M14.6 14.6l3.7 3.7M18.3 5.7l-3.7 3.7M9.4 14.6l-3.7 3.7"/>'],
+    ['https://opencollective.com/codigosh', 'action.donate', '<path d="M12 20.3 4.3 12.7a4.9 4.9 0 0 1 0-7 5 5 0 0 1 7 0l.7.7.7-.7a5 5 0 0 1 7 0 4.9 4.9 0 0 1 0 7z"/>'],
 ] as const;
 
 export const aboutTemplate = (version: string, updateInfo: HeroInfo | null, isAdmin: boolean, betaUpdates: boolean, isCheckingUpdates: boolean,
@@ -1240,7 +1240,7 @@ export const aboutTemplate = (version: string, updateInfo: HeroInfo | null, isAd
                 </span>
             </label>
         </div>` : ''}
-        <div class="about-links">${ABOUT_LINKS.map(([href, key]) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${esc(i18n.t(key))}</a>`).join('')}</div>
+        <div class="about-links">${ABOUT_LINKS.map(([href, key, drawing]) => `<a href="${href}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${drawing}</svg>${esc(i18n.t(key))}</a>`).join('')}</div>
     </div>
     ${isAdmin ? attentionDialogHtml(needs, aboutT, aboutFmt) + serverDialogHtml(details, aboutT, aboutFmt) : ''}
         `;

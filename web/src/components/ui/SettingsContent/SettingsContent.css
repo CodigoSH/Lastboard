@@ -1165,9 +1165,11 @@ button.about-row:focus-visible { outline-offset: -2px; border-radius: var(--radi
 .about-kpi--bad .about-kpi__track i { background: var(--danger-color); }
 .about-kpi__s { display: block; font-size: 12px; line-height: 1.5; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 
-.about-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 28px; }
-.about-links a { font-size: 13px; color: var(--text-dim); text-decoration: none; transition: color 0.2s; }
+.about-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 12px; }
+.about-links a { display: grid; justify-items: center; gap: 7px; box-sizing: border-box; min-width: 104px; padding: 8px 12px; border-radius: var(--radius); font-size: 13px; color: var(--text-dim); text-decoration: none; transition: color 0.2s; }
 .about-links a:hover { color: var(--text-main); }
+.about-links svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: color 0.2s; }
+.about-links a:hover svg { color: var(--accent); }
 
 @container (max-width: 560px) {
     .about-hero { flex-direction: column; gap: 0; height: 330px; padding: 26px 20px 20px; text-align: center; }
