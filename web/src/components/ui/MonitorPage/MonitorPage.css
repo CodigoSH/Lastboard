@@ -97,7 +97,7 @@
 .low__who > span { min-width: 0; }
 .task.low .task__r b { color: var(--text-main); font-size: 13px; }
 .task.out { text-align: start; }
-.task .ok { color: var(--ok); }
+.task .ok { color: var(--success-text); }
 .task b { display: block; font-weight: 600; font-size: 13px; }
 .task small { display: block; font: 500 11px/1.4 var(--font-mono); color: var(--text-dim); }
 
@@ -130,7 +130,7 @@
 .tbl--out-p .tr > .cell:nth-child(2), .tbl--out:not(.tbl--out-p) .tr > .cell:nth-child(3) { white-space: normal; }
 /* The shell hides two columns of its own tables on a narrow page; these columns are all needed. */
 .tbl--out .tr > :nth-child(3), .tbl--out .tr > :nth-child(6), .tbl--out .tr--h > :nth-child(3), .tbl--out .tr--h > :nth-child(6) { display: block; }
-.tbl--out .ok { color: var(--ok); font-weight: 600; }
+.tbl--out .ok { color: var(--success-text); font-weight: 600; }
 /* On a phone a line has no room for five columns: it is two lines. The head (which would not line up with them) leaves,
    and each fact reads for itself — "2 hours ago", "31 minutes", "Resolved". */
 @media (max-width: 700px) {

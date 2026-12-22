@@ -74,3 +74,21 @@ describe('the accent as text', () => {
         expect(contrast(withLightness(accent, l => Math.max(l, limits[1]!.at), limits[1]!.chroma), parse('#282828'))).toBeGreaterThanOrEqual(4.5);
     });
 });
+
+describe('success as text', () => {
+    const lightText = theme.match(/--success-text: (#[0-9a-f]{6})/)![1]!;
+    const lightFill = theme.match(/--success-color: (#[0-9a-f]{6})/)![1]!;
+    const sheet = (path: string) => readFileSync(join(import.meta.dir, '../components/ui', path), 'utf8');
+
+    test('it reads on a light card and on its own wash', () => {
+        expect(contrast(parse(lightText), wash(parse(lightFill), parse('#fafafa')))).toBeGreaterThanOrEqual(4.5);
+    });
+
+    test.each([
+        ['infra/infra.css', /\.chip--ok \{ color: var\(--success-text\)/],
+        ['MonitorPage/MonitorPage.css', /\.task \.ok \{ color: var\(--success-text\)/],
+        ['MonitorPage/MonitorPage.css', /\.tbl--out \.ok \{ color: var\(--success-text\)/],
+    ] as const)('the words of %s use it', (path, rule) => {
+        expect(sheet(path)).toMatch(rule);
+    });
+});
