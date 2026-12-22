@@ -155,7 +155,7 @@ svg { display: block; flex: none; }
     border-radius: 2px;
     background: var(--accent);
 }
-.tab .n { padding: 1px 6px; border-radius: 99px; background: var(--track); font-size: 10px; letter-spacing: 0; }
+.tab .n { padding: 1px 6px; border-radius: var(--radius-pill); background: var(--track); font-size: 10px; letter-spacing: 0; }
 .tab .n--bad { background: rgba(var(--danger-rgb), 0.16); color: var(--danger); }
 
 .pbody {
@@ -204,7 +204,7 @@ svg { display: block; flex: none; }
     text-transform: uppercase;
     color: var(--text-dim);
     border: 1px solid var(--card-border);
-    border-radius: 12px;
+    border-radius: var(--radius-pill);
     padding: 2px 8px;
     background: var(--surface-solid);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -219,7 +219,7 @@ svg { display: block; flex: none; }
     align-items: center;
     gap: 5px;
     padding: 2px 8px;
-    border-radius: 99px;
+    border-radius: var(--radius-pill);
     border: 1px solid var(--card-border);
     background: var(--surface-solid);
     color: var(--text-dim);
@@ -342,7 +342,7 @@ svg { display: block; flex: none; }
     gap: 7px;
     height: 30px;
     padding: 0 11px;
-    border-radius: 99px;
+    border-radius: var(--radius-pill);
     border: 1px solid var(--card-border);
     background: var(--surface);
     color: var(--text-dim);
@@ -512,7 +512,7 @@ button.tr.is-sel { background: var(--surface-active); }
 .group__h .gpill {
     background: var(--surface-solid);
     border: 1px solid var(--card-border);
-    border-radius: 12px;
+    border-radius: var(--radius-pill);
     padding: 3px 9px;
     font: 700 0.65rem/1.4 var(--font-mono);
     letter-spacing: 0.1em;
@@ -655,7 +655,7 @@ button.task:hover { background: var(--surface-hover); }
 /* The name gives way to the dots when it is long; the number beside it never does. */
 .mdl__h h3 { display: flex; align-items: center; margin: 0; font: 600 13px/1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; min-inline-size: 0; }
 .mdl__t { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mdl__n { flex: none; margin-inline-start: 10px; padding: 1px 8px; border: 1px solid var(--border); border-radius: 999px; font: 600 11px/1.6 var(--font-mono); color: var(--text-dim); }
+.mdl__n { flex: none; margin-inline-start: 10px; padding: 1px 8px; border: 1px solid var(--border); border-radius: var(--radius-pill); font: 600 11px/1.6 var(--font-mono); color: var(--text-dim); }
 /* On a phone the whole name matters more than how many lines there are: it wraps, and the number steps aside. */
 @media (max-width: 640px) {
     .mdl__t { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
@@ -672,7 +672,7 @@ button.task:hover { background: var(--surface-hover); }
 .mrow--bare { grid-template-columns: minmax(0, 1fr) auto; }
 
 /* "View all" under a list that shows only the lines that matter most. */
-.more { align-self: center; display: inline-flex; align-items: center; gap: 8px; margin-block-start: 10px; padding: 7px 14px; border: 1px solid var(--card-border); border-radius: 999px; background: transparent; color: var(--text-dim); font: 600 11px/1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; transition: border-color 0.2s, color 0.2s; }
+.more { align-self: center; display: inline-flex; align-items: center; gap: 8px; margin-block-start: 10px; padding: 7px 14px; border: 1px solid var(--card-border); border-radius: var(--radius-pill); background: transparent; color: var(--text-dim); font: 600 11px/1.4 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; transition: border-color 0.2s, color 0.2s; }
 .more:hover { color: var(--text-main); border-color: rgba(var(--accent-rgb), 0.4); }
 .more .n { padding-inline-start: 8px; border-inline-start: 1px solid var(--card-border); color: var(--text-main); }
 .dr__b > .more { margin-block-start: 0; }

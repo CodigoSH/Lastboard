@@ -125,6 +125,8 @@
 
     /* Geometry */
     --radius: 8px;
+    /* Every pill of the interface: badges, chips, counters and the names on a card's edge. Dots, switches and bars stay round. */
+    --radius-pill: 6px;
     --spacing-sm: 12px;
     --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', 'Fira Code', monospace;

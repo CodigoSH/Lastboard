@@ -20,7 +20,7 @@
     padding: 2px 8px;
     background: var(--surface-solid);
     border: 1px solid var(--card-border, var(--border));
-    border-radius: 12px;
+    border-radius: var(--radius-pill);
     font: 700 0.62rem/1.4 var(--font-mono, monospace);
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -605,7 +605,7 @@ dialog.dialog--side .actions app-button {
     --tone: var(--accent);
     padding: 3px 8px;
     border: 1px solid color-mix(in srgb, var(--tone) 40%, var(--border));
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--tone) 9%, var(--card-bg, var(--surface, var(--canvas))));
     font-size: 11px;
     font-variant-numeric: tabular-nums;

@@ -89,7 +89,7 @@ app-select { --select-height: 36px; --select-padding: 0 12px; --select-font-size
     position: absolute; inset-block-start: 0; inset-inline-start: 14px; transform: translateY(calc(-50% - 1px)); z-index: 2;
     max-inline-size: calc(100% - 28px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-sizing: border-box;
     padding: 2px 8px; line-height: 1.4; font: 700 0.65rem/1.4 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim);
-    background: var(--surface-solid); border: 1px solid var(--card-border); border-radius: 12px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    background: var(--surface-solid); border: 1px solid var(--card-border); border-radius: var(--radius-pill); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     transition: border-color 0.3s ease, color 0.3s ease;
 }
 .frame:hover .frame__title { border-color: rgba(var(--accent-rgb), 0.3); }
@@ -110,7 +110,7 @@ app-select { --select-height: 36px; --select-padding: 0 12px; --select-font-size
 .head__title { font: 700 11px/1 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-main); }
 .head__count {
     min-inline-size: 22px; padding: 3px 7px; text-align: center; font: 700 10.5px/1 var(--font-mono); color: var(--accent);
-    background: rgba(var(--accent-rgb), 0.1); border: 1px solid rgba(var(--accent-rgb), 0.3); border-radius: 999px;
+    background: rgba(var(--accent-rgb), 0.1); border: 1px solid rgba(var(--accent-rgb), 0.3); border-radius: var(--radius-pill);
 }
 .head__sel { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 10px; font: 600 11px/1 var(--font-mono); letter-spacing: 0.04em; color: var(--text-dim); }
 .head__sel b { color: var(--text-main); font-weight: 700; }
@@ -223,7 +223,7 @@ button.face:hover .face__edit, button.face:focus-visible .face__edit { opacity: 
 
 /* The pills: the board's own, in mono small capitals. */
 .chip, .row__health {
-    display: inline-flex; align-items: center; gap: 6px; block-size: 20px; padding: 0 9px; border-radius: 999px; box-sizing: border-box;
+    display: inline-flex; align-items: center; gap: 6px; block-size: 20px; padding: 0 9px; border-radius: var(--radius-pill); box-sizing: border-box;
     font: 700 10px/1 var(--font-mono); letter-spacing: 0.07em; text-transform: uppercase; white-space: nowrap; flex: none;
     color: var(--text-dim); background: transparent; border: 1px solid var(--card-border);
 }
@@ -311,7 +311,7 @@ app-select.alt { flex: none; inline-size: 38px; --select-padding: 0 10px; --sele
 .preview__title {
     position: absolute; inset-block-start: 0; inset-inline-start: 10px; transform: translateY(calc(-50% - 1px)); max-inline-size: calc(100% - 20px); box-sizing: border-box;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 8px; font: 700 0.62rem/1.4 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase;
-    color: var(--text-dim); background: var(--surface-solid); border: 1px solid var(--card-border); border-radius: 12px;
+    color: var(--text-dim); background: var(--surface-solid); border: 1px solid var(--card-border); border-radius: var(--radius-pill);
 }
 .preview__tiles { display: flex; flex-wrap: wrap; gap: 6px; }
 .tile {

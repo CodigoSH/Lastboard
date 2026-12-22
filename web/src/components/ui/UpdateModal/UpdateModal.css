@@ -59,7 +59,7 @@ dialog[open] {
     color: var(--accent);
     background: rgba(var(--accent-rgb), 0.12);
     border: 1px solid rgba(var(--accent-rgb), 0.3);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     padding: 3px 10px;
 }
 

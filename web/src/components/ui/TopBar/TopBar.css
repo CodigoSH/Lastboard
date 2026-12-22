@@ -433,7 +433,7 @@ dashboard-switcher.disabled {
 .tb-select-btn {
     background: var(--surface-solid);
     border: 1px solid var(--border);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     color: var(--text-main);
     font: inherit;
     font-size: 13px;
@@ -456,7 +456,7 @@ dashboard-switcher.disabled {
     padding: 4px 6px 4px 10px;
     background: var(--surface-solid);
     border: 1px solid rgba(var(--accent-rgb), 0.4);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
 }
 
 .tb-bulk__count {
@@ -466,7 +466,7 @@ dashboard-switcher.disabled {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--accent);
     color: #fff;
     font-size: 12px;

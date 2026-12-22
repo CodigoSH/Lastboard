@@ -55,7 +55,7 @@ export const WEATHER_CSS = `
 .wfig b small { font-size: calc(11px * var(--fs, 1)); color: var(--text-dim); margin-inline-start: 2px; letter-spacing: 0; font-weight: 400; }
 .wfig .arr, .wfig .trend { display: inline-block; font-size: calc(13px * var(--fs, 1)); color: var(--series-4); letter-spacing: 0; }
 .wfig .arr { transform: rotate(var(--d)); }
-.chip { align-self: flex-start; font: 500 calc(10px * var(--fs, 1))/1 var(--font-sans); padding: 4px 7px; border-radius: 99px; white-space: nowrap; }
+.chip { align-self: flex-start; font: 500 calc(10px * var(--fs, 1))/1 var(--font-sans); padding: 4px 7px; border-radius: var(--radius-pill); white-space: nowrap; }
 .chip.ok { background: rgba(var(--ok-rgb), .14); color: var(--ok); }
 .chip.warn { background: rgba(var(--warning-rgb), .14); color: var(--warn); }
 .chip.bad { background: rgba(var(--danger-rgb), .14); color: var(--danger); }
@@ -65,7 +65,7 @@ export const WEATHER_CSS = `
 .whead .ico { width: 34px; height: 34px; }
 .whead b { font: 200 calc(38px * var(--fs, 1))/1 var(--font-sans); letter-spacing: -.05em; color: var(--text-main); }
 .whead > div > span { font-size: calc(12.5px * var(--fs, 1)); color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pill { font: 500 calc(11px * var(--fs, 1))/1 var(--font-sans); padding: 6px 10px; border-radius: 99px; white-space: nowrap; flex: none; }
+.pill { font: 500 calc(11px * var(--fs, 1))/1 var(--font-sans); padding: 6px 10px; border-radius: var(--radius-pill); white-space: nowrap; flex: none; }
 .pill.rainy { background: rgba(96,165,250,.14); color: var(--cold-text); }
 .pill.dry { background: color-mix(in srgb, var(--text-main) 6%, transparent); color: var(--text-dim); }
 .hcols { flex: 1; min-height: 0; display: flex; padding: 6px 10px 12px; gap: 2px; }
