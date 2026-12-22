@@ -96,6 +96,7 @@ export const template = ({ bookmarks, isEditing, isLoading, isSearching, isTouch
         : (isSearching ? safeBookmarks : safeBookmarks.filter(b => !b.parent_id));
 
     return `
+    ${isSearching && !rootItems.length ? `<p class="board-none" role="status">${esc(i18n.t('general.no_match'))}</p>` : ''}
     ${rootItems.map(b => {
         let data: any = {};
         try {

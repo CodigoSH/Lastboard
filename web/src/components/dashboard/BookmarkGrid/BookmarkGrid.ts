@@ -576,11 +576,14 @@ class BookmarkGrid extends HTMLElement {
         const typeLabel = item.type === 'section'
             ? i18n.t('type.section')
             : (item.type === 'widget' ? i18n.t('type.widget') : i18n.t('type.bookmark'));
+        let content: { title?: unknown; label?: unknown } = {};
+        try { content = (typeof item.content === 'string' ? JSON.parse(item.content) : item.content) ?? {}; } catch { /* named by its kind */ }
+        const name = item.type === 'widget' ? '' : String((item.type === 'section' ? content.title : content.label) ?? '').trim();
         const { eventBus, EVENTS } = await import('../../../services/EventBus');
         // A section with something inside also offers to go alone, leaving what is inside on the board.
         const hasInside = item.type === 'section' && this.allItems.some(b => b.parent_id === id);
         eventBus.emit(EVENTS.SHOW_CONFIRMATION, {
-            title: `${i18n.t('general.delete')} ${typeLabel}`,
+            title: `${i18n.t('general.delete')}: ${name || typeLabel}`,
             message: i18n.t(hasInside ? 'bookmark.delete_section_message' : 'bookmark.delete_confirm_message'),
             toggle: hasInside ? { label: i18n.t('bookmark.delete_section_only'), messageOn: i18n.t('bookmark.delete_section_only_message') } : undefined,
             onConfirm: (onlySection?: boolean) => { this._dissolveThenDelete(id, !!onlySection); }

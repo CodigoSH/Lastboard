@@ -583,15 +583,15 @@
 }
 
 .status-up {
-    background-color: #2ecc71;
+    background-color: var(--success-color);
 }
 
 .status-down {
-    background-color: #e74c3c;
+    background-color: var(--danger-color);
 }
 
 .status-pending {
-    background-color: #f1c40f;
+    background-color: var(--warning-color);
 }
 
 /* Action Buttons (Edit Mode) */
@@ -756,6 +756,20 @@
     aspect-ratio: 1/1;
     object-fit: contain;
     max-height: 80%;
+}
+
+/* A black mark is lost on a dark card and a white one on a light card: a thin edge brings them out, and is barely seen on the others. */
+.bookmark-grid__icon-img {
+    filter: var(--icon-halo);
+}
+
+/* The search found nothing: said where the bookmarks would be. */
+.board-none {
+    grid-column: 1 / -1;
+    margin: 48px 0;
+    text-align: center;
+    font-size: 14px;
+    color: var(--text-dim);
 }
 
 /* Ensure all injected SVGs inherit hover colors */

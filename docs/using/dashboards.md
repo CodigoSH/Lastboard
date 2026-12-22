@@ -21,7 +21,7 @@ Everything else is in **Manage dashboards**, at the bottom of the switcher.
 
 - **Rename** — the pencil.
 - **Delete** — the bin: it asks first, removes the dashboard and everything on it, and is switched off for the last one, since you always keep at least one.
-- **Order** — drag a row by its handle, then **Save order**. Renaming and deleting take effect at once; only the order waits for the button.
+- **Order** — drag a row by its handle, or move to the handle with the keyboard and press **↑** or **↓**, then **Save order**. Renaming and deleting take effect at once; only the order waits for the button.
 
 ## Moving Items Between Dashboards
 

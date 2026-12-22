@@ -139,6 +139,8 @@
 }
 
 .icon-picker__item {
+    box-sizing: border-box;
+    width: 100%;
     position: relative;
     aspect-ratio: 1;
     padding: 6px;
@@ -176,6 +178,7 @@
 }
 
 .icon-picker__item img {
+    filter: var(--icon-halo);
     width: 100%;
     height: 100%;
     object-fit: contain;

@@ -251,7 +251,11 @@ class IconPicker extends HTMLElement {
             }
 
             if (!this.searchQuery.trim() && !this.isLoading) {
-                grid.innerHTML = `<div class="icon-picker__empty">${i18n.t('general.search_icons')}</div>`;
+                // Nothing searched yet: the ones most used, under a name of their own.
+                const popular = iconService.popularIcons().map(i => ({ ...i, provider: i18n.t('icons.popular') }));
+                grid.innerHTML = popular.length
+                    ? gridTemplate(popular, this.selectedIcon, false)
+                    : `<div class="icon-picker__empty">${i18n.t('general.search_icons')}</div>`;
                 return;
             }
 

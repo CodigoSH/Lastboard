@@ -255,7 +255,7 @@ export function initLookForm(root: ShadowRoot, itemId: number, widgetId: unknown
     const kind = widgetId === 'bookmark' || widgetId === 'section' ? widgetId : 'widget';
     const levels = root.getElementById('look-levels') as HTMLInputElement;
     const host = root.getElementById('look-tile')!;
-    const preview: LookPreview = drawWith?.(host) ?? tilePreview(host, itemId, draft);
+    const preview: LookPreview = drawWith?.(host) ?? tilePreview(host, itemId, draft, () => shown());
 
     /** Only what would be seen on this tile is offered: a ring needs a share, and a small line, a past. */
     const offer = () => {
@@ -553,11 +553,27 @@ function titled(card: HTMLElement, content: Record<string, unknown>, itemId: num
  * The widget as the board has it now, copied: its markup and its styles, not a second widget, which would read
  * its data again and, in a note, open a second editor of the same text. It is drawn with the board's own rules.
  */
-function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<string, unknown> | undefined) {
+function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<string, unknown> | undefined, changed: () => void) {
     let card: HTMLElement | null = null;
     let inside: HTMLElement | null = null;
     let source: (HTMLElement & { drawnWith?(look: Look, content?: object, size?: Cells): string }) | null = null;
     const sizes = sizePicker(host.getRootNode() as ShadowRoot, () => { take(); if (last) paint(...last); }, to => noteFor(itemId, to));
+
+    // A widget just added has nothing to show until its first reading: when what it draws takes another shape, it is
+    // copied again. A clock that only ticks keeps its shape, and is left alone.
+    let watched: MutationObserver | null = null;
+    let shape = '';
+    const shapeOf = (root: ShadowRoot) => [...new Set([...root.querySelectorAll('[class]')].map(el => el.getAttribute('class')))].join('|');
+    const watch = (widget: HTMLElement) => {
+        watched?.disconnect();
+        const root = widget.shadowRoot!;
+        shape = shapeOf(root);
+        watched = new MutationObserver(() => {
+            if (!host.isConnected) { watched?.disconnect(); return; }
+            if (shapeOf(root) !== shape) changed();
+        });
+        watched.observe(root, { childList: true, subtree: true });
+    };
 
     const take = () => {
         const tile = document.querySelector('bookmark-grid')?.shadowRoot?.querySelector<HTMLElement>(`.bookmark-grid__card[data-id="${itemId}"]`);
@@ -591,6 +607,7 @@ function tilePreview(host: HTMLElement, itemId: number, draft: () => Record<stri
             widget.addEventListener('redrawn', again);
         }
         source = widget;
+        watch(widget);
         card = root.querySelector<HTMLElement>('[data-type]')!;
         inside = card.firstElementChild as HTMLElement;
         const title = tile.querySelector(':scope > .widget-title');

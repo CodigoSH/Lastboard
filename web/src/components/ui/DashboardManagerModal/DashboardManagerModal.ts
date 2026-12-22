@@ -70,14 +70,16 @@ export class DashboardManagerModal extends HTMLElement {
                 <button type="button" class="item-action item-action--danger" data-action="delete" title="${i18n.t(canDelete ? 'dashboard.delete' : 'dashboard.cannot_delete_last')}" aria-label="${i18n.t('dashboard.delete')}" ${canDelete ? '' : 'disabled'}>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                 </button>
-                <svg class="drag-handle" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="9" cy="6" r="1.5" fill="currentColor"/>
-                    <circle cx="15" cy="6" r="1.5" fill="currentColor"/>
-                    <circle cx="9" cy="12" r="1.5" fill="currentColor"/>
-                    <circle cx="15" cy="12" r="1.5" fill="currentColor"/>
-                    <circle cx="9" cy="18" r="1.5" fill="currentColor"/>
-                    <circle cx="15" cy="18" r="1.5" fill="currentColor"/>
-                </svg>
+                <span class="drag-handle" role="button" tabindex="0" title="${i18n.t('dashboard.move_keys')}" aria-label="${name}. ${i18n.t('dashboard.move_keys')}">
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="9" cy="6" r="1.5" fill="currentColor"/>
+                        <circle cx="15" cy="6" r="1.5" fill="currentColor"/>
+                        <circle cx="9" cy="12" r="1.5" fill="currentColor"/>
+                        <circle cx="15" cy="12" r="1.5" fill="currentColor"/>
+                        <circle cx="9" cy="18" r="1.5" fill="currentColor"/>
+                        <circle cx="15" cy="18" r="1.5" fill="currentColor"/>
+                    </svg>
+                </span>
             </div>
         `;
     }
@@ -117,6 +119,20 @@ export class DashboardManagerModal extends HTMLElement {
             if (!dash) return;
             if (btn.dataset.action === 'rename') renameDashboard(dash.id, dash.name);
             else if (btn.dataset.action === 'delete' && canDeleteDashboard(this._dashboards.length)) deleteDashboard(dash.id);
+        }, { signal });
+
+        // The handle by keyboard: the arrows move the board one place, and the focus goes with it.
+        list.addEventListener('keydown', (e) => {
+            const step = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+            if (!step || !(e.target as HTMLElement).closest('.drag-handle')) return;
+            e.preventDefault();
+            const from = Number((e.target as HTMLElement).closest<HTMLElement>('[data-index]')?.dataset.index);
+            const to = from + step;
+            if (to < 0 || to >= this._dashboards.length) return;
+            const moved = this._dashboards.splice(from, 1)[0];
+            this._dashboards.splice(to, 0, moved);
+            this._renderList();
+            this.shadowRoot!.querySelectorAll<HTMLElement>('.drag-handle')[to]?.focus();
         }, { signal });
 
         // Track whether mousedown originated on the drag handle

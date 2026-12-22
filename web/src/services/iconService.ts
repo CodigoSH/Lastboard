@@ -23,6 +23,13 @@ interface IconProvider {
     parser: (data: any, prefix: string, name: string) => IconInfo[];
 }
 
+/** What most self-hosted boards have. */
+const POPULAR = [
+    'github', 'gitlab', 'docker', 'proxmox', 'truenas', 'plex', 'jellyfin', 'nextcloud', 'cloudflare', 'nginx', 'traefik',
+    'home-assistant', 'immich', 'grafana', 'portainer', 'pi-hole', 'adguard-home', 'vaultwarden', 'sonarr', 'radarr',
+    'qbittorrent', 'uptime-kuma', 'synology', 'gitea',
+];
+
 class IconService {
     private icons: IconInfo[] = [];
     private loaded: boolean = false;
@@ -154,17 +161,17 @@ class IconService {
     }
 
     private getFallbackIcons(): IconInfo[] {
-        const popularIcons = [
-            'github', 'gitlab', 'docker', 'proxmox', 'truenas', 'plex',
-            'jellyfin', 'nextcloud', 'cloudflare', 'nginx', 'traefik'
-        ];
-
-        return popularIcons.map(name => ({
+        return POPULAR.map(name => ({
             name,
             url: `${this.BASE_URL}/svg/${name}.svg`,
             provider: 'homarr-labs/dashboard-icons',
             format: 'svg' as const
         }));
+    }
+
+    /** The marks most looked for, to choose from before typing. Empty until the libraries are read, or when they have none of them. */
+    popularIcons(): IconInfo[] {
+        return POPULAR.flatMap(name => this.icons.find(i => i.name === name) ?? []);
     }
 
     /**

@@ -98,3 +98,25 @@ describe('the typefaces', () => {
         expect(words).toEqual([]);
     });
 });
+
+describe('the windows', () => {
+    const at = (file: string, selector: string) => RULES.filter(r => r.file === file && r.selector === selector);
+
+    test('take their name, their cross and their backdrop from one place', () => {
+        const own = RULES.filter(r => r.file !== 'shared.css' && r.file.endsWith('.css'))
+            .filter(r => /^(dialog::backdrop|\.modal-title|\.modal-close(:hover|:focus)?|\.close-btn|\.btn-close)$/.test(r.selector))
+            .filter(r => /(font-size|width|border|outline|transform):/.test(r.body)).map(name);
+        expect(own).toEqual([]);
+        for (const s of ['.dialog-base', '.dialog-base::backdrop', '.modal-title', '.modal-close']) expect(at('shared.css', s)).toHaveLength(1);
+    });
+
+    test('have a line under their name that is seen on both themes', () => {
+        expect(RULES.filter(r => /border-(bottom|block-end)[^;]*rgba\(255, 255, 255/.test(r.body)).map(name)).toEqual([]);
+    });
+
+    test('whatever is pressed shows a ring when the keyboard is on it, and nobody outweighs it', () => {
+        const ring = RULES.find(r => r.file === 'shared.css' && r.selector.startsWith(':is(button, summary') && r.selector.endsWith(':focus-visible'));
+        expect(ring?.body).toContain('outline: 2px solid var(--accent-text)');
+        expect(RULES.filter(r => /focus/.test(r.selector) && /outline:\s*(none|0)\s*!important/.test(r.body)).map(name)).toEqual([]);
+    });
+});
