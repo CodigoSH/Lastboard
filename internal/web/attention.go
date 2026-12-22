@@ -77,10 +77,12 @@ func (s *Server) handleAttention(w http.ResponseWriter, r *http.Request) {
 	if failing := api.FailingChannels(s.DB, middleware.GetUserIDFromContext(r)); len(failing) > 0 {
 		names := make([]string, 0, len(failing))
 		for _, f := range failing {
-			names = append(names, f.Name)
+			if f.Name != "" {
+				names = append(names, f.Name)
+			}
 		}
 		out = append(out, attentionItem{Key: "channels", Tone: "warn", Params: map[string]any{
-			"count": len(failing), "names": strings.Join(names, ", "), "reason": failing[0].Reason,
+			"count": len(failing), "names": strings.Join(names, ", "), "type": failing[0].Type, "reason": failing[0].Reason,
 		}})
 	}
 

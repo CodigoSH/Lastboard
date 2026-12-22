@@ -56,6 +56,12 @@ func TestAFailingAlertChannelIsListed(t *testing.T) {
 	if item.Params["count"] != float64(1) || item.Params["names"] != "Phone" || item.Params["reason"] != "http_401" {
 		t.Errorf("channels item says %+v, want Phone alone with http_401", item.Params)
 	}
+
+	// One that was never given a name is told by its type, which the page puts in words.
+	set("monitoring_notify_channels", `[{"id":"a","name":"","type":"push","enabled":true}]`)
+	if item, _ := attentionOf(t, admin, "channels"); item.Params["names"] != "" || item.Params["type"] != "push" {
+		t.Errorf("channels item says %+v, want no name and the type", item.Params)
+	}
 }
 
 // A telemetry socket refused for its origin is said, so the "—" in the widget

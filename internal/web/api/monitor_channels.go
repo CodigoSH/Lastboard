@@ -237,7 +237,9 @@ func recordResult(store *UserSettings, uid int, key, id string, sendErr error) {
 
 // FailingChannel is a channel of an account whose last alert did not get through.
 type FailingChannel struct {
+	// Name is what its owner called it; empty where it was never given one.
 	Name   string `json:"name"`
+	Type   string `json:"type"`
 	Reason string `json:"reason"`
 }
 
@@ -258,7 +260,7 @@ func FailingChannels(db *sql.DB, uid int) []FailingChannel {
 			r, ok = t, true
 		}
 		if ok && !r.OK {
-			out = append(out, FailingChannel{Name: ch.Name, Reason: r.Error})
+			out = append(out, FailingChannel{Name: ch.Name, Type: ch.Type, Reason: r.Error})
 		}
 	}
 	return out
