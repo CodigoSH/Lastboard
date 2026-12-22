@@ -1,6 +1,21 @@
-import { describe, expect, test } from 'bun:test';
-import { template as confirmation } from './ConfirmationModal.template';
-import { template as password } from '../PasswordConfirmModal/PasswordConfirmModal.template';
+import { afterAll, describe, expect, test } from 'bun:test';
+
+// The two windows take their words from the translation service, which on loading asks for a table and for the
+// language of the browser. Here there is no browser: what is missing is stood in for, and taken away after.
+const g = globalThis as { fetch: unknown; localStorage?: unknown };
+const real = g.fetch;
+const noStorage = g.localStorage === undefined;
+const noLanguage = navigator.language === undefined;
+g.fetch = async () => new Response('{}');
+if (noStorage) g.localStorage = { getItem: () => null, setItem: () => undefined, removeItem: () => undefined };
+if (noLanguage) Object.defineProperty(navigator, 'language', { value: 'en', configurable: true });
+afterAll(() => {
+    g.fetch = real;
+    if (noStorage) delete g.localStorage;
+    if (noLanguage) delete (navigator as { language?: string }).language;
+});
+const { template: confirmation } = await import('./ConfirmationModal.template');
+const { template: password } = await import('../PasswordConfirmModal/PasswordConfirmModal.template');
 
 const SRC = new URL('../../../', import.meta.url).pathname;
 const sources = Array.from(new Bun.Glob('**/*.ts').scanSync(SRC)).filter(f => !f.endsWith('.test.ts'));
