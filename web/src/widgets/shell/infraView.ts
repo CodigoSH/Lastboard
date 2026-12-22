@@ -123,8 +123,8 @@ export interface InfraFrame {
 export type InfraTier = 'mini' | 'mid' | 'full';
 export const infraTier = (w: number, h: number): InfraTier => (h <= 1 ? 'mini' : w >= 4 && h >= 3 ? 'full' : 'mid');
 
-/** Amber from 60 and red from 90, as every meter of the product; below that the accent. */
-const barColour = (pct: number) => (pct >= 90 ? 'var(--danger)' : pct >= 60 ? 'var(--warn)' : 'var(--accent)');
+/** Amber from 80 and red from 90, as every meter of the product; below that the accent. */
+const barColour = (pct: number) => (pct >= 90 ? 'var(--danger)' : pct >= 80 ? 'var(--warn)' : 'var(--accent)');
 export const clampPct = (n: number): number => (Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0);
 
 /* ---------------------------------------------------------------- the pieces */
@@ -135,9 +135,9 @@ function figure(k: InfraFigure, shape?: Shape): string {
         value: `<span dir="ltr">${e(k.value)}${k.unit ? `<small>${e(k.unit)}</small>` : ''}</span>`,
         tone: k.accent ? 'acc' : '',
         share: k.pct === undefined ? undefined : Math.round(clampPct(k.pct)),
-        level: k.pct === undefined ? '' : k.pct >= 90 ? 'bad' : k.pct >= 60 ? 'warn' : '',
-        // Its bar is always coloured, from 60 and 90 as every meter of the product, or where its owner says.
-        limit: k.key && k.pct !== undefined ? { k: k.key, n: k.label, d: [60, 90], u: '%', a: 1 } : undefined,
+        level: k.pct === undefined ? '' : k.pct >= 90 ? 'bad' : k.pct >= 80 ? 'warn' : '',
+        // Its bar is always coloured, from 80 and 90 as every meter of the product, or where its owner says.
+        limit: k.key && k.pct !== undefined ? { k: k.key, n: k.label, d: [80, 90], u: '%', a: 1 } : undefined,
         bar: true, strains: true,
     }, shape);
 }

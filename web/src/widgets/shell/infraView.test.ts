@@ -43,6 +43,22 @@ describe('how much of it a tile draws', () => {
     });
 });
 
+describe('how full something is', () => {
+    test('a figure and a node turn amber at 80 and red at 90, as the meters of the pages do', () => {
+        const figure = (pct: number) => draw(3, 2, { figures: [{ label: 'cpu', key: 'cpu', value: `${pct}`, unit: '%', pct }] });
+        expect([79, 80, 90].map(p => figure(p).match(/class="bar ?(\w*)"/)?.[1])).toEqual(['', 'warn', 'bad']);
+        // One with no limits to change is coloured the same.
+        const plain = (pct: number) => draw(3, 2, { figures: [{ label: 'cpu', value: `${pct}`, unit: '%', pct }] });
+        expect([79, 80, 90].map(p => plain(p).match(/class="bar ?(\w*)"/)?.[1])).toEqual(['', 'warn', 'bad']);
+        // The limits its owner may change start from the same two.
+        expect(figure(50)).toContain('&quot;d&quot;:[80,90]');
+        const node = (pct: number) => draw(5, 3, { nodes: [{ name: 'pve', text: `${pct} %`, pct }] });
+        expect(node(79)).toContain('var(--accent)');
+        expect(node(80)).toContain('var(--warn)');
+        expect(node(90)).toContain('var(--danger)');
+    });
+});
+
 describe('its buttons', () => {
     test('none in a narrow tile, only start in a middling one, all in a big one', () => {
         const ids = (w: number, h: number) => [...draw(w, h, { buttons: BUTTONS }).matchAll(/data-(?:do|menu)="(\w+)"/g)].map(m => m[1]);

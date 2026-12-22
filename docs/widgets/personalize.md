@@ -49,7 +49,7 @@ Under **Color by value**, each figure with a percentage has its own pair of boxe
 
 | Widget | Figures | Usual values |
 | :--- | :--- | :--- |
-| **Docker**, **Proxmox** | CPU on Docker; CPU, RAM and disk on Proxmox | Amber from 60 %, red from 90 %. Their bars use these even with the box off. |
+| **Docker**, **Proxmox** | CPU on Docker; CPU, RAM and disk on Proxmox | Amber from 80 %, red from 90 %. Their bars use these even with the box off. |
 | **API widget** | Each percentage it reads | Amber from 70 %, red from 90 %. |
 | **Server Health** | CPU, RAM, temperature, disk | 60 % and 80 % for CPU and RAM, 50 °C and 70 °C for the temperature, 75 % and 90 % for the disk. |
 
