@@ -2,7 +2,8 @@
  * The interface has one scale of corners, one typeface for words and no
  * shouting buttons. Each component writes its own CSS, which is how nineteen
  * different corner sizes had crept in, so the rules are read from the files.
- * Widgets are not covered: they have their own look, chosen by the user.
+ * What the user chooses for a tile (its shape, the letters of its figures) is
+ * not a rule here: it arrives through custom properties.
  */
 import { describe, expect, test } from 'bun:test';
 import { Glob } from 'bun';
@@ -10,15 +11,16 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = join(import.meta.dir, '../../..');
-const FILES = ['web/src/components/**/*.css', 'web/src/styles/*.css', 'web/styles/*.css']
-    .flatMap(p => [...new Glob(p).scanSync(ROOT)]).sort();
+/** The widgets write theirs inside their TypeScript. */
+const FILES = ['web/src/components/**/*.css', 'web/src/styles/*.css', 'web/styles/*.css', 'web/src/widgets/**/*.ts']
+    .flatMap(p => [...new Glob(p).scanSync(ROOT)]).filter(p => !p.endsWith('.test.ts')).sort();
 
 interface Rule { file: string; selector: string; body: string }
 
 const RULES: Rule[] = FILES.flatMap(path => {
     const css = readFileSync(join(ROOT, path), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const file = path.split('/').pop() ?? path;
-    return [...css.matchAll(/([^{};]+)\{([^{}]*)\}/g)]
+    return [...css.matchAll(/([^{};`]+)\{([^{}`]*)\}/g)]
         .map(m => ({ file, selector: (m[1] ?? '').trim().replace(/\s+/g, ' '), body: m[2] ?? '' }));
 });
 const name = (r: Rule): string => `${r.file} ${r.selector}`;
@@ -28,6 +30,7 @@ const OWN_CORNER = [
     /track|about-meter|scrollbar-thumb|::after$|::before$/,
     /\.head__bar|\.bar$|\.beats i|\.legend i|\.slider$|\.toggle-slider|__switch input|\.modal-switch input/,
     /\.look-pre i|\.look-cell/,
+    /\.csec|\.ztr|\.lgw i|\.cdbar|\.hb i|\.pb( i)?$|\.rb( i)?$|\.lbar( i)?$|\.rng > u|\.runs i|\.tip \.k|\.cell i$|ServiceWidget\.ts \.sw$/,
     /\.bookmark-grid__label$|\.widget-title$|^BookmarkGrid\.css \.section-title$/,
     /\.tick, \.checkbox-char/,
 ];
@@ -77,6 +80,10 @@ const TECHNICAL = new Set([
     'infra.css .names code', 'infra.css .logbox', 'infra.css .mdl__n',
     'infra.css :is(.unit__sub, .task small, .task__main small, .fact > div) .tech, .tr .cell.tech',
     'shared.css .field-textarea',
+    'blocks.ts .chart .axis', 'blocks.ts .plot .ext b', 'clockViews.css.ts .carc', 'clockViews.css.ts .zax',
+    'clockViews.css.ts .cmini .d b', 'clockViews.css.ts .cmini .d span', 'healthView.ts .dkl span',
+    'weatherViews.css.ts .hrs span', 'weatherViews.css.ts .hc', 'weatherViews.css.ts .cmp .cl',
+    'MarkdownWidget.ts textarea.editor', 'noteFrame.ts .prose code', 'noteFrame.ts .prose pre',
 ]);
 
 describe('the typefaces', () => {

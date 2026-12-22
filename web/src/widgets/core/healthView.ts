@@ -612,8 +612,8 @@ export const HEALTH_CSS = `
 .corehead b.thin { font-size: calc(22px * var(--fs, 1)); }
 .corehead b.thin span { color: var(--text-dim); font-size: .75em; margin-inline-start: 8px; }
 .cores { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: calc(6px * var(--air, 1)); padding: calc(10px * var(--air, 1)) 16px calc(12px * var(--air, 1)); }
-.core { position: relative; border-radius: 4px; background: var(--track); overflow: hidden; min-height: 6px; }
-.core i { position: absolute; inset-inline: 0; bottom: 0; height: var(--v); border-radius: 4px; background: linear-gradient(to top, color-mix(in srgb, var(--k) 45%, transparent), var(--k)); box-shadow: 0 0 10px color-mix(in srgb, var(--k) 40%, transparent); transform-origin: bottom; }
+.core { position: relative; border-radius: var(--radius-detail); background: var(--track); overflow: hidden; min-height: 6px; }
+.core i { position: absolute; inset-inline: 0; bottom: 0; height: var(--v); border-radius: var(--radius-detail); background: linear-gradient(to top, color-mix(in srgb, var(--k) 45%, transparent), var(--k)); box-shadow: 0 0 10px color-mix(in srgb, var(--k) 40%, transparent); transform-origin: bottom; }
 
 .dks { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-around; gap: calc(6px * var(--air, 1)); padding: calc(12px * var(--air, 1)) 16px calc(8px * var(--air, 1)); }
 .dk { display: grid; grid-template-columns: minmax(0, 92px) minmax(0, 1fr) auto; gap: 12px; align-items: center; }

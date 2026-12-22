@@ -56,7 +56,7 @@ export const CLOCK_VIEWS_CSS = `
 .zr, .zax { display: grid; grid-template-columns: minmax(0, 9.5em) 4.6em minmax(0, 1fr); align-items: center; gap: 8px; }
 .zn { min-width: 0; }
 .zn b { display: block; font: 500 calc(13px * var(--fs, 1))/1.2 var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.zn small { font: 400 calc(10px * var(--fs, 1))/1 var(--font-mono); color: var(--text-dim); }
+.zn small { font: 400 calc(11px * var(--fs, 1))/1 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text-dim); }
 .zt { font: 200 calc(24px * var(--fs, 1))/1 var(--font-sans); letter-spacing: -.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ztr { position: relative; height: 16px; border-radius: 6px; background: var(--night-band); }
 .ztr .day { position: absolute; top: 0; bottom: 0; background: linear-gradient(180deg, rgba(253,224,71,.55), rgba(251,191,36,.30)); }
@@ -106,7 +106,7 @@ export const CLOCK_VIEWS_CSS = `
 }
 
 /* The countdown under another view: one quiet line. */
-.cdnote { display: flex; align-items: center; justify-content: center; gap: 5px; max-width: 100%; margin-top: 6px; font: 400 calc(10.5px * var(--fs, 1))/1.2 var(--font-mono); color: var(--text-dim); white-space: nowrap; overflow: hidden; flex: none; }
+.cdnote { display: flex; align-items: center; justify-content: center; gap: 5px; max-width: 100%; margin-top: 6px; font: 400 calc(11.5px * var(--fs, 1))/1.2 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text-dim); white-space: nowrap; overflow: hidden; flex: none; }
 .cdnote svg { width: 10px; height: 10px; flex: none; fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .cdnote bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @container (max-height: 120px) { .ctr .cdnote, .cday .cdnote { display: none; } }

@@ -190,7 +190,7 @@ const CSS = `
     padding: 4px;
     background: var(--surface-solid);
     border: 1px solid var(--card-border, var(--lb-border));
-    border-radius: 10px;
+    border-radius: var(--radius);
 }
 .glass-dock.hidden { display: none; }
 
@@ -205,7 +205,7 @@ const CSS = `
 .dock-btn {
     background: transparent; border: none; color: var(--lb-text-dim);
     width: 24px; height: 22px;
-    border-radius: 6px;
+    border-radius: var(--radius-pill);
     cursor: pointer;
     display: flex; align-items: center; justify-content: center;
     transition: background 0.1s, color 0.1s;
@@ -233,20 +233,20 @@ const CSS = `
 .glass-modal.visible { opacity: 1; pointer-events: all; }
 .modal-content {
     background: #1a1a1a; border: 1px solid var(--lb-border);
-    border-radius: 10px; padding: 14px; width: 260px;
+    border-radius: var(--radius-window); padding: 14px; width: 260px;
     box-shadow: 0 10px 40px rgba(0,0,0,0.7);
     display: flex; flex-direction: column; gap: 10px;
 }
-.modal-title { font-weight: 600; font-size: 0.85em; margin-bottom: 2px; letter-spacing: 0.02em; text-transform: uppercase; opacity: 0.7; }
+.modal-title { font-weight: 600; font-size: 0.85em; margin-bottom: 2px; opacity: 0.7; }
 .modal-input {
     background: rgba(20,20,20,0.5); border: 1px solid var(--lb-border);
-    border-radius: 6px; padding: 8px; color: var(--lb-text);
+    border-radius: var(--radius); padding: 8px; color: var(--lb-text);
     font-family: inherit; outline: none; font-size: 0.9em;
 }
 .modal-input:focus { border-color: var(--lb-accent); background: rgba(0,0,0,0.2); }
 .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
 .modal-btn {
-    padding: 6px 12px; border-radius: 6px; border: none; cursor: pointer;
+    padding: 6px 12px; border-radius: var(--radius); border: none; cursor: pointer;
     font-size: 0.8em; font-weight: 600;
 }
 .modal-btn.cancel { background: transparent; color: var(--lb-text-dim); }
@@ -259,7 +259,7 @@ const CSS = `
     background: rgba(var(--lb-accent-rgb), 0.95);
     backdrop-filter: blur(4px);
     border: 1px solid rgba(255,255,255,0.2);
-    border-radius: 6px;
+    border-radius: var(--radius-pill);
     color: white; cursor: pointer;
     display: none; align-items: center; justify-content: center;
     transition: all 0.2s var(--ease-standard);

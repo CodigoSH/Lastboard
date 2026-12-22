@@ -27,7 +27,7 @@ export const WEATHER_CSS = `
 
 .tcw { position: relative; flex: 1; min-height: 44px; margin: 4px 16px 0; display: flex; flex-direction: column; }
 .tcw .plot { flex: 1; min-height: 0; position: relative; display: flex; }
-.tcw .plot:focus-visible, .wpw .plot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.tcw .plot:focus-visible, .wpw .plot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-detail); }
 .wv .mchart { width: 100%; height: 100%; display: block; overflow: visible; }
 .wv path.draw { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
 .rainr { fill: var(--second, #60a5fa); opacity: .45; }
@@ -46,7 +46,7 @@ export const WEATHER_CSS = `
 .wdays em { font: 400 calc(11px * var(--fs, 1))/1 var(--font-sans); font-style: normal; color: var(--text-dim); letter-spacing: 0; }
 .wv .fc-tooltip { text-transform: none; letter-spacing: 0; font-family: var(--font-sans); text-align: start; }
 
-.wfig { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); margin: 12px 16px 10px; border: 1px solid var(--border); border-radius: 10px; background: color-mix(in srgb, var(--text-main) 2.5%, transparent); }
+.wfig { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); margin: 12px 16px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: color-mix(in srgb, var(--text-main) 2.5%, transparent); }
 .wfig > div { position: relative; padding: 8px 12px; display: flex; flex-direction: column; justify-content: center; gap: 6px; min-width: 0; }
 .wfig > div:nth-child(n+4) { border-top: 1px solid var(--border); }
 .wfig > div:not(:nth-child(3n+1)) { border-inline-start: 1px solid var(--border); }
@@ -69,7 +69,7 @@ export const WEATHER_CSS = `
 .pill.rainy { background: rgba(96,165,250,.14); color: var(--cold-text); }
 .pill.dry { background: color-mix(in srgb, var(--text-main) 6%, transparent); color: var(--text-dim); }
 .hcols { flex: 1; min-height: 0; display: flex; padding: 6px 10px 12px; gap: 2px; }
-.hc { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 8px 0; border-radius: 10px; font: 400 calc(10px * var(--fs, 1))/1 var(--font-mono); color: var(--text-dim); }
+.hc { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 8px 0; border-radius: var(--radius); font: 400 calc(10px * var(--fs, 1))/1 var(--font-mono); color: var(--text-dim); }
 .hc > span:first-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hc.now { background: color-mix(in srgb, var(--text-main) 6%, transparent); color: var(--text-main); }
 .hc .ico { width: 22px; height: 22px; }

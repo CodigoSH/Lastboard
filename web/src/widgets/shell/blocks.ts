@@ -72,16 +72,16 @@ export const BLOCKS_CSS = `
 .chart .plot { flex: 1; min-height: 0; position: relative; display: flex; direction: ltr; }
 .chart svg { flex: 1; min-height: 0; width: 100%; display: block; }
 /* What follows the pointer over a chart: a dashed line through a point, or a soft band over a bar's column. */
-.chart .plot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.chart .plot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-detail); }
 .plot .cur { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--text-dim); opacity: 0; pointer-events: none; }
 .plot .cur.band { border: 0; background: var(--text-main); }
 .plot .cur.on { opacity: .55; }
 .plot .cur.band.on { opacity: .07; }
-.plot .tip { position: absolute; top: 2px; z-index: 4; pointer-events: none; padding: 6px 9px; border-radius: 8px; background: var(--surface-solid);
-    border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); font: 400 calc(11px * var(--fs, 1))/1.5 var(--font-mono); color: var(--text-main);
+.plot .tip { position: absolute; top: 2px; z-index: 4; pointer-events: none; padding: 6px 9px; border-radius: var(--radius); background: var(--surface-solid);
+    border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); font: 400 calc(11.5px * var(--fs, 1))/1.5 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text-main);
     white-space: nowrap; opacity: 0; transition: opacity .1s; }
 .plot .tip.on { opacity: 1; }
-.tip .tt-when { color: var(--text-dim); font-size: 10px; margin-bottom: 2px; }
+.tip .tt-when { color: var(--text-dim); font-size: 10.5px; margin-bottom: 2px; }
 .tip .tt-row { display: flex; align-items: center; gap: 6px; }
 .tip .tt-row b { margin-inline-start: auto; padding-inline-start: 12px; font-weight: 600; }
 .tip .k { width: 7px; height: 7px; border-radius: 2px; background: var(--c); flex: none; }
@@ -101,7 +101,7 @@ export const BLOCKS_CSS = `
 .plot .ext::before { content: ""; position: absolute; left: -3.5px; top: -3.5px; width: 7px; height: 7px; border-radius: 50%; background: var(--c);
     box-shadow: 0 0 0 2px var(--surface-solid, var(--surface)); }
 .plot .ext b { position: absolute; left: 0; transform: translateX(-50%); font: 600 calc(9.5px * var(--fs, 1))/1 var(--font-mono); color: var(--text-main); white-space: nowrap;
-    padding: 2px 4px; border-radius: 4px; background: color-mix(in srgb, var(--surface-solid, var(--surface)) 80%, transparent); }
+    padding: 2px 4px; border-radius: var(--radius-detail); background: color-mix(in srgb, var(--surface-solid, var(--surface)) 80%, transparent); }
 .plot .ext.hi b { bottom: 6px; } .plot .ext.lo b { top: 6px; }
 .plot .ext.start b { transform: none; } .plot .ext.end b { transform: translateX(-100%); }
 /* As the tile arrives, the lines draw themselves and the rings, gauges and bars fill, and not at every reading after. */
@@ -126,12 +126,12 @@ export const BLOCKS_CSS = `
 .lst ol { list-style: none; margin: 0; padding: 0; }
 .lst li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; padding: 3px 0 5px; font-size: calc(12px * var(--fs, 1)); }
 .lst li > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lst li b { font: 600 calc(11px * var(--fs, 1))/1.2 var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; align-self: center; }
+.lst li b { font: 600 calc(11.5px * var(--fs, 1))/1.2 var(--font-sans); color: var(--text-dim); font-variant-numeric: tabular-nums; align-self: center; }
 .lst li .bar { display: block; grid-column: 1 / -1; height: 3px; border-radius: 99px; background: var(--track); overflow: hidden; }
 .lst li .bar > i { display: block; height: 100%; background: var(--c, var(--danger)); opacity: .8; border-radius: inherit; }
 
-.minmax { display: grid; gap: 4px 12px; padding: 8px 14px 6px; font: 500 calc(11px * var(--fs, 1))/1.3 var(--font-mono); font-variant-numeric: tabular-nums; }
-.minmax .h { color: var(--text-dim); font-size: calc(9.5px * var(--fs, 1)); letter-spacing: .08em; text-transform: uppercase; }
+.minmax { display: grid; gap: 4px 12px; padding: 8px 14px 6px; font: 500 calc(11.5px * var(--fs, 1))/1.3 var(--font-sans); font-variant-numeric: tabular-nums; }
+.minmax .h { color: var(--text-dim); font-family: var(--font-mono); font-size: calc(9.5px * var(--fs, 1)); letter-spacing: .08em; text-transform: uppercase; }
 .minmax .r { color: var(--text-dim); white-space: nowrap; }
 .runs { display: flex; gap: 2px; padding: 2px 14px 8px; }
 .runs i { flex: 1; height: 8px; border-radius: 1px; background: var(--ok); opacity: .85; }

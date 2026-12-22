@@ -99,7 +99,7 @@ export class MarkdownWidget extends HTMLElement {
                     width: 100%;
                     background: var(--lb-bg-card);
                     color: var(--lb-text-main);
-                    border-radius: var(--radius, 8px);
+                    border-radius: var(--radius);
                     overflow: hidden;
                     position: relative;
                     --lb-accent: var(--accent, #e8520e);

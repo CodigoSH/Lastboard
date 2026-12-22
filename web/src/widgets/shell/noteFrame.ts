@@ -190,7 +190,7 @@ ${CONTROLS_CSS}
 :host([data-editing="true"]) :is(.note-corner, .note-copy) { display: none; }
 .note-btn {
     position: relative; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0;
-    border: 1px solid var(--border); border-radius: 6px; background: var(--surface-solid); color: var(--text-dim); cursor: pointer; transition: color .2s, border-color .2s;
+    border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-solid); color: var(--text-dim); cursor: pointer; transition: color .2s, border-color .2s;
 }
 .note-btn svg { width: 14px; height: 14px; }
 .note-btn:hover { color: var(--text-main); border-color: rgba(var(--accent-rgb), .5); }
@@ -225,12 +225,12 @@ ${CONTROLS_CSS}
 .prose ul, .prose ol { margin: .25em 0; padding-inline-start: 1.5em; color: var(--text-dim); }
 .prose li { margin: 0 0 .1em; color: var(--text-main); }
 .prose blockquote { margin: .5em 0; padding: .3em .9em; border-inline-start: 3px solid var(--accent); background: rgba(var(--accent-rgb), .06); color: var(--text-dim); border-radius: 0; }
-.prose code { font-family: var(--font-mono); font-size: .92em; background: var(--input-bg, rgba(128, 128, 128, .15)); padding: 1px 5px; border-radius: 4px; }
-.prose pre { margin: .5em 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--input-bg, rgba(128, 128, 128, .15)); font-family: var(--font-mono); font-size: .92em; line-height: 1.5; overflow-x: auto; }
+.prose code { font-family: var(--font-mono); font-size: .92em; background: var(--input-bg, rgba(128, 128, 128, .15)); padding: 1px 5px; border-radius: var(--radius-detail); }
+.prose pre { margin: .5em 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--input-bg, rgba(128, 128, 128, .15)); font-family: var(--font-mono); font-size: .92em; line-height: 1.5; overflow-x: auto; }
 .prose pre code { background: none; padding: 0; font-size: 1em; }
 .prose a { color: var(--accent); }
 .prose hr { border: 0; border-top: 1px solid var(--border); margin: .8em 0; }
-.prose img { max-width: 100%; height: auto; border-radius: 8px; margin: 4px 0; }
+.prose img { max-width: 100%; height: auto; border-radius: var(--radius); margin: 4px 0; }
 
 /* Ruled paper: a line under each line of text, so every block keeps to one rhythm, a heading taking two. */
 :host([data-lined]) { --rule: calc(var(--note-fs) * 1.6); }
