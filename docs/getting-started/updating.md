@@ -7,10 +7,10 @@ Lastboard makes updates as painless as possible. We offer multiple ways to keep 
 The easiest way to update is directly from the Lastboard web interface. Installing an update is restricted to the **administrator** — the single account created by the Setup Wizard. Members can use Lastboard normally but never see the update controls.
 
 1. Open **Settings** and go to **About**.
-2. Click **Check for Updates**. It asks the release server again, so the answer is always fresh (the dot in the top bar and the panel reuse one answer for ten minutes). If an update is available, **Update** opens the update window, which shows what the new version brings.
-3. Confirm there: a copy of the database is made first, and the window follows the process step by step — download, signature,
-   integrity, extract, install, restart — turning each step green as the server completes it.
-   If a step fails, it turns red with the reason and the remaining ones are left untouched.
+2. Click **Check for Updates**. It asks the release server again, so the answer is always fresh (the dot in the top bar and the panel reuse one answer for ten minutes). If there is a newer version, the card at the top of the page says so and **See the update** opens the update window. It shows what the version is about and how many things were added, changed, fixed and so on: press any of them to read the list.
+3. Press **Update** there. The window says which of the six steps the server is on — download, signature, integrity,
+   extract, install (a copy of the database is made first) and restart — and the mark is put together piece by piece as they are completed.
+   If a step fails, the window says why and that you are still on the version you had, with a button to try again.
 
 The window stays in charge until the end: it cannot be dismissed once the install starts, and
 the page reloads by itself as soon as the new version answers. You can close the settings panel
@@ -20,7 +20,7 @@ behind it without interrupting anything.
 
 > **Just published, and nothing shows up?** A release's page appears about ten minutes after its tag is pushed, while its files are built. A check made before then — by the top bar or by anyone else on your server — finds the previous version and keeps that answer for ten minutes. Press **Check for Updates** again a little later. An installed app that was open before you updated keeps running the old interface until you close it fully and open it again.
 
-> **No Update button?** An installation that cannot replace its own program — one made from a container image, or one running as a non-root user (`PUID`/`PGID`) — is updated from outside. Lastboard checks whether it may write where its binary is, so it does not need to know what runs it: **About** says when there is a newer version, and its button opens what the version brings and how to update the image, instead of an install that would fail halfway. See **From a container image (OCI)** below.
+> **No Update button?** An installation that cannot replace its own program — one made from a container image, or one running as a non-root user (`PUID`/`PGID`) — is updated from outside. Lastboard checks whether it may write where its binary is, so it does not need to know what runs it: **About** says when there is a newer version, and **See the update** opens what it brings and how to update from outside, instead of an install that would fail halfway. See **From a container image (OCI)** below.
 
 ## Manual Update
 
@@ -70,8 +70,8 @@ When updating from the web interface:
    meanwhile waits a moment and is answered by the new version, so a reverse proxy or tunnel in
    front never sees the server down. Open pages reconnect by themselves.
 
-If any step before the last fails, the update window shows which one and why, and says that
-nothing was changed: the version you had is still installed and still running. Only one update
+If any step before the last fails, nothing was changed: the update window says why it stopped, and that
+the version you had is still installed and still running. Only one update
 runs at a time, and each one works in a directory of its own that is removed afterwards.
 
 Updating with the install script also copies the database first (see

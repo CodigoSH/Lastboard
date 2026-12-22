@@ -1,0 +1,28 @@
+/* The mark keeps the colours of the house whatever accent the person has chosen; the tiles behind it take the accent. */
+.lb-mark { display: block; width: 100%; height: 100%; overflow: visible; fill: #e8520e; }
+.lb-mark__frame, .lb-mark__piece, .lb-mark__ring { transform-box: fill-box; transform-origin: center; }
+.lb-mark__piece { transition: transform 0.65s var(--ease-bounce), opacity 0.4s, fill 0.45s; }
+.lb-mark__dot { fill: #b91c1c; }
+.lb-mark__ring { fill: none; stroke: var(--success-color); stroke-width: 1.6; opacity: 0; }
+
+.lb-mark__piece.is-off { opacity: 0.09; transform: scale(0.7); }
+.lb-mark__piece.is-now { animation: lb-piece 1.4s ease-in-out infinite; }
+
+@keyframes lb-piece {
+    0%, 100% { opacity: 0.14; transform: scale(0.72); }
+    50% { opacity: 0.75; transform: scale(0.95); }
+}
+
+@keyframes lb-hunt { 50% { transform: scale(1.075); } }
+
+.lb-tiles { position: absolute; overflow: visible; pointer-events: none; }
+.lb-tiles rect { --p: var(--a); fill: var(--text-main); opacity: calc(var(--p) * 0.055); transition: opacity 0.8s, fill 0.6s; }
+.lb-tiles .is-lit { fill: var(--accent); opacity: calc(var(--p) * 0.42); animation: lb-breathe 2.8s calc(var(--r) * -2.8s) ease-in-out infinite; }
+
+@keyframes lb-breathe { 50% { opacity: calc(var(--p) * 0.14); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .lb-mark__piece, .lb-tiles rect { transition: none; }
+    .lb-mark__piece.is-now { animation: none; opacity: 0.5; }
+    .lb-tiles .is-lit { animation: none; }
+}

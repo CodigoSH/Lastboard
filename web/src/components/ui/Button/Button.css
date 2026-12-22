@@ -67,6 +67,20 @@
     pointer-events: none;
 }
 
+/* Variant: Filled. The one thing a whole window or card is there for; anything beside it is of another variant. */
+.btn--filled {
+    background: var(--accent);
+    color: #fff;
+    border: 0;
+    font-weight: 600;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 8px 22px -6px rgba(var(--accent-rgb), 0.5);
+}
+
+.btn--filled:hover {
+    background: color-mix(in srgb, var(--accent) 92%, black);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 12px 28px -6px rgba(var(--accent-rgb), 0.6);
+}
+
 /* Variant: Danger. Only for the button that deletes, in the window that asks first. */
 .btn--danger {
     background: transparent;

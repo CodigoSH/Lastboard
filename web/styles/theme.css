@@ -114,6 +114,13 @@
     --series-3: #db2777;
     --series-4: #0d9488;
 
+    /* The kinds of change in the notes of a release. */
+    --kind-added: #16a34a;
+    --kind-changed: #2563eb;
+    --kind-fixed: #d97706;
+    --kind-security: #7c3aed;
+    --kind-removed: #64748b;
+
     /* The weather: its clouds lit from above, and the warm and cold of a day's high and low. */
     --cloud-hi: #e2e8f0;
     --cloud-lo: #94a3b8;
@@ -246,6 +253,13 @@
     --series-2: #818cf8;
     --series-3: #f472b6;
     --series-4: #2dd4bf;
+
+    /* The kinds of change in the notes of a release. */
+    --kind-added: #4ade80;
+    --kind-changed: #60a5fa;
+    --kind-fixed: #fbbf24;
+    --kind-security: #a78bfa;
+    --kind-removed: #8b8886;
 
     /* The weather: its clouds lit from above, and the warm and cold of a day's high and low. */
     --cloud-hi: #ffffff;

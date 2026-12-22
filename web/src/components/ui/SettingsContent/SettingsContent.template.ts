@@ -1,5 +1,5 @@
 import { sessionIsOnline, sessionsInOrder } from '../../../services/sessionsOrder';
-import { attentionCardHtml, attentionDialogHtml, serverButtonHtml, serverDialogHtml, type AttentionItem, type Fmt as AboutFmt, type ServerDetails, type T as AboutT } from './aboutPanel.template';
+import { attentionCardHtml, attentionDialogHtml, beyondUpdate, heroHtml, heroState, serverBoxHtml, serverDialogHtml, type AttentionItem, type Fmt as AboutFmt, type HeroInfo, type ServerDetails, type T as AboutT } from './aboutPanel.template';
 import { agentIsOld } from '../../../services/dockerShared';
 import { i18n } from '../../../services/i18n';
 import { escapeHtml as esc, safeImageSrc } from '../../../services/escape';
@@ -1205,159 +1205,43 @@ export const advancedTemplate = () => `
     </div>
 `;
 
-export const updateStatusTemplate = (isAdmin: boolean, updateInfo: any) => {
-    if (!isAdmin) return '';
-    if (!updateInfo) return '';
-
-    if (updateInfo.is_docker || updateInfo.replaceable === false) {
-        // Updated from outside: Docker when it is recognised, otherwise an
-        // installation that cannot replace its own binary (an image run elsewhere).
-        const known = updateInfo.is_docker === true;
-        return `
-            <div style="background: rgba(var(--info-rgb), 0.1); border: 1px solid rgba(var(--info-rgb), 0.3); padding: 16px; border-radius: var(--radius); width: 100%; box-sizing: border-box; text-align: start;">
-                    <div style="display: flex; gap: 12px; align-items: flex-start;">
-                    <svg viewBox="0 0 24 24" style="width: 24px; height: 24px; fill: var(--accent); flex-shrink: 0;"><path d="M21 12l-4.37-6.16c-.37-.52-.98-.84-1.63-.84h-3V4c0-1.1-.9-2-2-2s-2 .9-2 2v1H5c-.65 0-1.26.32-1.63.84L-1 12v3h2v4c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-4h2v-3zm-11 7H7v-3h3v3zm-5 0H2v-3h3v3zm12 0h-3v-3h3v3z"/></svg>
-                    <div>
-                        <h4 style="margin: 0 0 4px 0; font-size: 14px; color: var(--text-main);">${esc(i18n.t(known ? 'settings.docker_mode' : 'settings.image_mode'))}</h4>
-                        <p style="margin: 0; font-size: 13px; color: var(--text-dim);">
-                            ${esc(i18n.t(known ? 'settings.docker_desc' : 'settings.image_desc'))}<br>
-                            ${updateInfo.available ? `<strong style="color: var(--accent-text);">${i18n.t('settings.new_version_notif')} (${esc(updateInfo.latest_version)})</strong>` : i18n.t('settings.up_to_date_docker_msg')}
-                        </p>
-                        ${updateInfo.available ? `<app-button variant="primary" data-action="perform-update" style="display: block; width: fit-content; margin-top: 12px;">${esc(i18n.t('attention.update_act'))}</app-button>` : ''}
-                    </div>
-                    </div>
-            </div>
-        `;
-    }
-
-    // The check could not be made. Said as a warning, never as "up to date":
-    // that is the one thing a failed check must not say.
-    if (updateInfo.check_error) {
-        return `
-        <div style="color: var(--warning-color); font-size: 14px; display: flex; align-items: center; gap: 8px; font-weight: 500;">
-            <svg viewBox="0 0 24 24" style="width: 20px; height: 20px; fill: currentColor;"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
-            <span>${esc(i18n.t(updateInfo.check_error))}</span>
-        </div>
-    `;
-    }
-
-    if (updateInfo.available) {
-        return `
-            <div class="update-modal">
-                <div class="update-modal__glow"></div>
-                
-                <div class="update-modal__content">
-                    <div class="update-modal__header">
-                        <div class="update-modal__badge">${i18n.t('settings.update_available')}</div>
-                        <h3 class="update-modal__version">${updateInfo.latest_version}</h3>
-                    </div>
-                    
-                    <!-- One button, one decision. What's New used to sit here as
-                         well as in the dialog this opens, so you were offered the
-                         same link twice in two steps; it belongs with the install
-                         confirmation, where reading it can still change your mind. -->
-                    <div class="update-modal__footer">
-                        <app-button variant="primary" id="btn-update-now" style="flex: 1; justify-content: center;" data-action="perform-update" data-asset-url="${esc(updateInfo.asset_url)}">
-                            ${i18n.t('action.update_now')}
-                        </app-button>
-                    </div>
-                </div>
-            </div>
-        `;
-    }
-
-    return `
-        <div style="color: var(--success-text); font-size: 14px; display: flex; align-items: center; gap: 8px; font-weight: 500;">
-            <svg viewBox="0 0 24 24" style="width: 20px; height: 20px; fill: currentColor;"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-            <span>${i18n.t('settings.up_to_date')}</span>
-        </div>
-    `;
-};
-
-export const updateZoneTemplate = (isAdmin: boolean, updateInfo: any, isCheckingUpdates: boolean) => {
-    return `
-        <div id="update-status-container" style="display: inline-flex; flex-direction: column; gap: 16px; align-items: center; width: 100%; max-width: 480px; min-height: 48px;">
-            ${updateStatusTemplate(isAdmin, updateInfo)}
-        </div>
-
-        ${isAdmin ? `
-        <div style="margin-top: 16px;">
-            <app-button variant="ghost"
-                        id="btn-check-updates"
-                        ?loading="${isCheckingUpdates}"
-                        data-action="check-updates">
-                <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; margin-right: 8px; fill: currentColor;"><path d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
-                ${i18n.t('action.check_updates')}
-            </app-button>
-        </div>
-        ` : ''}
-    `;
-};
-
-/** What needs attention besides the new version, which the card above already announces: once is enough. */
-export const beyondUpdate = (items: AttentionItem[], updateInfo: { available?: boolean } | null): AttentionItem[] =>
-    updateInfo?.available ? items.filter(i => i.key !== 'update') : items;
-
 /** The words and formats the About pieces take, from the translation singleton. */
 export const aboutT: AboutT = (key, params) => i18n.t(key, params);
 export const aboutFmt: AboutFmt = {
     num: n => i18n.formatNumber(n),
     date: seconds => i18n.formatDateTime(seconds * 1000, { dateStyle: 'medium' }),
     duration: seconds => i18n.formatDuration(seconds),
+    span: seconds => i18n.formatDuration(seconds, 1),
 };
 
-export const aboutTemplate = (version: string, updateInfo: any, role: string, betaUpdates: boolean, isCheckingUpdates: boolean,
+/** The pages of the project. Each opens in a tab of its own, so the board stays where it is. */
+const ABOUT_LINKS = [
+    ['https://git.codigosh.com/CodigoSH/Lastboard', 'settings.github'],
+    ['https://support.codigosh.com/codigosh/lastboard', 'action.support'],
+    ['https://opencollective.com/codigosh', 'action.donate'],
+] as const;
+
+export const aboutTemplate = (version: string, updateInfo: HeroInfo | null, isAdmin: boolean, betaUpdates: boolean, isCheckingUpdates: boolean,
     attention: AttentionItem[] = [], details: ServerDetails | null = null) => {
-    const isAdmin = role?.toLowerCase() === 'admin' || role?.toLowerCase() === 'administrator';
+    const needs = beyondUpdate(attention, updateInfo);
     return `
-    <div>
-        <div class="bento-grid">
-            <div class="bento-card settings-content__about-card">
-                ${isAdmin ? `<div class="about-hero-tools">${serverButtonHtml(aboutT)}</div>` : ''}
-                <img src="/images/logo.png" alt="Lastboard" class="settings-content__about-logo">
-                <h2 class="settings-content__about-name">${i18n.t('app.title')}</h2>
-                <p id="current-version-label" class="settings-content__about-version">${version || '…'}</p>
-
-                <div id="update-zone-wrapper" class="settings-content__about-update">
-                    ${updateZoneTemplate(isAdmin, updateInfo, isCheckingUpdates)}
-                </div>
-            </div>
-
-            ${isAdmin ? `<div id="attention-host">${attentionCardHtml(beyondUpdate(attention, updateInfo), aboutT, aboutFmt)}</div>` : ''}
-
-            ${isAdmin ? `
-            <!-- The beta switch used to float over the corner of the card above,
-                 detached from anything and overlapping its edge. It is a setting
-                 like any other, so it sits in a row like any other. -->
-            <div class="bento-card">
-                <div class="settings-content__action-row">
-                    <div class="settings-content__action-info">
-                        <h3 id="beta-text">${i18n.t('settings.beta_tester')}${infoTip(i18n.t('settings.beta_updates_desc'))}</h3>
-                    </div>
-                    <label class="toggle-switch">
-                        <input type="checkbox" id="beta-updates-toggle-badge" data-change="beta-toggle" ${betaUpdates ? 'checked' : ''}>
-                        <span class="slider"></span>
-                    </label>
-                </div>
-            </div>
-            ` : ''}
-
-             <div class="settings-content__about-links">
-                 <a href="https://git.codigosh.com/CodigoSH/Lastboard" target="_blank" style="color: var(--text-dim); text-decoration: none; font-size: 13px; display: flex; align-items: center; gap: 6px; transition: color 0.2s;">
-                     <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: currentColor;"><path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg>
-                     ${i18n.t('settings.github')}
-                 </a>
-                 <a href="https://support.codigosh.com/codigosh/lastboard" target="_blank" style="color: var(--text-dim); text-decoration: none; font-size: 13px; display: flex; align-items: center; gap: 6px; transition: color 0.2s;">
-                     <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: currentColor;"><path d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18zM18 14H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/></svg>
-                     ${i18n.t('action.support')}
-                 </a>
-                 <a href="https://opencollective.com/codigosh" target="_blank" style="color: var(--text-dim); text-decoration: none; font-size: 13px; display: flex; align-items: center; gap: 6px; transition: color 0.2s;">
-                     <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: currentColor;"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-                     ${i18n.t('action.donate')}
-                 </a>
-             </div>
-         </div>
-     </div>
-     ${isAdmin ? attentionDialogHtml(beyondUpdate(attention, updateInfo), aboutT, aboutFmt) + serverDialogHtml(details, aboutT, aboutFmt) : ''}
+    <div class="about">
+        ${heroHtml(heroState(updateInfo, isAdmin, isCheckingUpdates), version, updateInfo, aboutT)}
+        ${isAdmin ? `
+        <div id="attention-host">${attentionCardHtml(needs, aboutT, aboutFmt)}</div>
+        <div id="server-host">${serverBoxHtml(details, aboutT, aboutFmt)}</div>
+        <div class="bento-card about-box">
+            <h3 class="settings-content__title">${esc(i18n.t('settings.updates'))}</h3>
+            <label class="about-row">
+                <span class="about-row__text"><b>${esc(i18n.t('settings.beta_tester'))}</b><span>${esc(i18n.t('settings.beta_updates_desc'))}</span></span>
+                <span class="toggle-switch">
+                    <input type="checkbox" id="beta-updates-toggle-badge" data-change="beta-toggle" ${betaUpdates ? 'checked' : ''}>
+                    <span class="slider"></span>
+                </span>
+            </label>
+        </div>` : ''}
+        <div class="about-links">${ABOUT_LINKS.map(([href, key]) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${esc(i18n.t(key))}</a>`).join('')}</div>
+    </div>
+    ${isAdmin ? attentionDialogHtml(needs, aboutT, aboutFmt) + serverDialogHtml(details, aboutT, aboutFmt) : ''}
         `;
 };

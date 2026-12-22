@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { beyondUpdate } from './SettingsContent.template';
-import type { AttentionItem } from './aboutPanel.template';
+import { beyondUpdate, type AttentionItem } from './aboutPanel.template';
 
 const items = [{ key: 'update' }, { key: 'channels' }] as unknown as AttentionItem[];
 
@@ -15,5 +14,10 @@ describe('what needs attention in About', () => {
     test('the card and the list are painted from the same filtered items', async () => {
         const source = await Bun.file(new URL('./SettingsContent.ts', import.meta.url)).text();
         expect(source).toContain('const items = beyondUpdate(this.attentionNow(), this.updateInfo);');
+    });
+    test('a check that could not be made is not announced as up to date, and gives the keyboard its button back', async () => {
+        const source = await Bun.file(new URL('./SettingsContent.ts', import.meta.url)).text();
+        expect(source).toContain('!this.updateInfo.available && !this.updateInfo.check_error)');
+        expect(source).toContain('if (wasHere) button()?.focus();');
     });
 });

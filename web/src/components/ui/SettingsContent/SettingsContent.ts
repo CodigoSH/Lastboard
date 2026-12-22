@@ -10,8 +10,8 @@ import { ThemeService, asThemeChoice } from '../../../services/ThemeService';
 import { apiService } from '../../../services/apiService';
 import { importService } from '../../../services/importService';
 import { ImportTooLargeError } from '../../../services/importPlan';
-import { attentionCardHtml, attentionListHtml, serverDialogHtml, supportText, type AttentionItem, type ServerDetails } from './aboutPanel.template';
-import { aboutFmt, aboutT, accountTemplate, deviceName, sessionsListTemplate, type SessionsView, type TwoFactorView, twoFactorIdle, type PasskeysView, passkeysIdle, themeTemplate, personalizationTemplate, columnsShare, MIN_COLUMNS, MAX_COLUMNS, usersTemplate, advancedTemplate, dataTemplate, monitoringTemplate, notificationsTemplate, proxmoxTemplate, dockerTemplate, aboutTemplate, beyondUpdate, updateZoneTemplate, type PxSettingsHost, type PxHostStatus, type DockerRowStatus } from './SettingsContent.template';
+import { attentionCardHtml, attentionListHtml, beyondUpdate, heroButtonHtml, heroState, heroTextHtml, serverBoxHtml, serverDialogHtml, supportText, type AttentionItem, type ServerDetails } from './aboutPanel.template';
+import { aboutFmt, aboutT, accountTemplate, deviceName, sessionsListTemplate, type SessionsView, type TwoFactorView, twoFactorIdle, type PasskeysView, passkeysIdle, themeTemplate, personalizationTemplate, columnsShare, MIN_COLUMNS, MAX_COLUMNS, usersTemplate, advancedTemplate, dataTemplate, monitoringTemplate, notificationsTemplate, proxmoxTemplate, dockerTemplate, aboutTemplate, type PxSettingsHost, type PxHostStatus, type DockerRowStatus } from './SettingsContent.template';
 import { askProxmox } from '../../../services/proxmoxApi';
 import { sameHostUrl } from '../../../services/proxmoxMatch';
 import { User, UserPreferences } from '../../../types';
@@ -40,6 +40,7 @@ import { connectionKinds, DEFAULT_SOCKET, fetchDockerSettings, isLockedHost, sav
 import { agentIsOld, fetchAgentVersion, fetchContainers, fetchEngine, hostErrorKey } from '../../../services/dockerShared';
 import { isEnter } from '../../../services/imeKeys';
 import { bindRadioKeys } from '../../../services/radioKeys';
+import { BRAND_CSS } from '../brand/brandMark';
 import css from './SettingsContent.css' with { type: 'text' };
 
 /** The engine the host form's two-button choice is on. Anything but Podman is Docker. */
@@ -228,8 +229,8 @@ class SettingsContent extends HTMLElement {
                 case 'attention-open-update':
                     e.preventDefault();
                     (root.getElementById('attention-modal') as HTMLDialogElement | null)?.close();
-                    // The update is started from its own zone under the version, with its own confirmation.
-                    root.getElementById('update-zone-wrapper')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                    // The update is started from the card at the top, with its own confirmation.
+                    root.getElementById('about-hero')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
                     break;
                 case 'attention-open-section': {
                     e.preventDefault();
@@ -890,8 +891,8 @@ class SettingsContent extends HTMLElement {
     }
 
     /**
-     * What needs the administrator, and the server's details for the dialog behind About's discreet
-     * button. Asked only for the administrator, who is the one shown them, and silent on failure like the
+     * What needs the administrator, and the server's details for its box in About and the dialog behind
+     * it. Asked only for the administrator, who is the one shown them, and silent on failure like the
      * other optional cards: About still shows the product and its update.
      */
     private attention: AttentionItem[] = [];
@@ -909,8 +910,8 @@ class SettingsContent extends HTMLElement {
     }
 
     /**
-     * Puts what was just read into About in place: the card, the attention dialog's list and count, and the
-     * details dialog's content. Not a whole render, which would replace an open dialog with a closed one and
+     * Puts what was just read into About in place: the two boxes, the attention dialog's list and count, and
+     * the details dialog's content. Not a whole render, which would replace an open dialog with a closed one and
      * replay the section's entrance. Before the section exists there is nothing to paint, and the render that
      * draws it reads the same fields.
      */
@@ -924,6 +925,8 @@ class SettingsContent extends HTMLElement {
         if (body) body.innerHTML = attentionListHtml(items, aboutT, aboutFmt);
         const count = root.getElementById('attention-modal-count');
         if (count) count.textContent = aboutFmt.num(items.length);
+        const glance = root.getElementById('server-host');
+        if (glance) glance.innerHTML = serverBoxHtml(this.details, aboutT, aboutFmt);
         const server = root.getElementById('server-modal');
         if (server) {
             const fresh = document.createElement('template');
@@ -2314,7 +2317,7 @@ class SettingsContent extends HTMLElement {
                 return usersTemplate(this.users);
 
             case 'about':
-                return aboutTemplate(this.version, this.updateInfo, user.role || 'user', user.preferences?.beta_updates || false, this.isCheckingUpdates, this.attentionNow(), this.details);
+                return aboutTemplate(this.version, this.updateInfo, this.isAdministrator(), user.preferences?.beta_updates || false, this.isCheckingUpdates, this.attentionNow(), this.details);
 
             default:
                 return `<div class="bento-card"><h3>${section}</h3><p class="settings-content__text-dim">${i18n.t('settings.default_module_desc')}</p></div>`;
@@ -2329,17 +2332,22 @@ class SettingsContent extends HTMLElement {
 
     async handleManualCheckUpdates() {
         if (this.isCheckingUpdates) return;
+        const button = () => this.shadowRoot?.querySelector<HTMLElement>('#about-hero-act app-button')?.shadowRoot?.querySelector('button');
+        // The button is drawn again when the answer comes: whoever pressed it from the keyboard is left on it.
+        const wasHere = !!button()?.matches(':focus');
         this.isCheckingUpdates = true;
         this.updateUpdateUI();
 
         try {
             await this.checkForUpdates(true);
-            if (this.updateInfo && !this.updateInfo.available) {
+            // One that could not be made says so on the card, and never that all is up to date.
+            if (this.updateInfo && !this.updateInfo.available && !this.updateInfo.check_error) {
                 if (window.notifier) window.notifier.show(i18n.t('settings.up_to_date'));
             }
         } finally {
             this.isCheckingUpdates = false;
             this.updateUpdateUI();
+            if (wasHere) button()?.focus();
         }
     }
 
@@ -2586,7 +2594,7 @@ class SettingsContent extends HTMLElement {
         const stepping = held?.id === 'grid-columns-input' ? '#grid-columns-input'
             : held?.classList.contains('grid-ctl__step') ? `.grid-ctl__step[data-step="${held.dataset.step}"]` : '';
         this.shadowRoot!.innerHTML = `
-            <style>${css}</style>
+            <style>${BRAND_CSS}${css}</style>
             <div class="fade-in">
                 ${this.getContent(this.getAttribute('section') || 'account')}
             </div>
@@ -2693,13 +2701,15 @@ class SettingsContent extends HTMLElement {
     }
 
     private updateUpdateUI() {
-        const wrapper = this.shadowRoot!.getElementById('update-zone-wrapper');
-        if (wrapper) {
-            wrapper.innerHTML = updateZoneTemplate(this.isAdministrator(), this.updateInfo, this.isCheckingUpdates);
-        }
-        const versionLabel = this.shadowRoot!.getElementById('current-version-label');
-        if (versionLabel && this.version) {
-            versionLabel.textContent = this.version;
+        const root = this.shadowRoot!;
+        const hero = root.getElementById('about-hero');
+        const text = root.getElementById('about-hero-text');
+        const act = root.getElementById('about-hero-act');
+        if (hero && text && act) {
+            const state = heroState(this.updateInfo, this.isAdministrator(), this.isCheckingUpdates);
+            hero.dataset.state = state;
+            text.innerHTML = heroTextHtml(state, this.version, this.updateInfo, aboutT);
+            act.innerHTML = heroButtonHtml(state, aboutT);
         }
         // A newer version found is one more thing on the administrator's list.
         this.paintAbout();

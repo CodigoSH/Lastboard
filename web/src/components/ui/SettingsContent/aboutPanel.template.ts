@@ -1,9 +1,12 @@
-import { failureText } from '../../../services/notifyChannelList';
+import { failureText, type ChannelType } from '../../../services/notifyChannelList';
 import { escapeHtml as esc } from '../../../services/escape';
+import { parseReleaseNotes } from '../../../services/releaseNotes';
+import { markHtml, tilesHtml, type Focus } from '../brand/brandMark';
+import { typeLabel } from './notifyChannels.template';
 
 /**
- * What About shows beside the product: the card with whatever needs the administrator, the dialog that lists
- * it all, and the dialog with the server's details behind a discreet button.
+ * What About shows: the product and its version in one card that says one thing at a time, whatever needs the
+ * administrator with the dialog that lists it all, and the server at a glance with the dialog of its details.
  *
  * Pure: the text and the formatting arrive as arguments, so a test can read every piece without the translation
  * singleton.
@@ -14,6 +17,8 @@ export interface Fmt {
     num: (n: number) => string;
     date: (unixSeconds: number) => string;
     duration: (seconds: number) => string;
+    /** The same in its largest unit alone, for a figure. */
+    span: (seconds: number) => string;
 }
 
 /** One thing the administrator should know and can fix, as the server lists it. */
@@ -52,7 +57,6 @@ const ICON = {
     lock: (s?: number) => svg('<path d="M18 8h-1V6A5 5 0 0 0 7 6v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zM9 6a3 3 0 0 1 6 0v2H9V6zm3 11a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/>', s),
     update: (s?: number) => svg('<path d="M21 10.12h-6.78l2.74-2.82A7 7 0 0 0 7.12 7.2a6.95 6.95 0 0 0 0 9.9 7.04 7.04 0 0 0 9.9 0A6.6 6.6 0 0 0 19 12.12h2a8.67 8.67 0 0 1-2.6 6.4 9.02 9.02 0 0 1-12.66 0A8.97 8.97 0 0 1 5.74 5.88a8.94 8.94 0 0 1 12.6 0L21 3v7.12z"/>', s),
     chevron: (s?: number) => svg('<path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>', s),
-    chip: (s?: number) => svg('<path d="M15 9H9v6h6V9zm-2 4h-2v-2h2v2zm8-2V9h-2V7a2 2 0 0 0-2-2h-2V3h-2v2h-2V3H9v2H7a2 2 0 0 0-2 2v2H3v2h2v2H3v2h2v2a2 2 0 0 0 2 2h2v2h2v-2h2v2h2v-2h2a2 2 0 0 0 2-2v-2h2v-2h-2v-2h2zm-4 6H7V7h10v10z"/>', s),
     copy: (s?: number) => svg('<path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/>', s),
     close: () => svg('<path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>', 20),
 };
@@ -65,6 +69,10 @@ export function bytesText(n: number, fmt: Fmt): string {
     while (v >= 1000 && i < units.length - 1) { v /= 1000; i++; }
     return `${fmt.num(Math.round(v * 10) / 10)} ${units[i]}`;
 }
+
+/** What needs attention besides the new version, which the card at the top already announces: once is enough. */
+export const beyondUpdate = (items: AttentionItem[], updateInfo: { available?: boolean } | null): AttentionItem[] =>
+    updateInfo?.available ? items.filter(i => i.key !== 'update') : items;
 
 const TONE_ORDER = { bad: 0, warn: 1, info: 2 } as const;
 
@@ -110,7 +118,7 @@ function words(item: AttentionItem, t: T, fmt: Fmt): Words | null {
             const why = failureText(String(p.reason ?? ''));
             return {
                 icon: ICON.bell(14), title: t('attention.channels', { count: fmt.num(Number(p.count)) }),
-                why: t('attention.channels_why', { names: String(p.names ?? ''), reason: t(why.key, why.params) }),
+                why: t('attention.channels_why', { names: String(p.names || typeLabel(p.type as ChannelType, t)), reason: t(why.key, why.params) }),
                 link: { label: t('attention.channels_act'), attrs: 'href="#" data-action="attention-open-section" data-section="notifications"' },
             };
         }
@@ -132,29 +140,32 @@ function words(item: AttentionItem, t: T, fmt: Fmt): Words | null {
     }
 }
 
-/** The card: how many, the worst three by name, the way to all. With nothing to say, says so in green and is not a button. */
+/** How many things are named on the page; the rest are in the dialog. */
+const SHOWN = 2;
+
+const box = (title: string, body: string, id = '') =>
+    `<div class="bento-card about-box"${id ? ` id="${id}"` : ''}><h3 class="settings-content__title">${esc(title)}</h3>${body}</div>`;
+
+/** What needs the administrator: the worst two by name, each one the way to the dialog, and how many more there are. */
 export function attentionCardHtml(items: AttentionItem[], t: T, fmt: Fmt): string {
-    const known = attentionInOrder(items).filter(i => words(i, t, fmt) !== null);
-    const label = `<span class="about-attn__label">${esc(t('attention.title'))}</span>`;
+    const known = attentionInOrder(items).flatMap(item => {
+        const w = words(item, t, fmt);
+        return w ? [{ tone: item.tone, w }] : [];
+    });
+    const text = (tone: string, title: string, why = '') =>
+        `<i class="about-dot about-dot--${tone}" aria-hidden="true"></i><span class="about-row__text"><b>${esc(title)}</b>${why ? `<span>${esc(why)}</span>` : ''}</span>`;
     if (known.length === 0) {
-        return `<div class="bento-card about-attn about-attn--ok" id="attention-card">
-            <div class="about-attn__top">${label}${ICON.check()}</div>
-            <p class="about-attn__ok">${esc(t('attention.all_good'))}</p>
-            <p class="about-attn__sub">${esc(t('attention.nothing'))}</p>
-        </div>`;
+        return box(t('attention.title'), `<div class="about-row">${text('ok', t('attention.all_good'), t('attention.nothing'))}</div>`, 'attention-card');
     }
-    const tone = known[0]?.tone === 'info' ? 'info' : 'warn';
-    const shown = known.slice(0, 3);
-    return `<div class="bento-card about-attn about-attn--${tone}" id="attention-card" data-action="open-attention" role="button" tabindex="0" aria-haspopup="dialog">
-        <div class="about-attn__top">${label}${tone === 'info' ? ICON.info() : ICON.warning()}</div>
-        <div class="about-attn__main">
-            <span class="about-attn__count">${esc(fmt.num(known.length))}</span>
-            <span class="about-attn__list">${shown.map(i => `<span class="about-attn__item"><i class="about-dot about-dot--${i.tone}" aria-hidden="true"></i>${esc(words(i, t, fmt)!.title)}</span>`).join('')}${
-                known.length > shown.length ? `<span class="about-attn__more">${esc(t('attention.more', { count: fmt.num(known.length - shown.length) }))}</span>` : ''}</span>
-        </div>
-        <div class="about-attn__foot"><span class="about-attn__see">${esc(t('attention.see_all'))}${ICON.chevron(14)}</span></div>
-    </div>`;
+    const rest = known.length - SHOWN;
+    return box(t('attention.title'), known.slice(0, SHOWN).map(({ tone, w }) =>
+        `<button type="button" class="about-row" data-action="open-attention" aria-haspopup="dialog">${text(tone, w.title, w.why)}${ICON.chevron()}</button>`).join('')
+        + (rest > 0 ? moreHtml('open-attention', t('attention.more', { count: fmt.num(rest) })) : ''), 'attention-card');
 }
+
+/** The way from a box to all there is of it. */
+const moreHtml = (action: string, label: string) =>
+    `<div class="about-box__foot"><button type="button" class="about-more" data-action="${action}" aria-haspopup="dialog">${esc(label)}${ICON.chevron(14)}</button></div>`;
 
 /**
  * A command or a setting to type, with a button that puts it on the clipboard: selecting it by hand is where a
@@ -260,7 +271,92 @@ export function serverDialogHtml(d: ServerDetails | null, t: T, fmt: Fmt): strin
         </div>`, t);
 }
 
-/** The discreet way to the details, in the product card's corner. */
-export function serverButtonHtml(t: T): string {
-    return `<button type="button" class="about-server-btn" data-action="open-server">${ICON.chip(13)}<span>${esc(t('server_info.title'))}</span></button>`;
+/** The server at a glance: how much of each thing is in use and since when it runs. */
+export function serverBoxHtml(d: ServerDetails | null, t: T, fmt: Fmt): string {
+    const figure = (label: string, value: string, under: string, used?: number) => {
+        const level = used === undefined ? '' : used >= 90 ? ' about-kpi--bad' : used >= 75 ? ' about-kpi--warn' : '';
+        return `<div class="about-kpi${level}"><span class="about-kpi__k">${esc(label)}</span><b${used === undefined ? ' class="about-kpi__words"' : ''}>${value}</b>
+            <span class="about-kpi__track">${used === undefined ? '' : `<i style="width:${Math.min(100, Math.max(0, used))}%"></i>`}</span><span class="about-kpi__s">${esc(under)}</span></div>`;
+    };
+    const share = (label: string, used: number, total: number) => {
+        const percent = total > 0 ? Math.round((used / total) * 100) : 0;
+        const [a = '', b = ''] = [bytesText(used, fmt), bytesText(total, fmt)];
+        const unit = b.slice(b.lastIndexOf(' '));
+        return figure(label, `${esc(fmt.num(percent))} <small>%</small>`, `${a.endsWith(unit) ? a.slice(0, -unit.length) : a} / ${b}`, percent);
+    };
+    const figures: string[] = [];
+    if (d?.host) {
+        const h = d.host;
+        const cpu = Math.round(h.cpu_percent);
+        figures.push(figure(t('server_info.cpu'), `${esc(fmt.num(cpu))} <small>%</small>`, t('server_info.cores', { count: fmt.num(h.cores) }), cpu));
+        figures.push(share(t('server_info.memory'), h.mem_used_bytes, h.mem_total_bytes));
+    }
+    if (d?.disk_free_bytes !== undefined && d.disk_total_bytes !== undefined) {
+        figures.push(share(t('server_info.disk'), d.disk_total_bytes - d.disk_free_bytes, d.disk_total_bytes));
+    }
+    if (d?.uptime_seconds !== undefined) {
+        figures.push(figure(t('server_info.uptime'), esc(fmt.span(d.uptime_seconds)), d.started_at !== undefined ? t('server_info.since', { date: fmt.date(d.started_at) }) : ''));
+    }
+    return box(t('server_info.server'), `<div class="about-kpis" style="--n:${figures.length || 1}">${figures.join('')}</div>${moreHtml('open-server', t('server_info.all'))}`, 'server-card');
+}
+
+/** What is known of the updates, as the card at the top tells it. */
+export type HeroState = 'ok' | 'new' | 'busy' | 'fail' | 'member' | 'unknown';
+
+export interface HeroInfo {
+    available?: boolean;
+    current_version?: string;
+    latest_version?: string;
+    release_notes?: string;
+    check_error?: string;
+}
+
+export function heroState(info: HeroInfo | null, isAdmin: boolean, checking: boolean): HeroState {
+    if (!isAdmin) return 'member';
+    if (checking) return 'busy';
+    if (!info) return 'unknown';
+    if (info.available) return 'new';
+    // A check that could not be made is never "up to date": that is the one thing it must not say.
+    return info.check_error ? 'fail' : 'ok';
+}
+
+/** The words of the card: the version, the state of things in a line, and what a new version is about. */
+export function heroTextHtml(state: HeroState, version: string, info: HeroInfo | null, t: T): string {
+    const latest = info?.latest_version ?? '';
+    const headline = state === 'new' ? parseReleaseNotes(info?.release_notes).title : '';
+    const said: Record<HeroState, string> = {
+        ok: t('settings.up_to_date'),
+        new: t('update.have', { version }),
+        busy: t('update.checking'),
+        fail: state === 'fail' ? t(info?.check_error ?? '') : '',
+        member: t('update.by_admin'),
+        unknown: '',
+    };
+    return `<h2 class="about-hero__name">${state === 'new' ? esc(t('update.ready', { version: latest })) : `Lastboard ${esc(version || '…')}`}</h2>
+        ${said[state] ? `<p class="about-hero__state">${esc(said[state])}</p>` : ''}
+        ${headline ? `<p class="about-hero__what" lang="en" dir="auto">${esc(headline)}</p>` : ''}`;
+}
+
+export function heroButtonHtml(state: HeroState, t: T): string {
+    if (state === 'member') return '';
+    return state === 'new'
+        ? `<app-button variant="filled" data-action="perform-update">${esc(t('attention.update_act'))}</app-button>`
+        : `<app-button variant="ghost" data-action="check-updates"${state === 'busy' ? ' disabled' : ''}>${esc(t('action.check_updates'))}</app-button>`;
+}
+
+/** The tiles gather behind the mark: at the start of a wide card, at the top of a narrow one. */
+const WIDE: Focus = { x: 90, y: 89, reach: 300, hole: 62, after: 38 };
+const NARROW: Focus = { x: 0, y: 68, reach: 210, hole: 50, below: 34 };
+
+/**
+ * The card at the top. Always the same size: only its words, its button and its state change, so the mark is not
+ * drawn again and what lights up does it in place.
+ */
+export function heroHtml(state: HeroState, version: string, info: HeroInfo | null, t: T): string {
+    return `<div class="about-hero" id="about-hero" data-state="${state}">
+        ${tilesHtml(WIDE, NARROW)}
+        <div class="about-hero__mark">${markHtml()}</div>
+        <div class="about-hero__text" id="about-hero-text" aria-live="polite">${heroTextHtml(state, version, info, t)}</div>
+        <div class="about-hero__act" id="about-hero-act">${heroButtonHtml(state, t)}</div>
+    </div>`;
 }

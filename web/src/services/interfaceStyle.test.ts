@@ -75,7 +75,7 @@ const TECHNICAL = new Set([
     'SettingsContent.css .stepper__n', 'SettingsContent.css .grid-ctl__ticks', 'SettingsContent.css .about-need__fix code',
     'SettingsContent.css .two-factor__secret', 'SettingsContent.css .two-factor__code', 'SettingsContent.css .two-factor__codes',
     'SettingsContent.css .px-row__ver', 'SettingsContent.css .modal-count', 'SettingsContent.css .sessions-row__ip',
-    'UpdateModal.css .versions', 'WidgetConfigModal.css .host-version',
+    'UpdateModal.css .cmd code', 'UpdateModal.css .list code', 'WidgetConfigModal.css .host-version',
     'infra.css .mono', 'infra.css .tech', 'infra.css .ring b', 'infra.css .search kbd', 'infra.css .fchip .n',
     'infra.css .names code', 'infra.css .logbox', 'infra.css .mdl__n',
     'infra.css :is(.unit__sub, .task small, .task__main small, .fact > div) .tech, .tr .cell.tech',
