@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { groupTasksByMachine, logLineLevel, shouldPollLog, taskErrorKey, taskLevel, taskLogText, taskSeconds, taskTypeKey } from './proxmoxTasks';
+import { countTasks, isTaskFilter, logLineLevel, mergeTasks, shouldPollLog, taskErrorKey, taskLevel, taskLogText, taskSeconds, taskTypeKey, type PxTask } from './proxmoxTasks';
 
 describe('taskTypeKey', () => {
     test('the qemu and container spellings of one action share a word', () => {
@@ -74,24 +74,21 @@ describe('logLineLevel', () => {
     });
 });
 
-describe('groupTasksByMachine', () => {
-    const mk = (id: string, state: 'running' | 'ok' | 'warning' | 'error', start: number) => ({ upid: `u${id}${start}`, type: 'vzdump', id, user: 'root@pam', state, start });
-    test('counts the tasks and the failures of each machine, and the start of the last', () => {
-        const g = groupTasksByMachine([mk('100', 'ok', 10), mk('100', 'error', 20), mk('100', 'ok', 30), mk('101', 'ok', 40)]);
-        const a = g.find(x => x.id === '100')!;
-        expect([a.count, a.failed, a.running, a.last]).toEqual([3, 1, 0, 30]);
-        expect(g.find(x => x.id === '101')!.count).toBe(1);
+describe('the tasks of several nodes as one list', () => {
+    const mk = (upid: string, state: PxTask['state'], start: number): PxTask => ({ upid, type: 'vzdump', id: '100', user: 'root@pam', state, start });
+    const at = (host: string, node: string, ...tasks: PxTask[]) => ({ scope: { host, node }, tasks });
+
+    test('is the latest first, and each one knows the node it was read from', () => {
+        const all = mergeTasks([at('h1', 'a', mk('u1', 'ok', 10), mk('u2', 'ok', 30)), at('h1', 'b', mk('u3', 'ok', 20))]);
+        expect(all.map(k => `${k.upid}@${k.scope.node}`)).toEqual(['u2@a', 'u3@b', 'u1@a']);
     });
-    test('the dot is how the latest task went, and amber while one runs', () => {
-        expect(groupTasksByMachine([mk('1', 'error', 10), mk('1', 'ok', 20)])[0].level).toBe('up');
-        expect(groupTasksByMachine([mk('1', 'ok', 10), mk('1', 'error', 20)])[0].level).toBe('bad');
-        expect(groupTasksByMachine([mk('1', 'ok', 10), mk('1', 'running', 5)])[0].level).toBe('warn');
+    test('a task two nodes of a cluster report is there once; the same id on two hypervisors is two tasks', () => {
+        expect(mergeTasks([at('h1', 'a', mk('u1', 'ok', 10)), at('h1', 'b', mk('u1', 'ok', 10))])).toHaveLength(1);
+        const two = mergeTasks([at('h1', 'a', mk('u1', 'ok', 10)), at('h2', 'a', mk('u1', 'ok', 10))]);
+        expect(new Set(two.map(k => k.key)).size).toBe(2);
     });
-    test('a machine with something running comes first, then the one with most tasks, then the latest', () => {
-        const g = groupTasksByMachine([mk('a', 'ok', 1), mk('a', 'ok', 2), mk('b', 'ok', 9), mk('c', 'running', 3), mk('d', 'ok', 8), mk('d', 'ok', 7)]);
-        expect(g.map(x => x.id)).toEqual(['c', 'd', 'a', 'b']);
-    });
-    test('what the node did on its own is the group with no machine', () => {
-        expect(groupTasksByMachine([mk('', 'ok', 1)])[0].id).toBe('');
+    test('the filters count what runs and what failed; a warning is neither', () => {
+        expect(countTasks([mk('1', 'ok', 1), mk('2', 'running', 2), mk('3', 'error', 3), mk('4', 'warning', 4)])).toEqual({ all: 4, running: 1, error: 1 });
+        expect(['all', 'running', 'error', 'ok', undefined].map(isTaskFilter)).toEqual([true, true, true, false, false]);
     });
 });

@@ -241,11 +241,11 @@ export function stateKey(state: string): string {
 }
 
 /**
- * How a reading is coloured: green below 60, amber from 60, red from 90. The same
+ * How a reading is coloured: green below 80, amber from 80, red from 90. The same
  * three steps every other meter of the product uses.
  */
 export function level(percent: number): 'ok' | 'warn' | 'bad' {
-    return percent >= 90 ? 'bad' : percent >= 60 ? 'warn' : 'ok';
+    return percent >= 90 ? 'bad' : percent >= 80 ? 'warn' : 'ok';
 }
 
 /** What one host contributed to the list. */

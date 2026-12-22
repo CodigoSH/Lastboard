@@ -1,6 +1,6 @@
 import { escapeHtml } from '../../../services/escape';
-import { logLineLevel, taskLevel, taskStateKey, taskTypeKey, type PxTask, type TaskGroup } from '../../../services/proxmoxTasks';
-import { faceHtml, icon } from '../infra/infra.template';
+import { logLineLevel, taskLevel, taskStateKey, taskTypeKey, type FeedTask, type PxTask } from '../../../services/proxmoxTasks';
+import { calmHtml, dotHtml, faceHtml, icon, symbolHtml, techHtml, type T } from '../infra/infra.template';
 
 /**
  * The markup of the tasks and the system log, as pure functions.
@@ -12,11 +12,15 @@ import { faceHtml, icon } from '../infra/infra.template';
  * singleton.
  */
 
-export type T = (key: string, params?: Record<string, string>) => string;
+export type { T };
 
 /** How the view formats what depends on the language. */
 export interface Fmt {
-    /** A moment, from Unix seconds. */
+    /** The hour of a moment, from Unix seconds. */
+    clock: (sec: number) => string;
+    /** The day of a moment: today and yesterday in words. */
+    day: (sec: number) => string;
+    /** A moment in full. */
     time: (sec: number) => string;
     /** A length of time, from seconds. */
     span: (sec: number) => string;
@@ -32,37 +36,60 @@ export function typeLabel(type: string, t: T): string {
 
 const TONE = { up: 'ok', warn: 'warn', bad: 'bad' } as const;
 
-/** One task as a row; `seconds` is its duration, already worked out (null when unknown). */
-export function taskRowHtml(task: PxTask, seconds: number | null, t: T, fmt: Fmt): string {
-    const tone = TONE[taskLevel(task.state)];
+/** Whose task it is: a machine by its name and face, or the node itself. */
+export interface TaskOwner { name: string; face: string; node: boolean; /** It is on the page, so there is a panel to open. */ open: boolean }
+
+/** One task as a row, with the place its log unfolds in; `seconds` is its duration, already worked out (null when unknown). */
+export function taskRowHtml(task: FeedTask, seconds: number | null, owner: TaskOwner | null, t: T, fmt: Fmt): string {
+    const running = task.state === 'running';
     const state = t(taskStateKey(task.state));
-    const label = typeLabel(task.type, t);
-    return `<button type="button" class="task" data-upid="${e(task.upid)}">
-        <span class="dot dot--${tone}${task.state === 'running' ? ' dot--pulse' : ''}" role="img" title="${e(state)}" aria-label="${e(state)}"></span>
-        <span class="task__main">
-            <b>${e(label)}${task.id ? ` <span class="tech" dir="ltr">${e(task.id)}</span>` : ''}</b>
-            <small><span class="tech" dir="ltr">${e(task.user)}</span> · ${e(fmt.time(task.start))}${task.message ? ` · <span class="why why--${task.state}">${e(task.message)}</span>` : ''}</small>
-        </span>
-        <span class="task__r">${seconds === null ? '' : e(fmt.span(seconds))}</span>
-    </button>`;
+    const len = running ? state : seconds === null ? '' : fmt.span(seconds);
+    const who = owner ? `<span class="row__who">${owner.node ? symbolHtml('server', 'sm') : faceHtml(owner.face, 'sm')}<span class="cut">${e(owner.name)}</span></span>` : '';
+    return `<button type="button" class="row" data-task="${e(task.key)}" aria-expanded="false"><span role="img" title="${e(state)}" aria-label="${e(state)}">${dotHtml(TONE[taskLevel(task.state)], running)}</span><span class="row__time">${e(fmt.clock(task.start))}</span>
+        <span class="row__t"><b>${e(typeLabel(task.type, t))}</b><span class="${task.state === 'error' ? 't-bad' : task.state === 'warning' ? 't-warn' : ''}">${owner ? `<span class="row__on">${e(owner.name)} · </span>` : ''}${task.message ? e(task.message) : techHtml(task.user)}</span></span>${who}
+        <span class="row__r row__len${running ? ' t-warn' : ''}">${e(len)}</span>${icon('chevR', 14, 'turn')}</button><div class="fold" data-fold="${e(task.key)}"><div></div></div>`;
+}
+
+export interface TaskListSpec {
+    tasks: FeedTask[];
+    secondsOf: (task: PxTask) => number | null;
+    /** Null for a task whose owner goes without saying: every one of them is of the same machine. */
+    ownerOf: (task: FeedTask) => TaskOwner | null;
+    /** How many are shown before the rest is offered. */
+    limit: number;
+    /** The days are written between the tasks. */
+    days: boolean;
+    /** Something was filtered out: an empty list says so instead of saying there are none. */
+    filtered: boolean;
+}
+
+/** The list, the latest first and gathered by day, or the empty state. */
+export function taskListHtml(o: TaskListSpec, t: T, fmt: Fmt): string {
+    if (!o.tasks.length) return o.filtered ? calmHtml(t('proxmoxpage.tasks_none'), t('proxmoxpage.tasks_none_note')) : calmHtml(t('proxmox.tasks_empty'));
+    let day = '';
+    const rows = o.tasks.slice(0, o.limit).map(k => {
+        const d = o.days ? fmt.day(k.start) : '';
+        const head = d !== day ? `<div class="day">${e(d)}</div>` : '';
+        day = d;
+        return head + taskRowHtml(k, o.secondsOf(k), o.ownerOf(k), t, fmt);
+    }).join('');
+    const more = o.days && o.tasks.length > o.limit
+        ? `<div class="foot"><span></span><button type="button" class="lnk" data-tasks-all>${e(t('monitorpage.view_all'))} (${o.tasks.length})</button></div>` : '';
+    return rows + more;
+}
+
+/** What unfolds under a task: who began it and when, the way to its machine, and the log, filled in when it arrives. */
+export function taskFoldHtml(task: FeedTask, openLabel: string, t: T, fmt: Fmt): string {
+    return `<div class="tlog"><div class="tlog__h"><span class="cut">${techHtml(task.user)} · ${e(fmt.time(task.start))}</span><span class="pspacer"></span>
+            ${openLabel ? `<button type="button" class="lnk" data-task-owner>${e(openLabel)}</button>` : ''}
+            <button type="button" class="ibtn" data-task-copy disabled title="${e(t('dockerpage.copy'))}" aria-label="${e(t('dockerpage.copy'))}">${icon('copy', 14)}</button></div>
+        <div class="logv__note" data-task-cut hidden>${e(t('proxmox.task_log_cut'))}</div>
+        <div class="logbox" data-task-log role="log" aria-live="off" tabindex="0"></div></div>`;
 }
 
 /** A failure, in words. */
-export function errorHtml(key: string, t: T): string {
-    return `<div class="err" role="alert">${icon('alert', 18)}<span>${e(t(key))}</span></div>`;
-}
-
-/** How many tasks the list shows before it offers the rest in a window of their own: as many as the other lists of a panel. */
-export const TASK_LINES = 15;
-
-/** The list: its rows, or the empty state. Beyond TASK_LINES it offers "view all", unless it is asked for all of them. */
-export function tasksListHtml(tasks: PxTask[], secondsOf: (task: PxTask) => number | null, t: T, fmt: Fmt, all = false): string {
-    if (!tasks.length) return `<div class="empty">${e(t('proxmox.tasks_empty'))}</div>`;
-    const shown = all ? tasks : tasks.slice(0, TASK_LINES);
-    const more = !all && tasks.length > shown.length
-        ? `<button type="button" class="more" data-tp-all>${e(t('monitorpage.view_all'))}<span class="n">${tasks.length}</span></button>`
-        : '';
-    return `<div class="card tasks">${shown.map(k => taskRowHtml(k, secondsOf(k), t, fmt)).join('')}</div>${more}`;
+export function errorHtml(key: string, t: T, where = ''): string {
+    return `<div class="err" role="alert">${icon('alert', 18)}<span>${where ? `<b>${e(where)}</b> ` : ''}${e(t(key))}</span></div>`;
 }
 
 /** One line of a log. */
@@ -74,40 +101,4 @@ export function logLineHtml(text: string): string {
 /** All the lines of a log. */
 export function logLinesHtml(lines: string[]): string {
     return lines.map(logLineHtml).join('');
-}
-
-/** A machine as the tasks tab names it: its words and its face. */
-export interface TaskGroupItem { group: TaskGroup; name: string; face: string }
-
-/** How many of a card's figures the table also has. */
-const lastOf = (g: TaskGroup, fmt: Fmt): string => fmt.time(g.last);
-
-/**
- * A machine in the tasks tab: one card for all its tasks, with their number where the
- * eye lands first. Choosing it opens the machine's panel on its Tasks tab, which is
- * where each task is listed.
- */
-export function taskGroupCardHtml(it: TaskGroupItem, t: T, fmt: Fmt, num: (n: number) => string): string {
-    const g = it.group;
-    return `<button type="button" class="card card--btn unit unit--tasks${g.level === 'bad' ? ' is-bad' : ''}" data-tg="${e(g.id)}">
-        <div class="unit__h">${faceHtml(it.face)}<span class="unit__n" title="${e(it.name)}">${e(it.name) || '—'}</span><span class="unit__tail">${g.running ? `<span class="chip chip--warn">${e(t('proxmox.task_state_running'))}</span>` : ''}<span class="dot dot--${TONE[g.level]}${g.running ? ' dot--pulse' : ''}"></span></span></div>
-        <div class="unit__st unit__st--out"><div class="ocount"><b>${e(num(g.count))}</b><span>${e(t('proxmox.tasks'))}</span></div>
-            <div class="orow"><span>${e(t('proxmoxpage.tasks_failed'))}</span><b>${e(num(g.failed))}</b></div>
-            <div class="orow"><span>${e(t('monitorpage.out_last'))}</span><b>${e(lastOf(g, fmt))}</b></div></div>
-    </button>`;
-}
-
-/** The same, as a table: machine, how many tasks, how many failed, the last one, and whether one is running. */
-export function taskGroupTableHtml(items: TaskGroupItem[], t: T, fmt: Fmt, num: (n: number) => string): string {
-    const head = `<div class="tr tr--h" aria-hidden="true"><span></span><span>${e(t('proxmoxpage.tasks_machine'))}</span><span>${e(t('proxmox.tasks'))}</span><span>${e(t('proxmoxpage.tasks_failed'))}</span><span>${e(t('monitorpage.out_last'))}</span><span>${e(t('dockerpage.state'))}</span></div>`;
-    const rows = items.map(({ group: g, name }) => `<button type="button" class="tr" data-tg="${e(g.id)}"><span class="dot dot--${TONE[g.level]}${g.running ? ' dot--pulse' : ''}"></span><span class="nm" title="${e(name)}">${e(name)}</span><span class="cell cell--n">${e(num(g.count))}</span><span class="cell cell--n">${e(num(g.failed))}</span><span class="cell">${e(lastOf(g, fmt))}</span><span class="cell">${g.running ? `<span class="chip chip--warn">${e(t('proxmox.task_state_running'))}</span>` : '—'}</span></button>`).join('');
-    return `<div class="tbl tbl--tasks">${head}${rows}</div>`;
-}
-
-/** The tab's body: a card for each machine, or the table of them, or the empty state. */
-export function taskGroupsHtml(items: TaskGroupItem[], view: 'cards' | 'list', t: T, fmt: Fmt, num: (n: number) => string): string {
-    if (!items.length) return `<div class="empty">${e(t('proxmox.tasks_empty'))}</div>`;
-    return view === 'cards'
-        ? `<div class="cards">${items.map(it => taskGroupCardHtml(it, t, fmt, num)).join('')}</div>`
-        : taskGroupTableHtml(items, t, fmt, num);
 }

@@ -1,16 +1,17 @@
 import { describe, expect, test } from 'bun:test';
 import {
-    barHtml, bookmarkChipHtml, boxHtml, chartHtml, chartIndexAt, CHART_WIDTH, kpiHtml, meterLevel, ringHtml, sortOptions, sparkHtml, tabsHtml, toolbarHtml, type T,
+    actionsHtml, amount, amountOf, attentionRowsHtml, barHtml, bookmarkMarkHtml, boxHtml, chartHtml, chartIndexAt, chartLeft, chartSvg, figHtml, heroHtml, meterLevel, panelButtonHtml,
+    panelHeadHtml, sortOptions, sparkHtml, tabsHtml, toolbarHtml, type T,
 } from './infra.template';
 
 const t: T = (key) => `[${key}]`;
 const evil = '<img src=x onerror=alert(1)>';
 
 describe('meterLevel', () => {
-    test('green below 60, amber from 60, red from 90', () => {
+    test('green below 80, amber from 80, red from 90', () => {
         expect(meterLevel(0)).toBe('ok');
-        expect(meterLevel(59.9)).toBe('ok');
-        expect(meterLevel(60)).toBe('warn');
+        expect(meterLevel(79.9)).toBe('ok');
+        expect(meterLevel(80)).toBe('warn');
         expect(meterLevel(89.9)).toBe('warn');
         expect(meterLevel(90)).toBe('bad');
         expect(meterLevel(250)).toBe('bad');
@@ -27,17 +28,6 @@ describe('meters', () => {
         expect(barHtml(95, 'ok')).toContain('data-l="ok"');
     });
 
-    test('a ring draws its share of the circle in the colour of its level', () => {
-        const full = ringHtml(100, 'ok', '100%');
-        const half = ringHtml(50, 'warn', '50%');
-        const c = 2 * Math.PI * 24;
-        expect(full).toContain(`${c.toFixed(1)} ${c.toFixed(1)}`);
-        expect(half).toContain(`${(c / 2).toFixed(1)} ${c.toFixed(1)}`);
-        expect(half).toContain('var(--warn)');
-        expect(ringHtml(10, 'bad', 'x')).toContain('var(--danger)');
-        expect(ringHtml(NaN, 'ok', 'x')).toContain('0.0 ');
-    });
-
     test('a sparkline needs two readings, and a flat one still draws a line', () => {
         expect(sparkHtml([1])).not.toContain('<path');
         expect(sparkHtml([])).not.toContain('<path');
@@ -47,11 +37,14 @@ describe('meters', () => {
 });
 
 describe('what a host says is escaped', () => {
-    test('indicators, tabs, boxes', () => {
-        const kpi = kpiHtml({ label: evil, icon: 'box', value: evil, unit: evil, sub: [evil, evil], chips: [{ text: evil }] });
+    test('figures, the state of the page, what needs a look, the head of a panel, tabs, boxes', () => {
+        const fig = figHtml({ label: evil, value: evil, unit: evil, sub: [evil, evil] });
+        const hero = heroHtml({ icon: 'server', tone: 'bad', title: evil, note: evil, button: { label: evil, attrs: '' } }, []);
+        const list = attentionRowsHtml([{ face: '', title: evil, note: evil, tone: 'bad', attrs: '' }], t);
+        const head = panelHeadHtml({ face: '', name: evil, tone: 'ok', line: evil, bookmark: { url: evil, label: evil } }, t);
         const tabs = tabsHtml([{ id: 'a" onclick="x', label: evil, count: 3 }], 'a', n => String(n));
-        const box = boxHtml(evil, evil.replace('<', '&lt;'));
-        for (const html of [kpi, tabs, box]) {
+        const box = boxHtml(evil, '');
+        for (const html of [fig, hero, list, head, tabs, box]) {
             expect(html).not.toContain(evil);
             expect(html).toContain('&lt;');
         }
@@ -61,14 +54,14 @@ describe('what a host says is escaped', () => {
     test('the search box keeps what was typed without letting it out of its attribute', () => {
         const html = toolbarHtml({
             query: '"><script>', status: 'all', counts: { all: 1, up: 1, off: 0, warn: 0 }, sort: 'name', grouped: false, view: 'cards',
-            searchLabel: 'q', groupLabel: 'g', shortcut: 'Ctrl K',
+            searchLabel: 'q', groupLabel: 'g', groupShort: 'g', shortcut: 'Ctrl K',
         }, t, String);
         expect(html).not.toContain('"><script>');
     });
 });
 
 describe('the toolbar', () => {
-    const o = { query: '', status: 'warn' as const, counts: { all: 9, up: 5, off: 3, warn: 1 }, sort: 'mem' as const, grouped: true, view: 'list' as const, searchLabel: 's', groupLabel: 'g', shortcut: 'Ctrl K' };
+    const o = { query: '', status: 'warn' as const, counts: { all: 9, up: 5, off: 3, warn: 1 }, sort: 'mem' as const, grouped: true, view: 'list' as const, searchLabel: 's', groupLabel: 'Group by node', groupShort: 'Node', shortcut: 'Ctrl K' };
     const html = toolbarHtml(o, t, n => `#${n}`);
     test('shows the counts on the chips and presses only the chosen ones', () => {
         expect(html).toContain('#9');
@@ -77,6 +70,9 @@ describe('the toolbar', () => {
         expect(html).toMatch(/data-filter="all" aria-pressed="false"/);
         expect(html).toMatch(/data-view="list" aria-pressed="true"/);
         expect(html).toMatch(/id="inv-group" aria-pressed="true"/);
+        // Its short word is what is written; what it does is what is said.
+        expect(html).toContain('aria-label="Group by node"');
+        expect(html).toContain('>Node</span>');
         expect(html).toContain('<app-select id="inv-sort"');
         expect(html).toContain('<kbd>Ctrl K</kbd>');
     });
@@ -92,51 +88,89 @@ describe('the sort options', () => {
 });
 
 describe('the chart', () => {
-    const spec = { series: [{ name: 'n', color: 'red', data: [0, 1, 2, 1] }], max: 2, edges: ['a', 'b'] as [string, string], fmt: (v: number) => `${v}u` };
+    const spec = { series: [{ name: 'n', color: 'red', data: [0, 1, 2, 1, 0] }], max: 2, x: ['a', 'm', 'b'], fmt: (v: number) => `${v}u` };
+    test('its place says why it is empty until there is something to draw', () => {
+        const wait = chartHtml('c', [{ name: evil, color: 'red' }], '', false, 'soon');
+        expect(wait).toContain('soon');
+        expect(wait).not.toContain('data-chart');
+        expect(wait).not.toContain(evil);
+        expect(chartHtml('c', [], '', true, 'soon')).toContain('data-chart="c"');
+    });
     test('draws nothing with fewer than two points', () => {
-        expect(chartHtml('c', { ...spec, series: [{ name: 'n', color: 'red', data: [1] }] })).toBe('');
+        expect(chartSvg('c', { ...spec, series: [{ name: 'n', color: 'red', data: [1] }] }, 600, 200)).toBe('');
     });
-    test('has a line per series, its edge labels and the cursor', () => {
-        const html = chartHtml('c', spec);
-        expect(html).toContain('data-chart="c"');
-        expect(html).toContain('class="cur"');
-        expect(html).toContain('>a<');
-        expect(html).toContain('>b<');
-        expect(html).not.toContain('NaN');
+    test('has a line per series, what is written under it and the cursor', () => {
+        const svg = chartSvg('c', { ...spec, series: [...spec.series, { name: 'o', color: 'blue', data: [1, 1, 1, 1, 1] }] }, 600, 200);
+        expect(svg.match(/fill="none" stroke="(red|blue)"/g)?.length).toBe(2);
+        for (const x of spec.x) expect(svg).toContain(`>${x}<`);
+        expect(svg).toContain('class="cur"');
+        expect(svg).not.toContain('NaN');
     });
-    test('the cursor snaps to a point and stays inside the drawing', () => {
-        expect(chartIndexAt(5, 0).index).toBe(0);
-        expect(chartIndexAt(5, 1).index).toBe(4);
-        expect(chartIndexAt(5, -3).index).toBe(0);
-        expect(chartIndexAt(5, 9).index).toBe(4);
-        expect(chartIndexAt(1, 0.5).index).toBe(0);
-        const mid = chartIndexAt(5, 0.5);
-        expect(mid.index).toBe(2);
-        expect(mid.x).toBeGreaterThan(0);
-        expect(mid.x).toBeLessThan(CHART_WIDTH);
+    test('the cursor snaps to the nearest point and stays inside the drawing', () => {
+        const left = chartLeft(spec);
+        expect(chartIndexAt(spec, 600, 0)).toEqual({ index: 0, x: left });
+        expect(chartIndexAt(spec, 600, 9999)).toEqual({ index: 4, x: 596 });
+        expect(chartIndexAt(spec, 600, (left + 596) / 2 + 3)).toEqual({ index: 2, x: (left + 596) / 2 });
+        expect(chartIndexAt({ ...spec, series: [] }, 600, 300)).toEqual({ index: 0, x: left });
     });
 });
 
-describe('the bookmark pill', () => {
-    test('names the bookmark when there is one', () => {
-        const html = bookmarkChipHtml('Plex', '[none]');
-        expect(html).toContain('chip--link');
-        expect(html).toContain('Plex');
-        expect(html).not.toContain('chip--none');
+describe('an amount', () => {
+    const of = (s: string) => `of ${s}`;
+    test('is its number, with its unit in small; one written without a space is left whole', () => {
+        expect(amount('2.1 GB')).toEqual({ value: '2.1', unit: 'GB' });
+        expect(amount('99%')).toEqual({ value: '99%' });
+        expect(amount('3 months 2 days')).toEqual({ value: '3 months 2 days' });
     });
-    test('without one it is the bookmark struck through, with its words for the pointer and for screen readers', () => {
-        const html = bookmarkChipHtml('', '[none]');
-        expect(html).toContain('chip--none');
-        expect(html).toContain('title="[none]"');
-        expect(html).toContain('aria-label="[none]"');
-        expect(html).toContain('M3.5 3.5l17 17');
-        expect(html).not.toContain('chip--link');
+    test('of a total says the unit once when it is the same, and both when it is not', () => {
+        expect(amountOf('20 TB', '32 TB', of)).toEqual({ value: '20', unit: 'of 32 TB' });
+        expect(amountOf('900 GB', '2 TB', of)).toEqual({ value: '900 GB', unit: 'of 2 TB' });
     });
-    test('with no words for the absence it draws nothing, as before', () => {
-        expect(bookmarkChipHtml('')).toBe('');
+});
+
+describe('what needs a look', () => {
+    test('nothing is said once, as good news', () => {
+        const calm = attentionRowsHtml([], t);
+        expect(calm).toContain('[infra.all_ok]');
+        expect(calm).not.toContain('class="row"');
     });
-    test('what it is given is escaped', () => {
-        expect(bookmarkChipHtml('', evil)).not.toContain('<img');
-        expect(bookmarkChipHtml(evil, '[none]')).not.toContain('<img');
+});
+
+describe('the end of the bar', () => {
+    const hosts = (n: number) => ({ list: Array.from({ length: n }, (_, i) => ({ id: `h${i}`, name: `Host ${i}` })), chosen: 'all', label: 'l' });
+    test('one host is nothing to choose; two are buttons, with the selector a phone uses; more are the selector alone', () => {
+        const [one, two, three] = [1, 2, 3].map(n => actionsHtml({ hosts: hosts(n), refresh: 'r' }, t));
+        expect(one).not.toContain('hp-host');
+        expect(two).toContain('data-hostf="h1"');
+        expect(two).toContain('id="hp-host" class="is-narrow"');
+        expect(three).not.toContain('data-hostf');
+        expect(three).toContain('<app-select id="hp-host">');
+    });
+    test('the services without a bookmark are offered only where the page asks for it, with their number when there are some', () => {
+        expect(actionsHtml({ refresh: 'r' }, t)).not.toContain('hp-detect');
+        expect(actionsHtml({ pending: 0, refresh: 'r' }, t)).not.toContain('class="pend"');
+        expect(actionsHtml({ pending: 3, refresh: 'r' }, t)).toContain('<span class="pend">3</span>');
+    });
+});
+
+describe('a button of the panel', () => {
+    test('a square one keeps its name for the pointer and for screen readers', () => {
+        const html = panelButtonHtml({ label: 'Clear', icon: 'trash', attrs: 'data-act="clear"', square: true, bad: true });
+        expect(html).toContain('title="Clear" aria-label="Clear"');
+        expect(html).not.toContain('<span>Clear</span>');
+        expect(html).toContain('btn--bad');
+    });
+    test('one that is off cannot be pressed', () => {
+        expect(panelButtonHtml({ label: 'a', icon: 'play', attrs: '', off: true })).toContain(' disabled');
+    });
+});
+
+describe('the bookmark mark', () => {
+    test('names the bookmark for the pointer and for screen readers; without one there is nothing', () => {
+        const html = bookmarkMarkHtml('Plex', t);
+        expect(html).toContain('title="[proxmox.bookmark]: Plex"');
+        expect(html).toContain('aria-label="[proxmox.bookmark]: Plex"');
+        expect(bookmarkMarkHtml('', t)).toBe('');
+        expect(bookmarkMarkHtml(evil, t)).not.toContain('<img');
     });
 });

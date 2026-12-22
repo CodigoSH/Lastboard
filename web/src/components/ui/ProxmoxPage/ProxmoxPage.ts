@@ -1,10 +1,10 @@
 import { setupButtonHtml } from '../infra/setupButton';
 import { windowOver } from '../../../services/windowOver';
 import { adoptSharedStyles } from '../../../services/sharedStyles';
+import { escapeHtml } from '../../../services/escape';
 import { apiService } from '../../../services/apiService';
 import { i18n } from '../../../services/i18n';
 import { eventBus, EVENTS } from '../../../services/EventBus';
-import { escapeHtml } from '../../../services/escape';
 import { loadProxmoxLinks, linkFor } from '../../../services/proxmoxLinks';
 import { countPending, fetchDismissed } from '../../../services/dismissedServices';
 import { resolveIconUrl } from '../../../services/iconUrl';
@@ -13,6 +13,7 @@ import { curveQuery, hostError, mergeHosts, type PxHostRef } from '../../../serv
 import { materializeIcon } from '../../../services/iconStore';
 import '../IconSelectionModal/IconSelectionModal';
 import '../Select/Select';
+import { BRAND_CSS } from '../brand/brandMark';
 import { isTypingTarget, opensSearch } from '../../../services/searchShortcut';
 import { whenRefreshing } from '../../../services/refreshClock';
 import { targetTab, type PageTarget } from '../../../services/pageTarget';
@@ -22,8 +23,7 @@ import { dashboardStore } from '../../../store/dashboardStore';
 import { userStore } from '../../../store/userStore';
 import { accessAllows } from '../../../services/access';
 import { byteUnit } from '../../../services/dockerOverview';
-import { fetchTasks } from '../../../services/proxmoxTasksApi';
-import type { PxTask } from '../../../services/proxmoxTasks';
+import { countTasks, isTaskFilter, TASKS_MS, type FeedTask, type TaskFilter, type TaskScope } from '../../../services/proxmoxTasks';
 import {
     countUnits, groupUnits, isSortKey, isStatusFilter, passes, sortUnits, type SortKey, type StatusFilter,
 } from '../../../services/infraUnits';
@@ -32,20 +32,19 @@ import {
     type FleetNode, type FleetStore, type LinkOf,
 } from '../../../services/proxmoxOverview';
 import {
-    chartCardHtml, chartHtml, chartIndexAt, CHART_WIDTH, icon, sortOptions, tabsHtml, toolbarHtml, viewSegHtml, type ChartSpec,
+    actionsHtml, bareHtml, boxHtml, calmHtml, chartHtml, LINE_1, LINE_2, segHtml, shellHtml, sortOptions, tabsHtml, toolbarHtml, type ChartSpec,
 } from '../infra/infra.template';
+import { axisTimes, ChartStage } from '../infra/chartStage';
 import {
     guestFooterHtml, guestHeadHtml, guestSummaryHtml, hostErrorHtml, inventoryHtml, noMatchHtml, nodeHeadHtml, nodeSummaryHtml,
-    overviewHtml, storageTabHtml, storeHeadHtml, storeSummaryHtml, summaryHtml, type Fmt, type GuestDrawer, type GuestView, type T,
+    overviewHtml, storageTabHtml, storeHeadHtml, storeSummaryHtml, type Fmt, type GuestDrawer, type GuestView, type T,
 } from './ProxmoxPage.template';
-import type { Fmt as TaskFmt } from './ProxmoxTasks.template';
-import { JournalPanel, TaskGroups, TaskPanel, type TaskMachine } from './ProxmoxPanels';
+import type { Fmt as TaskFmt, TaskOwner } from './ProxmoxTasks.template';
+import { feedErrorsHtml, FORBIDDEN_KEY, JournalPanel, TaskFeed, TaskList } from './ProxmoxPanels';
 import infraCss from '../infra/infra.css' with { type: 'text' };
 import css from './ProxmoxPage.css' with { type: 'text' };
 
 const POLL_MS = 15000;
-/** How many hosts get a button each beside "All" before the header switches to a selector. */
-const MAX_HOST_BUTTONS = 2;
 const VIEW_KEY = 'proxmox.view';
 const SORT_KEY = 'proxmox.sort';
 const GROUP_KEY = 'proxmox.group';
@@ -54,14 +53,19 @@ const RANGES = [{ id: '1h', sec: 3600 }, { id: '24h', sec: 86400 }, { id: '7d', 
 type Range = typeof RANGES[number]['id'];
 /** How long a fleet curve is believed before it is asked again. */
 const CURVE_TTL_MS = 5 * 60e3;
-/** How long the overview's box of the latest tasks is kept before it is asked again. */
-const LATEST_TTL_MS = 60e3;
+/** How often the tasks are asked for while only their number and the latest few are on screen. */
+const TASKS_GLANCE_MS = 60e3;
 
 function readPref(key: string): string | null {
     try { return localStorage.getItem(key); } catch { return null; }
 }
 function writePref(key: string, value: string): void {
     try { localStorage.setItem(key, value); } catch { /* a private window: it holds for this visit */ }
+}
+
+/** Why the page has nothing to show, with the way to set it up when that is what is missing. */
+function hostErrorOrSetup(key: string, t: T): string {
+    return `<b>${escapeHtml(t(key))}</b>${key === 'proxmox.not_configured' ? setupButtonHtml(t('settings.proxmox_add')) : ''}`;
 }
 
 interface PxSeries { range: string; cpu: number[]; mem: number[]; points: number; raw: number }
@@ -79,10 +83,10 @@ type Current =
     | { kind: 'store'; host: PxHost; store: FleetStore };
 
 interface Written {
-    head: string; tabs: string; body: string; list: string; tools: string; pick: string;
+    head: string; tabs: string; body: string; list: string; tools: string; pick: string; errs: string;
     dhead: string; dtabs: string; dbody: string; dfoot: string;
 }
-const blank = (): Written => ({ head: '', tabs: '', body: '', list: '', tools: '', pick: '', dhead: '', dtabs: '', dbody: '', dfoot: '' });
+const blank = (): Written => ({ head: '', tabs: '', body: '', list: '', tools: '', pick: '', errs: '', dhead: '', dtabs: '', dbody: '', dfoot: '' });
 
 /**
  * The hypervisors, as a page of the board.
@@ -93,8 +97,8 @@ const blank = (): Written => ({ head: '', tabs: '', body: '', list: '', tools: '
  * they serve, and say that a service stopped answering because the container
  * under it is down.
  *
- * Drawn from the same shell as the Docker page: a header, tabs, four
- * indicators, an inventory and a drawer for whatever is chosen.
+ * Drawn from the same shell as the Docker page: one bar, the state of it all
+ * with its four figures, an inventory and a side panel for whatever is chosen.
  */
 class ProxmoxPage extends HTMLElement {
     private hosts: PxHost[] = [];
@@ -120,8 +124,10 @@ class ProxmoxPage extends HTMLElement {
     private drawerTab: DrawerTab = 'summary';
     private busy = new Set<string>();
 
-    /** The node whose tasks, or system log, the page tabs show: "host/node". */
+    /** The node whose system log is read, and the one the tasks are narrowed to: "host/node", or '' for the first and for all. */
     private nodePick = '';
+    private taskNode = '';
+    private taskFilter: TaskFilter = 'all';
 
     /** History of the open machine or node, asked when the drawer opens. */
     private detailSeries: PxSeries | null = null;
@@ -134,15 +140,11 @@ class ProxmoxPage extends HTMLElement {
     private curveAt = 0;
     private curveBusy = false;
 
-    private latest: { tasks: PxTask[]; where: string } | null = null;
-    private latestBusy = false;
-    private latestAt = 0;
-
     /** The browser's history for this page: Back walks through its tabs and panel before it leaves. */
     private readonly nav = new PageNav('proxmox', history, TABS);
     /** True while the page is being put where the history says, so that does not make a step of its own. */
     private applying = false;
-    private charts = new Map<string, { spec: ChartSpec; at: number[] }>();
+    private readonly stage: ChartStage;
     private last: Written = blank();
     private bodyTab: Tab | '' = '';
     private _listening = false;
@@ -150,12 +152,11 @@ class ProxmoxPage extends HTMLElement {
     private _unsubscribeI18n: (() => void) | undefined;
     private readonly _keydown: (e: KeyboardEvent) => void;
     private readonly _popstate: (e: PopStateEvent) => void;
-    private readonly _resize = () => { if (this.hasAttribute('open')) this.fitUptimes(); };
 
     private readonly t: T = (key, params) => i18n.t(key, params);
-    /** When the last reading arrived, said under the header; and the refresh's pause while the browser asks to save data. */
-
     private readonly tfmt: TaskFmt = {
+        clock: (sec) => i18n.formatDateTime(new Date(sec * 1000), { hour: '2-digit', minute: '2-digit' }),
+        day: (sec) => this.dayText(new Date(sec * 1000)),
         time: (sec) => i18n.formatDateTime(new Date(sec * 1000), { dateStyle: 'medium', timeStyle: 'short' }),
         span: (sec) => i18n.formatDuration(sec),
     };
@@ -191,9 +192,16 @@ class ProxmoxPage extends HTMLElement {
         },
     };
 
-    /** The page's Tasks tab: the node's tasks gathered by machine, each a card that opens the machine's panel on its tasks. */
-    private readonly pageTasks = new TaskGroups(this.t, this.tfmt, n => this.fmt.num(n), (host, node, id) => this.taskMachine(host, node, id), (host, node, id) => this.openTasksOf(host, node, id));
-    private readonly drawerTasks = new TaskPanel(this.t, this.tfmt);
+    /** The tasks of the nodes in view, read once for the overview, for the tab and for its number; and those of what the panel shows. */
+    private readonly pageFeed = new TaskFeed(() => this.tasksRead());
+    private readonly drawerFeed = new TaskFeed(() => this.paintDrawerTasks());
+    private readonly latestTasks = new TaskList(this.pageFeed, { limit: 4, days: false, ownerOf: k => this.taskOwner(k), openOwner: k => this.openOwner(k) }, this.t, this.tfmt);
+    private readonly pageTasks = new TaskList(this.pageFeed, {
+        limit: 40, days: true, ownerOf: k => this.taskOwner(k), openOwner: k => this.openOwner(k),
+        keep: k => (this.taskFilter === 'all' || k.state === this.taskFilter) && (!this.taskNode || `${k.scope.host}/${k.scope.node}` === this.taskNode),
+    }, this.t, this.tfmt);
+    /** In a machine's own panel nobody needs to be told whose the tasks are; in a node's, they do. */
+    private readonly drawerTasks = new TaskList(this.drawerFeed, { limit: 15, days: true, ownerOf: k => (k.scope.vmid ? null : this.taskOwner(k)) }, this.t, this.tfmt);
     private readonly pageJournal = new JournalPanel(this.t);
     private readonly drawerJournal = new JournalPanel(this.t);
 
@@ -207,13 +215,13 @@ class ProxmoxPage extends HTMLElement {
         super();
         this.attachShadow({ mode: 'open' });
         adoptSharedStyles(this.shadowRoot);
+        this.stage = new ChartStage(this.shadowRoot!, ms => i18n.formatDateTime(new Date(ms),
+            this.range === '7d' ? { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit' }));
 
         this._keydown = (e: KeyboardEvent) => {
             if (!this.hasAttribute('open')) return;
             // A window over the page answers its own Escape; closing the page under it would be a second effect of one key.
             if (windowOver()) return;
-            // The window with every task answers its own Escape.
-            if (this.shadowRoot?.querySelector('dialog[open]')) return;
             if (e.key === 'Escape') {
                 if (this.drawerOpen) this.closeDrawer(); else this.close();
                 return;
@@ -255,18 +263,16 @@ class ProxmoxPage extends HTMLElement {
             root.addEventListener('click', this.onClick);
             root.addEventListener('input', this.onInput);
             root.addEventListener('change', this.onChange);
-            root.addEventListener('mousemove', this.onChartMove as EventListener);
-            root.addEventListener('mouseout', this.onChartLeave);
+            this.stage.listen();
         }
         this.build();
         window.addEventListener('keydown', this._keydown);
         window.addEventListener('popstate', this._popstate);
-        window.addEventListener('resize', this._resize);
         document.addEventListener('services-detected', this._detected);
         this._unsubscribeI18n = i18n.subscribe(() => {
             // Every label is written into the shell, so a language change is one of the two moments it is written again.
             this.build();
-            for (const p of [this.pageTasks, this.drawerTasks]) p.relabel();
+            for (const p of [this.latestTasks, this.pageTasks, this.drawerTasks]) p.relabel();
             for (const p of [this.pageJournal, this.drawerJournal]) p.relabel();
             if (this.hasAttribute('open')) this.paintAll(true);
         });
@@ -275,7 +281,6 @@ class ProxmoxPage extends HTMLElement {
     disconnectedCallback() {
         window.removeEventListener('keydown', this._keydown);
         window.removeEventListener('popstate', this._popstate);
-        window.removeEventListener('resize', this._resize);
         document.removeEventListener('services-detected', this._detected);
         this.stopTimers();
         this.stopPanels();
@@ -300,7 +305,6 @@ class ProxmoxPage extends HTMLElement {
         if (fromTile) this.hosts = fromTile.value;
         this.loaded = !!fromTile;
         this.curveAt = 0;
-        this.latestAt = 0;
         this.paintAll(true);
         void this.load();
         if (this.timer) clearInterval(this.timer);
@@ -333,8 +337,9 @@ class ProxmoxPage extends HTMLElement {
     }
 
     private stopPanels() {
-        this.pageTasks.stop();
-        this.drawerTasks.stop();
+        this.pageFeed.stop();
+        this.drawerFeed.stop();
+        for (const p of [this.latestTasks, this.pageTasks, this.drawerTasks]) p.reset();
         this.pageJournal.stop();
         this.drawerJournal.stop();
     }
@@ -349,19 +354,30 @@ class ProxmoxPage extends HTMLElement {
         return this.hostFilter === 'all' ? this.hosts : this.hosts.filter(h => h.id === this.hostFilter);
     }
 
-    /** What a card of the tasks tab calls a machine: its name and face, or the node itself for what the node did on its own. */
-    private taskMachine(hostId: string, node: string, id: string): TaskMachine {
-        const host = this.hostOf(hostId);
-        const g = host && id ? this.guestOf(hostId, Number(id)) : undefined;
-        if (host && g) return { name: g.name || id, face: this.faceOf(host, g) };
-        return { name: id || node, face: '' };
+    private scopeNodes(): TaskScope[] {
+        return fleetNodes(this.scope()).map(n => ({ host: n.hostId, node: n.name }));
     }
 
-    /** A card of the tasks tab was chosen: the machine's (or the node's) panel opens on its Tasks tab. */
-    private openTasksOf(hostId: string, node: string, id: string) {
-        if (id) { if (!this.guestOf(hostId, Number(id))) return; this.choose({ kind: 'guest', hostId, ref: id }); }
-        else this.choose({ kind: 'node', hostId, ref: node });
-        this.setDrawerTab('tasks');
+    /** Whose a task is: a machine by its name and face, or the node for what it did on its own. */
+    private taskOwner(k: FeedTask): TaskOwner {
+        if (!k.id) return { name: k.scope.node, face: '', node: true, open: true };
+        const host = this.hostOf(k.scope.host);
+        const g = host && this.guestOf(host.id, Number(k.id));
+        return host && g ? { name: g.name || k.id, face: this.faceOf(host, g), node: false, open: true } : { name: k.id, face: '', node: false, open: false };
+    }
+
+    private openOwner(k: FeedTask) {
+        this.choose(k.id ? { kind: 'guest', hostId: k.scope.host, ref: k.id } : { kind: 'node', hostId: k.scope.host, ref: k.scope.node });
+    }
+
+    /** The day of a moment, with today and yesterday in words. */
+    private dayText(d: Date): string {
+        const midnight = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+        const ago = Math.round((midnight(new Date()) - midnight(d)) / 86400e3);
+        const text = ago === 0 || ago === 1
+            ? new Intl.RelativeTimeFormat(i18n.getLocale().code, { numeric: 'auto' }).format(-ago, 'day')
+            : i18n.formatDateTime(d, { weekday: 'long', day: 'numeric', month: 'long' });
+        return text.charAt(0).toUpperCase() + text.slice(1);
     }
 
     private hostOf(id: string): PxHost | undefined {
@@ -423,22 +439,12 @@ class ProxmoxPage extends HTMLElement {
     private build() {
         const t = this.t;
         this.shadowRoot!.innerHTML = `
-            <style>${infraCss}${css}</style>
-            <div class="pg" id="pg">
-                <header class="phead" id="phead"></header>
-                <div class="tabsbar"><nav class="tabs" id="tabs" role="tablist" aria-label="${escapeHtml(t('widget.proxmox.name'))}"></nav></div>
-                <div class="pbody" id="body"></div>
-            </div>
-            <div class="scrim" id="scrim"></div>
-            <aside class="drawer" id="drawer" aria-label="${escapeHtml(t('proxmoxpage.details'))}">
-                <div class="dr__h"><div id="dr-head"></div><div class="dr__tabs" id="dr-tabs" role="tablist"></div></div>
-                <div class="dr__b" id="dr-body"></div>
-                <div class="dr__f" id="dr-foot"></div>
-            </aside>`;
+            <style>${infraCss}${BRAND_CSS}${css}</style>
+            ${shellHtml({ icon: 'server', name: t('widget.proxmox.name'), details: t('proxmoxpage.details') })}`;
         // The regions are new and empty: nothing written before is still there.
         this.last = blank();
         this.bodyTab = '';
-        this.charts.clear();
+        this.stage.clear();
     }
 
     // ── Events ──
@@ -458,7 +464,10 @@ class ProxmoxPage extends HTMLElement {
             if (el.id === 'hp-host') { this.hostFilter = value; this.paintAll(); }
             else if (el.id === 'inv-sort') {
                 if (isSortKey(value)) { this.sort = value; writePref(SORT_KEY, value); this.paintInventory(); }
-            } else if (el.id === 'node-pick') { this.nodePick = value; this.paintBody(); }
+            } else if (el.id === 'node-pick') {
+                if (this.tab === 'tasks') this.taskNode = value === 'all' ? '' : value; else this.nodePick = value;
+                this.paintBody();
+            }
         });
     };
 
@@ -482,6 +491,8 @@ class ProxmoxPage extends HTMLElement {
         }
         if (el.closest('#dr-close') || el.closest('#scrim')) { this.closeDrawer(); return; }
 
+        const totab = el.closest<HTMLElement>('[data-totab]');
+        if (totab) { if (this.drawerOpen) this.hideDrawer(); this.setTab(totab.dataset.totab as Tab); return; }
         const tab = el.closest<HTMLElement>('#tabs [data-tab]');
         // Going to another page puts the side panel away: it belongs to what was in front of it.
         if (tab) { if (this.drawerOpen) this.hideDrawer(); this.setTab(tab.dataset.tab as Tab); return; }
@@ -496,6 +507,8 @@ class ProxmoxPage extends HTMLElement {
 
         const filter = el.closest<HTMLElement>('[data-filter]');
         if (filter && isStatusFilter(filter.dataset.filter)) { this.status = filter.dataset.filter; this.paintTools(); this.paintInventory(); return; }
+        const tfilter = el.closest<HTMLElement>('[data-tfilter]')?.dataset.tfilter;
+        if (isTaskFilter(tfilter)) { this.taskFilter = tfilter; this.paintBody(); return; }
         if (el.closest('#inv-group')) {
             this.grouped = !this.grouped;
             writePref(GROUP_KEY, this.grouped ? '1' : '0');
@@ -507,9 +520,6 @@ class ProxmoxPage extends HTMLElement {
         if (view) {
             this.viewMode = view.dataset.view === 'list' ? 'list' : 'cards';
             writePref(VIEW_KEY, this.viewMode);
-            // The storage tab draws its own switch and list, from the same choice.
-            if (this.tab === 'storage') { this.last.body = ''; this.paintBody(); return; }
-            if (this.tab === 'tasks') { this.paintBody(); return; }
             this.paintTools();
             this.paintInventory();
             return;
@@ -520,7 +530,7 @@ class ProxmoxPage extends HTMLElement {
         if (go) { this.go(go.dataset.go || '', go.dataset.host || '', go.dataset.ref || ''); return; }
 
         // Outside the panel, on bare page: it closes, as it does on a narrow window by its scrim.
-        if (this.drawerOpen && el.closest('#body') && !el.closest('button, input, select, app-select, a, label, .unit, .tr')) { this.closeDrawer(); return; }
+        if (this.drawerOpen && el.closest('#body') && !el.closest('button, input, select, app-select, a, label, .unit, .tr, .tlog')) { this.closeDrawer(); return; }
 
         // A machine: a card or a row.
         const unit = el.closest<HTMLElement>('.unit, .tr:not(.tr--h)');
@@ -538,39 +548,7 @@ class ProxmoxPage extends HTMLElement {
         if (kind === 'guest' || kind === 'node' || kind === 'store') this.choose({ kind, hostId, ref });
     }
 
-    // ── The chart's cursor ──
-
-    private readonly onChartMove = (e: MouseEvent) => {
-        const wrap = (e.target as HTMLElement).closest<HTMLElement>('.chart__wrap');
-        if (!wrap) return;
-        const c = this.charts.get(wrap.dataset.chart || '');
-        const svg = wrap.querySelector('svg');
-        const tip = wrap.querySelector<HTMLElement>('.tip');
-        const cur = wrap.querySelector('.cur');
-        if (!c || !svg || !tip || !cur) return;
-        const box = svg.getBoundingClientRect();
-        if (!box.width) return;
-        const n = c.spec.series[0].data.length;
-        const { index, x } = chartIndexAt(n, (e.clientX - box.left) / box.width);
-        cur.setAttribute('x1', String(x));
-        cur.setAttribute('x2', String(x));
-        cur.setAttribute('opacity', '.7');
-        const when = c.at[index] ? i18n.formatDateTime(new Date(c.at[index]), { hour: '2-digit', minute: '2-digit' }) : '';
-        tip.innerHTML = `<div class="dim">${escapeHtml(when)}</div>` + c.spec.series.map(s =>
-            `<div><span style="color:${s.color}">●</span> ${escapeHtml(s.name)} <b>${escapeHtml(s.labels?.[index] ?? c.spec.fmt(s.data[index]))}</b></div>`).join('');
-        // The drawing is left-to-right in every language, so the tip is placed in screen terms.
-        const px = (x / CHART_WIDTH) * box.width;
-        tip.style.left = `${Math.min(Math.max(px + 12, 0), Math.max(0, box.width - tip.offsetWidth - 4))}px`;
-        tip.style.top = '6px';
-        tip.classList.add('on');
-    };
-
-    private readonly onChartLeave = (e: Event) => {
-        const wrap = (e.target as HTMLElement).closest<HTMLElement>('.chart__wrap');
-        if (!wrap) return;
-        wrap.querySelector('.tip')?.classList.remove('on');
-        wrap.querySelector('.cur')?.setAttribute('opacity', '0');
-    };
+    // ── The charts ──
 
     private rangeSec(): number {
         return RANGES.find(r => r.id === this.range)!.sec;
@@ -587,28 +565,26 @@ class ProxmoxPage extends HTMLElement {
         return i18n.formatDuration(sec, 1);
     }
 
-    /** CPU in green and memory in amber, the two lines every history of the page draws. */
-    private historySeries(cpu: number[], mem: number[]): ChartSpec['series'] {
-        const out: ChartSpec['series'] = [{ name: this.t('widget.telemetry.cpu'), color: 'var(--ok)', data: cpu }];
-        if (mem.length >= 2) out.push({ name: this.t('widget.telemetry.ram'), color: 'var(--warn)', data: mem });
-        return out;
+    /** Processor and memory, the two lines every history of the page draws. */
+    private historySpec(cpu: number[], mem: number[], count: number): ChartSpec {
+        const series: ChartSpec['series'] = [{ name: this.t('widget.telemetry.cpu'), color: LINE_1, data: cpu }];
+        if (mem.length >= 2) series.push({ name: this.t('widget.telemetry.ram'), color: LINE_2, data: mem });
+        return { series, max: 100, x: axisTimes(this.rangeSec(), this.t('proxmox.now'), (d, o) => i18n.formatDateTime(d, o), count), fmt: v => this.fmt.pct(v) };
     }
 
-    private chartSpec(series: ChartSpec['series'], height?: number): ChartSpec {
-        return { series, max: 100, height, edges: [`-${this.rangeLabel()}`, this.t('proxmox.now')], fmt: v => this.fmt.pct(v) };
-    }
-
-    /** A history in its own card, named, with its legend and the range chooser. */
-    private historyCard(id: string, title: string, cpu: number[], mem: number[], height?: number): string {
-        if (cpu.length < 2) return '';
-        const spec = this.chartSpec(this.historySeries(cpu, mem), height);
-        this.charts.set(id, { spec, at: this.timesOf(cpu.length) });
-        return chartCardHtml(title, spec.series.map(x => ({ name: x.name, color: x.color })), this.rangeChooser(), chartHtml(id, spec), this.t('dockerpage.collecting'));
+    /** The history of what the panel shows, in its box, with its legend and the range chooser. */
+    private historyBox(): string {
+        const s = this.detailSeries;
+        this.stage.delete('detail');
+        if (!s || s.cpu.length < 2) return '';
+        const c = this.current();
+        const spec = this.historySpec(s.cpu, c?.kind === 'guest' && !c.guest.running ? [] : s.mem, 3);
+        this.stage.set('detail', spec, this.timesOf(s.cpu.length));
+        return boxHtml(this.t('infra.usage'), chartHtml('detail', spec.series, this.rangeChooser(), true, '', true));
     }
 
     private rangeChooser(): string {
-        return `<div class="seg seg--text" role="group">${RANGES.map(r =>
-            `<button type="button" data-range="${r.id}" aria-pressed="${r.id === this.range}">${escapeHtml(this.rangeLabel(r.sec))}</button>`).join('')}</div>`;
+        return segHtml('range', RANGES.map(r => ({ id: r.id, label: this.rangeLabel(r.sec) })), this.range, this.t('proxmoxpage.history'));
     }
 
     // ── Selection ──
@@ -621,7 +597,8 @@ class ProxmoxPage extends HTMLElement {
             this.detailSeq++;
             this.drawerTab = 'summary';
             this.last.dbody = this.last.dhead = this.last.dfoot = this.last.dtabs = '';
-            this.drawerTasks.stop();
+            this.drawerFeed.stop();
+            this.drawerTasks.reset();
             this.drawerJournal.stop();
         }
         // Opening an item is a step; choosing another while one is open is not.
@@ -677,7 +654,8 @@ class ProxmoxPage extends HTMLElement {
         // The panel was all there was: closing it closes what it was opened over.
         if (this.panelOnly) { this.close(); return; }
         this.drawerOpen = false;
-        this.drawerTasks.stop();
+        this.drawerFeed.stop();
+        this.drawerTasks.reset();
         this.drawerJournal.stop();
         this.paintAll();
     }
@@ -749,7 +727,7 @@ class ProxmoxPage extends HTMLElement {
                 fresh.set(ref.id, host);
                 this.hosts = mergeHosts(refs, held, fresh);
                 this.loaded = true;
-                if (this.hasAttribute('open')) { this.paintAll(); void this.loadCurve(); void this.loadLatest(); }
+                if (this.hasAttribute('open')) { this.paintAll(); void this.loadCurve(); }
             }));
             this.hosts = mergeHosts(refs, [], fresh);
             holdReading('proxmox', this.hosts);
@@ -767,7 +745,6 @@ class ProxmoxPage extends HTMLElement {
         this.paintAll();
         void this.countPending();
         void this.loadCurve();
-        void this.loadLatest();
     }
 
     /**
@@ -818,26 +795,26 @@ class ProxmoxPage extends HTMLElement {
         this.curveMem = weightedSeries(mem);
         this.curveKey = key;
         this.curveAt = Date.now();
-        if (this.tab === 'overview') { this.paintBody(); this.fitUptimes(); }
+        if (this.tab === 'overview') this.paintBody();
     }
 
-    /** The latest tasks of the first node in view: one request, for the overview's box. */
-    private async loadLatest() {
-        const n = fleetNodes(this.scope())[0];
-        if (!n || this.latestBusy) return;
-        // The box is a glance at what was done lately: once a minute is as fresh as it needs to be, not every refresh.
-        if (this.latest?.where === n.name && Date.now() - this.latestAt < LATEST_TTL_MS) return;
-        this.latestBusy = true;
-        try {
-            const tasks = await fetchTasks({ host: n.hostId, node: n.name });
-            this.latest = { tasks, where: n.name };
-            this.latestAt = Date.now();
-        } catch {
-            // Tasks are optional: a token without the privilege simply has no box.
-            this.latest = null;
-        }
-        this.latestBusy = false;
-        if (this.tab === 'overview' && this.hasAttribute('open')) this.paintBody();
+    /** The tasks of the nodes in view: often while they are the page, now and then for the overview and the number on the tab. */
+    private syncTasks() {
+        if (this.panelOnly || !this.ready()) { this.pageFeed.stop(); return; }
+        this.pageFeed.show(this.scopeNodes(), this.tab === 'tasks' ? TASKS_MS : TASKS_GLANCE_MS);
+    }
+
+    /** A node said what it has been doing. */
+    private tasksRead() {
+        if (!this.hasAttribute('open') || this.panelOnly) return;
+        this.paintTabs();
+        if (this.tab === 'overview' || this.tab === 'tasks') this.paintBody();
+    }
+
+    /** Tasks are optional: a token without the privilege has neither the box nor the number. */
+    private tasksOffered(): boolean {
+        const nodes = this.scopeNodes().length;
+        return nodes > 0 && !(this.pageFeed.errors.length === nodes && this.pageFeed.errors.every(x => x.key === FORBIDDEN_KEY));
     }
 
     /** The history of the open machine or node, for the drawer's charts. */
@@ -933,27 +910,18 @@ class ProxmoxPage extends HTMLElement {
 
     // ── Painting ──
 
-    /** Every uptime is written in full where it fits its line and in short where it does not. */
-    private fitUptimes() {
-        for (const line of this.shadowRoot?.querySelectorAll<HTMLElement>('.fit') ?? []) {
-            const spans = line.querySelectorAll<HTMLElement>('[data-uptime-long]');
-            if (!spans.length) continue;
-            spans.forEach(s => { s.textContent = s.dataset.uptimeLong ?? ''; });
-            if (line.scrollWidth > line.clientWidth + 1) spans.forEach(s => { s.textContent = s.dataset.uptimeShort ?? ''; });
-        }
-    }
-
     private paintAll(force = false) {
         if (force) { this.last = blank(); this.bodyTab = ''; }
         // Opened for its panel alone, the page behind it is not shown: it is not drawn, which also keeps its repaints from
         // undoing what the panel registered (the cursor of its chart).
         if (!this.panelOnly) {
+            this.syncTasks();
             this.paintHead();
             this.paintTabs();
             this.paintBody();
         }
         this.paintDrawer();
-        this.fitUptimes();
+        this.stage.draw();
         this.$('pg')?.classList.toggle('has-drawer', this.drawerOpen);
         this.$('scrim')?.classList.toggle('on', this.drawerOpen);
         this.$('drawer')?.classList.toggle('on', this.drawerOpen);
@@ -977,23 +945,11 @@ class ProxmoxPage extends HTMLElement {
         const head = this.$('phead');
         if (!head) return;
         const t = this.t;
-        const summary = this.ready() ? summaryHtml(fleetTotals(this.scope(), this.linkOf), t, this.fmt) : '';
-        // Up to two hosts are buttons beside "All", as in the design; more than that would not fit a header, so it is a selector.
-        const few = this.hosts.length > 1 && this.hosts.length <= MAX_HOST_BUTTONS;
-        const pressed = (id: string) => `aria-pressed="${this.hostFilter === id}"`;
-        const hosts = few
-            ? `<span class="seg seg--text" role="group" aria-label="${escapeHtml(t('proxmox.hypervisors'))}">
-                <button type="button" data-hostf="all" ${pressed('all')}>${escapeHtml(t('infra.filter_all'))}</button>
-                ${this.hosts.map(h => `<button type="button" data-hostf="${escapeHtml(h.id)}" ${pressed(h.id)}>${escapeHtml(h.name)}</button>`).join('')}
-            </span>`
-            : this.hosts.length > 1 ? '<app-select id="hp-host"></app-select>' : '';
-        const html = `<div class="ptitle">${icon('server', 20)}<span>${escapeHtml(t('widget.proxmox.name'))}</span></div>
-            <div class="psum">${summary}</div>
-            <span class="pspacer"></span>
-            ${hosts}
-            ${accessAllows(userStore.getUser(), 'board_edit') ? `<button type="button" class="ibtn" id="hp-detect" aria-label="${escapeHtml(this.pending ? t('detect.pending', { count: String(this.pending) }) : t('detect.open'))}" title="${escapeHtml(this.pending ? t('detect.pending', { count: String(this.pending) }) : t('detect.open'))}">${icon('bookmark', 16)}${this.pending ? `<span class="pend">${this.pending}</span>` : ''}</button>` : ''}
-            <button type="button" class="ibtn" id="hp-refresh" aria-label="${escapeHtml(t('infra.refresh'))}" title="${escapeHtml(t('infra.refresh'))}">${icon('refresh', 16)}</button>
-            <button type="button" class="ibtn" id="hp-close" aria-label="${escapeHtml(t('general.close'))}" title="${escapeHtml(t('general.close'))}">${icon('x', 16)}</button>`;
+        const html = actionsHtml({
+            hosts: { list: this.hosts, chosen: this.hostFilter, label: t('proxmox.hypervisors') },
+            pending: accessAllows(userStore.getUser(), 'board_edit') ? this.pending : undefined,
+            refresh: t('infra.refresh'),
+        }, t);
         if (html !== this.last.head) {
             this.last.head = html;
             head.innerHTML = html;
@@ -1015,11 +971,12 @@ class ProxmoxPage extends HTMLElement {
         this.settleTab();
         const t = this.t;
         const tt = this.ready() ? fleetTotals(this.scope(), this.linkOf) : null;
+        const failed = countTasks(this.pageFeed.tasks).error;
         const html = tabsHtml([
             { id: 'overview', label: t('infra.tab_overview') },
             { id: 'machines', label: t('proxmox.machines'), count: tt?.guests },
             { id: 'storage', label: t('proxmox.storage'), count: tt?.storeCount },
-            { id: 'tasks', label: t('proxmox.tasks') },
+            { id: 'tasks', label: t('proxmox.tasks'), count: failed || undefined, bad: true },
             ...(this.ready() && this.hasJournal() ? [{ id: 'syslog', label: t('proxmox.syslog') }] : []),
         ], this.tab, n => this.fmt.num(n));
         if (html === this.last.tabs) return;
@@ -1029,7 +986,7 @@ class ProxmoxPage extends HTMLElement {
 
     /** Takes the panels out of whatever is about to be rewritten; they are put back where they belong. */
     private detachPanels() {
-        for (const p of [this.pageTasks, this.pageJournal]) p.el.remove();
+        for (const p of [this.latestTasks, this.pageTasks, this.pageJournal]) p.el.remove();
     }
 
     private setBody(body: HTMLElement, tab: Tab, html: string) {
@@ -1048,15 +1005,14 @@ class ProxmoxPage extends HTMLElement {
         if (!body || this.selectOpen()) return;
         const t = this.t;
 
-        if (!this.loaded) { this.setBody(body, 'overview', `<div class="empty">${escapeHtml(t('general.loading'))}</div>`); return; }
+        if (!this.loaded) { this.setBody(body, 'overview', bareHtml(calmHtml(t('general.loading')))); return; }
         if (this.error) {
-            this.setBody(body, 'overview', `<div class="empty"><b>${escapeHtml(t(this.error))}</b>${this.error === 'proxmox.not_configured' ? setupButtonHtml(t('settings.proxmox_add')) : ''}</div>`);
+            this.setBody(body, 'overview', `<div class="empty">${hostErrorOrSetup(this.error, t)}</div>`);
             return;
         }
 
         this.settleTab();
         // Nothing is asked for a tab nobody is looking at.
-        if (this.tab !== 'tasks') this.pageTasks.stop();
         if (this.tab !== 'syslog') this.pageJournal.stop();
 
         if (this.tab === 'overview') {
@@ -1072,16 +1028,16 @@ class ProxmoxPage extends HTMLElement {
             this.paintTools();
             this.paintInventory();
         } else if (this.tab === 'storage') {
-            this.setBody(body, 'storage', storageTabHtml(fleetStores(this.scope()), this.hosts.length > 1, t, this.fmt, this.viewMode));
+            this.setBody(body, 'storage', storageTabHtml(fleetStores(this.scope()), t, this.fmt));
         } else {
             const kind = this.tab;
             if (this.bodyTab !== kind) {
                 this.detachPanels();
-                body.innerHTML = '<div id="np-wrap"></div><div id="np-slot"></div>';
+                body.innerHTML = `<div id="np-wrap"></div><div id="np-errs" class="task-errs"></div><${kind === 'tasks' ? 'section class="box box--bare"' : 'div'} id="np-slot"></${kind === 'tasks' ? 'section' : 'div'}>`;
                 this.bodyTab = kind;
-                this.last.pick = this.last.body = '';
+                this.last.pick = this.last.body = this.last.errs = '';
             }
-            this.paintNodePicker(kind);
+            if (kind === 'tasks') this.paintTasks(); else this.paintJournal();
         }
     }
 
@@ -1089,14 +1045,9 @@ class ProxmoxPage extends HTMLElement {
         const ov = this.$('ov');
         if (!ov) return;
         const scope = this.scope();
-        this.charts.delete('fleet');
         const haveCurve = this.curve.length >= 2 && this.curveKey.startsWith(`${this.hostFilter}|${this.range}|`);
-        let chart = '';
-        if (haveCurve) {
-            const spec = this.chartSpec(this.historySeries(this.curve, this.curveMem), 190);
-            chart = chartHtml('fleet', spec);
-            this.charts.set('fleet', { spec, at: this.timesOf(this.curve.length) });
-        }
+        if (haveCurve) this.stage.set('fleet', this.historySpec(this.curve, this.curveMem, 5), this.timesOf(this.curve.length));
+        else this.stage.delete('fleet');
         const html = overviewHtml({
             totals: fleetTotals(scope, this.linkOf),
             attention: attentionList(scope, this.linkOf),
@@ -1105,17 +1056,22 @@ class ProxmoxPage extends HTMLElement {
             hosts: scope,
             cpuSpark: haveCurve ? this.curve : [],
             memSpark: haveCurve ? this.curveMem : [],
-            chart,
-            latest: this.latest,
-            ranges: RANGES.map(r => ({ id: r.id, label: this.rangeLabel(r.sec) })),
-            range: this.range,
-        }, this.t, this.fmt, this.tfmt);
-        if (html === this.last.list) return;
-        this.last.list = html;
-        const body = this.$('body');
-        const top = body?.scrollTop ?? 0;
-        ov.innerHTML = html;
-        if (body) body.scrollTop = top;
+            chart: haveCurve,
+            ranges: this.rangeChooser(),
+            tasks: this.tasksOffered(),
+            faceOf: (hostId, vmid) => { const h = this.hostOf(hostId), g = this.guestOf(hostId, vmid); return h && g ? this.faceOf(h, g) : ''; },
+        }, this.t, this.fmt);
+        if (html !== this.last.list) {
+            this.last.list = html;
+            const body = this.$('body');
+            const top = body?.scrollTop ?? 0;
+            ov.innerHTML = html;
+            if (body) body.scrollTop = top;
+        }
+        const slot = this.$('ov-tasks');
+        if (slot) { this.latestTasks.moveTo(slot); this.latestTasks.paint(); }
+        // The curve may have moved on without a word of the page changing.
+        this.stage.draw();
     }
 
     private paintTools() {
@@ -1124,7 +1080,7 @@ class ProxmoxPage extends HTMLElement {
         const counts = countUnits(guestUnits(this.scope(), this.linkOf));
         const html = toolbarHtml({
             query: this.query, status: this.status, counts: { all: 0, up: 0, off: 0, warn: 0 }, sort: this.sort,
-            grouped: this.grouped, view: this.viewMode, searchLabel: this.t('proxmox.search'), groupLabel: this.t('proxmoxpage.group_node'),
+            grouped: this.grouped, view: this.viewMode, searchLabel: this.t('proxmox.search'), groupLabel: this.t('proxmoxpage.group_node'), groupShort: this.t('widget.api.extra_node'),
             shortcut: /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K',
         }, this.t, n => this.fmt.num(n));
         // The counts are written in place, so that a refresh neither costs the search its caret nor closes the sort selector.
@@ -1174,40 +1130,47 @@ class ProxmoxPage extends HTMLElement {
         }
     }
 
-    /** The node a Tasks or System log tab reads: the one chosen, or the first in view. */
-    private pickedNode(kind: 'tasks' | 'syslog'): { host: PxHost; node: FleetNode } | null {
-        const nodes = this.pickable(kind);
-        if (!nodes.length) return null;
-        const found = nodes.find(n => `${n.hostId}/${n.name}` === this.nodePick) ?? nodes[0];
-        const host = this.hostOf(found.hostId);
-        return host ? { host, node: found } : null;
-    }
-
-    /** The nodes a tab can read: for the system log, those of hosts whose token may. */
-    private pickable(kind: 'tasks' | 'syslog'): FleetNode[] {
-        return fleetNodes(kind === 'syslog' ? this.scope().filter(h => this.mayJournal(h)) : this.scope());
-    }
-
-    private paintNodePicker(kind: 'tasks' | 'syslog') {
-        const wrap = this.$('np-wrap');
-        const slot = this.$('np-slot');
-        if (!wrap || !slot) return;
-        const picked = this.pickedNode(kind);
+    /** Which nodes a tab can read: for the system log, those of hosts whose token may. */
+    private nodeOptions(kind: 'tasks' | 'syslog'): { value: string; label: string }[] {
         const several = this.hosts.length > 1;
-        const options = this.pickable(kind).map(n => ({ value: `${n.hostId}/${n.name}`, label: several ? `${n.hostName} · ${n.name}` : n.name }));
-        const html = options.length
-            ? `<div class="tools"><app-select id="node-pick"></app-select>${kind === 'tasks' ? `<span class="pspacer"></span>${viewSegHtml(this.viewMode, this.t)}` : ''}</div>`
-            : `<div class="empty">${escapeHtml(this.t('proxmoxpage.pick_node'))}</div>`;
+        return fleetNodes(kind === 'syslog' ? this.scope().filter(h => this.mayJournal(h)) : this.scope())
+            .map(n => ({ value: `${n.hostId}/${n.name}`, label: several ? `${n.hostName} · ${n.name}` : n.name }));
+    }
+
+    private paintTasks() {
+        const wrap = this.$('np-wrap'), slot = this.$('np-slot'), errs = this.$('np-errs');
+        if (!wrap || !slot || !errs) return;
+        const t = this.t;
+        const nodes = this.nodeOptions('tasks');
+        if (this.taskNode && !nodes.some(n => n.value === this.taskNode)) this.taskNode = '';
+        const counts = countTasks(this.pageFeed.tasks.filter(k => !this.taskNode || `${k.scope.host}/${k.scope.node}` === this.taskNode));
+        const label = { all: t('proxmoxpage.all_tasks'), running: t('proxmox.task_state_running'), error: t('proxmoxpage.tasks_failed') };
+        const html = `<div class="tools">${segHtml('tfilter', (['all', 'running', 'error'] as const).map(id => ({ id, label: label[id], count: this.fmt.num(counts[id]) })), this.taskFilter)}${nodes.length > 1 ? '<span class="pspacer"></span><app-select id="node-pick"></app-select>' : ''}</div>`;
         if (html !== this.last.pick) { this.last.pick = html; wrap.innerHTML = html; }
         const sel = wrap.querySelector<SelectEl>('#node-pick');
-        if (sel && picked) this.setSelect(sel, options, `${picked.node.hostId}/${picked.node.name}`, this.t('widget.api.extra_node'));
+        if (sel) this.setSelect(sel, [{ value: 'all', label: t('proxmoxpage.all_nodes') }, ...nodes], this.taskNode || 'all', t('widget.api.extra_node'));
 
-        const panel = kind === 'tasks' ? this.pageTasks : this.pageJournal;
-        if (!picked) { panel.stop(); return; }
-        const target = { host: picked.host.id, node: picked.node.name };
-        // Another node was picked: show() sees a different scope and asks for the new one.
-        if (kind === 'tasks') { this.pageTasks.setView(this.viewMode); this.pageTasks.show(target); } else this.pageJournal.show(target);
-        if (panel.el.parentElement !== slot) slot.appendChild(panel.el);
+        const errHtml = feedErrorsHtml(this.pageFeed, nodes.length, t);
+        if (errHtml !== this.last.errs) { this.last.errs = errHtml; errs.innerHTML = errHtml; }
+        this.pageTasks.moveTo(slot);
+        this.pageTasks.paint();
+        slot.hidden = !this.pageTasks.el.firstChild;
+    }
+
+    private paintJournal() {
+        const wrap = this.$('np-wrap'), slot = this.$('np-slot');
+        if (!wrap || !slot) return;
+        const nodes = this.nodeOptions('syslog');
+        const picked = nodes.find(n => n.value === this.nodePick) ?? nodes[0];
+        const html = nodes.length > 1 ? '<div class="tools"><app-select id="node-pick"></app-select></div>' : '';
+        if (html !== this.last.pick) { this.last.pick = html; wrap.innerHTML = html; }
+        const sel = wrap.querySelector<SelectEl>('#node-pick');
+        if (sel) this.setSelect(sel, nodes, picked.value, this.t('widget.api.extra_node'));
+        if (!picked) { this.pageJournal.stop(); return; }
+        // Another node was picked: show() sees a different one and asks for it.
+        const cut = picked.value.indexOf('/');
+        this.pageJournal.show({ host: picked.value.slice(0, cut), node: picked.value.slice(cut + 1) });
+        if (this.pageJournal.el.parentElement !== slot) slot.appendChild(this.pageJournal.el);
     }
 
     // ── The drawer ──
@@ -1236,7 +1199,7 @@ class ProxmoxPage extends HTMLElement {
         let fHtml = '';
         const tabList = this.drawerTabs(c.kind, c.host);
         if (!tabList.some(x => x.id === this.drawerTab)) this.drawerTab = 'summary';
-        const slot = '<div class="panel-slot" id="dr-slot"></div>';
+        const slot = `<div class="panel-slot" id="dr-slot">${this.drawerTab === 'tasks' ? '<div class="task-errs"></div><section class="box box--bare"></section>' : ''}</div>`;
 
         if (c.kind === 'guest') {
             const d = this.guestDrawer(c.host, c.guest);
@@ -1245,12 +1208,10 @@ class ProxmoxPage extends HTMLElement {
             bHtml = this.drawerTab === 'summary' ? guestSummaryHtml(d, t, this.fmt) : slot;
         } else if (c.kind === 'node') {
             hHtml = nodeHeadHtml(c.node, showHost, t);
-            const s = this.detailSeries;
-            const chart = s ? this.historyCard('d-cpu', t('proxmoxpage.history'), s.cpu, s.mem, 150) : '';
             const raw = c.node.loadavg && c.node.loadavg.length ? Number(c.node.loadavg[0]) : NaN;
             const load = Number.isFinite(raw) ? i18n.formatNumber(raw, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
             bHtml = this.drawerTab === 'summary'
-                ? nodeSummaryHtml({ node: c.node, chart, uptime: c.node.uptime, load }, t, this.fmt)
+                ? nodeSummaryHtml({ node: c.node, chart: this.historyBox(), uptime: c.node.uptime, load, host: `${c.host.name} · ${t(c.host.cluster ? 'proxmox.cluster' : 'proxmox.single_node')}` }, t, this.fmt)
                 : slot;
         } else {
             hHtml = storeHeadHtml(c.store, showHost, t);
@@ -1273,6 +1234,7 @@ class ProxmoxPage extends HTMLElement {
             body.scrollTop = top;
         }
         this.placeDrawerPanels(c);
+        this.stage.draw();
     }
 
     /** The panel of the drawer's tab goes into its slot, asking for what this machine or node is. */
@@ -1280,15 +1242,15 @@ class ProxmoxPage extends HTMLElement {
         const slot = this.$('dr-slot');
         const wantTasks = this.drawerTab === 'tasks' && c.kind !== 'store';
         const wantJournal = this.drawerTab === 'syslog' && c.kind === 'node';
-        if (!wantTasks) this.drawerTasks.stop();
+        if (!wantTasks) { this.drawerFeed.stop(); this.drawerTasks.reset(); }
         if (!wantJournal) this.drawerJournal.stop();
         if (!slot) return;
         if (wantTasks) {
             const scope = c.kind === 'guest'
                 ? { host: c.host.id, node: c.guest.node, vmid: c.guest.vmid }
                 : { host: c.host.id, node: c.node.name };
-            this.drawerTasks.show(scope);
-            if (this.drawerTasks.el.parentElement !== slot) slot.appendChild(this.drawerTasks.el);
+            this.drawerFeed.show([scope], TASKS_MS);
+            this.paintDrawerTasks();
         }
         if (wantJournal) {
             this.drawerJournal.show({ host: c.host.id, node: c.node.name });
@@ -1296,13 +1258,24 @@ class ProxmoxPage extends HTMLElement {
         }
     }
 
+    private paintDrawerTasks() {
+        const slot = this.$('dr-slot');
+        if (!slot || this.drawerTab !== 'tasks' || !this.drawerOpen) return;
+        const errs = slot.querySelector('.task-errs'), box = slot.querySelector<HTMLElement>('.box');
+        if (!errs || !box) return;
+        const html = feedErrorsHtml(this.drawerFeed, 1, this.t);
+        if (errs.innerHTML !== html) errs.innerHTML = html;
+        this.drawerTasks.moveTo(box);
+        this.drawerTasks.paint();
+        box.hidden = !this.drawerTasks.el.firstChild;
+    }
+
     private guestDrawer(host: PxHost, g: PxGuest): GuestDrawer {
         const view = this.viewOfGuest(host, g);
         const link = linkFor({ ...g, host: host.id });
-        const s = this.detailSeries;
         return {
             view, hostName: host.name,
-            chart: s ? this.historyCard('d-cpu', this.t('proxmoxpage.history'), s.cpu, g.running ? s.mem : [], 150) : '',
+            chart: this.historyBox(),
             canPower: this.mayPower(host), busy: this.busy.has(unitId(host.id, g.vmid)),
             bookmarkUrl: link?.url ?? '', hasChosenIcon: !!chosenIcon(host, g.node, g.vmid),
             uptime: g.uptime,

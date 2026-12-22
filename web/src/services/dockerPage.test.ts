@@ -120,9 +120,9 @@ describe('states', () => {
         expect(stateKey('exited')).toBe('docker.state_stopped');
         expect(stateKey('paused')).toBe('docker.state_paused');
     });
-    test('a reading is coloured at 60 and 90', () => {
-        expect(level(59.9)).toBe('ok');
-        expect(level(60)).toBe('warn');
+    test('a reading is coloured at 80 and 90', () => {
+        expect(level(79.9)).toBe('ok');
+        expect(level(80)).toBe('warn');
         expect(level(90)).toBe('bad');
     });
 });

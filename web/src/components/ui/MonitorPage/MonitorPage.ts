@@ -12,6 +12,8 @@ import { heldReading } from '../../../services/infraReadings';
 import { fetchMonitorOverview } from '../../../services/monitorOverview';
 import { PageNav, type NavState } from '../../../services/pageNav';
 import { dashboardStore } from '../../../store/dashboardStore';
+import { axisTimes, ChartStage } from '../infra/chartStage';
+import { BRAND_CSS } from '../brand/brandMark';
 import { resolveIconUrl } from '../../../services/iconUrl';
 import {
     attentionCount, attentionList, bucketLatency, countByFilter, filterOutages, fleetTotals, groupRows, isOutageFilter, isRange, isSortKey, isStateFilter,
@@ -19,20 +21,17 @@ import {
     type Check, type LatencyPoint, type Outage, type OutageFilter, type RangeLabel, type ServiceRow, type SortKey, type StateFilter, type TrendPoint,
 } from '../../../services/monitorPage';
 import {
-    chartHtml, chartIndexAt, CHART_WIDTH, errorHtml, icon, tabsHtml, toolbarHtml, type ChartSpec,
+    actionsHtml, bareHtml, calmHtml, errorHtml, icon, LINE_1, LINE_2, shellHtml, tabsHtml, toolbarHtml,
 } from '../infra/infra.template';
 import '../Select/Select';
 import {
-    attentionHtml, chartCardForFleet, checksTabHtml, drawerFooterHtml, drawerHeadHtml, MUTE_MAX_MINUTES, type MuteMenu, inventoryHtml, kpisHtml, latestOutagesBoxHtml, lowestBoxHtml,
-    noMatchHtml, outageTableHtml, outagesPanelHtml, outagesTabHtml, stateChips, summaryHtml, summaryTabHtml,
-    type Fmt, type MonitoringSetup, type ServiceView, type T,
+    checksTabHtml, drawerFooterHtml, drawerHeadHtml, inventoryHtml, MUTE_MAX_MINUTES, noMatchHtml, outagesPanelHtml, outagesTabHtml, overviewHtml, stateChips, summaryTabHtml,
+    type Fmt, type MonitoringSetup, type MuteMenu, type ServiceView, type T,
 } from './MonitorPage.template';
 import infraCss from '../infra/infra.css' with { type: 'text' };
 import css from './MonitorPage.css' with { type: 'text' };
 
 const REFRESH_MS = 30000;
-/** How many boards get a button each beside "All" before the header switches to a selector. */
-const MAX_BOARD_BUTTONS = 2;
 const VIEW_KEY = 'monitor.view';
 const SORT_KEY = 'monitor.sort';
 const GROUP_KEY = 'monitor.group';
@@ -74,8 +73,8 @@ export function niceTop(highest: number): number {
 
 /**
  * The status page of the services you monitor, drawn from the same shell as the
- * Docker and Proxmox pages: a header, tabs, four indicators, an inventory with
- * its search, filters and two views, and a side panel for the service chosen.
+ * Docker and Proxmox pages: one bar, the state of it all with its four figures,
+ * an inventory with its search, filters and two views, and a side panel for the service chosen.
  *
  * It reads the same answers the status widget and the history drawer read — one
  * service's history, the overview — plus the fleet's trend and the outages of
@@ -134,7 +133,7 @@ class MonitorPage extends HTMLElement {
     private applying = false;
     private loading = false;
     private timer: ReturnType<typeof setInterval> | null = null;
-    private charts = new Map<string, { spec: ChartSpec; at: number[] }>();
+    private readonly stage: ChartStage;
     private last: Written = blank();
     private bodyTab: Tab | '' = '';
     /** The menu of lengths a mute is offered for, over the footer's button. */
@@ -150,6 +149,7 @@ class MonitorPage extends HTMLElement {
         super();
         this.attachShadow({ mode: 'open' });
         adoptSharedStyles(this.shadowRoot);
+        this.stage = new ChartStage(this.shadowRoot!, ms => i18n.formatDateTime(new Date(ms), { dateStyle: 'short', timeStyle: 'short' }));
 
         this._keydown = (e: KeyboardEvent) => {
             if (!this.hasAttribute('open')) return;
@@ -201,8 +201,7 @@ class MonitorPage extends HTMLElement {
             root.addEventListener('input', this.onInput);
             root.addEventListener('keydown', this.onKey as EventListener);
             root.addEventListener('change', this.onChange);
-            root.addEventListener('mousemove', this.onChartMove as EventListener);
-            root.addEventListener('mouseout', this.onChartLeave);
+            this.stage.listen();
         }
         this.build();
         window.addEventListener('keydown', this._keydown);
@@ -285,8 +284,6 @@ class MonitorPage extends HTMLElement {
     }
 
     private readonly t: T = (key, params) => i18n.t(key, params);
-    /** When the last reading arrived, said under the header; and the refresh's pause while the browser asks to save data. */
-
     private readonly fmt: Fmt = {
         num: (n) => i18n.formatNumber(n),
         avail: (pct, digits = 1) => {
@@ -356,20 +353,8 @@ class MonitorPage extends HTMLElement {
     private build() {
         const t = this.t;
         this.shadowRoot!.innerHTML = `
-            <style>${infraCss}${css}</style>
-            <div class="pg" id="pg">
-                <header class="phead" id="phead"></header>
-                <div class="tabsbar"><nav class="tabs" id="tabs" role="tablist" aria-label="${escapeHtml(t('monitor.overview_title'))}"></nav></div>
-                <div class="stale" id="stale"></div>
-                <div class="pbody" id="body"></div>
-            </div>
-            <div class="scrim" id="scrim"></div>
-            <aside class="drawer" id="drawer" aria-label="${escapeHtml(t('monitor.overview_title'))}">
-                <div class="dr__h"><div id="dr-head"></div><div class="dr__tabs" id="dr-tabs" role="tablist"></div></div>
-                <div class="stale" id="dr-stale"></div>
-                <div class="dr__b" id="dr-body"></div>
-                <div class="dr__f dr__f--svc" id="dr-foot"></div>
-            </aside>
+            <style>${infraCss}${BRAND_CSS}${css}</style>
+            ${shellHtml({ icon: 'activity', name: t('widget.monitor.name'), details: t('monitorpage.details'), notices: true })}
             <dialog class="mdl" id="mdl" aria-labelledby="mdl-t">
                 <div class="mdl__h"><h3 id="mdl-t"></h3><button type="button" class="ibtn" id="mdl-close" aria-label="${escapeHtml(t('general.close'))}" title="${escapeHtml(t('general.close'))}">${icon('x', 16)}</button></div>
                 <div class="mdl__b" id="mdl-body"></div>
@@ -378,7 +363,7 @@ class MonitorPage extends HTMLElement {
         this.last = blank();
         this.modalKind = '';
         this.bodyTab = '';
-        this.charts.clear();
+        this.stage.clear();
     }
 
     // ── Events ──
@@ -395,7 +380,7 @@ class MonitorPage extends HTMLElement {
         const value = el.value;
         // The select closes itself right after it says it changed; painting waits for that.
         queueMicrotask(() => {
-            if (el.id === 'hp-board') {
+            if (el.id === 'hp-host') {
                 this.board = value;
                 this.paintAll();
             } else if (el.id === 'inv-sort') {
@@ -435,8 +420,11 @@ class MonitorPage extends HTMLElement {
         const dtab = el.closest<HTMLElement>('#dr-tabs [data-tab]');
         if (dtab) { this.setDrawerTab(dtab.dataset.tab as DrawerTab); return; }
 
-        const boardBtn = el.closest<HTMLElement>('[data-board]');
-        if (boardBtn) { this.board = boardBtn.dataset.board || 'all'; this.paintAll(); return; }
+        const totab = el.closest<HTMLElement>('[data-totab]');
+        if (totab) { if (this.drawerOpen) this.hideDrawer(); this.setTab(totab.dataset.totab as Tab); return; }
+
+        const boardBtn = el.closest<HTMLElement>('[data-hostf]');
+        if (boardBtn) { this.board = boardBtn.dataset.hostf || 'all'; this.paintAll(); return; }
 
         const filter = el.closest<HTMLElement>('[data-filter]');
         if (filter && isStateFilter(filter.dataset.filter)) { this.filter = filter.dataset.filter; this.paintTools(); this.paintInventory(); return; }
@@ -451,8 +439,6 @@ class MonitorPage extends HTMLElement {
         if (view) {
             this.viewMode = view.dataset.view === 'list' ? 'list' : 'cards';
             writePref(VIEW_KEY, this.viewMode);
-            // The outages tab draws its own tools and list, from the same choice.
-            if (this.tab === 'outages') { this.last.body = ''; this.paintBody(); return; }
             this.paintTools();
             this.paintInventory();
             return;
@@ -474,54 +460,20 @@ class MonitorPage extends HTMLElement {
         if (act === 'mute-menu') { this.setMuteMenu(this.muteMenu === 'closed' ? 'open' : 'closed'); return; }
         if (act === 'mute-go') { void this.muteCustom(); return; }
         if (act === 'unmute') { void this.unmute(); return; }
-        if (act === 'all-outages' || act === 'all-panel-outages' || act === 'all-checks') { this.openModal(act); return; }
+        if (act === 'all-panel-outages' || act === 'all-checks') { this.openModal(act); return; }
         if (act === 'more-checks') { void this.loadChecksPage(false); return; }
 
         // Outside the panel, on bare page: it closes, as it does on a narrow window by its scrim.
-        if (this.drawerOpen && el.closest('#body') && !el.closest('button, input, select, app-select, a, label, .unit, .tr, .task, .attn__row')) { this.closeDrawer(); return; }
+        if (this.drawerOpen && el.closest('#body') && !el.closest('button, input, select, app-select, a, label, .unit, .tr')) { this.closeDrawer(); return; }
 
         // A service: a card, a row, a line of attention or of outages.
         const unit = el.closest<HTMLElement>('[data-id]');
-        if (unit?.dataset.id && !unit.dataset.noopen) {
+        if (unit?.dataset.id) {
             this.closeModal();
             this.choose(Number(unit.dataset.id));
             // A service's card in the outages tab opens its panel on the outages, not on the summary.
             if (unit.dataset.openTab === 'outages') this.setDrawerTab('outages');
         }
-    };
-
-    // ── The chart's cursor ──
-
-    private readonly onChartMove = (e: MouseEvent) => {
-        const wrap = (e.target as HTMLElement).closest<HTMLElement>('.chart__wrap');
-        if (!wrap) return;
-        const c = this.charts.get(wrap.dataset.chart || '');
-        const svg = wrap.querySelector('svg');
-        const tip = wrap.querySelector<HTMLElement>('.tip');
-        const cur = wrap.querySelector('.cur');
-        if (!c || !svg || !tip || !cur) return;
-        const box = svg.getBoundingClientRect();
-        if (!box.width) return;
-        const n = c.spec.series[0].data.length;
-        const { index, x } = chartIndexAt(n, (e.clientX - box.left) / box.width);
-        cur.setAttribute('x1', String(x));
-        cur.setAttribute('x2', String(x));
-        cur.setAttribute('opacity', '.7');
-        const when = c.at[index] ? i18n.formatDateTime(new Date(c.at[index]), { dateStyle: 'short', timeStyle: 'short' }) : '';
-        tip.innerHTML = `<div class="dim">${escapeHtml(when)}</div>` + c.spec.series.map(s =>
-            `<div><span style="color:${s.color}">●</span> ${escapeHtml(s.name)} <b>${escapeHtml(s.labels?.[index] ?? c.spec.fmt(s.data[index]))}</b></div>`).join('');
-        // The drawing is left-to-right in every language, so the tip is placed in screen terms.
-        const px = (x / CHART_WIDTH) * box.width;
-        tip.style.left = `${Math.min(Math.max(px + 12, 0), Math.max(0, box.width - tip.offsetWidth - 4))}px`;
-        tip.style.top = '6px';
-        tip.classList.add('on');
-    };
-
-    private readonly onChartLeave = (e: Event) => {
-        const wrap = (e.target as HTMLElement).closest<HTMLElement>('.chart__wrap');
-        if (!wrap) return;
-        wrap.querySelector('.tip')?.classList.remove('on');
-        wrap.querySelector('.cur')?.setAttribute('opacity', '0');
     };
 
     // ── Navigation ──
@@ -806,6 +758,7 @@ class MonitorPage extends HTMLElement {
         this.paintStale();
         this.paintDrawer();
         this.paintModal();
+        this.stage.draw();
         this.$('pg')?.classList.toggle('has-drawer', this.drawerOpen);
         this.$('scrim')?.classList.toggle('on', this.drawerOpen);
         this.$('drawer')?.classList.toggle('on', this.drawerOpen);
@@ -829,29 +782,15 @@ class MonitorPage extends HTMLElement {
         if (!head) return;
         const t = this.t;
         const ready = this.loaded && !this.failed;
-        const summary = ready ? summaryHtml(fleetTotals(this.scope()), t, this.fmt) : '';
-        const boards = this.boards();
-        const few = boards.length > 1 && boards.length <= MAX_BOARD_BUTTONS;
-        const pressed = (id: string) => `aria-pressed="${this.board === id}"`;
-        const picker = few
-            ? `<span class="seg seg--text" role="group" aria-label="${escapeHtml(t('monitorpage.board'))}">
-                <button type="button" data-board="all" ${pressed('all')}>${escapeHtml(t('infra.filter_all'))}</button>
-                ${boards.map(b => `<button type="button" data-board="${escapeHtml(b)}" ${pressed(b)}>${escapeHtml(b)}</button>`).join('')}
-            </span>`
-            : boards.length > 1 ? '<app-select id="hp-board"></app-select>' : '';
-        const html = `<div class="ptitle">${icon('activity', 20)}<span>${escapeHtml(t('monitor.overview_title'))}</span></div>
-            <div class="psum">${summary}</div>
-            <span class="pspacer"></span>
-            ${picker}
-            <button type="button" class="ibtn" id="hp-refresh" aria-label="${escapeHtml(t('infra.refresh'))}" title="${escapeHtml(t('infra.refresh'))}">${icon('refresh', 16)}</button>
-            <button type="button" class="ibtn" id="hp-close" aria-label="${escapeHtml(t('general.close'))}" title="${escapeHtml(t('general.close'))}">${icon('x', 16)}</button>`;
+        const boards = ready ? this.boards() : [];
+        const html = actionsHtml({ hosts: { list: boards.map(b => ({ id: b, name: b })), chosen: this.board, label: t('monitorpage.board') }, refresh: t('infra.refresh') }, t);
         if (html !== this.last.head) {
             this.last.head = html;
             head.innerHTML = html;
         }
         // The spinner is a class, not markup: rewriting the header every refresh would close an open selector.
         head.querySelector('#hp-refresh svg')?.classList.toggle('spin', this.loading);
-        const sel = head.querySelector<SelectEl>('#hp-board');
+        const sel = head.querySelector<SelectEl>('#hp-host');
         if (sel) {
             this.setSelect(sel, [{ value: 'all', label: t('infra.filter_all') }, ...boards.map(b => ({ value: b, label: b }))], this.board, t('monitorpage.board'));
         }
@@ -901,15 +840,15 @@ class MonitorPage extends HTMLElement {
         const t = this.t;
         // These stand in for whichever tab is open and are written as the overview's: the Services tab builds its
         // frame only when what is on screen is not its own, and a "Loading" written in its name passed for it.
-        if (!this.loaded) { this.setBody(body, 'overview', `<div class="empty">${escapeHtml(t('general.loading'))}</div>`); return; }
-        if (this.failed) { this.setBody(body, 'overview', `<div class="err" role="alert">${icon('alert', 18)}<span>${escapeHtml(t('docker.connection_error'))}</span></div>`); return; }
-        if (!this.rows.length) { this.setBody(body, 'overview', `<div class="empty"><b>${escapeHtml(t('monitor.overview_empty'))}</b>${escapeHtml(t('monitor.overview_empty_hint', { field: t('bookmark.status_position') }))}</div>`); return; }
+        if (!this.loaded) { this.setBody(body, 'overview', bareHtml(calmHtml(t('general.loading')))); return; }
+        if (this.failed) { this.setBody(body, 'overview', errorHtml(t('docker.connection_error'))); return; }
+        if (!this.rows.length) { this.setBody(body, 'overview', bareHtml(calmHtml(t('monitor.overview_empty'), t('monitor.overview_empty_hint', { field: t('bookmark.status_position') })))); return; }
 
         if (this.tab === 'overview') {
-            this.charts.clear();
             const top = body.scrollTop;
             this.setBody(body, 'overview', this.overviewHtml());
             body.scrollTop = top;
+            this.stage.draw();
         } else if (this.tab === 'services') {
             if (this.bodyTab !== 'services') {
                 body.innerHTML = '<div id="inv-tools"></div><div id="inv-list"></div>';
@@ -928,45 +867,42 @@ class MonitorPage extends HTMLElement {
     private overviewHtml(): string {
         const t = this.t, fmt = this.fmt;
         const scope = this.scope();
-        const totals = fleetTotals(scope);
         const day = this.trends.get('24 h');
-        const daySeries = day ? trendSeries(day) : null;
-        const avail = day ? day.map(p => p.uptime_pct).filter((v): v is number => v !== null) : [];
-        const sparks = { avail, response: daySeries?.mean ?? [] };
-
         const points = this.trends.get(this.fleetRange);
         const s = points ? trendSeries(points) : null;
-        let chart = '';
-        if (s && s.mean.length > 1) {
-            const spec: ChartSpec = {
-                series: [{ name: t('monitorpage.mean'), color: 'var(--ok)', data: s.mean }, { name: t('monitorpage.slowest'), color: 'var(--warn)', data: s.max }],
-                max: niceTop(Math.max(...s.max)), height: 230, fmt: v => fmt.ms(v),
-                edges: [this.edge(s.at[0]), this.edge(s.at[s.at.length - 1])],
-            };
-            chart = chartHtml('fleet', spec);
-            this.charts.set('fleet', { spec, at: s.at });
-        }
-        const items = attentionList(scope, this.setup?.mode ?? 'background', this.setup?.cert_warn_days);
-        const attn = `<section class="box"><span class="pill">${escapeHtml(t('dockerpage.attention'))}<span class="pill__n">${escapeHtml(fmt.num(attentionCount(items)))}</span></span>${attentionHtml(items, this.byId(), t, fmt, this.faceOfId, this.setup?.cert_warn_days)}</section>`;
+        const chart = !!s && s.mean.length > 1;
+        if (chart) {
+            this.stage.set('fleet', {
+                series: [{ name: t('monitorpage.mean'), color: LINE_1, data: s.mean }, { name: t('monitorpage.slowest'), color: LINE_2, data: s.max }],
+                max: niceTop(Math.max(...s.max)), x: this.axis(this.fleetRange), fmt: v => fmt.ms(v),
+            }, s.at);
+        } else this.stage.delete('fleet');
         const mine = new Set(scope.map(r => r.item_id));
         const recent = this.outages.filter(o => o.item_id !== undefined && mine.has(o.item_id));
-        return `${kpisHtml(totals, this.setup, sparks, t, fmt)}
-            <div class="grid g-main" style="margin-block-start:12px">${chartCardForFleet(chart, this.fleetRange, RANGES, t, this.fleetRange === '24 h' && !this.trendLoaded)}${attn}</div>
-            <div class="grid g-2">${lowestBoxHtml(lowestAvailability(scope), t, fmt, this.faceOfId)}${latestOutagesBoxHtml(recent.slice(0, 6), t, fmt, recent.length, !this.outagesLoaded, this.faceOfId)}</div>`;
+        return overviewHtml({
+            totals: fleetTotals(scope), setup: this.setup, rows: new Map(scope.map(r => [r.item_id, r])),
+            attention: attentionList(scope, this.setup?.mode ?? 'background', this.setup?.cert_warn_days),
+            response: day ? trendSeries(day).mean : [], chart, chartLoading: this.fleetRange === '24 h' && !this.trendLoaded, range: this.fleetRange, ranges: RANGES,
+            lowest: lowestAvailability(scope), outages: this.outagesLoaded ? { list: recent.slice(0, 5), total: recent.length } : null, faceOf: this.faceOfId,
+        }, t, fmt);
     }
 
-    private edge(ms: number): string {
-        return i18n.formatDateTime(new Date(ms), this.fleetRange === '24 h' ? { timeStyle: 'short' } : { month: 'short', day: 'numeric' });
+    /** What is written under a stretch of time that ends now. */
+    private axis(range: RangeLabel, count = 5): string[] {
+        return axisTimes(rangeMs(range) / 1000, this.t('proxmox.now'), (d, o) => i18n.formatDateTime(d, o), count);
     }
 
     private outagesHtml(): string {
-        if (!this.outagesLoaded) return `<div class="empty">${escapeHtml(this.t('general.loading'))}</div>`;
+        if (!this.outagesLoaded) return bareHtml(calmHtml(this.t('general.loading')));
         const mine = new Set(this.scope().map(r => r.item_id));
         const now = Date.now();
         const window = rangeMs(this.outRange);
         // An outage shows in a range when it was still going on, or ended, inside it.
         const inRange = this.outages.filter(o => o.item_id !== undefined && mine.has(o.item_id) && (o.end === null || Date.parse(o.end) >= now - window));
-        return outagesTabHtml(inRange, filterOutages(inRange, this.outFilter), this.outRange, RANGES, this.outFilter, this.t, this.fmt, this.viewMode, (id) => { const r = id === undefined ? undefined : this.byId().get(id); return r ? this.faceOf(r) : ''; });
+        return outagesTabHtml({
+            all: inRange, shown: filterOutages(inRange, this.outFilter), range: this.outRange, ranges: RANGES, filter: this.outFilter,
+            sinceMs: now - window, nowMs: now, axis: this.axis(this.outRange, 4), faceOf: this.faceOfId,
+        }, this.t, this.fmt);
     }
 
     private paintTools() {
@@ -976,7 +912,7 @@ class MonitorPage extends HTMLElement {
         const counts = countByFilter(this.scope());
         const html = toolbarHtml({
             query: this.query, status: this.filter, counts, chips: stateChips(t), sort: this.sort,
-            grouped: this.grouped, view: this.viewMode, searchLabel: t('monitor.search_placeholder'), groupLabel: t('monitorpage.group_board'),
+            grouped: this.grouped, view: this.viewMode, searchLabel: t('monitor.search_placeholder'), groupLabel: t('monitorpage.group_board'), groupShort: t('monitorpage.board'),
             shortcut: /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K',
         }, t, n => this.fmt.num(n));
         // The counts are written in place, so that a refresh neither costs the search its caret nor closes the sort selector.
@@ -1020,12 +956,12 @@ class MonitorPage extends HTMLElement {
 
     // ── The window with every line ──
 
-    private modalKind: '' | 'all-outages' | 'all-panel-outages' | 'all-checks' = '';
+    private modalKind: '' | 'all-panel-outages' | 'all-checks' = '';
 
     /** The checks of the window that lists them all, read by pages from a server that folds the history; newest first. */
     private pages: { key: string; list: Check[]; next: string; loading: boolean } | null = null;
 
-    private openModal(kind: 'all-outages' | 'all-panel-outages' | 'all-checks') {
+    private openModal(kind: 'all-panel-outages' | 'all-checks') {
         this.modalKind = kind;
         this.last.mdl = '';
         const r = this.current();
@@ -1068,27 +1004,20 @@ class MonitorPage extends HTMLElement {
         if (!title || !body || !this.modalKind) return;
         const t = this.t, fmt = this.fmt;
         let name = '', n = 0, html = '';
-        if (this.modalKind === 'all-outages') {
-            const mine = new Set(this.scope().map(r => r.item_id));
-            const list = this.outages.filter(o => o.item_id !== undefined && mine.has(o.item_id));
-            name = t('monitorpage.latest'); n = list.length;
-            html = outageTableHtml(list, true, t, fmt);
+        const r = this.current();
+        const hist = r ? this.histories.get(`${r.item_id}:${this.histRange}`) : undefined;
+        if (this.modalKind === 'all-panel-outages') {
+            const list = (r && this.panelOutages.get(r.item_id)?.list) ?? hist?.incidents ?? [];
+            name = `${r?.name ?? ''} · ${t('monitor.incidents')}`; n = list.length;
+            html = outagesPanelHtml(list, t, fmt, true);
         } else {
-            const r = this.current();
-            const hist = r ? this.histories.get(`${r.item_id}:${this.histRange}`) : undefined;
-            if (this.modalKind === 'all-panel-outages') {
-                const list = (r && this.panelOutages.get(r.item_id)?.list) ?? hist?.incidents ?? [];
-                name = `${r?.name ?? ''} · ${t('monitor.incidents')}`; n = list.length;
-                html = outagesPanelHtml(list, t, fmt, true);
-            } else {
-                const pg = hist?.lite ? this.pages : null;
-                // Oldest first is how the list is handed in; the pages come newest first.
-                const checks = pg ? pg.list.toReversed() : hist?.checks ?? [];
-                name = `${r?.name ?? ''} · ${t('monitorpage.tab_checks')}`; n = pg ? (hist?.total ?? checks.length) : checks.length;
-                html = checksTabHtml(checks, (this.setup?.retention_days ?? 30) * 86400, t, fmt, true);
-                if (pg && (pg.next || pg.loading)) {
-                    html += `<button type="button" class="more" data-act="more-checks"${pg.loading ? ' disabled' : ''}>${escapeHtml(t(pg.loading ? 'general.loading' : 'general.show_more'))}</button>`;
-                }
+            const pg = hist?.lite ? this.pages : null;
+            // Oldest first is how the list is handed in; the pages come newest first.
+            const checks = pg ? pg.list.toReversed() : hist?.checks ?? [];
+            name = `${r?.name ?? ''} · ${t('monitorpage.tab_checks')}`; n = pg ? (hist?.total ?? checks.length) : checks.length;
+            html = checksTabHtml(checks, (this.setup?.retention_days ?? 30) * 86400, t, fmt, true);
+            if (pg && (pg.next || pg.loading)) {
+                html += `<button type="button" class="btn" data-act="more-checks"${pg.loading ? ' disabled' : ''}>${escapeHtml(t(pg.loading ? 'general.loading' : 'general.show_more'))}</button>`;
             }
         }
         title.innerHTML = `<span class="mdl__t" title="${escapeHtml(name)}">${escapeHtml(name)}</span><span class="mdl__n">${escapeHtml(fmt.num(n))}</span>`;
@@ -1109,11 +1038,11 @@ class MonitorPage extends HTMLElement {
 
         const hist = this.histories.get(`${r.item_id}:${this.histRange}`);
         const held = this.panelOutages.get(r.item_id);
-        // Until they arrive, those of the range on hand.
+        // Until they arrive, those of the range on hand; the tab is counted only when all of them are known.
         const outages = held?.list ?? hist?.incidents ?? [];
         const tHtml = tabsHtml([
             { id: 'summary', label: t('dockerpage.tab_summary') },
-            { id: 'outages', label: t('monitor.incidents'), count: outages.length || undefined, bad: r.status === 'down' },
+            { id: 'outages', label: t('monitor.incidents'), count: held?.list.length || undefined, bad: r.status === 'down' },
             { id: 'checks', label: t('monitorpage.tab_checks') },
         ], this.drawerTab, n => fmt.num(n));
         if (tHtml !== this.last.dtabs) { this.last.dtabs = tHtml; tabs.innerHTML = tHtml; }
@@ -1123,19 +1052,17 @@ class MonitorPage extends HTMLElement {
 
         let bHtml: string;
         if (this.drawerTab === 'summary') {
-            this.charts.delete('service');
-            let chart = '';
+            this.stage.delete('service');
+            let chart = false;
             if (hist) {
                 const now = Date.now();
                 const b = hist.latency ? latencySeries(hist.latency) : bucketLatency(hist.checks, now - rangeMs(this.histRange), now);
-                if (b.values.length > 1) {
-                    const spec: ChartSpec = {
-                        series: [{ name: t('monitor.response'), color: 'var(--ok)', data: b.values }],
-                        max: niceTop(Math.max(...b.values)), height: 170, fmt: v => fmt.ms(v),
-                        edges: [this.edgeAt(b.at[0]), this.edgeAt(b.at[b.at.length - 1])],
-                    };
-                    chart = chartHtml('service', spec);
-                    this.charts.set('service', { spec, at: b.at });
+                chart = b.values.length > 1;
+                if (chart) {
+                    this.stage.set('service', {
+                        series: [{ name: t('monitor.response'), color: LINE_1, data: b.values }],
+                        max: niceTop(Math.max(...b.values)), x: this.axis(this.histRange, 4), fmt: v => fmt.ms(v),
+                    }, b.at);
                 }
             }
             bHtml = summaryTabHtml({ row: r, chart, range: this.histRange, ranges: RANGES, setup: this.setup }, t, fmt);
@@ -1150,15 +1077,13 @@ class MonitorPage extends HTMLElement {
             body.innerHTML = bHtml;
             body.scrollTop = top;
         }
+        // A reading may move a line without changing a word.
+        this.stage.draw();
         // First asked for when their tab is opened; from then on they age as the outages of the page do, and the
         // count on the tab with them.
         if ((this.drawerTab === 'outages' || held) && outagesDue({
             held: held?.sig ?? null, now: statusSignature([r]), ageMs: Date.now() - (held?.at ?? 0), anyDown: r.status === 'down',
         })) void this.loadPanelOutages(r);
-    }
-
-    private edgeAt(ms: number): string {
-        return i18n.formatDateTime(new Date(ms), this.histRange === '24 h' ? { timeStyle: 'short' } : { month: 'short', day: 'numeric' });
     }
 
     private async loadPanelOutages(r: ServiceRow) {

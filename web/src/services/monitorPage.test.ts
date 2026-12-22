@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
-    attentionCount, attentionList, certOf, groupOutagesByService, outageInsights, bucketLatency, countByFilter, fillGaps, filterOutages, fleetTotals, groupRows, isSlow, lowestAvailability,
-    outageTotals, outagesDue, historyDue, HISTORY_REFRESH_MS, latencySeries, OUTAGES_CALM_MS, OUTAGES_DOWN_MS, passes, readRow, statusSignature, sortOutages, sortRows, stateOf, trendSeries, type Outage, type ServiceRow,
+    attentionCount, attentionList, certOf, groupOutagesByService, bucketLatency, countByFilter, fillGaps, filterOutages, fleetTotals, groupRows, isSlow, lowestAvailability,
+    outageSpot, outagesDue, historyDue, HISTORY_REFRESH_MS, latencySeries, OUTAGES_CALM_MS, OUTAGES_DOWN_MS, passes, readRow, statusSignature, sortOutages, sortRows, stateOf, trendSeries, type Outage, type ServiceRow,
 } from './monitorPage';
 
 const row = (over: Partial<ServiceRow> & { name: string }): ServiceRow => readRow({
@@ -146,8 +146,8 @@ describe('the inventory', () => {
         expect(groupRows(rows, true).map(g => g.name)).toEqual(['Media', 'Servidores', 'Web', '']);
         expect(groupRows(rows, false)).toHaveLength(1);
     });
-    test('the lowest availability leaves out what has no data', () => {
-        expect(lowestAvailability(rows.map(r => ({ ...r, uptime_30d: r.uptime_pct })), 2).map(r => r.name)).toEqual(['Immich', 'Plex']);
+    test('the lowest availability is that of the last day, and leaves out what has no data', () => {
+        expect(lowestAvailability(rows.map(r => ({ ...r, uptime_30d: 100 - r.uptime_pct })), 2).map(r => r.name)).toEqual(['Immich', 'Plex']);
     });
 });
 
@@ -157,19 +157,8 @@ describe('outages', () => {
         { start: 's2', end: 'e2', duration_sec: 1200, status_code: 503 },
         { start: 's3', end: 'e3', duration_sec: 600, status_code: 0 },
     ];
-    test('totals: the ongoing one counts in the time without service, not in the recovery', () => {
-        const t = outageTotals(list);
-        expect([t.count, t.ongoing, t.recovered]).toEqual([3, 1, 2]);
-        expect(t.downSec).toBe(3480);
-        expect(t.meanRecoverySec).toBe(900);
-    });
-    test('with nothing recovered there is no mean to give', () => {
-        expect(outageTotals([list[0]]).meanRecoverySec).toBeNull();
-        expect(outageTotals([]).count).toBe(0);
-    });
     test('the filters', () => {
         expect(filterOutages(list, 'ongoing')).toHaveLength(1);
-        expect(filterOutages(list, 'recovered')).toHaveLength(2);
         expect(filterOutages(list, 'all')).toHaveLength(3);
     });
 });
@@ -234,31 +223,37 @@ describe('a service that went down inside the day', () => {
     });
 });
 
-describe('outageInsights', () => {
-    const o = (item_id: number, name: string, duration_sec: number, end: string | null = 'x') => ({ item_id, name, start: 's', end, duration_sec, status_code: 0 } as Outage);
-    test('how many services, who suffered most (then who was down longest) and the longest outage', () => {
-        const i = outageInsights([o(1, 'A', 600), o(1, 'A', 300), o(2, 'B', 900), o(2, 'B', 100), o(3, 'C', 7000)]);
-        expect(i.affected).toBe(3);
-        expect(i.most).toEqual({ name: 'B', count: 2, downSec: 1000 });
-        expect(i.longest).toMatchObject({ name: 'C', sec: 7000, ongoing: false });
+describe('groupOutagesByService', () => {
+    const o = (item_id: number, name: string, start: string, duration_sec: number, end: string | null = 'x') => ({ item_id, name, start, end, duration_sec, status_code: 0 } as Outage);
+    test('one line per service, with each of its outages and its time down', () => {
+        const mine = [o(1, 'A', '2026-01-01T00:00:00Z', 600), o(1, 'A', '2026-01-03T00:00:00Z', 300)];
+        const g = groupOutagesByService([...mine, o(2, 'B', '2026-01-02T00:00:00Z', 60)]);
+        expect(g.find(x => x.id === 1)).toEqual({ id: 1, name: 'A', list: mine, ongoing: false, downSec: 900 });
+        expect(g.length).toBe(2);
     });
-    test('an outage still going can be the longest, and says so; none at all says nothing', () => {
-        expect(outageInsights([o(1, 'A', 60), o(2, 'B', 5000, null)]).longest).toMatchObject({ name: 'B', ongoing: true });
-        expect(outageInsights([])).toEqual({ affected: 0, most: null, longest: null });
+    test('the one that was down the longest comes first, then the one with most outages; one still going says so', () => {
+        const g = groupOutagesByService([o(1, 'Many', 'a', 10), o(1, 'Many', 'b', 10), o(2, 'Down', 'd', 5, null), o(3, 'Long', 'e', 900), o(4, 'Once', 'g', 20)]);
+        expect(g.map(x => x.name)).toEqual(['Long', 'Many', 'Once', 'Down']);
+        expect(g.map(x => x.ongoing)).toEqual([false, false, false, true]);
     });
 });
 
-describe('groupOutagesByService', () => {
-    const o = (item_id: number, name: string, start: string, duration_sec: number, end: string | null = 'x') => ({ item_id, name, start, end, duration_sec, status_code: 0 } as Outage);
-    test('one entry per service with its number of outages, its time down and when the newest began', () => {
-        const g = groupOutagesByService([o(1, 'A', '2026-01-01T00:00:00Z', 600), o(1, 'A', '2026-01-03T00:00:00Z', 300), o(2, 'B', '2026-01-02T00:00:00Z', 60)]);
-        expect(g.find(x => x.id === 1)).toEqual({ id: 1, name: 'A', count: 2, ongoing: false, downSec: 900, lastStart: '2026-01-03T00:00:00Z' });
-        expect(g.length).toBe(2);
+describe('where an outage falls in the window drawn', () => {
+    const H = 3600000;
+    const since = Date.parse('2026-01-01T00:00:00Z');
+    const now = since + 100 * H;
+    const at = (h: number) => new Date(since + h * H).toISOString();
+    const o = (start: number, end: number | null) => ({ start: at(start), end: end === null ? null : at(end), duration_sec: 1, status_code: 0 } as Outage);
+    test('as a share of the window: where it begins and how long it lasts', () => {
+        expect(outageSpot(o(25, 35), since, now)).toEqual({ from: 25, width: 10 });
     });
-    test('the ones down now come first, then the ones with most outages, then the longest down', () => {
-        const g = groupOutagesByService([o(1, 'Many', 'a', 10), o(1, 'Many', 'b', 10), o(1, 'Many', 'c', 10), o(2, 'Down', 'd', 5, null), o(3, 'Long', 'e', 900), o(3, 'Long', 'f', 900), o(4, 'Short', 'g', 1), o(4, 'Short', 'h', 1)]);
-        expect(g.map(x => x.name)).toEqual(['Down', 'Many', 'Long', 'Short']);
-        expect(g[0].ongoing).toBe(true);
+    test('one still going reaches the end', () => {
+        expect(outageSpot(o(90, null), since, now)).toEqual({ from: 90, width: 10 });
+    });
+    test('of one that began before the window only the part inside is drawn, and of one outside it nothing', () => {
+        expect(outageSpot(o(-50, 20), since, now)).toEqual({ from: 0, width: 20 });
+        expect(outageSpot(o(-50, -20), since, now).width).toBe(0);
+        expect(outageSpot(o(120, 130), since, now)).toEqual({ from: 100, width: 0 });
     });
 });
 

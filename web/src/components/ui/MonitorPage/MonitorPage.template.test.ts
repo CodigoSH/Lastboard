@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import {
-    attentionHtml, certText, cardHtml, causeCode,chartCardForFleet, causeText, checksTabHtml, downLine, moreHtml, outageServiceCardHtml, outageServiceTableHtml, outageSpan, outageTableHtml, CHECK_LINES, OUTAGE_LINES, drawerFooterHtml, drawerHeadHtml, muteMark, inventoryHtml, kpisHtml, latestOutagesBoxHtml, listHeadHtml, lowestBoxHtml,
-    monitoringKpi, outageRowHtml, outagesPanelHtml, outagesTabHtml, rowHtml, stateChips, summaryHtml, summaryTabHtml, type Fmt, type MonitoringSetup, type ServiceView, type T,
+    attentionRows, certText, cardHtml, causeCode, causeText, checksTabHtml, downLine, figures, outageSpan, CHECK_LINES, OUTAGE_LINES, drawerFooterHtml, drawerHeadHtml, muteMark,
+    inventoryHtml, listHeadHtml, outagesPanelHtml, outagesTabHtml, overviewHtml, rowHtml, stateChips, summaryTabHtml,
+    type FaceOf, type Fmt, type MonitoringSetup, type OutagesData, type OverviewData, type ServiceView, type T,
 } from './MonitorPage.template';
+import { attentionRowsHtml, figHtml } from '../infra/infra.template';
 import { attentionList, certOf, fleetTotals,groupRows, readRow, RANGES, type Outage, type ServiceRow } from '../../../services/monitorPage';
 
 const t: T = (key, params) => `[${key}${params ? ':' + Object.entries(params).map(([k, v]) => `${k}=${v}`).join(',') : ''}]`;
@@ -17,6 +19,24 @@ const row = (over: Partial<ServiceRow> & { name: string }): ServiceRow => readRo
 });
 const view = (r: ServiceRow, over: Partial<ServiceView> = {}): ServiceView => ({ row: r, face: '', selected: false, showBoard: false, ...over });
 const setup = (over: Partial<MonitoringSetup> = {}): MonitoringSetup => ({ mode: 'background', interval_sec: 300, alerts_enabled: true, notify_methods: ['ntfy'], fail_threshold: 3, retention_days: 30, ...over });
+
+const noFace: FaceOf = () => '';
+/** The list of what needs a look, drawn. */
+const attention = (rows: ServiceRow[], mode = 'background', face = noFace): string =>
+    attentionRowsHtml(attentionRows(attentionList(rows, mode), new Map(rows.map(r => [r.item_id, r])), t, fmt, face), t);
+/** The page over some services, as it opens. */
+const overview = (rows: ServiceRow[], o: Partial<OverviewData> = {}): string => overviewHtml({
+    totals: fleetTotals(rows), setup: setup(), attention: attentionList(rows, 'background'), rows: new Map(rows.map(r => [r.item_id, r])), response: [], chart: false, chartLoading: false,
+    range: '24 h', ranges: RANGES, lowest: [], outages: { list: [], total: 0 }, faceOf: noFace, ...o,
+}, t, fmt);
+/** The outages tab over a hundred hours. */
+const SINCE = Date.parse('2026-01-01T00:00:00Z');
+const at = (h: number) => new Date(SINCE + h * 3600000).toISOString();
+const outagesTab = (all: Outage[], o: Partial<OutagesData> = {}): string => outagesTabHtml({
+    all, shown: all, range: '30 d', ranges: RANGES, filter: 'all', sinceMs: SINCE, nowMs: SINCE + 100 * 3600000, axis: ['x0', 'x1'], faceOf: noFace, ...o,
+}, t, fmt);
+/** The whole list under the timeline, one row each. */
+const tableRows = (html: string): string[] => html.slice(html.indexOf('tbl--out')).split('<button').slice(1);
 
 const noMarkup = (html: string, payload: string) => {
     expect(html).not.toContain(payload);
@@ -34,10 +54,12 @@ describe('what comes from the bookmark never becomes markup', () => {
         noMarkup(drawerHeadHtml({ row: bad, face: '' }, t, fmt), evil);
         expect(drawerFooterHtml(bad, t, fmt)).not.toContain('<img src=x');
     });
-    test('attention and outages carry the name through escaping', () => {
-        const items = attentionList([{ ...bad, status: 'down', latency_ms: null }], 'background');
-        noMarkup(attentionHtml(items, new Map([[bad.item_id, { ...bad, status: 'down' as const }]]), t, fmt), evil);
-        noMarkup(outageRowHtml({ item_id: 1, name: evil, start: 's', end: null, duration_sec: 1, status_code: 0 }, true, t, fmt), evil);
+    test('attention, the page and the outages carry the name through escaping', () => {
+        const down = { ...bad, status: 'down' as const, latency_ms: null };
+        const outage: Outage = { item_id: 1, name: evil, start: at(1), end: null, duration_sec: 1, status_code: 0 };
+        noMarkup(attention([down]), evil);
+        noMarkup(overview([down], { lowest: [down], outages: { list: [outage], total: 1 } }), evil);
+        noMarkup(outagesTab([outage]), evil);
     });
 });
 
@@ -49,97 +71,101 @@ describe('the four indicators', () => {
         row({ item_id: 4, name: 'd', status: 'none', latency_ms: null, avg_ms_24h: null, uptime_pct: -1, uptime_7d: -1, uptime_30d: -1 }),
     ];
     const totals = fleetTotals(rows);
-    const html = kpisHtml(totals, setup(), { avail: [99, 98], response: [100, 200] }, t, fmt);
+    const draw = (tt = totals, st: MonitoringSetup | null = setup()) => figures(tt, st, [100, 200], t, fmt).map(figHtml);
+    const html = draw().join('');
+    const watched = (st: MonitoringSetup | null) => draw(totals, st)[3]!;
 
-    test('services: how many are running of how many, and each kind as "label: N"', () => {
-        expect(html).toContain('N(2)');
-        expect(html).toContain('/ N(4)');
-        expect(html).toContain('[infra.filter_up]: N(2)');
+    test('services: how many answer of how many, and the rest as "label: N"', () => {
+        expect(draw()[0]).toContain('<b>N(2)<small>[dockerpage.of_limit:limit=N(4)]</small></b>');
         expect(html).toContain('[monitorpage.down]: N(1)');
         expect(html).toContain('[monitorpage.slow]: N(1)');
-        expect(html).toContain('[monitor.status_unknown]: N(1)');
+        expect(draw(fleetTotals([rows[0]!, rows[3]!]))[0]).toContain('[monitor.status_unknown]: N(1)');
     });
     test('no figure in these is a count followed by a word', () => {
         expect(html).not.toMatch(/N\(\d+\) \[/);
     });
     test('availability and response', () => {
         expect(html).toContain('7 d: A(');
-        expect(html).toContain('[monitor.avg_24h]');
+        expect(html).toContain('30 d: A(');
         expect(html).toContain('[monitorpage.slowest]: c');
     });
     test('without any data the figures say so instead of 0', () => {
-        const none = kpisHtml(fleetTotals([rows[3]]), setup(), { avail: [], response: [] }, t, fmt);
-        expect(none).toContain('—');
-        expect(none).not.toContain('A(0');
+        const none = draw(fleetTotals([rows[3]!]));
+        expect(none[1]).toContain('<b>—</b>');
+        expect(none.join('')).not.toContain('A(0');
     });
-    test('monitoring on: 24/7, how often, how long it is kept, who is told', () => {
-        const k = monitoringKpi(setup(), t, fmt);
-        expect(k).toContain('24/7');
-        expect(k).toContain('[monitorpage.every:time=S(300)]');
+    test('monitoring on: how often, how long it is kept, who is told', () => {
+        const k = watched(setup());
+        expect(k).toContain('S(300)');
         expect(k).toContain('[monitorpage.kept:time=S(2592000)]');
         expect(k).toContain('[monitorpage.alerts:method=ntfy]');
-        expect(k).toContain('data-act="settings"');
     });
-    test('alerts and their threshold are not mentioned until the person turns alerts on', () => {
-        for (const k of [monitoringKpi(setup({ alerts_enabled: false }), t, fmt), monitoringKpi(setup({ alerts_enabled: false, notify_methods: ['ntfy'] }), t, fmt), monitoringKpi(setup({ mode: 'tab' }), t, fmt)]) {
-            expect(k).not.toContain('monitorpage.alerts');
-            expect(k).not.toContain('monitorpage.threshold');
-            expect(k).not.toContain('monitorpage.off');
-            expect(k).toContain('data-act="settings"');
-        }
-        const on = monitoringKpi(setup({ alerts_enabled: true, notify_methods: ['ntfy'], fail_threshold: 3 }), t, fmt);
-        expect(on).toContain('[monitorpage.alerts:method=');
-        expect(on).toContain('[monitorpage.threshold]: N(3)');
+    test('alerts that do not go out are said to be off, and their threshold only counts while they do', () => {
+        expect(watched(setup({ alerts_enabled: false }))).toContain('[monitorpage.alerts:method=[monitorpage.off]]');
+        expect(overview([rows[0]!], { setup: setup({ alerts_enabled: false }) })).not.toContain('monitorpage.threshold');
+        expect(overview([rows[0]!])).toContain('[monitorpage.threshold]: N(3)');
     });
     test('says every kind of channel the alerts go to, once each', () => {
-        const several = monitoringKpi(setup({ alerts_enabled: true, notify_methods: ['push', 'ntfy', 'ntfy', 'webhook'] }), t, fmt);
-        expect(several).toContain('Push, ntfy, Webhook');
-        expect(several.match(/ntfy/g)?.length).toBe(1);
+        expect(watched(setup({ notify_methods: ['push', 'ntfy', 'ntfy', 'webhook'] }))).toContain('method=Push, ntfy, Webhook]');
     });
-    test('monitoring off: the page says it is live only, and offers the way to turn it on', () => {
-        const k = monitoringKpi(setup({ mode: 'tab' }), t, fmt);
+    test('monitoring off: it says it is live only', () => {
+        const k = watched(setup({ mode: 'tab' }));
         expect(k).toContain('[monitorpage.live]');
         expect(k).toContain('[monitorpage.live_only]');
-        expect(k).not.toContain('24/7');
-        expect(k).toContain('data-act="settings"');
+        expect(k).not.toContain('monitorpage.checked_every');
     });
-    test('the header line follows the same "label: N" rule', () => {
-        const s = summaryHtml(totals, t, fmt);
-        expect(s).toContain('[monitorpage.down]: <b>N(1)</b>');
-        expect(s).toContain('[monitorpage.slow]: <b>N(1)</b>');
+    test('the way to the settings is there however it is set up', () => {
+        for (const st of [setup(), setup({ alerts_enabled: false }), setup({ mode: 'tab' })]) expect(overview([rows[0]!], { setup: st })).toContain('data-act="settings"');
+    });
+});
+
+describe('how it all stands', () => {
+    const down = row({ item_id: 7, name: 'Immich', status: 'down', latency_ms: null, status_code: 502, uptime_pct: 90 });
+    const flaky = row({ item_id: 8, name: 'Plex', uptime_pct: 95 });
+    const fresh = row({ item_id: 9, name: 'New', status: 'none', latency_ms: null, uptime_pct: -1 });
+    const hero = (html: string) => html.slice(0, html.indexOf('class="figs"'));
+    test('opens on the worst, with the way to it, and counts the rest', () => {
+        const top = hero(overview([flaky, down]));
+        expect(top).toContain('data-tone="bad"');
+        expect(top).toContain('[monitorpage.att_down:name=Immich]');
+        expect(top).toContain('data-id="7"');
+        expect(top).toContain('[infra.filter_warn]: N(2)');
+    });
+    test('all well says when it was last checked', () => {
+        const top = hero(overview([row({ name: 'a', checked_at: '2026-01-01T00:00:00Z' }), row({ item_id: 2, name: 'b', checked_at: '2026-01-02T00:00:00Z' })]));
+        expect(top).toContain('[monitorpage.hero_ok]');
+        expect(top).toContain('G(2026-01-02T00:00:00Z)');
+        expect(top).not.toContain('<button');
+    });
+    test('one that has not been checked yet is not a warning, unless none has been', () => {
+        expect(hero(overview([row({ name: 'a' }), fresh]))).toContain('[monitorpage.hero_ok]');
+        expect(hero(overview([fresh]))).toContain('[monitorpage.att_none:name=New]');
     });
 });
 
 describe('icons in place of the dots', () => {
     const face = (id: number | undefined) => (id === 7 ? '/api/icons/immich' : '');
-    test('the attention list wears the service icon and keeps the severity on the row', () => {
+    test('the attention list wears the service icon, and its severity is a dot at the end', () => {
         const r = row({ item_id: 7, name: 'Immich', status: 'down', latency_ms: null, status_code: 502, down_since: new Date(Date.now() - 28 * 60000).toISOString() });
-        const html = attentionHtml(attentionList([r], 'background'), new Map([[7, r]]), t, fmt, face);
+        const html = attention([r], 'background', face);
         expect(html).toContain('/api/icons/immich');
-        expect(html).toContain('attn__row--bad');
-        expect(html).not.toContain('class="dot');
-        expect(attentionHtml(attentionList([r], 'background'), new Map([[7, r]]), t, fmt)).toContain('class="dot dot--bad"');
+        expect(html).toContain('class="dot dot--bad"');
+        expect(attention([r])).toContain('face--none');
     });
     test('the lowest availability and the latest outages show the icon of each service', () => {
-        const r = row({ item_id: 7, name: 'Immich', uptime_30d: 90 });
-        expect(lowestBoxHtml([r], t, fmt, face)).toContain('/api/icons/immich');
-        expect(lowestBoxHtml([r], t, fmt)).not.toContain('/api/icons/immich');
+        const r = row({ item_id: 7, name: 'Immich', uptime_pct: 100 });
         const o: Outage = { item_id: 7, name: 'Immich', start: 'a', end: null, duration_sec: 600, status_code: 502 };
-        const html = latestOutagesBoxHtml([o], t, fmt, 1, false, face);
-        expect(html).toContain('/api/icons/immich');
-        expect(html).not.toContain('<span class="dot dot--bad');
-    });
-    test('the settings link is text at the foot of the card, not a pill among the chips', () => {
-        const k = monitoringKpi(setup(), t, fmt);
-        expect(k).toContain('class="kpi__more" data-act="settings"');
-        expect(k).not.toContain('chip--link');
+        const count = (over: Partial<OverviewData>) => overview([r], { faceOf: face, ...over }).match(/\/api\/icons\/immich/g)?.length ?? 0;
+        expect(count({})).toBe(0);
+        expect(count({ lowest: [r] })).toBe(1);
+        expect(count({ outages: { list: [o], total: 1 } })).toBe(1);
     });
 });
 
 describe('attention', () => {
     test('a service that is down says since when and what it got back', () => {
         const r = row({ item_id: 7, name: 'Immich', status: 'down', latency_ms: null, status_code: 502, down_since: new Date(Date.now() - 28 * 60000).toISOString() });
-        const html = attentionHtml(attentionList([r], 'background'), new Map([[7, r]]), t, fmt);
+        const html = attention([r]);
         expect(html).toContain('[monitorpage.att_down:name=Immich]');
         expect(html).toContain('time=O(');
         expect(html).toContain('cause=[monitorpage.cause_unavailable]');
@@ -157,15 +183,15 @@ describe('attention', () => {
     });
     test('a slow one says what it takes now and what it usually takes', () => {
         const r = row({ item_id: 8, name: 'Nextcloud', latency_ms: 1300, avg_ms_24h: 300 });
-        expect(attentionHtml(attentionList([r], 'background'), new Map([[8, r]]), t, fmt)).toContain('now=M(1300),avg=M(300)');
+        expect(attention([r])).toContain('now=M(1300),avg=M(300)');
     });
     test('without 24/7 the first thing it says is that, and it leads to the settings', () => {
-        const html = attentionHtml(attentionList([], 'tab'), new Map(), t, fmt);
+        const html = attention([], 'tab');
         expect(html).toContain('[monitorpage.att_off]');
         expect(html).toContain('data-act="settings"');
     });
     test('nothing to say is said once', () => {
-        expect(attentionHtml([], new Map(), t, fmt)).toContain('[infra.all_ok]');
+        expect(attention([])).toContain('[infra.all_ok]');
     });
 });
 
@@ -174,18 +200,16 @@ describe('the inventory', () => {
     const down = row({ item_id: 2, name: 'Immich', status: 'down', latency_ms: null, status_code: 0, uptime_pct: 87, down_since: new Date(Date.now() - 600000).toISOString() });
     const none = row({ item_id: 3, name: 'Blog', status: 'none', latency_ms: null, uptime_pct: -1, avg_ms_24h: null });
 
-    test('the dot is the last thing in the tail of a card, after its availability', () => {
+    test('the dot is the last thing in the head of a card, after its availability', () => {
         const html = cardHtml(view(up), t, fmt);
-        const tail = html.slice(html.indexOf('unit__tail'));
-        expect(tail.indexOf('class="chip')).toBeLessThan(tail.indexOf('class="dot'));
-        expect(html.slice(0, html.indexOf('unit__tail'))).not.toContain('class="dot');
+        expect(html.indexOf('class="pct')).toBeGreaterThan(-1);
+        expect(html.indexOf('class="pct')).toBeLessThan(html.indexOf('class="dot'));
+        expect(html.indexOf('class="dot')).toBeLessThan(html.indexOf('unit__b'));
     });
-    test('every card holds its status in one block and the heartbeat after it, whatever the state', () => {
-        for (const r of [up, down, none]) {
-            const html = cardHtml(view(r), t, fmt);
-            expect(html).toContain('class="unit__st"');
-            if (r !== none) expect(html.indexOf('class="beats')).toBeGreaterThan(html.indexOf('</div>', html.indexOf('class="unit__st"')));
-        }
+    test('an availability has a colour only when it is worth a look', () => {
+        expect(cardHtml(view(row({ name: 'a', uptime_pct: 99 })), t, fmt)).toContain('pct dim');
+        expect(cardHtml(view(row({ name: 'a', uptime_pct: 98.9 })), t, fmt)).toContain('pct t-warn');
+        expect(cardHtml(view(row({ name: 'a', uptime_pct: 94.9 })), t, fmt)).toContain('pct t-bad');
     });
     test('a card carries its id, its address and, if asked, its board', () => {
         const html = cardHtml(view(up, { showBoard: true }), t, fmt);
@@ -217,8 +241,10 @@ describe('the inventory', () => {
     });
     test('the list view has the same columns as its head', () => {
         const head = listHeadHtml(t);
-        expect(head.match(/<span/g)?.length).toBe(7);
-        expect(rowHtml(view(up), t, fmt)).toContain('[status.online]');
+        expect(head.match(/<span/g)?.length).toBe(5);
+        // Name, address, availability, response and checks.
+        const cells = rowHtml(view(up), t, fmt);
+        for (const s of ['Plex', 'plex.lan', 'A(99.9)', 'M(200)', 'class="beats']) expect(cells).toContain(s);
     });
     test('boards become groups, and a board with nothing in it draws nothing', () => {
         const html = inventoryHtml(groupRows([up, down, none], true), 'cards', r => view(r), t, fmt);
@@ -236,51 +262,54 @@ describe('outages', () => {
         { item_id: 2, name: 'Plex', start: 'b', end: 'c', duration_sec: 1200, status_code: 0 },
     ];
     test('an ongoing one says so; a closed one says how long and that it recovered', () => {
-        expect(outageRowHtml(list[0], true, t, fmt)).toContain('[monitorpage.ongoing]');
-        const closed = outageRowHtml(list[1], true, t, fmt);
+        const [going, closed] = tableRows(outagesTab(list));
+        expect(going).toContain('[monitorpage.ongoing]');
         expect(closed).toContain('O(1200)');
         expect(closed).toContain('[monitorpage.resolved]');
         expect(closed).toContain('[monitorpage.cause_none]');
     });
     test('"when" reads as how long ago, and the exact moment it began is its tooltip', () => {
-        expect(outageRowHtml(list[1], true, t, fmt)).toContain('<span class="cell" title="D(b)">[monitorpage.ago:time=G(b)]</span>');
-        // A line with no service column (the side panel's) says it the same way.
-        expect(outageRowHtml(list[0], false, t, fmt)).toContain('title="D(a)"');
-        // Even one that began a moment ago: there is still a moment to name.
-        expect(outageRowHtml({ ...list[0], start: 'now' }, true, t, fmt)).toContain('<span class="cell" title="D(now)">[monitorpage.just_now]</span>');
+        expect(tableRows(outagesTab(list))[1]).toContain('title="D(b)">[monitorpage.ago:time=G(b)]<');
+        // Even one that began a moment ago: there is still a moment to name, and no "ago" with nothing before it.
+        expect(tableRows(outagesTab([{ ...list[0]!, start: 'now' }]))[0]).toContain('title="D(now)">[monitorpage.just_now]<');
     });
-    test('one that began a moment ago does not say "ago" with nothing before it', () => {
-        expect(outageRowHtml({ ...list[0], start: 'now' }, true, t, fmt)).toContain('[monitorpage.just_now]');
-    });
-    test('the tab: totals, filters and the list', () => {
-        const html = outagesTabHtml(list, list, '30 d', RANGES, 'all', t, fmt);
-        expect(html).toContain('data-ofilter="ongoing"');
+    test('the tab: its filters with their numbers, its ranges and the list', () => {
+        const html = outagesTab(list, { shown: [list[0]!], filter: 'ongoing' });
+        expect(html).toContain('data-ofilter="all" aria-pressed="false">[monitorpage.all_outages] <span class="n">N(2)</span>');
+        expect(html).toContain('data-ofilter="ongoing" aria-pressed="true">[monitorpage.ongoing] <span class="n">N(1)</span>');
         expect(html).toContain('data-orange="7 d"');
-        // Three facts to act on: how many and how many services, who suffered most, the longest one.
-        expect(html).toContain('[monitorpage.out_affected]: N(2)');
-        expect(html).toContain('[monitorpage.out_most]');
-        expect(html).toContain('[monitorpage.out_longest]');
-        expect(html).toContain('O(1200)');
-        expect(html).toContain('Plex');
-        expect(html).not.toContain('out_mean');
+        expect(tableRows(html)).toHaveLength(1);
     });
-    test('the summary of the tab names the service that suffered most, with its count and its time down', () => {
+    test('the timeline has a line for each service, with its time down and its number of outages', () => {
         const many: Outage[] = [
-            { item_id: 1, name: 'Immich', start: 'a', end: 'b', duration_sec: 600, status_code: 0 },
-            { item_id: 1, name: 'Immich', start: 'c', end: 'd', duration_sec: 300, status_code: 0 },
-            { item_id: 2, name: 'Plex', start: 'e', end: 'f', duration_sec: 7200, status_code: 0 },
+            { item_id: 1, name: 'Immich', start: at(10), end: at(20), duration_sec: 600, status_code: 0 },
+            { item_id: 1, name: 'Immich', start: at(50), end: at(51), duration_sec: 300, status_code: 0 },
+            { item_id: 2, name: 'Plex', start: at(0), end: at(2), duration_sec: 7200, status_code: 0 },
         ];
-        const html = outagesTabHtml(many, many, '30 d', RANGES, 'all', t, fmt);
-        expect(html).toMatch(/out_most\]<\/span><b class="num" title="Immich">Immich<\/b><small>\[monitor.incidents\]: N\(2\) · \[monitorpage.out_downtime\]: O\(900\)/);
-        expect(html).toMatch(/out_longest\]<\/span><b class="num">S\(7200\)<\/b><small>Plex/);
+        const lines = outagesTab(many).split('class="tl__r"').slice(1).map(x => x.split('</button>')[0]!);
+        expect(lines).toHaveLength(2);
+        // The one that was down the longest is first.
+        expect(lines[0]).toContain('Plex');
+        expect(lines[0]).toContain('<b>S(7200)</b>[monitor.incidents]: N(1)');
+        expect(lines[1]).toContain('<b>O(900)</b>[monitor.incidents]: N(2)');
+        expect(lines[1]!.match(/<i /g)?.length).toBe(2);
+        expect(lines[1]).toContain('left:min(10.00%,100% - 4px);width:10.00%');
+        // Choosing a line opens the service on its outages.
+        expect(lines[1]).toContain('data-id="1" data-open-tab="outages"');
     });
-    test('with none, it says there were none and shows no zero-length mean', () => {
-        const html = outagesTabHtml([], [], '24 h', RANGES, 'all', t, fmt);
+    test('one still going is drawn up to now', () => {
+        const html = outagesTab([{ item_id: 1, name: 'Immich', start: at(80), end: null, duration_sec: 1, status_code: 0 }]);
+        expect(html).toContain('style="right:0;width:20.00%"');
+        for (const x of ['x0', 'x1']) expect(html).toContain(`<span>${x}</span>`);
+    });
+    test('with none, it says there were none, and draws no timeline', () => {
+        const html = outagesTab([]);
         expect(html).toContain('[monitor.no_incidents]');
-        expect(html).toContain('—');
+        expect(html).not.toContain('class="tl"');
+        expect(html).toContain('data-orange');
     });
     test('the latest outages box and the panel list have the same empty words', () => {
-        expect(latestOutagesBoxHtml([], t, fmt, 0)).toContain('[monitor.no_incidents]');
+        expect(overview([row({ name: 'a' })])).toContain('[monitor.no_incidents]');
         expect(outagesPanelHtml([], t, fmt)).toContain('[monitor.no_incidents]');
     });
 });
@@ -288,19 +317,19 @@ describe('outages', () => {
 describe('the panel', () => {
     const r = row({ item_id: 5, name: 'Nextcloud', status_code: 200, checked_at: '2026-01-01T00:00:00Z', uptime_pct: 99.1, uptime_7d: 99.4, uptime_30d: 99.6 });
     test('three windows, a chart slot, the heartbeat and the facts', () => {
-        const html = summaryTabHtml({ row: r, chart: '<svg id="c"></svg>', range: '24 h', ranges: RANGES, setup: setup() }, t, fmt);
+        const html = summaryTabHtml({ row: r, chart: true, range: '24 h', ranges: RANGES, setup: setup() }, t, fmt);
         expect(html).toContain('A(99.1,2)');
         expect(html).toContain('A(99.6,2)');
-        expect(html).toContain('<svg id="c">');
+        expect(html).toContain('data-chart="service"');
         expect(html).toContain('data-range="7 d"');
         expect(html).toContain('D(2026-01-01T00:00:00Z)');
         expect(html).toContain('[monitorpage.threshold]');
     });
     test('without readings the chart says there is nothing yet', () => {
-        expect(summaryTabHtml({ row: r, chart: '', range: '24 h', ranges: RANGES, setup: null }, t, fmt)).toContain('[monitor.no_data_yet]');
+        expect(summaryTabHtml({ row: r, chart: false, range: '24 h', ranges: RANGES, setup: null }, t, fmt)).toContain('[monitor.no_data_yet]');
     });
     test('a window with no data shows a dash and no bar', () => {
-        const html = summaryTabHtml({ row: { ...r, uptime_30d: -1 }, chart: '', range: '24 h', ranges: RANGES, setup: null }, t, fmt);
+        const html = summaryTabHtml({ row: { ...r, uptime_30d: -1 }, chart: false, range: '24 h', ranges: RANGES, setup: null }, t, fmt);
         expect(html).toContain('<b>—</b>');
     });
     test('the checks: newest first, a failure in red with what came back', () => {
@@ -309,7 +338,7 @@ describe('the panel', () => {
             { checked_at: 't2', up: false, latency_ms: null, status_code: 502 },
         ], 2592000, t, fmt);
         expect(html.indexOf('C(t2)')).toBeLessThan(html.indexOf('C(t1)'));
-        expect(html).toContain('class="bad"');
+        expect(html).toContain('class="t-bad" title="HTTP 502"');
         expect(html).toContain('cause_unavailable');
     });
     test('the footer: open the service (when it has an address) and clear its history, as icons with their names', () => {
@@ -317,7 +346,6 @@ describe('the panel', () => {
         expect(drawerFooterHtml(r, t, fmt)).toContain('data-act="clear"');
         expect(drawerFooterHtml({ ...r, url: '' }, t, fmt)).not.toContain('data-act="visit"');
         expect(drawerFooterHtml(r, t, fmt)).toContain('aria-label="[monitorpage.open_service]"');
-        expect(drawerFooterHtml(r, t, fmt)).toContain('<span class="act__t">[monitorpage.open_service]</span>');
         expect(drawerFooterHtml(r, t, fmt)).toContain('<span>[monitorpage.mute]</span>');
     });
     test('the footer offers to mute, and the menu lists 1, 5 and 10 minutes, a number of the own and until turned on', () => {
@@ -360,38 +388,27 @@ describe('what a person reads about an outage', () => {
         expect(outageSpan(3600, t, fmt)).toBe('S(3600)');
     });
     test('a row is short: the length alone, the state in one word, the code in a tooltip', () => {
-        const html = outageRowHtml({ item_id: 1, name: 'Plex', start: 'a', end: 'b', duration_sec: 1848, status_code: 502 } as Outage, true, t, fmt);
+        const [html] = tableRows(outagesTab([{ item_id: 1, name: 'Plex', start: 'a', end: 'b', duration_sec: 1848, status_code: 502 }]));
         expect(html).toContain('>O(1848)<');
         expect(html).toContain('[monitorpage.resolved]');
-        expect(html).not.toContain('monitor.ev_recovered');
         expect(html).toContain('title="HTTP 502"');
     });
-    test('every table of outages and of checks names its columns', () => {
-        const o = [{ item_id: 1, name: 'Plex', start: 'a', end: 'b', duration_sec: 600, status_code: 0 } as Outage];
-        const named = outageTableHtml(o, true, t, fmt);
+    test('the whole list of outages and the one of checks name their columns', () => {
+        const named = outagesTab([{ item_id: 1, name: 'Plex', start: 'a', end: 'b', duration_sec: 600, status_code: 0 }]);
         for (const k of ['col_service', 'col_cause', 'col_when', 'col_length']) expect(named).toContain(`[monitorpage.${k}]`);
         expect(named).toContain('[dockerpage.state]');
-        const panel = outageTableHtml(o, false, t, fmt);
-        expect(panel).not.toContain('col_service');
-        expect(panel).toContain('[monitorpage.col_length]');
-        expect(outagesPanelHtml(o, t, fmt)).toContain('tr--h');
         const c = checksTabHtml([{ checked_at: 't', up: true, latency_ms: 1, status_code: 200 }] as never, 86400, t, fmt);
         for (const k of ['col_time', 'col_result']) expect(c).toContain(`[monitorpage.${k}]`);
-        // The code is a tooltip, not a column: what a person reads is what happened.
-        expect(c).not.toContain('col_code');
-    });
-    test('the "view all" button appears only when there is more than what is shown', () => {
-        expect(moreHtml('all-x', 6, 6, t, fmt)).toBe('');
-        expect(moreHtml('all-x', 6, 67, t, fmt)).toContain('data-act="all-x"');
-        expect(moreHtml('all-x', 6, 67, t, fmt)).toContain('N(67)');
     });
     test('the side panel shows the first lines and offers the rest; the window shows them all', () => {
         const list = Array.from({ length: OUTAGE_LINES + 5 }, (_, i) => ({ start: `s${i}`, end: `e${i}`, duration_sec: 600, status_code: 0 } as Outage));
         const few = outagesPanelHtml(list, t, fmt);
-        expect(few.match(/class="tr" data-noopen/g)?.length).toBe(OUTAGE_LINES);
+        expect(few.match(/class="row"/g)?.length).toBe(OUTAGE_LINES);
         expect(few).toContain('data-act="all-panel-outages"');
+        expect(few).toContain(`N(${OUTAGE_LINES + 5})`);
+        expect(outagesPanelHtml(list.slice(0, OUTAGE_LINES), t, fmt)).not.toContain('data-act=');
         const every = outagesPanelHtml(list, t, fmt, true);
-        expect(every.match(/class="tr" data-noopen/g)?.length).toBe(OUTAGE_LINES + 5);
+        expect(every.match(/class="row"/g)?.length).toBe(OUTAGE_LINES + 5);
         expect(every).not.toContain('data-act=');
     });
     test('the side panel lists what is down first and then the newest outage first', () => {
@@ -400,60 +417,16 @@ describe('what a person reads about an outage', () => {
         const order = [...html.matchAll(/G\((2026-01-0\d)/g)].map(m => m[1].slice(-2));
         expect(order).toEqual(['02', '03', '01']);
     });
-    test('the outages tab groups by service: one card each with its number of outages, or a table, as the person chose', () => {
-        const list = [
-            { item_id: 1, name: 'Plex', start: 'a', end: null, duration_sec: 0, status_code: 0 } as Outage,
-            { item_id: 1, name: 'Plex', start: 'b', end: 'c', duration_sec: 600, status_code: 503 } as Outage,
-            { item_id: 2, name: 'Immich', start: 'd', end: 'e', duration_sec: 300, status_code: 0 } as Outage,
-        ];
-        const cards = outagesTabHtml(list, list, '30 d', RANGES, 'all', t, fmt);
-        expect(cards).toContain('class="cards"');
-        expect(cards.match(/unit--svcout/g)?.length).toBe(2);
-        expect(cards).toContain('data-id="1" data-open-tab="outages"');
-        expect(cards).toContain('<b>N(2)</b>');
-        // On the page itself, as the services are, so a row holds as many cards as theirs; only the table lives in a box.
-        expect(cards).not.toContain('class="box"');
-        expect(cards).toContain('data-view="cards"');
-        expect(cards).toContain('data-view="list"');
-        const table = outagesTabHtml(list, list, '30 d', RANGES, 'all', t, fmt, 'list');
-        expect(table).toContain('tbl--svc');
-        expect(table.match(/data-open-tab="outages"/g)?.length).toBe(2);
-        expect(table).toContain('class="box"');
-        expect(table).not.toContain('unit--svcout');
-    });
-    test("a service's card names its outages, its time without service and the last one, and says when it is down now", () => {
-        const g = { id: 1, name: 'Plex', count: 22, ongoing: true, downSec: 7200, lastStart: 'x' };
-        const down = outageServiceCardHtml(g, 'face.png', t, fmt);
-        expect(down).toContain('is-bad');
-        expect(down).not.toContain('is-off');
-        expect(down).toContain('[monitorpage.ongoing]');
-        expect(down).toContain('<b>N(22)</b>');
-        expect(down).toContain('S(7200)');
-        expect(down).toContain('[monitorpage.out_last]');
-        expect(down).toContain('face.png');
-        const quiet = outageServiceCardHtml({ ...g, ongoing: false }, '', t, fmt);
-        expect(quiet).not.toContain('is-bad');
-        expect(quiet).not.toContain('[monitorpage.ongoing]');
-        expect(outageServiceTableHtml([g], t, fmt)).toContain('tr--h');
-    });
-    test("the longest outage shows its length, never a state, and says it is not over when it is not", () => {
-        const going: Outage[] = [{ item_id: 1, name: 'Immich', start: 'a', end: null, duration_sec: 28800, status_code: 0 }, { item_id: 2, name: 'Plex', start: 'b', end: 'c', duration_sec: 600, status_code: 0 }];
-        const html = outagesTabHtml(going, going, '30 d', RANGES, 'all', t, fmt);
-        expect(html).toMatch(/out_longest\]<\/span><b class="num">S\(28800\)<\/b><small>Immich · \[monitorpage.ongoing\]/);
-        expect(html).not.toMatch(/out_longest\][^]*?<b class="num">\[monitorpage.ongoing\]/);
-        const over: Outage[] = [{ item_id: 2, name: 'Plex', start: 'b', end: 'c', duration_sec: 600, status_code: 0 }];
-        expect(outagesTabHtml(over, over, '30 d', RANGES, 'all', t, fmt)).toMatch(/out_longest\]<\/span><b class="num">O\(600\)<\/b><small>Plex · \[monitorpage.ago:time=G\(b\)\]/);
-    });
-    test("a service's own table has no service and no state column: a line still going says Down where its length would be", () => {
-        const o = [{ start: 'a', end: null, duration_sec: 0, status_code: 0 } as Outage, { start: 'b', end: 'c', duration_sec: 600, status_code: 0 } as Outage];
-        const html = outageTableHtml(o, false, t, fmt);
-        expect(html).not.toContain('col_service');
-        expect(html).not.toContain('dockerpage.state');
-        expect(html).not.toContain('monitorpage.resolved');
-        expect(html).toContain('[monitorpage.ongoing]');
-        expect(html).toContain('>O(600)<');
-        const cells = (row: string) => (row.match(/<span class="cell"/g) || []).length;
-        expect(html.split('<button').slice(1).map(cells)).toEqual([3, 3]);
+    test("a service's own list says why, when and for how long, and that one still going is not over", () => {
+        const html = outagesPanelHtml([{ start: 'a', end: null, duration_sec: 120, status_code: 0 }, { start: 'b', end: 'c', duration_sec: 600, status_code: 502 }], t, fmt);
+        const [going, over] = html.split('class="row"').slice(1);
+        expect(going).toContain('[monitorpage.ongoing]');
+        expect(going).toContain('dot--bad');
+        expect(over).not.toContain('[monitorpage.ongoing]');
+        expect(over).toContain('<b title="HTTP 502">[monitorpage.cause_unavailable]</b>');
+        expect(over).toContain('G(b)');
+        expect(over).toContain('Mi(b)');
+        expect(over).toContain('<b>O(600)</b>');
     });
     test('a check says how it went in words, with the code only as a tooltip; a service panel says the result, not a code', () => {
         const checks = [{ checked_at: 't2', up: false, latency_ms: null, status_code: 502 }, { checked_at: 't1', up: true, latency_ms: 90, status_code: 200 }];
@@ -463,7 +436,7 @@ describe('what a person reads about an outage', () => {
         expect(html).toContain('[monitorpage.check_ok]');
         expect(html).not.toMatch(/>502</);
         expect(html).not.toMatch(/>200</);
-        const facts = summaryTabHtml({ row: row({ name: 'Plex', status_code: 200, checked_at: 'x' }), chart: '', range: '24 h', ranges: RANGES, setup: null }, t, fmt);
+        const facts = summaryTabHtml({ row: row({ name: 'Plex', status_code: 200, checked_at: 'x' }), chart: false, range: '24 h', ranges: RANGES, setup: null }, t, fmt);
         expect(facts).toContain('[monitorpage.check_ok]');
         expect(facts).not.toContain('f_code');
     });
@@ -477,15 +450,16 @@ describe('what a person reads about an outage', () => {
 });
 
 describe('a box waiting for its answer says so, and does not say there is nothing', () => {
+    const r = row({ name: 'a' });
     test('the outages box', () => {
-        const waiting = latestOutagesBoxHtml([], t, fmt, 0, true);
+        const waiting = overview([r], { outages: null });
         expect(waiting).toContain('[general.loading]');
         expect(waiting).not.toContain('[monitor.no_incidents]');
-        expect(latestOutagesBoxHtml([], t, fmt, 0)).toContain('[monitor.no_incidents]');
+        expect(overview([r])).toContain('[monitor.no_incidents]');
     });
     test('the fleet chart', () => {
-        expect(chartCardForFleet('', '24 h', RANGES, t, true)).toContain('[general.loading]');
-        expect(chartCardForFleet('', '24 h', RANGES, t)).toContain('[dockerpage.collecting]');
+        expect(overview([r], { chartLoading: true })).toContain('[general.loading]');
+        expect(overview([r])).toContain('[dockerpage.collecting]');
     });
 });
 
@@ -530,7 +504,7 @@ describe('certificates', () => {
         const far = row({ name: 'Shop', cert_expires_at: new Date(Date.now() + 90 * 86400000).toISOString() });
         expect(certText(certOf(far)!, t, fmt)).toStartWith('[monitorpage.cert_valid:date=D(');
         const near = row({ name: 'Shop', cert_expires_at: new Date(Date.now() + 3 * 86400000).toISOString() });
-        const html = attentionHtml(attentionList([near], 'background'), new Map([[1, near]]), t, fmt);
+        const html = attention([near]);
         expect(html).toContain('[monitorpage.cert] · Shop');
         expect(html).toContain('monitorpage.cert_soon:date=D(');
         expect(html).toContain('days=N(3)');
@@ -571,7 +545,7 @@ describe('why a service did not answer', () => {
         const lines = checksTabHtml([{ checked_at: 'a', up: false, latency_ms: null, status_code: 0, failure: 'dns' }], 86400, t, fmt);
         expect(lines).toContain('[monitorpage.cause_dns]');
         const outage: Outage = { start: 'a', end: null, duration_sec: 60, status_code: 0, failure: 'refused' };
-        expect(outageRowHtml(outage, false, t, fmt)).toContain('[monitorpage.cause_refused]');
+        expect(outagesPanelHtml([outage], t, fmt)).toContain('[monitorpage.cause_refused]');
     });
 
     test('the reason reaches the row the page draws from', () => {

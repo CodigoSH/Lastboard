@@ -75,6 +75,8 @@ export interface DiskTotals {
     total: number;
     reclaimable: number;
     images: number;
+    /** The images no container uses. */
+    unused: number;
     containers: number;
     volumes: number;
     cache: number;
@@ -84,13 +86,14 @@ export interface DiskTotals {
 
 /** The sum over the hosts that reported; a host that could not is not "zero", it is left out. */
 export function diskTotals(list: DiskUsage[]): DiskTotals {
-    const t: DiskTotals = { total: 0, reclaimable: 0, images: 0, containers: 0, volumes: 0, cache: 0, hosts: 0 };
+    const t: DiskTotals = { total: 0, reclaimable: 0, images: 0, unused: 0, containers: 0, volumes: 0, cache: 0, hosts: 0 };
     for (const d of list) {
         if (!d.available) continue;
         t.hosts++;
         t.total += d.total;
         t.reclaimable += d.reclaimable;
         t.images += d.images.size;
+        t.unused += d.images.reclaimable;
         t.containers += d.containers.size;
         t.volumes += d.volumes.size;
         t.cache += d.cache.size;

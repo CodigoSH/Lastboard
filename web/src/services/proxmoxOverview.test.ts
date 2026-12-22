@@ -58,14 +58,13 @@ describe('fleetTotals', () => {
     test('counts only what answered, and counts an outage apart from a machine turned off', () => {
         const t = fleetTotals(hosts, linked(unitId('h1', 102)));
         expect(t).toMatchObject({ guests: 3, running: 1, stopped: 2, lxc: 2, vm: 1, down: 1, outages: 1, storeCount: 2 });
-        expect(t.worstStore?.name).toBe('big');
-        expect(t.storeFree).toBe(60 + 8);
+        expect([t.storeUsed, t.storeTotal]).toEqual([40 + 92, 200]);
         expect(t.cpu).toBe(10);
         expect(t.memUsed).toBe(4);
     });
-    test('nothing connected is zeros and no worst store', () => {
+    test('nothing connected is zeros, with no storage to be a share of', () => {
         const t = fleetTotals([], noLinks);
-        expect(t).toMatchObject({ guests: 0, cpu: 0, worstStore: null, down: 0, attention: 0 });
+        expect(t).toMatchObject({ guests: 0, cpu: 0, storeUsed: 0, storeTotal: 0, down: 0, attention: 0 });
     });
 });
 

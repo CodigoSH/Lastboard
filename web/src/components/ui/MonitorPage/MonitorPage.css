@@ -1,38 +1,67 @@
-/* The status page: what is only its own. The shell — header, tabs, indicators,
- * inventory, drawer — is infra.css, shared with the Docker and Proxmox pages. */
+/* The Monitoring page: what is only its own. The shell — the bar, the state of
+ * the page, the boxes, the inventory, the side panel — is infra.css, shared
+ * with the Docker and Proxmox pages. */
 
 /* The notice that what is shown was not read just now, over the services and in the panel: it stays put
    while they scroll, and takes no room while there is nothing to say. */
-.stale > .err { margin: 10px 20px 0; }
-.drawer .stale > .err { margin-inline: 18px; }
-@media (max-width: 700px) { .pg .stale > .err { margin-inline: 14px; } }
+.stale > .err { margin: 12px 20px 0; }
+@media (min-width: 1380px) { .pg.has-drawer > .stale { margin-inline-end: var(--side-w); } }
 
-/* A service's face in the panel, the size of a title. */
-.face--lg { width: 40px; height: 40px; border-radius: var(--radius); }
-.face--lg img { width: 100%; height: 100%; object-fit: contain; }
-.face--lg svg { width: 18px; height: 18px; }
+/* The checks of a service: one bar each, green when it answered, red when it did not, grey where nothing was asked. */
+.beats { width: 100%; display: flex; gap: 2px; height: 14px; direction: ltr; }
+.beats i { flex: 1; min-width: 1px; border-radius: 2px; background: var(--ok); opacity: 0.78; }
+.beats i.d { background: var(--danger); opacity: 1; }
+.beats i.n { background: var(--track); opacity: 1; }
+.beats--lg { height: 24px; gap: 3px; }
+.beats-row { padding: 6px 18px 14px; }
+.beats-row + .kv { border-block-start: 1px solid var(--card-border); }
 
-/* The panel's footer: the button that holds back the alerts is always whole, at the start. Open and clear are icons at the
-   end, and each one on its own widens to the end to say its name while the pointer is over it. */
-.dr__f--svc { position: relative; align-items: center; }
-.act--mute { flex: 0 1 auto; min-inline-size: 0; padding-inline: 14px; white-space: nowrap; }
-.act--mute svg { flex: none; }
-.act--mute span { overflow: hidden; text-overflow: ellipsis; }
-.act--mute.is-on { border-color: rgba(var(--warn-rgb), 0.45); color: var(--warning-text); }
-.act--ico { flex: none; padding-inline: 0; inline-size: 38px; gap: 0; overflow: hidden; white-space: nowrap; transition: inline-size 0.32s cubic-bezier(0.22, 1, 0.36, 1), padding-inline 0.32s cubic-bezier(0.22, 1, 0.36, 1), gap 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.15s, color 0.15s, background 0.15s; }
-.act--ico svg { flex: none; }
-.act--ico .act__t { max-inline-size: 0; opacity: 0; overflow: hidden; transition: max-inline-size 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease; }
-@media (hover: hover) {
-    .act--ico:hover, .act--ico:focus-visible { inline-size: auto; padding-inline: 12px; gap: 8px; }
-    .act--ico:hover .act__t, .act--ico:focus-visible .act__t { max-inline-size: 160px; opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) { .act--ico, .act--ico .act__t { transition: none; } }
+.pct { flex: none; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.row__pct { width: 56px; }
+.ln--2 { grid-template-columns: 1fr auto; }
+.unit .unit__off { line-height: 1.35; }
 
+/* A muted service: a bell on its card and its row. */
+.mute-ic { flex: none; display: inline-flex; color: var(--warn); }
+
+.tbl--mon .tr { grid-template-columns: minmax(150px, 1.2fr) minmax(130px, 1fr) 80px 80px minmax(200px, 1.2fr); }
+.tbl--mon .tr > .beats { display: flex; }
+/* When and for how long are read whole; the cause gives way first. */
+.tbl--out { margin-block-start: 14px; }
+.tbl--out .tr { grid-template-columns: minmax(150px, 1.2fr) minmax(120px, 1.2fr) minmax(130px, 0.8fr) minmax(150px, 0.8fr) 110px; }
+.tbl--out .tr > .len { white-space: normal; }
+.tbl--out .chip { vertical-align: middle; }
+
+/* When each service was down, one line per service over the same stretch of time. Time runs left to right in every language. */
+.tl { padding: 4px 18px 14px; }
+.tl__r, .tl__x { width: 100%; display: grid; grid-template-columns: 170px minmax(0, 1fr) 132px; gap: 18px; }
+.tl__r { align-items: center; min-height: 46px; padding-block: 4px; border-radius: var(--radius-pill); }
+.tl__r:hover .tl__n { color: var(--accent-text); }
+.tl__n { display: flex; align-items: center; gap: 11px; min-width: 0; font-weight: 600; }
+.tl__t { position: relative; height: 18px; border-radius: var(--radius-detail); background: rgba(var(--ok-rgb), 0.16); direction: ltr; overflow: hidden; }
+.tl__t i { position: absolute; inset-block: 0; min-width: 4px; background: var(--danger); }
+.tl__v { text-align: end; font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.tl__v b { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-main); }
+.tl__x { padding-block-start: 6px; font-size: 11.5px; color: var(--text-dim); }
+.tl__x > div { grid-column: 2; display: flex; justify-content: space-between; direction: ltr; }
+
+/* One check, in the panel: when, how fast, and how it went. */
+.chk { display: grid; grid-template-columns: 82px 82px minmax(0, 1fr); gap: 10px; padding: 9px 18px; border-block-start: 1px solid var(--card-border); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.chk--h { border-block-start: 0; background: var(--surface-solid); font-size: 11.5px; font-weight: 600; color: var(--text-dim); }
+/* The head stays put while its lines scroll under it. `clip`, not `hidden`: hidden would make the box the thing that
+   scrolls, and a sticky head would stick to nothing. */
+:is(.mdl__b, .dr__b) .box--bare { overflow: clip; }
+:is(.mdl__b, .dr__b) .chk--h { position: sticky; inset-block-start: 0; z-index: 2; }
+.dr__b p.nt + .box { margin-block-start: 12px; }
+.mdl .box { box-shadow: none; }
+
+/* The panel's foot, and the menu over it. */
+#dr-foot { position: relative; }
 /* The lengths a mute is offered for, over the button. */
 .mmenu {
     position: absolute;
-    inset-inline-start: 18px;
-    inset-block-end: calc(100% - 4px);
+    inset-inline-start: 20px;
+    inset-block-end: calc(100% - 6px);
     z-index: 5;
     min-inline-size: 230px;
     display: flex;
@@ -63,118 +92,21 @@
     font: 600 13px var(--font-mono);
 }
 .mmenu__c input:focus { outline: none; border-color: rgba(var(--accent-rgb), 0.6); }
-.act--go { flex: none; block-size: 34px; padding-inline: 12px; }
+.mmenu__c .btn { flex: none; min-width: 0; height: 34px; padding-inline: 12px; }
 
-/* A muted service: a bell on its card and its row, and a chip in the panel. */
-.mute-ic { display: inline-flex; align-items: center; color: var(--warn); }
-.nm .mute-ic { margin-inline-start: 6px; vertical-align: middle; }
-.chip--mute { display: inline-flex; align-items: center; gap: 5px; color: var(--warning-text); border-color: rgba(var(--warn-rgb), 0.3); background: rgba(var(--warn-rgb), 0.08); }
-
-/* The heartbeat: one bar per check, green when it answered, red when it did not, grey where nothing was asked. */
-.beats { display: flex; gap: 2px; block-size: 18px; direction: ltr; }
-.beats i { flex: 1; min-inline-size: 2px; border-radius: 2px; background: var(--ok); opacity: 0.85; }
-.beats i.d { background: var(--danger); opacity: 1; }
-.beats i.n { background: var(--track); opacity: 1; }
-.beats--sm { block-size: 14px; gap: 1px; }
-.beats--lg { block-size: 30px; gap: 3px; }
-/* The status block has the height of two lines whatever it holds, and the heartbeat sits at the foot of the card:
-   so the heartbeats of every card in a row line up, however long the reason a service is down. */
-.unit__st { min-height: 32px; display: flex; flex-direction: column; justify-content: center; }
-.unit__st .unit__off { padding-block-start: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; }
-.unit .beats { margin-block-start: auto; }
-
-/* The list view: name, address, state, availability, response, and the last checks. */
-.tbl--mon .tr, .tbl--mon .tr--h { grid-template-columns: 16px minmax(150px, 1.3fr) minmax(130px, 1fr) 96px 78px 84px minmax(120px, 150px); }
-@media (max-width: 900px) {
-    .tbl--mon .tr, .tbl--mon .tr--h { grid-template-columns: 16px minmax(120px, 1fr) 84px 70px; }
-    .tbl--mon .tr > :nth-child(3), .tbl--mon .tr > :nth-child(6), .tbl--mon .tr > :nth-child(7),
-    .tbl--mon .tr--h > :nth-child(3), .tbl--mon .tr--h > :nth-child(6), .tbl--mon .tr--h > :nth-child(7) { display: none; }
+@container body (max-width: 1010px) {
+    .tbl--mon .tr { grid-template-columns: minmax(150px, 1.2fr) 80px 80px minmax(180px, 1fr); }
+    .tbl--mon .tr > :nth-child(2) { display: none; }
 }
-
-/* A line of "lowest availability": name and board, the bar, and the figure. */
-.task.low { grid-template-columns: minmax(110px, 170px) minmax(0, 1fr) 70px; text-align: start; }
-.low__who { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.low__who > span { min-width: 0; }
-.task.low .task__r b { color: var(--text-main); font-size: 13px; }
-.task.out { text-align: start; }
-.task .ok { color: var(--success-text); }
-.task b { display: block; font-weight: 600; font-size: 13px; }
-.task small { display: block; font: 500 12px/1.4 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text-dim); }
-
-/* The three figures on top of the outages tab. */
-.inc-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-block-end: 14px; }
-.inc-sum .card { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
-.inc-sum b { font-size: 24px; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.inc-sum small { font: 500 12px/1.4 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text-dim); }
-@media (max-width: 900px) { .inc-sum { grid-template-columns: 1fr; } }
-
-/* One check, in the panel: when, what it answered, how fast, and how it went. */
-.chk { display: grid; grid-template-columns: 82px 72px minmax(0, 1fr); gap: 10px; padding: 7px 14px; border-block-start: 1px solid var(--card-border); font: 500 12px/1.4 var(--font-sans); font-variant-numeric: tabular-nums; }
-.chk:first-child { border-block-start: 0; }
-.chk .bad { color: var(--danger-text); }
-
-/* "Response" is a word, not three letters: its column is as wide as the word. */
-.unit__st .mrow { grid-template-columns: minmax(54px, auto) minmax(0, 1fr) auto; }
-
-
-
-
-
-
-/* Outages as a table: service, cause, when, how long, and whether it still is. */
-/* The cause keeps room for a long word, and "how long", short as a rule, gives way first. */
-.tbl--out .tr { grid-template-columns: 22px minmax(90px, 1fr) minmax(120px, 1.3fr) 118px minmax(64px, 180px) 76px; text-align: start; }
-.tbl--out-p .tr { grid-template-columns: 14px minmax(0, 1fr) 104px 168px; }
-.tbl--out .tr > .cell { white-space: nowrap; }
-/* The cause is a sentence and is read whole: cut short, a touch screen had no way to the rest of it. */
-.tbl--out-p .tr > .cell:nth-child(2), .tbl--out:not(.tbl--out-p) .tr > .cell:nth-child(3) { white-space: normal; }
-/* The shell hides two columns of its own tables on a narrow page; these columns are all needed. */
-.tbl--out .tr > :nth-child(3), .tbl--out .tr > :nth-child(6), .tbl--out .tr--h > :nth-child(3), .tbl--out .tr--h > :nth-child(6) { display: block; }
-.tbl--out .ok { color: var(--success-text); font-weight: 600; }
-/* On a phone a line has no room for five columns: it is two lines. The head (which would not line up with them) leaves,
-   and each fact reads for itself — "2 hours ago", "31 minutes", "Resolved". */
-@media (max-width: 700px) {
-    .tbl--out .tr--h { display: none; }
-    .tbl--out .tr { row-gap: 3px; }
-    .tbl--out .tr > .dot { grid-row: 1 / span 2; grid-column: 1; align-self: start; margin-block-start: 5px; }
-    .tbl--out .tr > .cell:not(:last-child), .tbl--out .tr > .nm { overflow: hidden; text-overflow: ellipsis; }
-    /* with the service: name · state, then cause · how long, then when */
-    .tbl--out:not(.tbl--out-p) .tr { grid-template-columns: 22px minmax(0, 1fr) auto; }
-    .tbl--out:not(.tbl--out-p) .tr > .face { grid-row: 1 / span 3; grid-column: 1; align-self: start; }
-    .tbl--out:not(.tbl--out-p) .tr > .dot { grid-row: 1 / span 3; }
-    .tbl--out:not(.tbl--out-p) .tr > :nth-child(2) { grid-area: 1 / 2; }
-    .tbl--out:not(.tbl--out-p) .tr > :nth-child(6) { grid-area: 1 / 3; justify-self: end; }
-    .tbl--out:not(.tbl--out-p) .tr > :nth-child(3) { grid-area: 2 / 2; }
-    .tbl--out:not(.tbl--out-p) .tr > :nth-child(5) { grid-area: 2 / 3; justify-self: end; }
-    .tbl--out:not(.tbl--out-p) .tr > :nth-child(4) { grid-area: 3 / 2 / 4 / 4; }
-    /* in the panel the cause is the name: cause · how long (or Down), then when */
-    .tbl--out-p .tr { grid-template-columns: 14px minmax(0, 1fr) auto; }
-    .tbl--out-p .tr > :nth-child(2) { grid-area: 1 / 2; color: var(--text-main); }
-    .tbl--out-p .tr > :nth-child(4) { grid-area: 1 / 3; justify-self: end; }
-    .tbl--out-p .tr > :nth-child(3) { grid-area: 2 / 2 / 3 / 4; }
-}
-
-/* The checks keep their columns, now named: when, how fast, and how it went. */
-@media (max-width: 700px) {
-    .chk { grid-template-columns: 74px 64px minmax(0, 1fr); column-gap: 8px; }
-}
-.chk--h { border-block-start: 0; padding-block: 8px; background: var(--surface-solid); font: 700 10px/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); }
-
-/* In the window and the panel the head of a table stays put while its lines scroll under it.
-   `clip`, not `hidden`: hidden would make the table the thing that scrolls, and a sticky head would stick to nothing. */
-.mdl__b .tbl, .mdl__b .tasks, .dr__b .tbl, .dr__b .tasks { overflow: clip; }
-.mdl__b .tr--h, .mdl__b .chk--h, .dr__b .tr--h, .dr__b .chk--h { position: sticky; inset-block-start: 0; z-index: 2; }
-
-/* The outages table by service: how many, how long, the last one and whether it is down now. */
-.tbl--svc .tr { grid-template-columns: 14px minmax(90px, 1fr) 100px 170px 150px 100px; text-align: start; }
-.tbl--svc .tr > :nth-child(3), .tbl--svc .tr > :nth-child(6), .tbl--svc .tr--h > :nth-child(3), .tbl--svc .tr--h > :nth-child(6) { display: block; }
-@media (max-width: 700px) {
-    .tbl--svc .tr--h { display: none; }
-    .tbl--svc .tr { grid-template-columns: 14px minmax(0, 1fr) auto; row-gap: 3px; }
-    .tbl--svc .tr > .dot { grid-row: 1 / span 2; align-self: start; margin-block-start: 5px; }
-    .tbl--svc .tr > :nth-child(2) { grid-area: 1 / 2; }
-    .tbl--svc .tr > :nth-child(3) { grid-area: 1 / 3; justify-self: end; }
-    .tbl--svc .tr > :nth-child(4) { grid-area: 2 / 2; }
-    .tbl--svc .tr > :nth-child(5) { grid-area: 2 / 3; justify-self: end; }
-    .tbl--svc .tr > :nth-child(6) { display: none; }
+@container body (max-width: 760px) {
+    .tbl--mon .tr { grid-template-columns: minmax(0, 1fr) 70px 80px; }
+    .tbl--mon .tr > :nth-child(5) { display: none; }
+    /* Three facts of an outage: who, for how long, and whether it is over. Why and when are in the service's panel. */
+    .tbl--out .tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+    .tbl--out .tr > :nth-child(3) { display: none; }
+    .tbl--out .tr > :nth-child(5) { display: block; }
+    .tl__r, .tl__x { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+    .tl__r { padding-block: 9px; }
+    .tl__t { grid-column: 1 / -1; order: 3; }
+    .tl__x > div { grid-column: 1 / -1; }
 }

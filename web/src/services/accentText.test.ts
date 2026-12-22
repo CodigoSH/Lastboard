@@ -97,8 +97,6 @@ describe('success as text', () => {
 
     test.each([
         ['infra/infra.css', /\.chip--ok \{ color: var\(--success-text\)/],
-        ['MonitorPage/MonitorPage.css', /\.task \.ok \{ color: var\(--success-text\)/],
-        ['MonitorPage/MonitorPage.css', /\.tbl--out \.ok \{ color: var\(--success-text\)/],
     ] as const)('the words of %s use it', (path, rule) => {
         expect(sheet(path)).toMatch(rule);
     });

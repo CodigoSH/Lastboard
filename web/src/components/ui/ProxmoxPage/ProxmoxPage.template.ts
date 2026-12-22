@@ -1,14 +1,14 @@
 import { escapeHtml } from '../../../services/escape';
 import type { PxGuest, PxHost } from '../../../services/proxmoxApi';
-import type { PxTask } from '../../../services/proxmoxTasks';
 import type { UnitGroup } from '../../../services/infraUnits';
 import {
     guestRam, type AttentionItem, type FleetNode, type FleetStore, type FleetTotals,
 } from '../../../services/proxmoxOverview';
-import { barHtml, boxHtml, bookmarkChipHtml, chartCardHtml, emptyHtml, FACE_NONE, faceHtml, icon, kpiHtml, meterLevel, viewSegHtml, type Level, type T } from '../infra/infra.template';
-
-export { faceHtml };
-import { typeLabel, type Fmt as TaskFmt } from './ProxmoxTasks.template';
+import {
+    amount, amountOf, attentionRowsHtml, bareHtml, barHtml, bookmarkMarkHtml, boxHtml, calmHtml, chartHtml, dotHtml, faceEditHtml, faceHtml, footHtml,
+    heroHtml, icon, kvHtml, levelDot, LINE_1, LINE_2, metersHtml, meterLevel, panelButtonHtml, panelHeadHtml, sayHtml, symbolHtml, techHtml, threeHtml,
+    type AttentionRow, type T, type Tone,
+} from '../infra/infra.template';
 
 export type { T };
 
@@ -28,30 +28,15 @@ export interface Fmt {
     pct: (n: number) => string;
     bytes: (n: number) => string;
     dec: (n: number) => string;
-    /** An uptime in words, in full and in short, for the one that fits. */
+    /** An uptime in words, in full and in short, for the place it goes in. */
     uptime: (sec: number) => { long: string; short: string };
 }
 
 const e = escapeHtml;
-const tech = (v: string): string => `<span class="tech" dir="ltr">${e(v)}</span>`;
-
-/** An uptime that is written in full where there is room and in short where there is not: the page picks, by measuring. */
-export function uptimeHtml(fmt: Fmt, sec: number): string {
-    const u = fmt.uptime(sec);
-    return `<span data-uptime-long="${e(u.long)}" data-uptime-short="${e(u.short)}">${e(u.long)}</span>`;
-}
-
-// ── The header ─────────────────────────────────────────────────────────────
-
-/** "6/9 running · 3 stopped · 2 warnings" — the line under the page's name. */
-export function summaryHtml(tt: FleetTotals, t: T, fmt: Fmt): string {
-    const parts = [
-        `<span><i class="dot dot--ok"></i><b>${e(fmt.num(tt.running))}</b>/${e(fmt.num(tt.guests))} ${e(t('infra.filter_up').toLowerCase())}</span>`,
-        `<span>${e(t('infra.filter_off'))}: <b>${e(fmt.num(tt.stopped))}</b></span>`,
-    ];
-    if (tt.attention) parts.push(`<span><i class="dot dot--bad"></i>${e(t('infra.filter_warn'))}: <b>${e(fmt.num(tt.attention))}</b></span>`);
-    return parts.join('');
-}
+const cap = (w: string): string => w.charAt(0).toUpperCase() + w.slice(1);
+const cpuWord = (t: T) => t('widget.telemetry.cpu');
+const ramWord = (t: T) => t('widget.telemetry.ram');
+const threads = (n: number, t: T, fmt: Fmt): string => `${cap(t('proxmox.threads'))}: ${fmt.num(n)}`;
 
 // ── Overview ───────────────────────────────────────────────────────────────
 
@@ -64,148 +49,113 @@ export interface OverviewData {
     cpuSpark: number[];
     /** The memory curve, for the miniature beside the figure. */
     memSpark: number[];
-    /** The chart, already drawn, or '' while there is none. */
-    chart: string;
-    latest: { tasks: PxTask[]; where: string } | null;
-    /** The ranges the history can be read over, and the one chosen. */
-    ranges: { id: string; label: string }[];
-    range: string;
+    /** Whether there is a curve to draw yet. */
+    chart: boolean;
+    /** The chooser of the range, drawn. */
+    ranges: string;
+    /** Whether the latest tasks are offered: a token that may not read them has no box. */
+    tasks: boolean;
+    faceOf: (hostId: string, vmid: number) => string;
 }
 
-/** The sentence under an item of the attention list. */
-export function reasonText(a: AttentionItem, t: T, fmt: Fmt): string {
+/** What an item of the attention list says: its headline and the line under it. */
+export function reasonText(a: AttentionItem, stores: FleetStore[], t: T, fmt: Fmt): { title: string; note: string } {
+    const name = { name: a.title };
     switch (a.reason) {
-        case 'outage': return `${t('proxmox.stopped_breaks')} ${a.link ?? ''}`.trim();
-        case 'cpu': return `${t('widget.telemetry.cpu')} ${fmt.pct(a.value)}`;
-        case 'mem': return `${t('widget.telemetry.ram')} ${fmt.pct(a.value)}`;
-        case 'node_cpu': return `${t('widget.telemetry.cpu')} ${fmt.pct(a.value)}`;
-        case 'node_mem': return `${t('widget.telemetry.ram')} ${fmt.pct(a.value)}`;
-        case 'node_disk': return `${t('widget.proxmox.disk')} ${fmt.pct(a.value)}`;
-        case 'store_full': return `${t('proxmox.storage')} ${fmt.pct(a.value)}`;
-        default: return t(a.error || 'proxmox.connection_error');
+        case 'outage': return { title: t('infra.is_stopped', name), note: t('infra.bookmark_down', { bookmark: a.link ?? '' }) };
+        case 'cpu': case 'node_cpu': return { title: t('infra.tight_cpu', name), note: `${cpuWord(t)}: ${fmt.pct(a.value)}` };
+        case 'mem': case 'node_mem': return { title: t('infra.tight_mem', name), note: `${ramWord(t)}: ${fmt.pct(a.value)}` };
+        case 'node_disk': return { title: t('infra.almost_full', name), note: `${t('widget.proxmox.disk')}: ${fmt.pct(a.value)}` };
+        case 'store_full': {
+            const s = stores.find(x => x.hostId === a.hostId && x.name === a.ref);
+            return { title: t('infra.almost_full', name), note: `${t('infra.in_use', { value: fmt.pct(a.value) })}${s ? ` · ${t('infra.free', { value: fmt.bytes(Math.max(0, s.total - s.used)) })}` : ''}` };
+        }
+        default: return { title: t('monitorpage.att_down', name), note: t(a.error || 'proxmox.connection_error') };
     }
 }
 
-export function attentionHtml(items: AttentionItem[], showHost: boolean, t: T, fmt: Fmt): string {
-    if (!items.length) return `<div class="allok">${icon('check', 22)}<span>${e(t('infra.all_ok'))}</span></div>`;
-    return `<div class="attn">${items.map(a => `<button type="button" class="attn__row" data-go="${e(a.kind)}" data-host="${e(a.hostId)}" data-ref="${e(a.ref)}">
-        <span class="dot dot--${a.tone}"></span>
-        <span class="attn__t"><b>${e(a.title)}</b><span>${e(reasonText(a, t, fmt))}${showHost && a.kind !== 'host' ? ` · ${e(a.hostName)}` : ''}</span></span>
-        ${icon('chevR', 15)}
-    </button>`).join('')}</div>`;
+const goAttrs = (a: AttentionItem): string => `data-go="${e(a.kind)}" data-host="${e(a.hostId)}" data-ref="${e(a.ref)}"`;
+/** The button that goes with what the page opens on. A host that does not answer has nothing to open. */
+const VIEW_KEY = { guest: 'proxmoxpage.view_machine', node: 'proxmoxpage.view_node', store: 'infra.view_storage' } as const;
+
+function attentionRows(o: OverviewData, t: T, fmt: Fmt): AttentionRow[] {
+    return o.attention.map(a => {
+        const said = reasonText(a, o.stores, t, fmt);
+        const face = a.kind === 'guest' ? faceHtml(o.faceOf(a.hostId, Number(a.ref))) : symbolHtml(a.kind === 'store' ? 'disk' : 'server');
+        return { face, title: said.title, note: `${said.note}${o.hosts.length > 1 && a.kind !== 'host' ? ` · ${a.hostName}` : ''}`, tone: a.tone, attrs: goAttrs(a) };
+    });
 }
 
-const nodeLevel = (n: FleetNode): Level => meterLevel(Math.max(n.cpu, n.mem, n.disk));
-const DOT: Record<Level, string> = { ok: 'dot--ok', warn: 'dot--warn', bad: 'dot--bad' };
-
-const meter = (label: string, percent: number, fmt: Fmt): string =>
-    `<div class="mrow"><span>${e(label)}</span>${barHtml(percent)}<b>${e(fmt.pct(percent))}</b></div>`;
-
-const cap = (w: string): string => w.charAt(0).toUpperCase() + w.slice(1);
-
-/** "Cores: 8 · Threads: 16" — a label and its figure, so it reads the same for one as for many. */
-function coresThreads(cores: number, threads: number, t: T, fmt: Fmt): string {
-    const th = `${cap(t('proxmox.threads'))}: ${fmt.num(threads)}`;
-    return cores > 0 ? `${cap(t('proxmox.cores'))}: ${fmt.num(cores)} · ${th}` : th;
+/** A node as a row: its name, where it is and its three loads. */
+export function nodeRowHtml(n: FleetNode, showHost: boolean, t: T, fmt: Fmt): string {
+    return `<button type="button" class="row row--meters" data-go="node" data-host="${e(n.hostId)}" data-ref="${e(n.name)}">${levelDot(Math.max(n.cpu, n.mem, n.disk))}
+        <span class="row__t"><b>${e(n.name)}</b><span>${showHost ? `${e(n.hostName)} · ` : ''}${e(threads(n.threads, t, fmt))}</span></span>
+        ${metersHtml([[cpuWord(t), n.cpu], [ramWord(t), n.mem], [t('widget.proxmox.disk'), n.disk]].map(([label, percent]) => ({ label: label as string, percent: percent as number, text: fmt.pct(percent as number) })))}</button>`;
 }
 
-/** A node as a card: its name, what it is made of and its three loads. */
-export function nodeCardHtml(n: FleetNode, showHost: boolean, t: T, fmt: Fmt): string {
-    // One line: what it is made of, and how long it has been on.
-    const made = n.cores > 0
-        ? `${e(coresThreads(n.cores, n.threads, t, fmt))}`
-        : `${e(coresThreads(0, n.threads, t, fmt))}`;
-    return `<button type="button" class="card card--btn unit" data-go="node" data-host="${e(n.hostId)}" data-ref="${e(n.name)}">
-        <div class="unit__h"><span class="dot ${DOT[nodeLevel(n)]}"></span><span class="unit__n">${e(n.name)}</span>${showHost ? `<span class="unit__tail"><span class="chip">${e(n.hostName)}</span></span>` : ''}</div>
-        <div class="unit__sub unit__sub--split"><span>${made}</span><span class="fit" title="${e(t('proxmox.uptime'))}">${icon('clock', 12)}${uptimeHtml(fmt, n.uptime)}</span></div>
-        <div class="unit__m">${meter(t('widget.telemetry.cpu'), n.cpu, fmt)}${meter(t('widget.telemetry.ram'), n.mem, fmt)}${meter(t('widget.proxmox.disk'), n.disk, fmt)}</div>
-    </button>`;
-}
+const storeAttrs = (s: FleetStore): string => `data-go="store" data-host="${e(s.hostId)}" data-ref="${e(s.name)}" data-node="${e(s.node)}"`;
+const pctHtml = (percent: number, fmt: Fmt): string => {
+    const l = meterLevel(percent);
+    return `<b${l === 'ok' ? '' : ` class="t-${l}"`}>${e(fmt.pct(percent))}</b>`;
+};
+const freeText = (s: FleetStore, t: T, fmt: Fmt): string => t('infra.free', { value: fmt.bytes(Math.max(0, s.total - s.used)) });
 
-/** A store as a row of a card: its name and kind, how full it is, and the figures. */
+/** A store in the overview: how full, and what is left. */
 export function storeRowHtml(s: FleetStore, showHost: boolean, t: T, fmt: Fmt): string {
-    return `<button type="button" class="task task--store" data-go="store" data-host="${e(s.hostId)}" data-ref="${e(s.name)}" data-node="${e(s.node)}">
-        <span class="task__main"><b>${e(s.name)}</b><small>${e(s.kind)}${s.shared ? ' · ' + e(t('proxmoxpage.shared')) : ''}${showHost ? ' · ' + e(s.hostName) : ''}</small></span>
-        <span class="task__bar">${barHtml(s.percent)}</span>
-        <span class="task__r"><b>${e(fmt.pct(s.percent))}</b><br>${e(fmt.bytes(s.used))} / ${e(fmt.bytes(s.total))}</span>
-    </button>`;
+    return `<button type="button" class="row row--meters" ${storeAttrs(s)}><span class="row__t"><b>${e(s.name)}</b><span>${showHost ? `${e(s.hostName)} · ` : ''}${e(s.kind)}</span></span>
+        <span class="wide">${barHtml(s.percent)}</span><span class="row__r row__r--m">${pctHtml(s.percent, fmt)}${e(freeText(s, t, fmt))}</span></button>`;
 }
 
-/** A store as a card: how full it is as a bar, the figures under it, and where it lives. */
-export function storeCardHtml(s: FleetStore, showHost: boolean, t: T, fmt: Fmt): string {
-    return `<button type="button" class="card card--btn unit unit--store" data-go="store" data-host="${e(s.hostId)}" data-ref="${e(s.name)}" data-node="${e(s.node)}">
-        <div class="unit__h"><span class="dot ${DOT[meterLevel(s.percent)]}"></span><span class="unit__n" title="${e(s.name)}">${e(s.name)}</span><span class="unit__tail"><span class="chip">${e(s.kind)}</span></span></div>
-        <div class="unit__sub">${e(s.node)}${s.shared ? ` · ${e(t('proxmoxpage.shared'))}` : ''}${showHost ? ` · ${e(s.hostName)}` : ''}</div>
-        <div class="unit__m"><div class="mrow mrow--bare">${barHtml(s.percent)}<b>${e(fmt.pct(s.percent))}</b></div><div class="unit__sub unit__sub--split"><span>${e(fmt.bytes(s.used))} / ${e(fmt.bytes(s.total))}</span><span>${e(fmt.bytes(Math.max(0, s.total - s.used)))}</span></div></div>
-    </button>`;
+/** A store in its own tab, with room for the amounts. */
+export function storeWideHtml(s: FleetStore, t: T, fmt: Fmt): string {
+    return `<button type="button" class="row row--meters" ${storeAttrs(s)}>${levelDot(s.percent)}<span class="row__t"><b>${e(s.name)}</b><span>${e(s.kind)} · ${e(s.shared ? t('proxmoxpage.shared') : s.node)}</span></span>
+        <span class="wide wide--2">${barHtml(s.percent)}</span><span class="row__r row__r--l"><b>${e(`${fmt.bytes(s.used)} ${t('dockerpage.of_limit', { limit: fmt.bytes(s.total) })}`)}</b>${e(freeText(s, t, fmt))}</span>
+        <span class="row__r row__r--s">${pctHtml(s.percent, fmt)}</span></button>`;
 }
 
-function latestTasksHtml(latest: NonNullable<OverviewData['latest']>, t: T, tfmt: TaskFmt): string {
-    if (!latest.tasks.length) return `<div class="card"><div class="chart__empty">${e(t('proxmox.tasks_empty'))}</div></div>`;
-    const tone = { ok: 'ok', error: 'bad', warning: 'warn', running: 'warn' } as const;
-    return `<div class="card tasks">${latest.tasks.slice(0, 5).map(k => `<div class="task">
-        <span class="dot dot--${tone[k.state]}${k.state === 'running' ? ' dot--pulse' : ''}"></span>
-        <span class="task__main"><b>${e(typeLabel(k.type, t))}${k.id ? ` ${tech(k.id)}` : ''}</b><small>${tech(k.user)} · ${e(tfmt.time(k.start))}${k.message ? ` · <span class="why why--${k.state}">${e(k.message)}</span>` : ''}</small></span>
-        <span class="task__r">${k.end ? e(tfmt.span(Math.max(0, k.end - k.start))) : e(t('proxmox.task_state_running'))}</span></div>`).join('')}</div>`;
-}
-
-export function overviewHtml(o: OverviewData, t: T, fmt: Fmt, tfmt: TaskFmt): string {
+export function overviewHtml(o: OverviewData, t: T, fmt: Fmt): string {
     const tt = o.totals;
-    const runningPct = tt.guests ? (tt.running / tt.guests) * 100 : 0;
-    const memPct = tt.memTotal > 0 ? (tt.memUsed / tt.memTotal) * 100 : 0;
-    const ringLevel: Level = tt.outages ? 'bad' : tt.stopped ? 'warn' : 'ok';
-    const worst = tt.worstStore;
     const showHost = o.hosts.length > 1;
+    const share = (used: number, total: number) => (total > 0 ? (used / total) * 100 : 0);
+    const of = (limit: string) => t('dockerpage.of_limit', { limit });
+    const memPct = share(tt.memUsed, tt.memTotal);
+    const storePct = share(tt.storeUsed, tt.storeTotal);
+    const rows = attentionRows(o, t, fmt);
+    const first = o.attention[0];
+    const more = rows.length > 1 ? ` · ${t('infra.filter_warn')}: ${fmt.num(rows.length)}` : '';
 
-    const kpis = [
-        kpiHtml({
-            label: t('proxmox.machines'), icon: 'server', value: fmt.num(tt.running), unit: `/ ${fmt.num(tt.guests)}`,
-            ring: { percent: runningPct, level: ringLevel, label: `${fmt.num(Math.round(runningPct))}%` },
-            chips: [
-                { text: `● ${t('infra.filter_up')}: ${fmt.num(tt.running)}`, tone: 'ok' },
-                ...(tt.stopped ? [{ text: `${t('infra.filter_off')}: ${fmt.num(tt.stopped)}`, tone: '' as const }] : []),
-                { text: `LXC: ${fmt.num(tt.lxc)}` }, { text: `VM: ${fmt.num(tt.vm)}` },
-            ],
-        }),
-        kpiHtml({
-            label: t('widget.telemetry.cpu'), icon: 'cpu', value: fmt.num(Math.round(tt.cpu)), unit: '%', bar: tt.cpu, spark: o.cpuSpark, sparkTone: meterLevel(tt.cpu),
-            sub: [`${t('proxmox.nodes')}: ${fmt.num(tt.nodes)}`, coresThreads(tt.cores, tt.threads, t, fmt)],
-        }),
-        kpiHtml({
-            label: t('widget.telemetry.ram'), icon: 'mem', value: tt.memTotal ? fmt.bytes(tt.memUsed) : '—', unit: tt.memTotal ? `/ ${fmt.bytes(tt.memTotal)}` : undefined,
-            bar: tt.memTotal ? memPct : undefined, spark: o.memSpark, sparkTone: meterLevel(memPct),
-            sub: tt.memTotal ? [`${fmt.pct(memPct)} ${t('proxmox.used').toLowerCase()}`, `${t('widget.api.label.freespace')}: ${fmt.bytes(tt.memTotal - tt.memUsed)}`] : undefined,
-        }),
-        kpiHtml({
-            label: t('proxmox.storage'), icon: 'disk', value: worst ? fmt.num(Math.round(worst.percent)) : '—', unit: worst ? `% · ${worst.name}` : undefined,
-            bar: worst ? worst.percent : undefined,
-            sub: worst ? [`${t('proxmox.storage')}: ${fmt.num(tt.storeCount)}`, `${t('widget.api.label.freespace')}: ${fmt.bytes(tt.storeFree)}`] : undefined,
-        }),
-    ].join('');
+    const hero = heroHtml(first ? {
+        icon: 'server', tone: first.tone, title: rows[0].title, note: rows[0].note + more,
+        button: first.kind === 'host' ? undefined : { label: t(VIEW_KEY[first.kind]), attrs: goAttrs(first) },
+    } : { icon: 'server', tone: 'ok', title: t('infra.hero_ok'), note: t('proxmoxpage.hero_ok_note') }, [
+        {
+            label: t('proxmox.machines'), value: fmt.num(tt.running), unit: of(fmt.num(tt.guests)), bar: share(tt.running, tt.guests), barLevel: 'ok',
+            sub: [`LXC: ${fmt.num(tt.lxc)} · VM: ${fmt.num(tt.vm)}`, `${t('proxmox.stopped_count')}: ${fmt.num(tt.stopped)}`],
+        },
+        {
+            label: cpuWord(t), value: fmt.num(Math.round(tt.cpu)), unit: '%', bar: tt.cpu, spark: o.cpuSpark,
+            sub: [`${t('proxmox.nodes')}: ${fmt.num(tt.nodes)}`, threads(tt.threads, t, fmt)],
+        },
+        tt.memTotal ? {
+            label: ramWord(t), ...amountOf(fmt.bytes(tt.memUsed), fmt.bytes(tt.memTotal), of), bar: memPct, spark: o.memSpark,
+            sub: [t('infra.in_use', { value: fmt.pct(memPct) }), t('infra.free', { value: fmt.bytes(tt.memTotal - tt.memUsed) })],
+        } : { label: ramWord(t), value: '—' },
+        tt.storeTotal ? {
+            label: t('proxmox.storage'), ...amountOf(fmt.bytes(tt.storeUsed), fmt.bytes(tt.storeTotal), of), bar: storePct,
+            sub: [t('infra.in_use', { value: fmt.pct(storePct) }), t('infra.free', { value: fmt.bytes(tt.storeTotal - tt.storeUsed) })],
+        } : { label: t('proxmox.storage'), value: '—' },
+    ]);
 
-    const seg = `<div class="seg seg--text" role="group">${o.ranges.map(r => `<button type="button" data-range="${e(r.id)}" aria-pressed="${r.id === o.range}">${e(r.label)}</button>`).join('')}</div>`;
-    const chart = chartCardHtml(t('proxmoxpage.history'),
-        [{ name: t('widget.telemetry.cpu'), color: 'var(--ok)' }, { name: t('widget.telemetry.ram'), color: 'var(--warn)' }], seg, o.chart, t('dockerpage.collecting'));
+    const nodes = o.nodes.length ? o.nodes.map(n => nodeRowHtml(n, showHost, t, fmt)).join('') : calmHtml(t(o.hosts.length ? 'dockerpage.none' : 'proxmox.not_configured'));
+    const fullest = o.stores.toSorted((a, b) => b.percent - a.percent).slice(0, 4);
+    const stores = fullest.length
+        ? boxHtml(t('proxmox.storage'), fullest.map(s => storeRowHtml(s, showHost, t, fmt)).join(''), footHtml('', t('infra.view_storage'), 'data-totab="storage"'))
+        : boxHtml(t('proxmox.storage'), calmHtml(t('dockerpage.none')));
+    const chart = chartHtml('fleet', [{ name: cpuWord(t), color: LINE_1 }, { name: ramWord(t), color: LINE_2 }], o.ranges, o.chart, t('dockerpage.collecting'));
 
-    const nodes = o.nodes.length ? `<div class="cards">${o.nodes.map(n => nodeCardHtml(n, showHost, t, fmt)).join('')}</div>` : `<div class="chart__empty">${e(t(o.hosts.length ? 'dockerpage.none' : 'proxmox.not_configured'))}</div>`;
-    const stores = o.stores.length
-        ? `<div class="card tasks">${o.stores.toSorted((a, b) => b.percent - a.percent).slice(0, 5).map(s => storeRowHtml(s, showHost, t, fmt)).join('')}</div>`
-        : `<div class="card"><div class="chart__empty">${e(t('dockerpage.none'))}</div></div>`;
-    const hosts = showHost
-        ? boxHtml(t('proxmox.hypervisors'), `<div class="cards">${o.hosts.map(h => {
-            const shape = h.error ? t(h.error) : h.cluster ? `${t('proxmox.cluster')} · ${fmt.num(h.nodes.length)}` : t('proxmox.single_node');
-            const up = (h.guests || []).filter(g => g.running).length;
-            return `<article class="card unit"><div class="unit__h"><span class="dot ${h.error ? 'dot--bad' : 'dot--ok'}"></span><span class="unit__n">${e(h.name)}</span></div>
-                <div class="unit__sub"><span>${e(shape)}</span></div>
-                ${h.error ? '' : `<div class="kpi__sub"><span>${e(fmt.num(up))}/${e(fmt.num((h.guests || []).length))} ${e(t('infra.filter_up').toLowerCase())}</span></div>`}</article>`;
-        }).join('')}</div>`, fmt.num(o.hosts.length))
-        : '';
-
-    return `<div class="kpis">${kpis}</div>
-        <div class="grid g-main" style="margin-block-start:26px">${chart}${boxHtml(t('dockerpage.attention'), attentionHtml(o.attention, showHost, t, fmt))}</div>
-        ${boxHtml(t('proxmox.nodes'), nodes, fmt.num(o.nodes.length))}
-        <div class="grid g-2">${boxHtml(t('proxmox.storage'), stores, t('proxmoxpage.by_use'))}${o.latest ? boxHtml(t('proxmoxpage.latest_tasks'), latestTasksHtml(o.latest, t, tfmt), o.latest.where) : ''}</div>
-        ${hosts}`;
+    return `${hero}<div class="cols">${boxHtml(t('proxmox.nodes'), nodes)}${boxHtml(t('dockerpage.attention'), attentionRowsHtml(rows, t))}</div>
+        <div class="cols">${boxHtml(t('infra.usage'), chart)}${stores}</div>
+        ${o.tasks ? boxHtml(t('proxmoxpage.latest_tasks'), '<div id="ov-tasks"></div>', footHtml('', t('monitorpage.view_all'), 'data-totab="tasks"')) : ''}`;
 }
 
 // ── The inventory of machines ──────────────────────────────────────────────
@@ -223,47 +173,35 @@ export interface GuestView {
     selected: boolean;
 }
 
-const dotTone = (v: GuestView): 'ok' | 'warn' | 'bad' | '' =>
+const dotTone = (v: GuestView): Tone | '' =>
     !v.guest.running ? (v.link ? 'bad' : '') : v.guest.cpu >= 90 ? 'warn' : 'ok';
 /** Stopped on purpose is dimmed; stopped with a bookmark that depends on it is not: that one is to be seen. */
 const offClass = (v: GuestView): string => (v.guest.running ? '' : v.link ? ' is-bad' : ' is-off');
-const dotOf = (v: GuestView): string => { const tone = dotTone(v); return `<span class="dot${tone ? ' dot--' + tone : ''}"></span>`; };
-/** The state as a coloured dot; its words are what the pointer brings up. */
-export function stateDot(tone: 'ok' | 'warn' | 'bad' | '', label: string): string {
-    return `<span class="dot state-dot${tone ? ' dot--' + tone : ''}" role="img" tabindex="0" title="${e(label)}" aria-label="${e(label)}"></span>`;
-}
-
+const stateWord = (g: PxGuest, t: T): string => cap(t(g.running ? 'docker.state_running' : 'docker.state_stopped'));
 const kindText = (g: PxGuest): string => `${g.kind === 'lxc' ? 'LXC' : 'VM'} ${g.vmid}`;
+const whereText = (v: GuestView): string => `${kindText(v.guest)} · ${v.guest.node}${v.showHost ? ` · ${v.hostName}` : ''}`;
 const attrs = (v: GuestView): string => `data-host="${e(v.hostId)}" data-vmid="${v.guest.vmid}"`;
-const bookmarkChip = (v: GuestView, t: T): string => bookmarkChipHtml(v.link, t('infra.no_bookmark'));
-const ramPct = guestRam;
+const offText = (v: GuestView, t: T): string => `${stateWord(v.guest, t)}${v.link ? ` · ${t('infra.bookmark_down', { bookmark: v.link })}` : ''}`;
 
 export function cardHtml(v: GuestView, t: T, fmt: Fmt): string {
     const g = v.guest;
-    const meters = g.running
-        ? `<div class="unit__m">
-            <div class="mrow"><span>CPU</span>${barHtml(g.cpu)}<b>${e(fmt.pct(g.cpu))}</b></div>
-            <div class="mrow"><span>RAM</span>${barHtml(ramPct(g))}<b>${e(fmt.bytes(g.mem))}</b></div></div>`
-        : `<div class="unit__off">${e(t('docker.state_stopped'))}${v.link ? ` · ${e(t('proxmox.stopped_breaks'))} ${e(v.link)}` : ''}</div>`;
-    return `<button type="button" class="card card--btn unit${offClass(v)}${v.selected ? ' is-sel' : ''}" ${attrs(v)}>
-        <div class="unit__h">${faceHtml(v.face)}<span class="unit__n">${e(g.name) || '—'}</span><span class="unit__tail">${bookmarkChip(v, t)}${dotOf(v)}</span></div>
-        <div class="unit__sub">${tech(kindText(g))}<span>· ${e(g.node)}</span>${v.showHost ? `<span>· ${e(v.hostName)}</span>` : ''}</div>
-        ${meters}
-    </button>`;
+    const body = g.running
+        ? `<span class="ln">CPU ${barHtml(g.cpu)}<b>${e(fmt.pct(g.cpu))}</b></span><span class="ln">RAM ${barHtml(guestRam(g))}<b>${e(fmt.bytes(g.mem))}</b></span>`
+        : `<span class="unit__off${v.link ? ' t-bad' : ''}">${e(offText(v, t))}</span>`;
+    return `<button type="button" class="unit${offClass(v)}${v.selected ? ' is-sel' : ''}" ${attrs(v)}><span class="unit__h">${faceHtml(v.face)}<span class="unit__t"><b class="cut" title="${e(g.name)}">${e(g.name) || '—'}</b><small class="cut" title="${e(whereText(v))}">${e(whereText(v))}</small></span>${bookmarkMarkHtml(v.link, t)}${dotHtml(dotTone(v))}</span>
+        <span class="unit__b">${body}</span></button>`;
 }
 
 export function rowHtml(v: GuestView, t: T, fmt: Fmt): string {
     const g = v.guest;
-    return `<button type="button" class="tr${offClass(v)}${v.selected ? ' is-sel' : ''}" ${attrs(v)}>
-        ${dotOf(v)}<span class="nm">${faceHtml(v.face)} ${e(g.name) || '—'}${v.showHost ? ` <span class="dim">· ${e(v.hostName)}</span>` : ''}</span>
-        <span class="cell tech" dir="ltr">${e(kindText(g))} · ${e(g.node)}</span>
-        <span class="cell">${e(t(g.running ? 'docker.state_running' : 'docker.state_stopped'))}</span>
-        <span class="cell">${g.running ? e(fmt.pct(g.cpu)) : '—'}</span><span class="cell">${g.running ? e(fmt.bytes(g.mem)) : '—'}</span>
-    </button>`;
+    const loads = g.running
+        ? `<span class="mv">${barHtml(g.cpu)}<b>${e(fmt.pct(g.cpu))}</b></span><span class="mv">${barHtml(guestRam(g))}<b>${e(fmt.bytes(g.mem))}</b></span>`
+        : `<span class="two ${v.link ? 't-bad' : 'dim'}">${e(offText(v, t))}</span>`;
+    return `<button type="button" class="tr${offClass(v)}${v.selected ? ' is-sel' : ''}" ${attrs(v)}><span class="nm">${dotHtml(dotTone(v))}${faceHtml(v.face, 'sm')}<span class="cut">${e(g.name) || '—'}</span></span><span class="dim">${e(whereText(v))}</span>${loads}<span>${bookmarkMarkHtml(v.link, t)}</span></button>`;
 }
 
 export function listHeadHtml(t: T): string {
-    return `<div class="tr tr--h" aria-hidden="true"><span></span><span>${e(t('infra.col_name'))}</span><span>${e(t('proxmoxpage.col_where'))}</span><span>${e(t('dockerpage.state'))}</span><span>CPU</span><span>RAM</span></div>`;
+    return `<div class="tr tr--h" aria-hidden="true"><span>${e(t('infra.col_name'))}</span><span>${e(t('proxmoxpage.col_where'))}</span><span>CPU</span><span>RAM</span><span></span></div>`;
 }
 
 /** The inventory: groups of cards or rows. `viewOf` turns a unit id back into what it draws. */
@@ -279,7 +217,8 @@ export function inventoryHtml(groups: UnitGroup[], view: 'cards' | 'list', viewO
     }).join('');
 }
 
-export const noMatchHtml = (t: T, filtered: boolean): string => emptyHtml(t(filtered ? 'dockerpage.no_match' : 'widget.proxmox.empty'));
+export const noMatchHtml = (t: T, filtered: boolean): string =>
+    bareHtml(filtered ? calmHtml(t('infra.no_match'), t('infra.no_match_note')) : calmHtml(t('widget.proxmox.empty')));
 
 /** A hypervisor that did not answer, in its own words. */
 export function hostErrorHtml(key: string, hostName: string, t: T): string {
@@ -288,25 +227,21 @@ export function hostErrorHtml(key: string, hostName: string, t: T): string {
 
 // ── Storage ────────────────────────────────────────────────────────────────
 
-export function storageTabHtml(stores: FleetStore[], showHost: boolean, t: T, fmt: Fmt, view: 'cards' | 'list' = 'cards'): string {
-    if (!stores.length) return emptyHtml(t('dockerpage.none'));
-    const order = [...new Set(stores.map(s => s.hostId))];
-    const tools = `<div class="tools"><span class="pspacer"></span>${viewSegHtml(view, t)}</div>`;
-    return tools + order.map(id => {
+/** A box for each hypervisor, with its stores from the fullest to the emptiest. */
+export function storageTabHtml(stores: FleetStore[], t: T, fmt: Fmt): string {
+    if (!stores.length) return bareHtml(calmHtml(t('dockerpage.none')));
+    return [...new Set(stores.map(s => s.hostId))].map((id, i) => {
         const mine = stores.filter(s => s.hostId === id).sort((a, b) => b.percent - a.percent);
-        const body = view === 'cards'
-            ? `<div class="cards">${mine.map(s => storeCardHtml(s, false, t, fmt)).join('')}</div>`
-            : `<div class="card tasks">${mine.map(s => storeRowHtml(s, false, t, fmt)).join('')}</div>`;
-        return boxHtml(mine[0].hostName, body, showHost ? fmt.num(mine.length) : '');
+        return boxHtml(mine[0].hostName, mine.map(s => storeWideHtml(s, t, fmt)).join(''), '', i ? '' : 'box--first');
     }).join('');
 }
 
-// ── The drawer ─────────────────────────────────────────────────────────────
+// ── The side panel ─────────────────────────────────────────────────────────
 
 export interface GuestDrawer {
     view: GuestView;
     hostName: string;
-    /** The two charts, drawn, or '' while the history has not arrived. */
+    /** The history in its box, drawn, or '' while it has not arrived. */
     chart: string;
     canPower: boolean;
     busy: boolean;
@@ -317,94 +252,99 @@ export interface GuestDrawer {
 
 export function guestHeadHtml(d: GuestDrawer, t: T): string {
     const g = d.view.guest;
-    const kind = t(g.kind === 'lxc' ? 'proxmox.container' : 'proxmox.vm');
-    return `<div class="dr__t">
-            <button type="button" class="face face--edit" data-icon="${g.vmid}" title="${e(t('proxmox.icon_set'))}" aria-label="${e(t('proxmox.icon_set'))}">${d.view.face ? `<img src="${e(d.view.face)}" alt="">` : FACE_NONE}<span class="face__pen">${icon('pen', 11)}</span></button>
-            <h2 title="${e(g.name)}">${e(g.name) || '—'}</h2>${bookmarkChip(d.view, t)}
-            <button type="button" class="ibtn" id="dr-close" aria-label="${e(t('general.close'))}" title="${e(t('general.close'))}">${icon('x', 16)}</button></div>
-        <div class="dr__chips">${stateDot(dotTone(d.view), t(g.running ? 'docker.state_running' : 'docker.state_stopped'))}
-            <span class="chip">${e(kind)} ${tech(String(g.vmid))}</span><span class="chip">${e(g.node)}</span>${d.view.showHost ? `<span class="chip">${e(d.hostName)}</span>` : ''}</div>`;
+    return panelHeadHtml({
+        face: faceEditHtml(d.view.face, `data-icon="${g.vmid}"`, t), name: g.name, tone: dotTone(d.view),
+        line: `${stateWord(g, t)} · ${whereText(d.view)}`, bookmark: d.bookmarkUrl ? { url: d.bookmarkUrl, label: d.view.link } : undefined,
+    }, t);
 }
 
-const fact = (k: string, v: string, wide = false): string => `<div class="fact${wide ? ' fact--w' : ''}"><span class="lbl">${e(k)}</span><div>${v}</div></div>`;
+/** An uptime as a figure: in words when they are few, and in short when they are not. */
+const upFig = (fmt: Fmt, sec: number): string => { const u = fmt.uptime(sec); return u.long.length <= 8 ? u.long : u.short; };
 
 export function guestSummaryHtml(d: GuestDrawer, t: T, fmt: Fmt): string {
     const g = d.view.guest;
-    const warn = !g.running && d.view.link
-        ? `<div class="err" role="alert">${icon('alert', 18)}<span><b>${e(t('proxmox.stopped_title'))}</b> · ${e(t('proxmox.stopped_breaks'))} <em>${e(d.view.link)}</em></span></div>`
-        : '';
-    const live = g.running
-        ? `<div class="live3">
-            <div class="card"><span class="lbl">CPU</span><b>${e(fmt.pct(g.cpu))}</b>${barHtml(g.cpu)}</div>
-            <div class="card"><span class="lbl">RAM</span><b>${e(fmt.bytes(g.mem))}</b>${barHtml(ramPct(g))}</div>
-            <div class="card"><span class="lbl">${e(t('proxmox.uptime'))}</span><b class="fit">${uptimeHtml(fmt, d.uptime)}</b></div></div>`
-        : '';
-    const facts = [
-        fact(t('proxmox.state'), e(t(g.running ? 'docker.state_running' : 'docker.state_stopped'))),
-        fact(t('widget.api.extra_node'), tech(g.node)),
-        g.running && g.mem_total > 0 ? fact(t('widget.telemetry.ram'), e(`${fmt.bytes(g.mem)} / ${fmt.bytes(g.mem_total)}`)) : '',
-        fact(t('proxmox.bookmark'), d.view.link ? e(d.view.link) : '—'),
-    ].join('');
-    return `${warn}${live}${d.chart}<div class="facts">${facts}</div>`;
+    const top = g.running
+        ? threeHtml([
+            { label: 'CPU', ...amount(fmt.pct(g.cpu)), bar: g.cpu },
+            { label: 'RAM', ...amount(fmt.bytes(g.mem)), bar: guestRam(g) },
+            { label: t('proxmox.uptime'), ...amount(upFig(fmt, d.uptime)) },
+        ])
+        : sayHtml(d.view.link ? 'bad' : 'warn', t('proxmoxpage.stopped_note') + (d.view.link ? ` · ${t('infra.bookmark_down', { bookmark: d.view.link })}` : ''));
+    const known = g.running && g.mem_total > 0;
+    return `${top}${d.chart}${boxHtml(t('proxmoxpage.details'), kvHtml([
+        [e(t('detect.host')), e(d.hostName)],
+        [e(t('widget.api.extra_node')), e(g.node)],
+        [e(t('docker.host_type')), e(`${cap(t(g.kind === 'lxc' ? 'proxmox.container' : 'proxmox.vm'))} · ${g.vmid}`)],
+        ...(known ? [[e(ramWord(t)), e(`${fmt.bytes(g.mem)} ${t('dockerpage.of_limit', { limit: fmt.bytes(g.mem_total) })} · ${fmt.pct(guestRam(g))}`)] as [string, string]] : []),
+        ...(g.running ? [[e(t('proxmox.uptime')), e(fmt.uptime(d.uptime).long)] as [string, string]] : []),
+        [e(t('proxmox.bookmark')), e(d.view.link || t('infra.no_bookmark'))],
+    ]))}`;
 }
 
 export function guestFooterHtml(d: GuestDrawer, t: T): string {
     const g = d.view.guest;
-    const btn = (attr: string, label: string, ic: 'play' | 'stop' | 'link' | 'x', extra = '', off = false) =>
-        `<button type="button" class="act${extra}" ${attr}${off ? ' disabled' : ''}>${icon(ic, 15)}<span>${e(label)}</span></button>`;
     return [
         d.canPower ? (g.running
-            ? btn('data-power="1"', t('docker.action_stop'), 'stop', ' act--bad', d.busy)
-            : btn('data-power="1"', t('docker.action_start'), 'play', '', d.busy)) : '',
-        d.bookmarkUrl ? btn(`data-open="${e(d.bookmarkUrl)}"`, t('proxmox.open_bookmark'), 'link') : '',
-        d.hasChosenIcon ? btn('data-icon-clear="1"', t('proxmox.icon_clear'), 'x') : '',
+            ? panelButtonHtml({ label: t('widget.proxmox.shut_down'), icon: 'stop', attrs: 'data-power="1"', bad: true, off: d.busy })
+            : panelButtonHtml({ label: t('docker.action_start'), icon: 'play', attrs: 'data-power="1"', off: d.busy })) : '',
+        d.bookmarkUrl ? panelButtonHtml({ label: t('proxmox.open_bookmark'), icon: 'link', attrs: `data-open="${e(d.bookmarkUrl)}"` }) : '',
+        d.hasChosenIcon ? panelButtonHtml({ label: t('proxmox.icon_clear'), icon: 'rotate', attrs: 'data-icon-clear="1"', square: true }) : '',
     ].join('');
 }
 
 export interface NodeDrawer {
     node: FleetNode;
-    /** CPU and memory history, drawn. */
+    /** CPU and memory history in its box, drawn. */
     chart: string;
     uptime: number;
     load: string;
+    /** The hypervisor, and whether it is a cluster. */
+    host: string;
 }
 
 export function nodeHeadHtml(n: FleetNode, showHost: boolean, t: T): string {
-    return `<div class="dr__t"><span class="dot ${DOT[nodeLevel(n)]}"></span><h2 title="${e(n.name)}">${e(n.name)}</h2>
-            <button type="button" class="ibtn" id="dr-close" aria-label="${e(t('general.close'))}" title="${e(t('general.close'))}">${icon('x', 16)}</button></div>
-        <div class="dr__chips"><span class="chip">${e(t('widget.api.extra_node'))}</span>${showHost ? `<span class="chip">${e(n.hostName)}</span>` : ''}<span class="chip">${e(t('proxmox.machines'))}: ${e(String(n.guests))}</span></div>`;
+    return panelHeadHtml({
+        face: symbolHtml('server', 'xl'), name: n.name, tone: meterLevel(Math.max(n.cpu, n.mem, n.disk)),
+        line: `${t('widget.api.extra_node')}${showHost ? ` · ${n.hostName}` : ''} · ${t('proxmox.machines')}: ${n.guests}`,
+    }, t);
 }
 
 export function nodeSummaryHtml(d: NodeDrawer, t: T, fmt: Fmt): string {
     const n = d.node;
-    const live = `<div class="live3">
-        <div class="card"><span class="lbl">CPU</span><b>${e(fmt.pct(n.cpu))}</b>${barHtml(n.cpu)}</div>
-        <div class="card"><span class="lbl">RAM</span><b>${e(fmt.pct(n.mem))}</b>${barHtml(n.mem)}</div>
-        <div class="card"><span class="lbl">${e(t('widget.proxmox.disk'))}</span><b>${e(fmt.pct(n.disk))}</b>${barHtml(n.disk)}</div></div>`;
-    const facts = [
-        fact(t('proxmox.threads'), e(fmt.num(n.threads))),
-        n.cores > 0 ? fact(t('proxmox.cores'), e(fmt.num(n.cores))) : '',
-        fact(t('widget.telemetry.ram'), e(`${fmt.bytes(n.mem_used)} / ${fmt.bytes(n.mem_total)}`)),
-        n.disk_total > 0 ? fact(t('widget.proxmox.disk'), e(`${fmt.bytes(n.disk_used)} / ${fmt.bytes(n.disk_total)}`)) : '',
-        fact(t('proxmox.uptime'), uptimeHtml(fmt, d.uptime)),
-        fact(t('proxmox.load'), e(d.load)),
-    ].join('');
-    return `${live}${d.chart}<div class="facts">${facts}</div>`;
+    const both = (used: number, total: number) => e(`${fmt.bytes(used)} ${t('dockerpage.of_limit', { limit: fmt.bytes(total) })}`);
+    return `${threeHtml([
+        { label: 'CPU', ...amount(fmt.pct(n.cpu)), bar: n.cpu },
+        { label: 'RAM', ...amount(fmt.pct(n.mem)), bar: n.mem },
+        { label: t('widget.proxmox.disk'), ...amount(fmt.pct(n.disk)), bar: n.disk },
+    ])}${d.chart}${boxHtml(t('proxmoxpage.details'), kvHtml([
+        [e(t('detect.host')), e(d.host)],
+        ...(n.cores > 0 ? [[e(cap(t('proxmox.cores'))), e(fmt.num(n.cores))] as [string, string]] : []),
+        [e(cap(t('proxmox.threads'))), e(fmt.num(n.threads))],
+        [e(ramWord(t)), both(n.mem_used, n.mem_total)],
+        ...(n.disk_total > 0 ? [[e(t('widget.proxmox.disk')), both(n.disk_used, n.disk_total)] as [string, string]] : []),
+        [e(t('proxmox.uptime')), e(fmt.uptime(d.uptime).long)],
+        [e(cap(t('proxmox.load'))), e(d.load)],
+    ]))}`;
 }
 
 export function storeHeadHtml(s: FleetStore, showHost: boolean, t: T): string {
-    return `<div class="dr__t"><span class="dot ${DOT[meterLevel(s.percent)]}"></span><h2 title="${e(s.name)}">${e(s.name)}</h2>
-            <button type="button" class="ibtn" id="dr-close" aria-label="${e(t('general.close'))}" title="${e(t('general.close'))}">${icon('x', 16)}</button></div>
-        <div class="dr__chips"><span class="chip">${e(t('proxmox.storage'))}</span><span class="chip">${tech(s.kind)}</span>${s.shared ? `<span class="chip">${e(t('proxmoxpage.shared'))}</span>` : ''}${showHost ? `<span class="chip">${e(s.hostName)}</span>` : ''}</div>`;
+    return panelHeadHtml({
+        face: symbolHtml('disk', 'xl'), name: s.name, tone: meterLevel(s.percent),
+        line: `${t('proxmox.storage')} · ${s.kind}${showHost ? ` · ${s.hostName}` : ''}`,
+    }, t);
 }
 
 export function storeSummaryHtml(s: FleetStore, t: T, fmt: Fmt): string {
-    const free = Math.max(0, s.total - s.used);
-    const warn = s.percent >= 90
-        ? `<div class="err" role="alert">${icon('alert', 18)}<span><b>${e(t('proxmox.almost_full'))}</b> · ${e(t('widget.api.label.freespace'))}: ${e(fmt.bytes(free))}</span></div>`
-        : '';
-    return `${warn}<div class="live3"><div class="card"><span class="lbl">${e(t('proxmox.used'))}</span><b>${e(fmt.pct(s.percent))}</b>${barHtml(s.percent)}</div>
-        <div class="card"><span class="lbl">${e(t('proxmox.used'))}</span><b>${e(fmt.bytes(s.used))}</b></div>
-        <div class="card"><span class="lbl">${e(t('widget.api.label.freespace'))}</span><b>${e(fmt.bytes(free))}</b></div></div>
-        <div class="facts">${fact(t('docker.host_type'), tech(s.kind))}${fact(t('widget.api.extra_node'), tech(s.node))}${fact(t('proxmox.used'), e(`${fmt.bytes(s.used)} / ${fmt.bytes(s.total)}`), true)}</div>`;
+    const free = fmt.bytes(Math.max(0, s.total - s.used));
+    const warn = s.percent >= 90 ? sayHtml('bad', `${t('proxmox.almost_full')} · ${t('infra.free', { value: free })}`) : '';
+    return `${warn}${threeHtml([
+        { label: t('proxmox.used'), ...amount(fmt.pct(s.percent)), bar: s.percent },
+        { label: t('proxmox.used'), ...amount(fmt.bytes(s.used)) },
+        { label: t('widget.api.label.freespace'), ...amount(free) },
+    ])}${boxHtml(t('proxmoxpage.details'), kvHtml([
+        [e(t('docker.host_type')), techHtml(s.kind)],
+        [e(t('detect.host')), e(s.hostName)],
+        [e(t('widget.api.extra_node')), e(s.shared ? t('proxmoxpage.shared') : s.node)],
+        [e(t('proxmox.used')), e(`${fmt.bytes(s.used)} ${t('dockerpage.of_limit', { limit: fmt.bytes(s.total) })}`)],
+    ]))}`;
 }

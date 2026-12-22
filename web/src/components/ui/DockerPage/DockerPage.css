@@ -1,11 +1,33 @@
-/* The Docker page: what is only Docker's. The shell — header, tabs, indicators,
- * inventory, drawer, log viewer — is infra.css, shared with the Proxmox page. */
+/* The Docker page: what is only Docker's. The shell — the bar, the state of
+ * the page, the boxes, the inventory, the side panel — is infra.css, shared
+ * with the Proxmox and Monitoring pages. */
 
-/* The log viewer lives in one of two places, and fills whichever it is in. */
-.logv-slot { display: flex; flex-direction: column; min-height: 0; }
-#lg-slot-page { height: min(72vh, 760px); min-height: 320px; }
-#lg-slot-drawer { flex: 1; }
-.logv-slot > .logv { flex: 1; }
+.host__why { flex: 1.3; white-space: normal; }
+.mdl .box { box-shadow: none; }
 
-/* A container's name is the one thing in a card that is allowed to shrink. */
-.unit .chip { max-width: 100%; }
+/* The logs take what the window has: the containers on one side, the log beside them. */
+.pbody:has(> .logs) { padding-block-end: 20px; }
+.logs { height: 100%; min-height: 420px; display: grid; grid-template-columns: 268px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); border: 1px solid var(--card-border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--card-shadow); overflow: hidden; }
+.logs__l { display: flex; flex-direction: column; min-height: 0; border-inline-end: 1px solid var(--card-border); }
+.logs__list { flex: 1; overflow: auto; padding: 6px; }
+.logs__list h4 { margin: 10px 10px 5px; font-size: 11.5px; font-weight: 600; color: var(--text-dim); }
+.pick { width: 100%; height: 36px; padding: 0 10px; display: flex; align-items: center; gap: 11px; border-radius: var(--radius-pill); font-size: 12.5px; font-weight: 500; }
+.pick:hover { background: var(--surface-hover); }
+.pick[aria-current] { background: var(--surface-active); font-weight: 600; }
+.pick.is-off { color: var(--text-dim); }
+.logs__r { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.logs__pick { display: none; padding: 9px 12px 0; }
+.logs__pick app-select { width: 100%; }
+
+/* The viewer lives in one of two places, and fills whichever it is in. */
+.logv-slot { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#lg-slot-drawer { min-height: 380px; border: 1px solid var(--card-border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+#lg-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 2px; padding-inline: 16px 8px; }
+#lg-top .lnk { margin-inline-start: auto; }
+.lnk:disabled { opacity: 0.45; cursor: default; text-decoration: none; }
+
+@container body (max-width: 760px) {
+    .logs { grid-template-columns: minmax(0, 1fr); }
+    .logs__l { display: none; }
+    .logs__pick { display: block; }
+}

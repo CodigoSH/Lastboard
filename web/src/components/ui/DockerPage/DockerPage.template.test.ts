@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import {
-    attentionHtml, cardHtml, diskModalHtml, storageKpiHtml, dotTone, drawerHeadHtml, envTabHtml, footerHtml, healthChip, hostErrorHtml, inventoryHtml, logLineHtml, logViewerHtml,
-    mountsTabHtml, overviewHtml, portText, reasonText, rowHtml, summaryHtml, summaryTabHtml, type Fmt, type T, type UnitView,
+    attentionRows, cardHtml, diskModalHtml, storageFig, dotTone, drawerHeadHtml, envTabHtml, footerHtml, healthChip, hostErrorHtml, inventoryHtml, logLineHtml, logListHtml, logViewerHtml,
+    mountsTabHtml, overviewHtml, portText, reasonText, rowHtml, summaryTabHtml, type Fmt, type OverviewData, type T, type UnitView,
 } from './DockerPage.template';
 import { attentionList, dockerTotals, projectRows } from '../../../services/dockerOverview';
 import type { DockerDetail, HostRows } from '../../../services/dockerPage';
 import type { DockerContainer, DockerHost } from '../../../services/dockerShared';
+import { attentionRowsHtml, figHtml } from '../infra/infra.template';
 
 const t: T = (key, params) => `<${key}${params ? ':' + JSON.stringify(params) : ''}>`.replace(/</g, '[').replace(/>/g, ']');
 const fmt: Fmt = { date: iso => `D(${iso})`, num: n => `N(${n})`, pct: n => `P(${n})`, bytes: n => `B(${n})`, dec: n => `F(${n})` };
@@ -22,6 +23,13 @@ const detail = (over: Partial<DockerDetail> = {}): DockerDetail => ({
 const view = (c: DockerContainer, over: Partial<UnitView> = {}): UnitView => ({
     hostId: 'h1', hostName: host.name, showHost: false, container: c, selected: false, link: '', face: '', ...over,
 });
+
+const NO_DISK: OverviewData['disk'] = { totals: { total: 0, reclaimable: 0, images: 0, unused: 0, containers: 0, volumes: 0, cache: 0, hosts: 0 }, state: 'measuring' };
+/** The page over some hosts, as it opens. */
+const overview = (rows: HostRows[], o: Partial<OverviewData> = {}): string => overviewHtml({
+    totals: dockerTotals(rows), attention: attentionList(rows), projects: projectRows(rows), hosts: rows, cores: [], mem: [], chart: false,
+    hostNames: {}, disk: NO_DISK, linkOf: () => '', hostUse: {}, capacity: null, ...o,
+}, t, fmt);
 
 /** Nothing a container says may become markup. */
 const noMarkup = (html: string, payload: string) => {
@@ -40,7 +48,7 @@ describe('what a container controls is escaped', () => {
     });
 
     test('a name, an image, a host and a project in a card and a row', () => {
-        const c = ctr({ Name: '/' + evil, Image: evil, Project: evil, Health: 'healthy' });
+        const c = ctr({ Name: '/' + evil, Image: evil, Project: evil });
         const v = view(c, { showHost: true });
         for (const html of [cardHtml(v, t, fmt), rowHtml(v, t, fmt)]) {
             noMarkup(html, evil);
@@ -63,7 +71,7 @@ describe('what a container controls is escaped', () => {
 
     test('the drawer: head, facts, ports, mounts, networks and variable names', () => {
         const c = ctr({ Name: '/' + evil, Project: evil });
-        noMarkup(drawerHeadHtml({ host, container: c, showHost: true, link: evil, face: '' }, t), evil);
+        noMarkup(drawerHeadHtml({ host, container: c, link: evil, bookmarkUrl: evil, face: '' }, t), evil);
         const d = detail({
             image: evil, health: evil, restart_policy: evil,
             ports: [{ container: evil, host_ip: '0.0.0.0', host_port: '80' }],
@@ -79,7 +87,7 @@ describe('what a container controls is escaped', () => {
     test('the overview: attention list, projects and hosts', () => {
         const rows: HostRows[] = [{ host: { ...host, name: evil }, loaded: true, containers: [ctr({ Name: '/' + evil, Health: 'unhealthy', Project: evil })] }, { host: { ...host, id: 'h2' }, loaded: true, containers: [] }];
         const html = overviewHtml({
-            totals: dockerTotals(rows), attention: attentionList(rows), projects: projectRows(rows), hosts: rows, cores: [], mem: [], chart: '', hostNames: { h1: evil }, disk: { totals: { total: 0, reclaimable: 0, images: 0, containers: 0, volumes: 0, cache: 0, hosts: 0 }, state: 'measuring' as const }, linkOf: () => '', hostUse: {}, capacity: null,
+            totals: dockerTotals(rows), attention: attentionList(rows), projects: projectRows(rows), hosts: rows, cores: [], mem: [], chart: false, hostNames: { h1: evil }, disk: NO_DISK, linkOf: () => '', hostUse: {}, capacity: null,
         }, t, fmt);
         noMarkup(html, evil);
     });
@@ -109,7 +117,7 @@ describe('the summary tab', () => {
     test('live readings only for a running container that has them', () => {
         const s = { CPUPercent: 12.5, MemPercent: 40, MemUsed: 123, MemLimit: 1000 };
         expect(summaryTabHtml(detail(), ctr(), s, '', t, fmt)).toContain('P(12.5)');
-        expect(summaryTabHtml(detail(), ctr(), undefined, '', t, fmt)).not.toContain('live3');
+        expect(summaryTabHtml(detail(), ctr(), undefined, '', t, fmt)).not.toMatch(/P\(|B\(/);
         expect(summaryTabHtml(detail({ state: 'exited' }), ctr({ State: 'exited' }), s, '', t, fmt)).not.toContain('P(12.5)');
     });
 
@@ -120,8 +128,6 @@ describe('the summary tab', () => {
         expect(html).toContain('dockerpage.network_since_start');
         expect(html).toContain('B(1840)');
         expect(html).toContain('B(312)');
-        // the row is a wide one, so the table of facts keeps its pairs
-        expect(html).toMatch(/fact fact--w"><span class="lbl">\[dockerpage\.network_since_start\]/);
         // no interfaces listed: unknown, not "0 B"
         expect(summaryTabHtml(detail(), ctr(), { ...base, NetRx: 0, NetTx: 0, HasNet: false }, '', t, fmt)).not.toContain('network_since_start');
         expect(summaryTabHtml(detail(), ctr(), base, '', t, fmt)).not.toContain('network_since_start');
@@ -135,8 +141,8 @@ describe('the summary tab', () => {
             { type: 'bind', source: '/a', destination: '/b', read_only: true },
             { type: 'volume', name: 'data', source: '/v', destination: '/d', read_only: false },
         ] }), t);
-        expect(html).toContain('mode--ro');
-        expect(html).toContain('mode--rw');
+        expect(html).toContain('dockerpage.read_only');
+        expect(html).toContain('dockerpage.read_write');
         expect(html).toContain('data');
         expect(mountsTabHtml(detail(), t).match(/dockerpage\.none/g)?.length).toBe(2);
     });
@@ -184,13 +190,12 @@ describe('the actions', () => {
 describe('the face and the bookmark of a container', () => {
     const stopped = ctr({ State: 'exited', Status: 'stopped', ExitCode: 0 });
 
-    test('a card wears its face, its bookmark pill, and its state dot last, at the far edge', () => {
+    test('a card wears its face, the mark of its bookmark, and its state dot last, at the far edge', () => {
         const html = cardHtml(view(ctr(), { link: 'Plex', face: '/api/icons/p' }), t, fmt);
         expect(html).toContain('<img src="/api/icons/p"');
-        expect(html).toContain('chip--link');
-        const tail = html.slice(html.indexOf('unit__tail'));
-        expect(tail.indexOf('chip--link')).toBeLessThan(tail.indexOf('class="dot'));
-        expect(html.slice(0, html.indexOf('unit__tail'))).not.toContain('class="dot');
+        expect(html).toContain('Plex');
+        expect(html.indexOf('class="face')).toBeLessThan(html.indexOf('class="bm"'));
+        expect(html.indexOf('class="bm"')).toBeLessThan(html.indexOf('class="dot'));
     });
 
     test('without a face the card still has its place for one', () => {
@@ -201,29 +206,29 @@ describe('the face and the bookmark of a container', () => {
         expect(dotTone(stopped)).toBe('');
         expect(dotTone(stopped, true)).toBe('bad');
         const html = cardHtml(view(stopped, { link: 'Plex' }), t, fmt);
-        expect(html).toContain('proxmox.stopped_breaks');
+        expect(html).toContain('infra.bookmark_down');
         expect(html).toContain('Plex');
-        expect(cardHtml(view(stopped), t, fmt)).not.toContain('proxmox.stopped_breaks');
+        expect(cardHtml(view(stopped), t, fmt)).not.toContain('infra.bookmark_down');
     });
 
     test('the attention list names the service that stops responding', () => {
         const rows: HostRows[] = [{ host, loaded: true, containers: [stopped] }];
         const html = overviewHtml({
             totals: dockerTotals(rows, {}, () => 'Plex'), attention: attentionList(rows, () => 'Plex'), projects: [], hosts: rows,
-            cores: [], mem: [], chart: '', hostNames: {}, disk: { totals: { total: 0, reclaimable: 0, images: 0, containers: 0, volumes: 0, cache: 0, hosts: 0 }, state: 'measuring' as const }, linkOf: () => 'Plex', hostUse: {}, capacity: null,
+            cores: [], mem: [], chart: false, hostNames: {}, disk: NO_DISK, linkOf: () => 'Plex', hostUse: {}, capacity: null,
         }, t, fmt);
-        expect(html).toContain('attn__row');
-        expect(html).toContain('proxmox.stopped_breaks');
+        expect(html).toContain('infra.is_stopped');
+        expect(html).toContain('infra.bookmark_down');
+        expect(html).toContain('data-name="web"');
         expect(attentionList(rows)).toEqual([]);
     });
 
-    test('the attention list wears the icon of each container and keeps the severity on the row', () => {
+    test('the attention list wears the icon of each container, and its severity is a dot at the end', () => {
         const rows: HostRows[] = [{ host, loaded: true, containers: [stopped] }];
-        const withIcons = attentionHtml(attentionList(rows, () => 'Plex'), false, {}, t, () => '/api/icons/c');
-        expect(withIcons).toContain('/api/icons/c');
-        expect(withIcons).toMatch(/attn__row attn__row--(bad|warn)/);
-        expect(withIcons).not.toContain('class="dot');
-        expect(attentionHtml(attentionList(rows, () => 'Plex'), false, {}, t)).toContain('class="dot dot--');
+        const list = (face?: () => string) => attentionRowsHtml(attentionRows(attentionList(rows, () => 'Plex'), false, {}, t, face), t);
+        expect(list(() => '/api/icons/c')).toContain('/api/icons/c');
+        expect(list(() => '/api/icons/c')).toContain('class="dot dot--bad"');
+        expect(list()).toContain('face--none');
     });
 
     test('the footer opens the bookmark, or the service when only the container says where it answers', () => {
@@ -234,14 +239,24 @@ describe('the face and the bookmark of a container', () => {
         expect(footerHtml({ ...base, bookmarked: false, bookmarkUrl: '' }, t)).not.toContain('data-open');
     });
 
-    test('the panel head offers the icon, and the footer the bookmark and the way back to the default', () => {
-        const head = drawerHeadHtml({ host, container: ctr(), showHost: false, link: 'Plex', face: '/api/icons/p' }, t);
+    test('the panel head offers the icon and the way to the bookmark, and the footer the way back to the default', () => {
+        const head = drawerHeadHtml({ host, container: ctr(), link: 'Plex', bookmarkUrl: 'http://p', face: '/api/icons/p' }, t);
         expect(head).toContain('data-icon="1"');
-        expect(head).toContain('chip--link');
+        expect(head).toContain('data-open="http://p"');
+        expect(head).toContain('[proxmox.open_bookmark]: Plex');
+        expect(drawerHeadHtml({ host, container: ctr(), link: '', bookmarkUrl: '', face: '' }, t)).not.toContain('data-open');
         const foot = footerHtml({ container: ctr(), canControl: false, busy: false, bookmarkUrl: 'http://p', hasChosenIcon: true }, t);
         expect(foot).toContain('data-open="http://p"');
         expect(foot).toContain('data-icon-clear');
         expect(foot).not.toContain('data-action');
+    });
+
+    test('the panel says how it ended in words when the system ended it, and what goes with it', () => {
+        const ended = (code: number, link = '') => summaryTabHtml(detail({ state: 'exited', status: 'stopped', exit_code: code }), stopped, undefined, link, t, fmt);
+        expect(ended(137)).toContain('dockerpage.exit_killed');
+        expect(ended(1)).toContain('dockerpage.why_failed');
+        expect(ended(0)).toContain('dockerpage.stopped_note');
+        expect(ended(0, 'Plex')).toContain('infra.bookmark_down');
     });
 
     test('the summary warns about a stopped container with a bookmark', () => {
@@ -252,38 +267,35 @@ describe('the face and the bookmark of a container', () => {
     });
 });
 
-describe('the storage card', () => {
-    const totals = { total: 1000, reclaimable: 250, images: 600, containers: 50, volumes: 300, cache: 50, hosts: 1 };
+describe('what Docker holds on disk', () => {
+    const totals = { total: 1000, reclaimable: 250, images: 600, unused: 200, containers: 50, volumes: 300, cache: 50, hosts: 1 };
+    const fig = (disk: OverviewData['disk']) => figHtml(storageFig(disk, t, fmt));
 
-    test('says what Docker holds, how much of it nothing uses, and of what', () => {
-        const html = storageKpiHtml({ totals, state: 'ready' }, t, fmt);
-        expect(html).toContain('B(1000)');
-        expect(html).toContain('dockerpage.reclaimable');
-        expect(html).toContain('B(250)');
-        expect(html).toContain('P(25)');
+    test('the figure says how much, and how much of it nothing uses', () => {
+        const html = fig({ totals, state: 'ready' });
+        for (const s of ['B(1000)', 'dockerpage.reclaimable', 'B(250)', 'P(25)']) expect(html).toContain(s);
+        // It is never a warning, however much could be given back.
+        expect(fig({ totals: { ...totals, reclaimable: 990 }, state: 'ready' })).toContain('data-l="ok"');
     });
-    test('the tile keeps one chip, "see more", and the items live in the window', () => {
-        const html = storageKpiHtml({ totals, state: 'ready' }, t, fmt);
+    test('the page offers the rest in a window, item by item', () => {
+        const html = overview([{ host, loaded: true, containers: [ctr()] }], { disk: { totals, state: 'ready' } });
         expect(html).toContain('data-act="disk-more"');
+        expect(html).toContain('[dockerpage.unused]: B(200)');
         for (const key of ['storage_images', 'storage_volumes', 'storage_cache']) expect(html).not.toContain(key);
-        expect(html).toContain('class="kpi__more"');
-        expect(html).not.toContain('class="chip');
         const win = diskModalHtml(totals, t, fmt);
-        for (const key of ['storage_images', 'storage_volumes', 'storage_cache', 'dockerpage.reclaimable']) expect(win).toContain(key);
-        expect(win).toContain('B(600)');
-        expect(win).toContain('B(1000)');
+        for (const key of ['storage_images', 'dockerpage.unused', 'storage_volumes', 'storage_cache', 'dockerpage.reclaimable', 'B(600)', 'B(200)', 'B(1000)']) expect(win).toContain(key);
     });
-    test('while it is still being measured it does not pretend to know', () => {
-        const html = storageKpiHtml({ totals: { ...totals, total: 0, hosts: 0 }, state: 'measuring' }, t, fmt);
+    test('while it is still being measured it does not pretend to know, and there is no window to open', () => {
+        const html = fig({ totals: { ...totals, total: 0, hosts: 0 }, state: 'measuring' });
         expect(html).toContain('storage_measuring');
         expect(html).not.toContain('B(');
+        expect(overview([{ host, loaded: true, containers: [] }])).not.toContain('disk-more');
     });
     test('an agent that cannot say asks to be updated', () => {
-        const html = storageKpiHtml({ totals: { ...totals, total: 0, hosts: 0 }, state: 'unavailable' }, t, fmt);
-        expect(html).toContain('storage_old');
+        expect(fig({ totals: { ...totals, total: 0, hosts: 0 }, state: 'unavailable' })).toContain('storage_old');
     });
     test('an empty Docker is zero, with no bar to read a share of nothing from', () => {
-        const html = storageKpiHtml({ totals: { ...totals, total: 0, reclaimable: 0 }, state: 'ready' }, t, fmt);
+        const html = fig({ totals: { ...totals, total: 0, reclaimable: 0 }, state: 'ready' });
         expect(html).toContain('B(0)');
         expect(html).not.toContain('class="bar" data-l');
     });
@@ -300,6 +312,15 @@ describe('what a state looks like', () => {
         expect(cardHtml(view(ctr()), t, fmt)).not.toContain('accent');
     });
 
+    test('a container whose check fails says so in place of its image, in a card and in a row', () => {
+        for (const draw of [cardHtml, rowHtml]) {
+            const html = draw(view(ctr({ Health: 'unhealthy' })), t, fmt);
+            expect(html).toContain('dockerpage.why_unhealthy');
+            expect(html).toContain('t-bad');
+            expect(draw(view(ctr({ Health: 'healthy' })), t, fmt)).toContain('>nginx:1<');
+        }
+    });
+
     test('a health chip only when the container has a check', () => {
         expect(healthChip('', t)).toBe('');
         expect(healthChip(undefined, t)).toBe('');
@@ -310,12 +331,12 @@ describe('what a state looks like', () => {
 
     test('a stopped card says how it ended, a running one has meters', () => {
         const stopped = cardHtml(view(ctr({ State: 'exited', Status: 'stopped', ExitCode: 137 })), t, fmt);
-        expect(stopped).toContain('N(137)');
+        expect(stopped).toContain('&quot;code&quot;:&quot;137&quot;');
         expect(stopped).toContain('is-bad');
         expect(stopped).not.toContain('is-off');
         expect(cardHtml(view(ctr({ State: 'exited', Status: 'stopped', ExitCode: 0 })), t, fmt)).toContain('is-off');
-        expect(stopped).not.toContain('mrow');
-        expect(cardHtml(view(ctr(), { stats: { CPUPercent: 5, MemPercent: 10, MemUsed: 9, MemLimit: 90 } }), t, fmt)).toContain('mrow');
+        expect(stopped).not.toContain('class="bar"');
+        expect(cardHtml(view(ctr(), { stats: { CPUPercent: 5, MemPercent: 10, MemUsed: 9, MemLimit: 90 } }), t, fmt)).toContain('class="bar"');
     });
 
     test('the reason an item is on the attention list is in words', () => {
@@ -326,15 +347,10 @@ describe('what a state looks like', () => {
 
 describe('the indicators against the real host', () => {
     const rows: HostRows[] = [{ host, loaded: true, containers: [ctr()] }];
-    const o = { totals: dockerTotals(rows, { abc: { CPUPercent: 200, MemPercent: 0, MemUsed: 4e9, MemLimit: 8e9 } }), attention: [], projects: [], hosts: rows, cores: [2], mem: [], chart: '', hostNames: {}, disk: { totals: { total: 0, reclaimable: 0, images: 0, containers: 0, volumes: 0, cache: 0, hosts: 0 }, state: 'measuring' as const }, linkOf: () => '', hostUse: {} };
-    test('when the hosts say their real cores the tile says cores and threads; otherwise the threads alone', () => {
-        const both = overviewHtml({ ...o, capacity: { cores: 20, physical: 14, mem: 16e9 } }, t, fmt);
-        expect(both).toContain('proxmox.cores');
-        expect(both).toContain('N(14)');
-        expect(both).toContain('host_threads:{&quot;count&quot;:&quot;N(20)&quot;}');
-        const alone = overviewHtml({ ...o, capacity: { cores: 20, physical: 0, mem: 16e9 } }, t, fmt);
-        expect(alone).not.toContain('proxmox.cores');
-        expect(alone).toContain('host_threads');
+    const o = { totals: dockerTotals(rows, { abc: { CPUPercent: 200, MemPercent: 0, MemUsed: 4e9, MemLimit: 8e9 } }), attention: [], projects: [], hosts: rows, cores: [2], mem: [], chart: false, hostNames: {}, disk: NO_DISK, linkOf: () => '', hostUse: {} };
+    test('the threads of the hosts are said when they say them', () => {
+        const html = overviewHtml({ ...o, capacity: { cores: 20, physical: 14, mem: 16e9 } }, t, fmt);
+        expect(html).toContain('host_threads:{&quot;count&quot;:&quot;N(20)&quot;}');
     });
     test('with the size of the host the CPU is a share of its cores, and says how many it has', () => {
         const html = overviewHtml({ ...o, capacity: { cores: 8, physical: 0, mem: 16e9 } }, t, fmt);
@@ -350,14 +366,32 @@ describe('the indicators against the real host', () => {
     });
 });
 
-describe('the header and the groups', () => {
-    test('the summary counts, and a warnings count only when there are warnings', () => {
-        const rows: HostRows[] = [{ host, loaded: true, containers: [ctr(), ctr({ Name: '/b', State: 'exited', Status: 'stopped' })] }];
-        const calm = summaryHtml(dockerTotals(rows), t, fmt);
-        expect(calm).toContain('N(1)');
-        expect(calm).not.toContain('dot--bad');
-        const bad: HostRows[] = [{ host, loaded: true, containers: [ctr({ Health: 'unhealthy' })] }];
-        expect(summaryHtml(dockerTotals(bad), t, fmt)).toContain('dot--bad');
+describe('how it all stands, and the groups', () => {
+    test('the page opens on what needs a look, and says all is well only when nothing does', () => {
+        const calm = overview([{ host, loaded: true, containers: [ctr(), ctr({ Name: '/b', State: 'exited', Status: 'stopped' })] }]);
+        expect(calm).toContain('infra.hero_ok');
+        expect(calm).toContain('<b>N(1)<small>');
+        const bad = overview([{ host, loaded: true, containers: [ctr({ Health: 'unhealthy' }), ctr({ Name: '/b', State: 'exited', Status: 'stopped', ExitCode: 1 })] }]);
+        const hero = bad.slice(0, bad.indexOf('class="figs"'));
+        expect(hero).toContain('data-tone="bad"');
+        expect(hero).toContain('dockerpage.att_unhealthy');
+        expect(hero).toContain('data-host="h1" data-name="web"');
+        expect(hero).toContain('[infra.filter_warn]: N(2)');
+    });
+
+    test('a host that does not answer has no container to open from there', () => {
+        const html = overview([{ host, loaded: true, containers: [], error: 'docker.connection_error' }]);
+        const hero = html.slice(0, html.indexOf('class="figs"'));
+        expect(hero).toContain('docker.connection_error');
+        expect(hero).not.toContain('<button');
+    });
+
+    test('a project names its containers, each with the dot of its own state, and wears the worst', () => {
+        const html = overview([{ host, loaded: true, containers: [ctr({ Project: 'media' }), ctr({ Name: '/db', Project: 'media', Health: 'unhealthy' })] }]);
+        const row = html.slice(html.indexOf('data-project="media"')).split('</button>')[0]!;
+        expect(row).toMatch(/^data-project="media"><span class="dot dot--bad">/);
+        expect(row).toMatch(/dot--ok"><\/span><span class="cut">web</);
+        expect(row).toMatch(/dot--bad"><\/span><span class="cut">db</);
     });
 
     test('a group head only when grouping, and the nameless group is called "no project"', () => {
@@ -381,20 +415,23 @@ describe('the header and the groups', () => {
         expect(cardHtml(view(ctr()), t, fmt)).not.toContain('is-sel');
     });
 
-    test('the log viewer has the four controls the page drives', () => {
+    test('the log viewer has the controls the page drives, the filter of lines with them', () => {
         const html = logViewerHtml(t, '1000');
-        for (const id of ['lg-follow', 'lg-ts', 'lg-more', 'lg-copy', 'lg-box', 'lg-state', 'lg-note']) expect(html).toContain(`id="${id}"`);
+        for (const id of ['lg-follow', 'lg-ts', 'lg-more', 'lg-copy', 'lg-box', 'lg-state', 'lg-note', 'lg-q']) expect(html).toContain(`id="${id}"`);
     });
 });
 
-describe('the bookmark mark of a container', () => {
-    test('a card and the head of its panel show the pill with a bookmark and the struck-through icon without', () => {
-        expect(cardHtml(view(ctr(), { link: 'Plex' }), t, fmt)).not.toContain('chip--none');
-        const bare = cardHtml(view(ctr()), t, fmt);
-        expect(bare).toContain('chip--none');
-        expect(bare).toContain('[infra.no_bookmark]');
-        expect(bare).not.toContain('chip--link');
-        expect(drawerHeadHtml({ host, container: ctr(), showHost: false, link: '', face: '' }, t)).toContain('chip--none');
-        expect(drawerHeadHtml({ host, container: ctr(), showHost: false, link: 'Plex', face: '' }, t)).toContain('chip--link');
+describe('the containers beside the log', () => {
+    const choice = (hostId: string, name: string, over = {}) => ({ hostId, hostName: `Host ${hostId}`, name, tone: 'ok' as const, ...over });
+    test('are gathered by host, and the one being read is marked', () => {
+        const html = logListHtml([choice('a', 'web'), choice('b', 'web'), choice('a', 'db')], 'b/web', t);
+        expect([...html.matchAll(/data-log="([^"]+)"/g)].map(m => m[1])).toEqual(['a/web', 'a/db', 'b/web']);
+        expect(html.match(/aria-current="true"/g)?.length).toBe(1);
+        expect(html).toContain('data-log="b/web" aria-current="true"');
+    });
+    test('their names are text, and a search that finds none says so', () => {
+        const evil = '<img src=x onerror=alert(1)>';
+        expect(logListHtml([choice(evil, evil, { hostName: evil })], '', t)).not.toContain('<img');
+        expect(logListHtml([], '', t)).toContain('infra.no_match');
     });
 });

@@ -274,92 +274,46 @@ export function groupRows(list: ServiceRow[], grouped: boolean): RowGroup[] {
     return map.has('') ? [...named, { name: '', rows: map.get('') as ServiceRow[] }] : named;
 }
 
-/** The services with the lowest availability over 30 days, the lowest first. Those with no data are not "0 %". */
+/** The services with the lowest availability over the last day, the lowest first. Those with no data are not "0 %". */
 export function lowestAvailability(rows: ServiceRow[], n = 5): ServiceRow[] {
-    return rows.filter(r => r.uptime_30d >= 0).sort((a, b) => a.uptime_30d - b.uptime_30d || a.name.localeCompare(b.name)).slice(0, n);
+    return rows.filter(r => r.uptime_pct >= 0).sort((a, b) => a.uptime_pct - b.uptime_pct || a.name.localeCompare(b.name)).slice(0, n);
 }
 
 // ── Outages ────────────────────────────────────────────────────────────────
 
-export interface OutageTotals {
-    count: number;
-    ongoing: number;
-    /** Seconds without service, summed over every outage (an ongoing one up to now). */
-    downSec: number;
-    /** Mean length of the outages that already ended; null when none has. */
-    meanRecoverySec: number | null;
-    recovered: number;
-}
-
-export function outageTotals(list: Outage[]): OutageTotals {
-    const closed = list.filter(o => o.end !== null);
-    return {
-        count: list.length,
-        ongoing: list.length - closed.length,
-        downSec: list.reduce((a, o) => a + Math.max(0, o.duration_sec), 0),
-        meanRecoverySec: closed.length ? closed.reduce((a, o) => a + o.duration_sec, 0) / closed.length : null,
-        recovered: closed.length,
-    };
-}
-
-/** What a list of outages says beyond its count: how many services it touches, which one suffered most, and the longest one. */
-export interface OutageInsights {
-    /** How many different services had at least one outage. */
-    affected: number;
-    /** The service with the most outages (the one with more time down on a tie), with how many and for how long. */
-    most: { name: string; count: number; downSec: number } | null;
-    /** The longest single outage, still going or not. */
-    longest: { name: string; sec: number; start: string; ongoing: boolean } | null;
-}
-
-export function outageInsights(list: Outage[]): OutageInsights {
-    const by = new Map<string, { name: string; count: number; downSec: number }>();
-    let longest: Outage | null = null;
-    for (const o of list) {
-        const key = o.item_id !== undefined ? `#${o.item_id}` : `n:${o.name ?? ''}`;
-        const g = by.get(key) ?? { name: o.name ?? '', count: 0, downSec: 0 };
-        g.count++;
-        g.downSec += Math.max(0, o.duration_sec);
-        by.set(key, g);
-        if (!longest || o.duration_sec > longest.duration_sec) longest = o;
-    }
-    const most = [...by.values()].sort((a, b) => b.count - a.count || b.downSec - a.downSec || a.name.localeCompare(b.name))[0] ?? null;
-    return {
-        affected: by.size,
-        most,
-        longest: longest ? { name: longest.name ?? '', sec: Math.max(0, longest.duration_sec), start: longest.start, ongoing: longest.end === null } : null,
-    };
-}
-
-/** One service's outages, as the outages tab lists them: who, how many, for how long, since when, and whether it is down now. */
+/** One service's outages, as a line of the outages tab: who, each of them, and for how long in all. */
 export interface ServiceOutages {
     id: number | undefined;
     name: string;
-    count: number;
+    list: Outage[];
     /** Down right now: one of its outages has not ended. */
     ongoing: boolean;
     downSec: number;
-    /** When the newest of them began. */
-    lastStart: string;
 }
 
-/** The outages gathered by service: the ones down now first, then the ones with most outages, then the longest down. */
+/** The outages gathered by service, the one that was down the longest first. */
 export function groupOutagesByService(list: Outage[]): ServiceOutages[] {
     const by = new Map<string, ServiceOutages>();
     for (const o of list) {
         const key = o.item_id !== undefined ? `#${o.item_id}` : `n:${o.name ?? ''}`;
-        const g = by.get(key) ?? { id: o.item_id, name: o.name ?? '', count: 0, ongoing: false, downSec: 0, lastStart: o.start };
-        g.count++;
+        const g = by.get(key) ?? { id: o.item_id, name: o.name ?? '', list: [], ongoing: false, downSec: 0 };
+        g.list.push(o);
         g.downSec += Math.max(0, o.duration_sec);
         if (o.end === null) g.ongoing = true;
-        if (Date.parse(o.start) > Date.parse(g.lastStart)) g.lastStart = o.start;
         by.set(key, g);
     }
-    return [...by.values()].sort((a, b) => (b.ongoing ? 1 : 0) - (a.ongoing ? 1 : 0) || b.count - a.count || b.downSec - a.downSec || a.name.localeCompare(b.name));
+    return [...by.values()].sort((a, b) => b.downSec - a.downSec || b.list.length - a.list.length || a.name.localeCompare(b.name));
 }
 
-export type OutageFilter = 'all' | 'ongoing' | 'recovered';
-export const isOutageFilter = (v: unknown): v is OutageFilter => v === 'all' || v === 'ongoing' || v === 'recovered';
+/** Where an outage falls in a window of time, as percentages of it: only the part inside counts. */
+export function outageSpot(o: Outage, sinceMs: number, nowMs: number): { from: number; width: number } {
+    const at = (ms: number) => Math.min(100, Math.max(0, ((ms - sinceMs) / (nowMs - sinceMs)) * 100));
+    const from = at(Date.parse(o.start));
+    return { from, width: Math.max(0, at(o.end === null ? nowMs : Date.parse(o.end)) - from) };
+}
+
+export type OutageFilter = 'all' | 'ongoing';
+export const isOutageFilter = (v: unknown): v is OutageFilter => v === 'all' || v === 'ongoing';
 
 /** The most pressing first: what is down now, then the rest from the newest to the oldest. Never changes the list it is given. */
 export function sortOutages<T extends { start: string; end: string | null }>(list: T[]): T[] {
@@ -368,7 +322,7 @@ export function sortOutages<T extends { start: string; end: string | null }>(lis
 }
 
 export function filterOutages(list: Outage[], filter: OutageFilter): Outage[] {
-    return filter === 'ongoing' ? list.filter(o => o.end === null) : filter === 'recovered' ? list.filter(o => o.end !== null) : list;
+    return filter === 'ongoing' ? list.filter(o => o.end === null) : list;
 }
 
 // ── Series ─────────────────────────────────────────────────────────────────

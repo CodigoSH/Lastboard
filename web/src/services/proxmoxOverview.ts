@@ -64,7 +64,7 @@ export interface FleetTotals {
     guests: number; running: number; stopped: number; lxc: number; vm: number;
     nodes: number; cores: number; threads: number;
     cpu: number; memUsed: number; memTotal: number;
-    storeCount: number; worstStore: FleetStore | null; storeFree: number;
+    storeCount: number; storeUsed: number; storeTotal: number;
     /** Hypervisors that did not answer. */
     down: number;
     /** Stopped machines a bookmark of the operator's points at: an outage, not a machine somebody turned off. */
@@ -76,7 +76,6 @@ export function fleetTotals(hosts: PxHost[], linkOf: LinkOf): FleetTotals {
     const nodes = fleetNodes(hosts);
     const guests = fleetGuests(hosts, linkOf);
     const stores = fleetStores(hosts);
-    const worst = stores.reduce<FleetStore | null>((w, s) => (!w || s.percent > w.percent ? s : w), null);
     return {
         guests: guests.length,
         running: guests.filter(g => g.running).length,
@@ -90,8 +89,8 @@ export function fleetTotals(hosts: PxHost[], linkOf: LinkOf): FleetTotals {
         memUsed: nodes.reduce((a, n) => a + n.mem_used, 0),
         memTotal: nodes.reduce((a, n) => a + n.mem_total, 0),
         storeCount: stores.length,
-        worstStore: worst,
-        storeFree: stores.reduce((a, s) => a + Math.max(0, s.total - s.used), 0),
+        storeUsed: stores.reduce((a, s) => a + s.used, 0),
+        storeTotal: stores.reduce((a, s) => a + s.total, 0),
         down: hosts.length - liveHosts(hosts).length,
         outages: guests.filter(g => !g.running && g.link).length,
         attention: attentionList(hosts, linkOf).length,

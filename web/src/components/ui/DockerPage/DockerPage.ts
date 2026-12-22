@@ -35,18 +35,19 @@ import {
     countUnits, groupUnits, isSortKey, isStatusFilter, passes, sortUnits, type SortKey, type StatusFilter,
 } from '../../../services/infraUnits';
 import {
-    chartHtml, chartIndexAt, CHART_WIDTH, icon, sortOptions, tabsHtml, toolbarHtml, type ChartSpec,
+    actionsHtml, bareHtml, calmHtml, icon, LINE_1, LINE_2, shellHtml, sortOptions, tabsHtml, toolbarHtml, type ChartSpec,
 } from '../infra/infra.template';
+import { ChartStage } from '../infra/chartStage';
+import { BRAND_CSS } from '../brand/brandMark';
+import { foldText } from '../../../services/foldText';
 import '../Select/Select';
 import {
-    drawerHeadHtml, envTabHtml, footerHtml, hostErrorHtml, inventoryHtml, logLineHtml, logViewerHtml,
-    diskModalHtml, mountsTabHtml, noMatchHtml, overviewHtml, summaryHtml, summaryTabHtml, type Fmt, type T, type UnitView,
+    diskModalHtml, dotTone, drawerHeadHtml, envTabHtml, footerHtml, hostErrorHtml, inventoryHtml, logLineHtml, logListHtml, logsShellHtml, logViewerHtml,
+    mountsTabHtml, noMatchHtml, overviewHtml, summaryTabHtml, type Fmt, type LogChoice, type T, type UnitView,
 } from './DockerPage.template';
 import infraCss from '../infra/infra.css' with { type: 'text' };
 import css from './DockerPage.css' with { type: 'text' };
 
-/** How many hosts get a button each beside "All" before the header switches to a selector. */
-const MAX_HOST_BUTTONS = 2;
 const LIST_MS = 10000;
 /** How long what Docker holds on disk is trusted. */
 const DISK_MS = 300000;
@@ -99,9 +100,9 @@ let sessionHistory: HistoryPoint[] = [];
 /**
  * The Docker containers of the account, as a page of the board.
  *
- * Drawn from the same shell as the Proxmox page: a header, tabs, four
- * indicators, an inventory and a drawer for whatever is chosen. It reads
- * through the same hosts and the same permissions as the widget, so a member
+ * Drawn from the same shell as the Proxmox page: one bar, the state of it all
+ * with its four figures, an inventory and a side panel for whatever is chosen.
+ * It reads through the same hosts and the same permissions as the widget, so a member
  * only sees what the account may.
  */
 class DockerPage extends HTMLElement {
@@ -143,6 +144,9 @@ class DockerPage extends HTMLElement {
     private loadedTail = FIRST_TAIL;
     private follow = readFlag(FOLLOW_KEY, true);
     private stamps = readFlag(STAMPS_KEY, true);
+    /** What narrows the lines of the log, and the list of containers beside it. */
+    private logQuery = '';
+    private logFind = '';
     private busy = new Set<string>();
 
     /** History entries this page has put on the stack: the page, and a container on a phone. */
@@ -157,8 +161,7 @@ class DockerPage extends HTMLElement {
     private listTimer: ReturnType<typeof setInterval> | null = null;
     private logTimer: ReturnType<typeof setInterval> | null = null;
 
-    /** The chart on screen, by id, so the cursor can read it out. */
-    private charts = new Map<string, { spec: ChartSpec; at: number[] }>();
+    private readonly stage: ChartStage;
     /** The log viewer is built once and moved between its two places, so its state is one. */
     private viewer: HTMLElement | null = null;
 
@@ -188,6 +191,7 @@ class DockerPage extends HTMLElement {
         super();
         this.attachShadow({ mode: 'open' });
         adoptSharedStyles(this.shadowRoot);
+        this.stage = new ChartStage(this.shadowRoot!, ms => i18n.formatDateTime(new Date(ms), { timeStyle: 'medium' }));
 
         this._keydown = (e: KeyboardEvent) => {
             if (!this.hasAttribute('open')) return;
@@ -242,8 +246,7 @@ class DockerPage extends HTMLElement {
             root.addEventListener('click', this.onClick);
             root.addEventListener('input', this.onInput);
             root.addEventListener('change', this.onChange);
-            root.addEventListener('mousemove', this.onChartMove as EventListener);
-            root.addEventListener('mouseout', this.onChartLeave);
+            this.stage.listen();
         }
         this.build();
         window.addEventListener('keydown', this._keydown);
@@ -345,8 +348,6 @@ class DockerPage extends HTMLElement {
     }
 
     private readonly t: T = (key, params) => i18n.t(key, params);
-    /** When the last reading arrived, said under the header; and the refresh's pause while the browser asks to save data. */
-
     private readonly fmt: Fmt = {
         date: (iso) => {
             const d = logDate(iso);
@@ -398,18 +399,8 @@ class DockerPage extends HTMLElement {
     private build() {
         const t = this.t;
         this.shadowRoot!.innerHTML = `
-            <style>${infraCss}${css}</style>
-            <div class="pg" id="pg">
-                <header class="phead" id="phead"></header>
-                <div class="tabsbar"><nav class="tabs" id="tabs" role="tablist" aria-label="${escapeHtml(t('widget.docker.name'))}"></nav></div>
-                <div class="pbody" id="body"></div>
-            </div>
-            <div class="scrim" id="scrim"></div>
-            <aside class="drawer" id="drawer" aria-label="${escapeHtml(t('dockerpage.details'))}">
-                <div class="dr__h"><div id="dr-head"></div><div class="dr__tabs" id="dr-tabs" role="tablist"></div></div>
-                <div class="dr__b" id="dr-body"></div>
-                <div class="dr__f" id="dr-foot"></div>
-            </aside>
+            <style>${infraCss}${BRAND_CSS}${css}</style>
+            ${shellHtml({ icon: 'docker', name: t('widget.docker.name'), details: t('dockerpage.details') })}
             <dialog class="mdl mdl--sm" id="mdl" aria-labelledby="mdl-t">
                 <div class="mdl__h"><h3 id="mdl-t">${escapeHtml(t('proxmox.storage'))}</h3><button type="button" class="ibtn" id="mdl-close" aria-label="${escapeHtml(t('general.close'))}" title="${escapeHtml(t('general.close'))}">${icon('x', 16)}</button></div>
                 <div class="mdl__b" id="mdl-body"></div>
@@ -420,15 +411,19 @@ class DockerPage extends HTMLElement {
         // The regions are new and empty: nothing written before is still there.
         this.last = blank();
         this.bodyTab = '';
-        this.charts.clear();
+        this.stage.clear();
+        this.logQuery = this.logFind = '';
     }
 
     // ── Events ──
 
     private readonly onInput = (e: Event) => {
         const el = e.target as HTMLElement;
+        const value = (el as HTMLInputElement).value;
+        if (el.id === 'lg-q') { this.logQuery = foldText(value.trim()); this.filterLines(); return; }
+        if (el.id === 'lg-find') { this.logFind = foldText(value.trim()); this.paintPick(); return; }
         if (el.id !== 'inv-q') return;
-        this.query = (el as HTMLInputElement).value;
+        this.query = value;
         this.paintInventory();
     };
 
@@ -507,17 +502,20 @@ class DockerPage extends HTMLElement {
             return;
         }
 
+        const log = el.closest<HTMLElement>('[data-log]')?.dataset.log;
+        if (log) { const i = log.indexOf('/'); this.choose(log.slice(0, i), log.slice(i + 1), false); return; }
+
         // A project: the containers tab, narrowed to it. A host: everything is read for that host.
         const project = el.closest<HTMLElement>('[data-project]');
-        if (project) { this.query = project.dataset.project || ''; this.status = 'all'; this.tab = 'containers'; this.navPush(); this.last.tools = ''; this.paintAll(); return; }
+        if (project) { this.query = project.dataset.project || ''; this.status = 'all'; this.grouped = true; this.tab = 'containers'; this.navPush(); this.last.tools = ''; this.paintAll(); return; }
         const hostcard = el.closest<HTMLElement>('[data-hostcard]');
         if (hostcard) { this.hostFilter = hostcard.dataset.hostcard || 'all'; this.paintAll(); return; }
 
         // Outside the panel, on bare page: it closes, as it does on a narrow window by its scrim.
-        if (this.drawerOpen && el.closest('#body') && !el.closest('button, input, select, app-select, a, label, .unit, .tr')) { this.closeDrawer(); return; }
+        if (this.drawerOpen && el.closest('#body') && !el.closest('button, input, select, app-select, a, label, .unit, .tr, .logs')) { this.closeDrawer(); return; }
 
-        // A container: a card, a row, or an item of the attention list.
-        const unit = el.closest<HTMLElement>('.unit, .tr:not(.tr--h), .attn__row');
+        // A container: a card, a row, an item of the attention list, or the page's own button.
+        const unit = el.closest<HTMLElement>('[data-name]');
         if (unit?.dataset.name) { this.choose(unit.dataset.host || '', unit.dataset.name || '', true); return; }
 
         const open = el.closest<HTMLElement>('[data-open]');
@@ -525,7 +523,7 @@ class DockerPage extends HTMLElement {
         if (el.closest('[data-icon-clear]')) { void this.setIcon(''); return; }
         if (el.closest('[data-icon]')) { void this.chooseIcon(); return; }
 
-        const act = el.closest<HTMLButtonElement>('.act[data-action]');
+        const act = el.closest<HTMLButtonElement>('[data-action]');
         if (act && !act.disabled) { this.act(act.dataset.action as ContainerAction); return; }
 
         if (el.closest('#lg-follow')) {
@@ -544,40 +542,6 @@ class DockerPage extends HTMLElement {
         }
         if (el.closest('#lg-more')) { void this.loadLogs(MORE_TAIL); return; }
         if (el.closest('#lg-copy')) { void this.copyLogs(); }
-    };
-
-    // ── The chart's cursor ──
-
-    private readonly onChartMove = (e: MouseEvent) => {
-        const wrap = (e.target as HTMLElement).closest<HTMLElement>('.chart__wrap');
-        if (!wrap) return;
-        const c = this.charts.get(wrap.dataset.chart || '');
-        const svg = wrap.querySelector('svg');
-        const tip = wrap.querySelector<HTMLElement>('.tip');
-        const cur = wrap.querySelector('.cur');
-        if (!c || !svg || !tip || !cur) return;
-        const box = svg.getBoundingClientRect();
-        if (!box.width) return;
-        const n = c.spec.series[0].data.length;
-        const { index, x } = chartIndexAt(n, (e.clientX - box.left) / box.width);
-        cur.setAttribute('x1', String(x));
-        cur.setAttribute('x2', String(x));
-        cur.setAttribute('opacity', '.7');
-        const when = c.at[index] ? i18n.formatDateTime(new Date(c.at[index]), { timeStyle: 'medium' }) : '';
-        tip.innerHTML = `<div class="dim">${escapeHtml(when)}</div>` + c.spec.series.map(s =>
-            `<div><span style="color:${s.color}">●</span> ${escapeHtml(s.name)} <b>${escapeHtml(s.labels?.[index] ?? c.spec.fmt(s.data[index]))}</b></div>`).join('');
-        // The drawing is left-to-right in every language, so the tip is placed in screen terms.
-        const px = (x / CHART_WIDTH) * box.width;
-        tip.style.left = `${Math.min(Math.max(px + 12, 0), Math.max(0, box.width - tip.offsetWidth - 4))}px`;
-        tip.style.top = '6px';
-        tip.classList.add('on');
-    };
-
-    private readonly onChartLeave = (e: Event) => {
-        const wrap = (e.target as HTMLElement).closest<HTMLElement>('.chart__wrap');
-        if (!wrap) return;
-        wrap.querySelector('.tip')?.classList.remove('on');
-        wrap.querySelector('.cur')?.setAttribute('opacity', '0');
     };
 
     // ── Selection ──
@@ -930,7 +894,7 @@ class DockerPage extends HTMLElement {
     }
 
     private async copyLogs() {
-        const text = logsToText(this.lines, this.stamps ? this.stamp : null);
+        const text = logsToText(this.lines.filter(l => this.lineShown(l.text)), this.stamps ? this.stamp : null);
         let ok = false;
         try {
             await navigator.clipboard.writeText(text);
@@ -1004,6 +968,7 @@ class DockerPage extends HTMLElement {
             this.paintBody();
         }
         this.paintDrawer();
+        this.stage.draw();
         this.$('pg')?.classList.toggle('has-drawer', this.drawerOpen);
         this.$('scrim')?.classList.toggle('on', this.drawerOpen);
         this.$('drawer')?.classList.toggle('on', this.drawerOpen);
@@ -1014,23 +979,11 @@ class DockerPage extends HTMLElement {
         if (!head) return;
         const t = this.t;
         const ready = this.loaded && !this.fatal && !this.noHosts;
-        const summary = ready ? summaryHtml(dockerTotals(this.scope(), this.statsObject(), this.linkOf), t, this.fmt) : '';
-        // Up to two hosts are buttons beside "All", as in the design; more than that would not fit a header, so it is a selector.
-        const few = this.groups.length > 1 && this.groups.length <= MAX_HOST_BUTTONS;
-        const pressed = (id: string) => `aria-pressed="${this.hostFilter === id}"`;
-        const hosts = few
-            ? `<span class="seg seg--text" role="group" aria-label="${escapeHtml(t('docker.hosts'))}">
-                <button type="button" data-hostf="all" ${pressed('all')}>${escapeHtml(t('infra.filter_all'))}</button>
-                ${this.groups.map(g => `<button type="button" data-hostf="${escapeHtml(g.host.id)}" ${pressed(g.host.id)}>${escapeHtml(g.host.name)}</button>`).join('')}
-            </span>`
-            : this.groups.length > 1 ? '<app-select id="hp-host"></app-select>' : '';
-        const html = `<div class="ptitle">${icon('box', 20)}<span>${escapeHtml(t('widget.docker.name'))}</span></div>
-            <div class="psum">${summary}</div>
-            <span class="pspacer"></span>
-            ${hosts}
-            ${ready && accessAllows(userStore.getUser(), 'board_edit') ? `<button type="button" class="ibtn" id="hp-detect" aria-label="${escapeHtml(this.pending ? t('detect.pending', { count: String(this.pending) }) : t('detect.open'))}" title="${escapeHtml(this.pending ? t('detect.pending', { count: String(this.pending) }) : t('detect.open'))}">${icon('bookmark', 16)}${this.pending ? `<span class="pend">${this.pending}</span>` : ''}</button>` : ''}
-            <button type="button" class="ibtn" id="hp-refresh" aria-label="${escapeHtml(t('infra.refresh'))}" title="${escapeHtml(t('infra.refresh'))}">${icon('refresh', 16)}</button>
-            <button type="button" class="ibtn" id="hp-close" aria-label="${escapeHtml(t('general.close'))}" title="${escapeHtml(t('general.close'))}">${icon('x', 16)}</button>`;
+        const html = actionsHtml({
+            hosts: { list: this.groups.map(g => g.host), chosen: this.hostFilter, label: t('docker.hosts') },
+            pending: ready && accessAllows(userStore.getUser(), 'board_edit') ? this.pending : undefined,
+            refresh: t('infra.refresh'),
+        }, t);
         if (html !== this.last.head) {
             this.last.head = html;
             head.innerHTML = html;
@@ -1077,7 +1030,7 @@ class DockerPage extends HTMLElement {
         if (!body || this.selectOpen()) return;
         const t = this.t;
 
-        if (!this.loaded) { this.setBody(body, 'overview', `<div class="empty">${escapeHtml(t('general.loading'))}</div>`); return; }
+        if (!this.loaded) { this.setBody(body, 'overview', bareHtml(calmHtml(t('general.loading')))); return; }
         if (this.fatal) { this.setBody(body, 'overview', hostErrorHtml(this.fatal, '', t)); return; }
         if (this.noHosts) {
             this.setBody(body, 'overview', `<div class="empty"><b>${escapeHtml(t('docker.no_hosts_configured'))}</b>${setupButtonHtml(t('docker.add_new_host'), t('docker.configure_hint'))}</div>`);
@@ -1099,7 +1052,8 @@ class DockerPage extends HTMLElement {
         } else {
             if (this.bodyTab !== 'logs') {
                 this.viewer?.remove();
-                body.innerHTML = '<div id="lg-pick-wrap"></div><div id="lg-slot-page" class="logv-slot"></div>';
+                body.innerHTML = logsShellHtml(t);
+                this.logFind = '';
                 this.bodyTab = 'logs';
                 this.last.pick = this.last.body = '';
             }
@@ -1126,8 +1080,8 @@ class DockerPage extends HTMLElement {
         const stats = this.statsObject();
         const hist = sessionHistory;
         const cores = hist.map(h => h.cores);
-        let chart = '';
-        this.charts.clear();
+        this.stage.delete('session');
+        const x = this.sessionAxis(hist);
         if (hist.length >= 2) {
             const cap = this.capacity(scope);
             let spec: ChartSpec;
@@ -1137,25 +1091,24 @@ class DockerPage extends HTMLElement {
                 const memShare = hist.map(h => Math.min(100, (h.memUsed / cap.mem) * 100));
                 spec = {
                     series: [
-                        { name: this.t('widget.telemetry.cpu'), color: 'var(--ok)', data: cpuShare },
-                        { name: this.t('widget.telemetry.ram'), color: 'var(--warn)', data: memShare },
+                        { name: this.t('widget.telemetry.cpu'), color: LINE_1, data: cpuShare },
+                        { name: this.t('widget.telemetry.ram'), color: LINE_2, data: memShare },
                     ],
-                    max: 100, height: 190, edges: [this.clock(hist[0].t), this.clock(hist[hist.length - 1].t)], fmt: v => this.fmt.pct(v),
+                    max: 100, x, fmt: v => this.fmt.pct(v),
                 };
             } else {
                 // Without the size of the host, cores and a share of the memory limit have no common unit: both are drawn on one height,
                 // the axis reads in cores, and the cursor says what each line is really worth.
                 const top = niceMax(Math.max(...cores));
                 const limit = dockerTotals(scope, stats).memLimit;
-                const series: ChartSpec['series'] = [{ name: this.t('dockerpage.cores_in_use'), color: 'var(--ok)', data: cores, labels: cores.map(v => this.fmt.dec(v)) }];
+                const series: ChartSpec['series'] = [{ name: this.t('dockerpage.cores_in_use'), color: LINE_1, data: cores, labels: cores.map(v => this.fmt.dec(v)) }];
                 if (limit > 0) {
                     const share = hist.map(h => Math.min(100, (h.memUsed / limit) * 100));
-                    series.push({ name: this.t('dockerpage.mem_of_limit'), color: 'var(--warn)', data: share.map(v => (v / 100) * top), labels: share.map(v => this.fmt.pct(v)) });
+                    series.push({ name: this.t('dockerpage.mem_of_limit'), color: LINE_2, data: share.map(v => (v / 100) * top), labels: share.map(v => this.fmt.pct(v)) });
                 }
-                spec = { series, max: top, height: 190, edges: [this.clock(hist[0].t), this.clock(hist[hist.length - 1].t)], fmt: v => this.fmt.dec(v) };
+                spec = { series, max: top, x, fmt: v => this.fmt.dec(v) };
             }
-            chart = chartHtml('session', spec);
-            this.charts.set('session', { spec, at: hist.map(h => h.t) });
+            this.stage.set('session', spec, hist.map(h => h.t));
         }
         const hostUse: Record<string, { cpu: number | null; mem: number | null }> = {};
         for (const g of this.groups) {
@@ -1173,7 +1126,7 @@ class DockerPage extends HTMLElement {
             hosts: scope,
             cores,
             mem: hist.map(h => h.memUsed),
-            chart,
+            chart: hist.length >= 2,
             hostNames: names,
             faceOf: (h, n) => this.faceOf(h, n),
             disk: this.diskState(scope),
@@ -1181,16 +1134,22 @@ class DockerPage extends HTMLElement {
             hostUse,
             capacity: this.capacity(scope),
         }, this.t, this.fmt);
-        if (html === this.last.list) return;
-        this.last.list = html;
-        const body = this.$('body');
-        const top = body?.scrollTop ?? 0;
-        ov.innerHTML = html;
-        if (body) body.scrollTop = top;
+        if (html !== this.last.list) {
+            this.last.list = html;
+            const body = this.$('body');
+            const top = body?.scrollTop ?? 0;
+            ov.innerHTML = html;
+            if (body) body.scrollTop = top;
+        }
+        // A reading adds a point without changing a word of the page.
+        this.stage.draw();
     }
 
-    private clock(ms: number): string {
-        return i18n.formatDateTime(new Date(ms), { timeStyle: 'short' });
+    /** The hour at a few moments of the session; seconds too while it is so short that minutes would repeat. */
+    private sessionAxis(hist: HistoryPoint[]): string[] {
+        if (hist.length < 2) return [];
+        const from = hist[0].t, to = hist[hist.length - 1].t, count = Math.min(4, hist.length);
+        return Array.from({ length: count }, (_, i) => i18n.formatDateTime(new Date(from + ((to - from) * i) / (count - 1)), { timeStyle: to - from < 4 * 60e3 ? 'medium' : 'short' }));
     }
 
     private paintTools() {
@@ -1199,7 +1158,7 @@ class DockerPage extends HTMLElement {
         const counts = countUnits(dockerUnits(this.scope(), this.statsObject(), this.linkOf));
         const html = toolbarHtml({
             query: this.query, status: this.status, counts: { all: 0, up: 0, off: 0, warn: 0 }, sort: this.sort,
-            grouped: this.grouped, view: this.viewMode, searchLabel: this.t('docker.search_containers'), groupLabel: this.t('dockerpage.group_project'),
+            grouped: this.grouped, view: this.viewMode, searchLabel: this.t('docker.search_containers'), groupLabel: this.t('dockerpage.group_project'), groupShort: this.t('dockerpage.project'),
             shortcut: /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K',
         }, this.t, n => this.fmt.num(n));
         // The counts are written in place, so that a refresh neither costs the search its caret nor closes the sort selector.
@@ -1257,26 +1216,30 @@ class DockerPage extends HTMLElement {
         }
     }
 
-    /** The Logs tab's picker: every container in view, and the one chosen. */
+    /** The containers beside the log, and the select that stands for them on a narrow page. */
     private paintPick() {
-        const el = this.$('lg-pick-wrap');
-        if (!el) return;
-        const several = this.groups.length > 1;
-        const options = this.scope().flatMap(g => g.containers.map(c => {
+        const el = this.$('lg-list');
+        const pick = this.$('lg-pick') as SelectEl | null;
+        if (!el || !pick) return;
+        const all: LogChoice[] = this.scope().flatMap(g => g.containers.map(c => {
             const name = containerName(c);
-            return { value: `${g.host.id}/${name}`, label: several ? `${g.host.name} · ${name}` : name };
-        }));
-        const html = `<div class="tools"><app-select id="lg-pick"></app-select></div>
-            ${this.sel ? '' : `<div class="empty">${escapeHtml(this.t('dockerpage.select_hint'))}</div>`}`;
+            return { hostId: g.host.id, hostName: g.host.name, name, tone: dotTone(c, !!this.linkOf(g.host.id, name)) };
+        }).sort((a, b) => a.name.localeCompare(b.name)));
+        // A log is what this tab is for: with none chosen yet, the first one is shown.
+        if (!this.sel && all.length) {
+            const first = all[0];
+            queueMicrotask(() => { if (!this.sel && this.tab === 'logs' && this.hasAttribute('open')) this.choose(first.hostId, first.name, false); });
+        }
+        const value = this.sel ? `${this.sel.hostId}/${this.sel.name}` : '';
+        const html = logListHtml(all.filter(x => !this.logFind || foldText(x.name).includes(this.logFind)), value, this.t);
         if (html !== this.last.pick) {
             this.last.pick = html;
+            const top = el.scrollTop;
             el.innerHTML = html;
+            el.scrollTop = top;
         }
-        const pick = el.querySelector<SelectEl>('#lg-pick');
-        if (!pick) return;
-        const value = this.sel ? `${this.sel.hostId}/${this.sel.name}` : '';
-        // Nothing chosen yet: the first entry is a prompt rather than a container.
-        this.setSelect(pick, this.sel ? options : [{ value: '', label: this.t('dockerpage.pick_container') }, ...options], value, this.t('docker.containers'));
+        const several = this.groups.length > 1;
+        this.setSelect(pick, all.map(x => ({ value: `${x.hostId}/${x.name}`, label: several ? `${x.hostName} · ${x.name}` : x.name })), value, this.t('docker.containers'));
     }
 
     // ── The drawer ──
@@ -1330,7 +1293,7 @@ class DockerPage extends HTMLElement {
 
         const name = containerName(c);
         const link = this.linkOf(cur.host.id, name);
-        const hHtml = drawerHeadHtml({ host: cur.host, container: c, showHost: this.groups.length > 1, link, face: this.faceOf(cur.host.id, name) }, t);
+        const hHtml = drawerHeadHtml({ host: cur.host, container: c, link, bookmarkUrl: dockerLinkFor(cur.host.id, name)?.url ?? '', face: this.faceOf(cur.host.id, name) }, t);
         if (hHtml !== this.last.dhead) { this.last.dhead = hHtml; head.innerHTML = hHtml; }
 
         const tHtml = tabsHtml([
@@ -1355,7 +1318,7 @@ class DockerPage extends HTMLElement {
         else if (!this.detail) {
             bHtml = this.detailErr
                 ? hostErrorHtml(this.detailErr, cur.host.name, t)
-                : `<div class="empty">${escapeHtml(t('general.loading'))}</div>`;
+                : calmHtml(t('general.loading'));
         } else if (this.drawerTab === 'summary') bHtml = summaryTabHtml(this.detail, c, this.stats.get(c.ID), link, t, this.fmt);
         else if (this.drawerTab === 'env') bHtml = envTabHtml(this.detail, t);
         else bHtml = mountsTabHtml(this.detail, t);
@@ -1394,7 +1357,9 @@ class DockerPage extends HTMLElement {
         this.v('lg-ts')?.setAttribute('aria-pressed', String(this.stamps));
         this.v('lg-box')?.classList.toggle('logbox--no-ts', !this.stamps);
         const more = this.v<HTMLButtonElement>('lg-more');
-        if (more) more.disabled = this.loadedTail >= MORE_TAIL;
+        if (more) more.hidden = this.loadedTail >= MORE_TAIL || !this.lines.length;
+        const top = this.v('lg-top');
+        if (top) top.hidden = !!more?.hidden && !this.truncated;
         const copy = this.v<HTMLButtonElement>('lg-copy');
         if (copy) copy.disabled = !this.lines.length;
     }
@@ -1409,12 +1374,25 @@ class DockerPage extends HTMLElement {
         if (!state || !box) return;
         let html = '';
         if (this.logsErr && cur) html = hostErrorHtml(this.logsErr, cur.host.name, this.t);
-        else if (!this.logsLoaded) html = `<div class="empty">${escapeHtml(this.t('general.loading'))}</div>`;
-        else if (!this.lines.length) html = `<div class="empty">${escapeHtml(this.t('dockerpage.logs_empty'))}</div>`;
+        else if (!this.logsLoaded) html = calmHtml(this.t('general.loading'));
+        else if (!this.lines.length) html = calmHtml(this.t('dockerpage.logs_empty'));
+        else if (this.logQuery && !this.lines.some(l => this.lineShown(l.text))) html = calmHtml(this.t('dockerpage.no_lines'));
         if (state.innerHTML !== html) state.innerHTML = html;
         state.hidden = !html;
         box.hidden = !!html;
         this.paintLogBar();
+    }
+
+    private lineShown(text: string): boolean { return !this.logQuery || foldText(text).includes(this.logQuery); }
+
+    /** Leaves on screen only the lines that say what was typed. They are hidden, not dropped: the log goes on arriving under them. */
+    private filterLines(from = 0) {
+        const box = this.v('lg-box');
+        if (!box) return;
+        for (let i = from; i < box.children.length; i++) {
+            (box.children[i] as HTMLElement).hidden = !this.lineShown(box.children[i].querySelector('.ll__x')?.textContent ?? '');
+        }
+        this.paintLogMeta();
     }
 
     /** Draws the whole log: on a fresh read, on a change of language, on moving the viewer. */
@@ -1422,7 +1400,7 @@ class DockerPage extends HTMLElement {
         const box = this.v('lg-box');
         if (!box) return;
         box.innerHTML = this.lines.map(l => logLineHtml(l, this.stamp(l.t))).join('');
-        this.paintLogMeta();
+        this.filterLines();
         if (toBottom) box.scrollTop = box.scrollHeight;
     }
 
@@ -1440,7 +1418,7 @@ class DockerPage extends HTMLElement {
         const stick = atBottom(box.scrollTop, box.clientHeight, box.scrollHeight);
         box.insertAdjacentHTML('beforeend', fresh.map(l => logLineHtml(l, this.stamp(l.t))).join(''));
         for (let i = 0; i < drop && box.firstElementChild; i++) box.firstElementChild.remove();
-        if (before === 0) this.paintLogMeta(); else this.paintLogBar();
+        this.filterLines(Math.max(0, box.children.length - fresh.length));
         if (stick) box.scrollTop = box.scrollHeight;
     }
 }

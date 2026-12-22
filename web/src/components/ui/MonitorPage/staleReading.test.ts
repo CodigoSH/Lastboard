@@ -72,7 +72,7 @@ describe('a refresh that fails', () => {
             expect(notice).toContain('role="alert"');
         }
         // The services stay: the overview still counts the one it had.
-        expect(m.html('body')).toContain('infra.filter_up: 1');
+        expect(m.html('body')).toContain('<span class="fig__l" title="monitorpage.answering">monitorpage.answering</span>\n        <div class="fig__v"><b>1');
         clock.mockRestore();
     });
 

@@ -5,7 +5,8 @@ import { attentionList } from './dockerOverview';
 import { answeredWith } from './dockerWidget';
 import { attentionList as proxmoxAttention, fleetNodes, fleetStores, fleetTotals } from './proxmoxOverview';
 import type { PxHost } from './proxmoxApi';
-import { attentionHtml } from '../components/ui/DockerPage/DockerPage.template';
+import { attentionRows } from '../components/ui/DockerPage/DockerPage.template';
+import { attentionRowsHtml } from '../components/ui/infra/infra.template';
 import { overviewHtml, reasonText } from '../components/ui/ProxmoxPage/ProxmoxPage.template';
 
 // Why a host could not be read is said everywhere it is listed. "Could not connect" over a refused token, or over
@@ -13,7 +14,6 @@ import { overviewHtml, reasonText } from '../components/ui/ProxmoxPage/ProxmoxPa
 
 const t = (key: string) => `[${key}]`;
 const fmt = { num: (n: number) => `${n}`, pct: (n: number) => `${n}%`, bytes: (n: number) => `${n}B`, dec: (n: number) => `${n}`, uptime: (s: number) => ({ long: `${s}`, short: `${s}` }) };
-const tfmt = { time: (s: number) => `${s}`, span: (s: number) => `${s}` };
 const BLOCKED = 'monitorpage.cause_blocked';
 
 const dockerHost = { id: 'h1', name: 'nas', type: 'agent' as const, url: 'x' };
@@ -39,29 +39,26 @@ describe('a member without the local network', () => {
 describe('the list of what needs a look', () => {
     for (const key of ['docker.unauthorized', 'docker.not_agent', 'docker.connection_refused', BLOCKED]) {
         test(`says why a Docker host is on it: ${key}`, () => {
-            const html = attentionHtml(attentionList([silent(key)]), false, {}, t);
-            expect(html).toContain(`[${key}]`);
-            expect(html).not.toContain('[docker.connection_error]');
+            expect(attentionRows(attentionList([silent(key)]), false, {}, t)[0]!.note).toBe(`[${key}]`);
         });
     }
 
     for (const key of ['proxmox.bad_token', 'proxmox.forbidden', BLOCKED]) {
         test(`says why a hypervisor is on it: ${key}`, () => {
             const item = proxmoxAttention([proxmoxHost(key)], () => '')[0]!;
-            expect(reasonText(item, t, fmt)).toBe(`[${key}]`);
+            expect(reasonText(item, [], t, fmt).note).toBe(`[${key}]`);
         });
     }
 });
 
-describe('the card of a hypervisor that could not be read', () => {
+describe('the page of a hypervisor that could not be read', () => {
     test('says why', () => {
-        // The cards are drawn when there is more than one hypervisor.
         const hosts = [proxmoxHost('proxmox.bad_token'), { ...proxmoxHost(''), id: 'p2', name: 'lab' }];
         const links = () => '';
         const html = overviewHtml({
-            totals: fleetTotals(hosts, links), attention: [], nodes: fleetNodes(hosts), stores: fleetStores(hosts), hosts,
-            cpuSpark: [], memSpark: [], chart: '', latest: null, ranges: [], range: '24h',
-        }, t, fmt, tfmt);
+            totals: fleetTotals(hosts, links), attention: proxmoxAttention(hosts, links), nodes: fleetNodes(hosts), stores: fleetStores(hosts), hosts,
+            cpuSpark: [], memSpark: [], chart: false, ranges: '', tasks: false, faceOf: () => '',
+        }, t, fmt);
         expect(html).toContain('[proxmox.bad_token]');
         expect(html).not.toContain('[proxmox.connection_error]');
     });
@@ -82,8 +79,9 @@ describe('a reason that does not fit on one line', () => {
     });
 
     test('is read whole in every list of what needs a look', async () => {
-        const css = await rule('infra/infra.css', '.attn__t span');
+        const css = await rule('infra/infra.css', '.row__t--wrap > :is(b, span)');
         expect(css).toContain('overflow-wrap: anywhere');
-        expect(css).not.toContain('nowrap');
+        expect(css).toContain('white-space: normal');
+        expect(attentionRowsHtml([{ face: '', title: 'a', note: 'b', tone: 'bad', attrs: '' }], t)).toContain('row__t--wrap');
     });
 });

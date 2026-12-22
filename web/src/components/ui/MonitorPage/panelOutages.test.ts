@@ -165,14 +165,15 @@ describe('the outages the side panel lists', () => {
         expect(m.counted()).toBe(1);
     });
 
-    test('are those of the range on hand until they arrive, in the window too', async () => {
+    test('are those of the range on hand until they arrive, in the window too, and the tab has no number yet', async () => {
         const m = monitor();
         m.server.dayOutages = 2;
         await m.open();
         m.server.holding = true;
         await m.tab('outages');
-        expect(m.counted()).toBe(2);
-        expect(m.html('dr-body')).toContain('tbl--out');
+        // Two in the day are not all there are: a number that then changed would have been wrong.
+        expect(m.counted()).toBe(0);
+        expect(m.html('dr-body').match(/class="row"/g)?.length).toBe(2);
         m.page.openModal('all-panel-outages');
         expect(m.html('mdl-t')).toContain('<span class="mdl__n">2</span>');
     });
