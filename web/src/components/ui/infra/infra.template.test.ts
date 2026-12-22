@@ -23,6 +23,8 @@ describe('meters', () => {
         expect(barHtml(-5)).toContain('inline-size:0.0%');
         expect(barHtml(NaN)).toContain('inline-size:0.0%');
         expect(barHtml(95)).toContain('data-l="bad"');
+        // Nearly full is bad for a disk and good for an availability: whoever knows which says so.
+        expect(barHtml(95, 'ok')).toContain('data-l="ok"');
     });
 
     test('a ring draws its share of the circle in the colour of its level', () => {

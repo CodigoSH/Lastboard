@@ -64,10 +64,10 @@ export function meterLevel(percent: number): Level {
     return percent >= 90 ? 'bad' : percent >= 60 ? 'warn' : 'ok';
 }
 
-/** A horizontal meter, filled to a percentage. */
-export function barHtml(percent: number): string {
+/** A horizontal meter, filled to a percentage. `level` is given when full is good, as availability is. */
+export function barHtml(percent: number, level?: Level): string {
     const p = clamp(Number.isFinite(percent) ? percent : 0, 0, 100);
-    return `<div class="bar" data-l="${meterLevel(p)}"><i style="inline-size:${p.toFixed(1)}%"></i></div>`;
+    return `<div class="bar" data-l="${level ?? meterLevel(p)}"><i style="inline-size:${p.toFixed(1)}%"></i></div>`;
 }
 
 /** A ring with the figure inside it. */
@@ -107,6 +107,7 @@ export interface KpiSpec {
     sub?: [string, string];
     /** A meter under it. */
     bar?: number;
+    barLevel?: Level;
     spark?: number[];
     /** The colour the line is drawn in: the level of the figure it ends on. */
     sparkTone?: Level;
@@ -122,7 +123,7 @@ export function kpiHtml(k: KpiSpec): string {
     return `<div class="card kpi">
         <div class="kpi__top"><span class="lbl">${e(k.label)}</span>${icon(k.icon, 16)}</div>
         <div class="kpi__main"><div class="kpi__v">${e(k.value)}${k.unit ? `<small>${e(k.unit)}</small>` : ''}</div>${k.ring ? ringHtml(k.ring.percent, k.ring.level, k.ring.label) : (k.spark && k.spark.length > 1 ? `<div class="kpi__spark" style="color:var(--${k.sparkTone === 'bad' ? 'danger' : k.sparkTone ?? 'ok'})">${sparkHtml(k.spark)}</div>` : '')}</div>
-        ${k.bar !== undefined ? barHtml(k.bar) : k.sub ? '<div class="bar bar--ghost" aria-hidden="true"></div>' : ''}
+        ${k.bar !== undefined ? barHtml(k.bar, k.barLevel) : k.sub ? '<div class="bar bar--ghost" aria-hidden="true"></div>' : ''}
         ${k.sub ? `<div class="kpi__sub"><span>${e(k.sub[0])}</span><span>${e(k.sub[1])}</span></div>` : ''}
         ${chips}
         ${k.more ? `<button type="button" class="kpi__more" data-act="${e(k.more.act)}">${e(k.more.text)}</button>` : ''}

@@ -1,3 +1,4 @@
+import { windowOver } from '../../../services/windowOver';
 import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { i18n } from '../../../services/i18n';
 import { eventBus, EVENTS } from '../../../services/EventBus';
@@ -189,9 +190,8 @@ class DockerPage extends HTMLElement {
 
         this._keydown = (e: KeyboardEvent) => {
             if (!this.hasAttribute('open')) return;
-            // A confirmation answers its own Escape; closing the page under it would be a second effect of one key.
-            if (document.querySelector('confirmation-modal')?.shadowRoot?.querySelector('dialog[open]')) return;
-            if (document.querySelector('icon-selection-modal')?.shadowRoot?.querySelector('dialog[open]')) return;
+            // A window over the page answers its own Escape; closing the page under it would be a second effect of one key.
+            if (windowOver()) return;
             // The window answers its own Escape.
             if ((this.$('mdl') as HTMLDialogElement | null)?.open) return;
             if (e.key === 'Escape') {
@@ -466,6 +466,7 @@ class DockerPage extends HTMLElement {
         const el = e.target as HTMLElement;
         if (el.closest('#hp-close')) { this.close(); return; }
         if (el.closest('#hp-refresh')) { void this.load(true); return; }
+        if (el.closest('[data-open-settings]')) { this.dispatchEvent(new CustomEvent('open-settings', { bubbles: true, composed: true, detail: 'docker' })); return; }
         if (el.closest('#hp-detect')) {
             // The window belongs to the app, not to this page: it is asked for with an event.
             this.dispatchEvent(new CustomEvent('detect-services', {
@@ -1078,7 +1079,7 @@ class DockerPage extends HTMLElement {
         if (!this.loaded) { this.setBody(body, 'overview', `<div class="empty">${escapeHtml(t('general.loading'))}</div>`); return; }
         if (this.fatal) { this.setBody(body, 'overview', hostErrorHtml(this.fatal, '', t)); return; }
         if (this.noHosts) {
-            this.setBody(body, 'overview', `<div class="empty"><b>${escapeHtml(t('docker.no_hosts_configured'))}</b>${escapeHtml(t('docker.configure_hint'))}</div>`);
+            this.setBody(body, 'overview', `<div class="empty"><b>${escapeHtml(t('docker.no_hosts_configured'))}</b>${escapeHtml(t('docker.configure_hint'))}<app-button variant="primary" data-open-settings>${escapeHtml(t('docker.add_new_host'))}</app-button></div>`);
             return;
         }
 

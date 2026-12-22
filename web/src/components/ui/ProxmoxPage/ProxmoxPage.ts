@@ -1,3 +1,4 @@
+import { windowOver } from '../../../services/windowOver';
 import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { apiService } from '../../../services/apiService';
 import { i18n } from '../../../services/i18n';
@@ -208,9 +209,8 @@ class ProxmoxPage extends HTMLElement {
 
         this._keydown = (e: KeyboardEvent) => {
             if (!this.hasAttribute('open')) return;
-            // A confirmation answers its own Escape; closing the page under it would be a second effect of one key.
-            if (document.querySelector('confirmation-modal')?.shadowRoot?.querySelector('dialog[open]')) return;
-            if (document.querySelector('icon-selection-modal')?.shadowRoot?.querySelector('dialog[open]')) return;
+            // A window over the page answers its own Escape; closing the page under it would be a second effect of one key.
+            if (windowOver()) return;
             // The window with every task answers its own Escape.
             if (this.shadowRoot?.querySelector('dialog[open]')) return;
             if (e.key === 'Escape') {
@@ -470,6 +470,7 @@ class ProxmoxPage extends HTMLElement {
         const el = e.target as HTMLElement;
         if (el.closest('#hp-close')) { this.close(); return; }
         if (el.closest('#hp-refresh')) { void this.load(); return; }
+        if (el.closest('[data-open-settings]')) { this.dispatchEvent(new CustomEvent('open-settings', { bubbles: true, composed: true, detail: 'proxmox' })); return; }
         if (el.closest('#hp-detect')) {
             // The window belongs to the app, not to this page: it is asked for with an event.
             this.dispatchEvent(new CustomEvent('detect-services', {

@@ -201,7 +201,8 @@ describe('the inventory', () => {
     });
     test('a service that is down says since when and why on its card', () => {
         const html = cardHtml(view(down), t, fmt);
-        expect(html).toContain('is-off');
+        expect(html).toContain('is-bad');
+        expect(html).not.toContain('is-off');
         expect(html).toContain('[monitorpage.att_down_sub');
         expect(html).toContain('[monitorpage.cause_none]');
     });
@@ -423,14 +424,15 @@ describe('what a person reads about an outage', () => {
     test("a service's card names its outages, its time without service and the last one, and says when it is down now", () => {
         const g = { id: 1, name: 'Plex', count: 22, ongoing: true, downSec: 7200, lastStart: 'x' };
         const down = outageServiceCardHtml(g, 'face.png', t, fmt);
-        expect(down).toContain('is-off');
+        expect(down).toContain('is-bad');
+        expect(down).not.toContain('is-off');
         expect(down).toContain('[monitorpage.ongoing]');
         expect(down).toContain('<b>N(22)</b>');
         expect(down).toContain('S(7200)');
         expect(down).toContain('[monitorpage.out_last]');
         expect(down).toContain('face.png');
         const quiet = outageServiceCardHtml({ ...g, ongoing: false }, '', t, fmt);
-        expect(quiet).not.toContain('is-off');
+        expect(quiet).not.toContain('is-bad');
         expect(quiet).not.toContain('[monitorpage.ongoing]');
         expect(outageServiceTableHtml([g], t, fmt)).toContain('tr--h');
     });

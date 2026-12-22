@@ -112,10 +112,13 @@ const NOTIFY_NAMES: Record<string, string> = { ntfy: 'ntfy', gotify: 'Gotify', w
 
 type Tone = 'ok' | 'warn' | 'bad' | '';
 
+/** How good an availability is, by the same limits wherever it is coloured. */
+const availTone = (pct: number): Level => (pct >= 99 ? 'ok' : pct >= 95 ? 'warn' : 'bad');
+
 export function kpisHtml(tt: FleetTotals, setup: MonitoringSetup | null, sparks: { avail: number[]; response: number[] }, t: T, fmt: Fmt): string {
     const pctUp = tt.total ? (tt.up / tt.total) * 100 : 0;
     const ringLevel: Level = tt.down ? 'bad' : tt.slow ? 'warn' : 'ok';
-    const availLevel: Level = tt.avail24 < 0 || tt.avail24 >= 99 ? 'ok' : tt.avail24 >= 95 ? 'warn' : 'bad';
+    const availLevel: Level = tt.avail24 < 0 ? 'ok' : availTone(tt.avail24);
     const chips: { text: string; tone: Tone }[] = [{ text: `● ${t('infra.filter_up')}: ${fmt.num(tt.up)}`, tone: 'ok' }];
     if (tt.down) chips.push({ text: `${t('monitorpage.down')}: ${fmt.num(tt.down)}`, tone: 'bad' });
     if (tt.slow) chips.push({ text: `${t('monitorpage.slow')}: ${fmt.num(tt.slow)}`, tone: 'warn' });
@@ -129,7 +132,7 @@ export function kpisHtml(tt: FleetTotals, setup: MonitoringSetup | null, sparks:
         label: t('monitorpage.kpi_availability'), icon: 'check',
         value: tt.avail24 < 0 ? '—' : fmt.avail(tt.avail24, tt.avail24 >= 99.95 ? 0 : 1).replace(/\s*%$/, ''),
         unit: tt.avail24 < 0 ? undefined : '%',
-        bar: tt.avail24 < 0 ? undefined : tt.avail24, spark: sparks.avail, sparkTone: availLevel,
+        bar: tt.avail24 < 0 ? undefined : tt.avail24, barLevel: availLevel, spark: sparks.avail, sparkTone: availLevel,
         sub: [`7 d: ${fmt.avail(tt.avail7)}`, `30 d: ${fmt.avail(tt.avail30)}`],
     });
     const response = kpiHtml({
@@ -298,7 +301,7 @@ const lastOf = (g: ServiceOutages, t: T, fmt: Fmt): string => {
  * which is where each of them is listed.
  */
 export function outageServiceCardHtml(g: ServiceOutages, face: string, t: T, fmt: Fmt): string {
-    return `<button type="button" class="card card--btn unit unit--svcout${g.ongoing ? ' is-off' : ''}" ${g.id !== undefined ? `data-id="${g.id}" data-open-tab="outages"` : 'data-noopen="1"'}>
+    return `<button type="button" class="card card--btn unit unit--svcout${g.ongoing ? ' is-bad' : ''}" ${g.id !== undefined ? `data-id="${g.id}" data-open-tab="outages"` : 'data-noopen="1"'}>
         <div class="unit__h">${faceHtml(face)}<span class="unit__n" title="${e(g.name)}">${e(g.name) || '—'}</span><span class="unit__tail">${g.ongoing ? `<span class="chip chip--bad">${e(t('monitorpage.ongoing'))}</span>` : ''}<span class="dot dot--${g.ongoing ? 'bad dot--run' : 'ok'}"></span></span></div>
         <div class="unit__st unit__st--out"><div class="ocount"><b>${e(fmt.num(g.count))}</b><span>${e(t('monitor.incidents'))}</span></div>
             <div class="orow"><span>${e(t('monitorpage.out_downtime'))}</span><b>${e(outageSpan(g.downSec, t, fmt))}</b></div>
@@ -369,7 +372,7 @@ export function muteMark(r: ServiceRow, t: T, fmt: Fmt): string {
 
 export function cardHtml(v: ServiceView, t: T, fmt: Fmt): string {
     const r = v.row, st = stateOf(r), down = st === 'down';
-    const tail = `${muteMark(r, t, fmt)}${r.uptime_pct >= 0 ? `<span class="chip${down ? ' chip--bad' : ''}">${e(fmt.avail(r.uptime_pct))}</span>` : ''}${dotOf(r)}`;
+    const tail = `${muteMark(r, t, fmt)}${r.uptime_pct >= 0 ? `<span class="chip chip--${down ? 'bad' : availTone(r.uptime_pct)}">${e(fmt.avail(r.uptime_pct))}</span>` : ''}${dotOf(r)}`;
     // Every card has the same three layers: the address, a status block of a fixed height, and the heartbeat at the foot.
     // What the status block holds changes — the response, why it is down, or that nothing was checked — and the heartbeat does not move.
     let status: string, beats = '';
@@ -387,7 +390,7 @@ export function cardHtml(v: ServiceView, t: T, fmt: Fmt): string {
         beats = beatsHtml(r, t, fmt);
     }
     const body = `<div class="unit__st">${status}</div>${beats}`;
-    return `<button type="button" class="card card--btn unit${down ? ' is-off' : ''}${v.selected ? ' is-sel' : ''}" ${attrs(v)}>
+    return `<button type="button" class="card card--btn unit${down ? ' is-bad' : ''}${v.selected ? ' is-sel' : ''}" ${attrs(v)}>
         <div class="unit__h">${faceHtml(v.face)}<span class="unit__n">${e(r.name) || '—'}</span><span class="unit__tail">${tail}</span></div>
         <div class="unit__sub">${tech(r.url || '—')}${v.showBoard && r.board ? `<span>· ${e(r.board)}</span>` : ''}</div>
         ${body}
@@ -396,7 +399,7 @@ export function cardHtml(v: ServiceView, t: T, fmt: Fmt): string {
 
 export function rowHtml(v: ServiceView, t: T, fmt: Fmt): string {
     const r = v.row, st = stateOf(r);
-    return `<button type="button" class="tr${st === 'down' ? ' is-off' : ''}${v.selected ? ' is-sel' : ''}" ${attrs(v)}>
+    return `<button type="button" class="tr${v.selected ? ' is-sel' : ''}" ${attrs(v)}>
         ${dotOf(r)}<span class="nm">${faceHtml(v.face)} ${e(r.name) || '—'}${muteMark(r, t, fmt)}</span>
         <span class="cell tech" dir="ltr">${e(r.url || '—')}</span><span class="cell">${e(t(STATE_KEYS[st]))}</span>
         <span class="cell">${e(fmt.avail(r.uptime_pct))}</span><span class="cell">${e(fmt.ms(r.latency_ms))}</span>${beatsHtml(r, t, fmt, 24)}

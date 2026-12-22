@@ -342,7 +342,7 @@ if (topbar) {
             };
             try {
                 const createdItem = await dashboardStore.addItem(newItem);
-                eventBus.emit(EVENTS.SHOW_WIDGET_CONFIG, { item: createdItem, type: 'section' });
+                eventBus.emit(EVENTS.SHOW_WIDGET_CONFIG, { item: createdItem, type: 'section', fresh: true });
             } catch (err) {
                 window.notifier?.show(saveErrorMessage(err, (key, params) => i18n.t(key, params)), 'error');
             }
@@ -434,6 +434,13 @@ window.addEventListener('popstate', (e: PopStateEvent) => {
     if (dashboardStore.getState().isEditing) { drawerNav.forget(); return; }
     if (effect.state.tab && drawer.hasSection(effect.state.tab)) drawer.selectSection(effect.state.tab);
     drawer.open();
+});
+
+// A page with nothing set up yet leads to where it is set up.
+document.addEventListener('open-settings', (e) => {
+    const section = (e as CustomEvent<string>).detail;
+    if (drawer.hasSection(section)) drawer.selectSection(section);
+    void surfaces.toggle('drawer');
 });
 
 // Choosing another board from the bar brings the board back: what was on top of it has nothing to do with the new one.

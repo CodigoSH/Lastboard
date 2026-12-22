@@ -284,8 +284,8 @@ export function cardHtml(v: UnitView, t: T, fmt: Fmt): string {
             ? meterRow('CPU', Math.min(100, s.CPUPercent), fmt.pct(s.CPUPercent)) + meterRow('RAM', s.MemPercent, fmt.bytes(s.MemUsed))
             : meterRow('CPU', 0, '—') + meterRow('RAM', 0, '—')}</div>`
         : `<div class="unit__off">${stoppedLine(c, v.link, t, fmt)}</div>`;
-    return `<button type="button" class="card card--btn unit${up ? '' : ' is-off'}${v.selected ? ' is-sel' : ''}" ${dataAttrs(v)}>
-        <div class="unit__h">${faceHtml(v.face)}<span class="unit__n">${e(containerName(c)) || '—'}</span><span class="unit__tail">${healthChip(c.Health, t)}${bookmarkChipHtml(v.link, t('infra.no_bookmark'))}${dotHtml(c, !!v.link)}</span></div>
+    return `<button type="button" class="card card--btn unit${up ? '' : dotTone(c, !!v.link) === 'bad' ? ' is-bad' : ' is-off'}${v.selected ? ' is-sel' : ''}" ${dataAttrs(v)}>
+        <div class="unit__h">${faceHtml(v.face)}<span class="unit__n">${e(containerName(c)) || '—'}</span><span class="unit__tail">${c.Health === 'healthy' ? '' : healthChip(c.Health, t)}${bookmarkChipHtml(v.link, t('infra.no_bookmark'))}${dotHtml(c, !!v.link)}</span></div>
         <div class="unit__sub">${tech(c.Image || '—')}${v.showHost ? `<span>· ${e(v.hostName)}</span>` : ''}</div>
         ${meters}
     </button>`;
@@ -298,7 +298,7 @@ export function rowHtml(v: UnitView, t: T, fmt: Fmt): string {
     const state = healthChip(c.Health, t) || `<span class="cell">${e(t(stateKey(c.State || c.Status)))}</span>`;
     const cpu = up && s ? fmt.pct(s.CPUPercent) : '—';
     const mem = up && s ? fmt.bytes(s.MemUsed) : '—';
-    return `<button type="button" class="tr${up ? '' : ' is-off'}${v.selected ? ' is-sel' : ''}" ${dataAttrs(v)}>
+    return `<button type="button" class="tr${up ? '' : dotTone(c, !!v.link) === 'bad' ? ' is-bad' : ' is-off'}${v.selected ? ' is-sel' : ''}" ${dataAttrs(v)}>
         ${dotHtml(c, !!v.link)}<span class="nm">${faceHtml(v.face)} ${e(containerName(c)) || '—'}${v.showHost ? ` <span class="dim">· ${e(v.hostName)}</span>` : ''}</span>
         <span class="cell tech" dir="ltr">${e(c.Image || '—')}</span>${state}<span class="cell">${e(cpu)}</span><span class="cell">${e(mem)}</span>
     </button>`;

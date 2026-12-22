@@ -311,7 +311,9 @@ describe('what a state looks like', () => {
     test('a stopped card says how it ended, a running one has meters', () => {
         const stopped = cardHtml(view(ctr({ State: 'exited', Status: 'stopped', ExitCode: 137 })), t, fmt);
         expect(stopped).toContain('N(137)');
-        expect(stopped).toContain('is-off');
+        expect(stopped).toContain('is-bad');
+        expect(stopped).not.toContain('is-off');
+        expect(cardHtml(view(ctr({ State: 'exited', Status: 'stopped', ExitCode: 0 })), t, fmt)).toContain('is-off');
         expect(stopped).not.toContain('mrow');
         expect(cardHtml(view(ctr(), { stats: { CPUPercent: 5, MemPercent: 10, MemUsed: 9, MemLimit: 90 } }), t, fmt)).toContain('mrow');
     });

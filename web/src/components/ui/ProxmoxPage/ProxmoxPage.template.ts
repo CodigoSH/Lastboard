@@ -163,7 +163,7 @@ export function overviewHtml(o: OverviewData, t: T, fmt: Fmt, tfmt: TaskFmt): st
             ring: { percent: runningPct, level: ringLevel, label: `${fmt.num(Math.round(runningPct))}%` },
             chips: [
                 { text: `● ${t('infra.filter_up')}: ${fmt.num(tt.running)}`, tone: 'ok' },
-                ...(tt.stopped ? [{ text: `${t('infra.filter_off')}: ${fmt.num(tt.stopped)}`, tone: (tt.outages ? 'bad' : 'warn') as 'bad' | 'warn' }] : []),
+                ...(tt.stopped ? [{ text: `${t('infra.filter_off')}: ${fmt.num(tt.stopped)}`, tone: '' as const }] : []),
                 { text: `LXC: ${fmt.num(tt.lxc)}` }, { text: `VM: ${fmt.num(tt.vm)}` },
             ],
         }),
@@ -187,7 +187,7 @@ export function overviewHtml(o: OverviewData, t: T, fmt: Fmt, tfmt: TaskFmt): st
     const chart = chartCardHtml(t('proxmoxpage.history'),
         [{ name: t('widget.telemetry.cpu'), color: 'var(--ok)' }, { name: t('widget.telemetry.ram'), color: 'var(--warn)' }], seg, o.chart, t('dockerpage.collecting'));
 
-    const nodes = o.nodes.length ? `<div class="cards">${o.nodes.map(n => nodeCardHtml(n, showHost, t, fmt)).join('')}</div>` : `<div class="chart__empty">${e(t(o.hosts.length ? 'dockerpage.none' : 'proxmox.not_configured'))}</div>`;
+    const nodes = o.nodes.length ? `<div class="cards">${o.nodes.map(n => nodeCardHtml(n, showHost, t, fmt)).join('')}</div>` : `<div class="chart__empty">${e(t(o.hosts.length ? 'dockerpage.none' : 'proxmox.not_configured'))}${o.hosts.length ? '' : `<app-button variant="primary" data-open-settings>${e(t('settings.proxmox_add'))}</app-button>`}</div>`;
     const stores = o.stores.length
         ? `<div class="card tasks">${o.stores.toSorted((a, b) => b.percent - a.percent).slice(0, 5).map(s => storeRowHtml(s, showHost, t, fmt)).join('')}</div>`
         : `<div class="card"><div class="chart__empty">${e(t('dockerpage.none'))}</div></div>`;
@@ -225,6 +225,8 @@ export interface GuestView {
 
 const dotTone = (v: GuestView): 'ok' | 'warn' | 'bad' | '' =>
     !v.guest.running ? (v.link ? 'bad' : '') : v.guest.cpu >= 90 ? 'warn' : 'ok';
+/** Stopped on purpose is dimmed; stopped with a bookmark that depends on it is not: that one is to be seen. */
+const offClass = (v: GuestView): string => (v.guest.running ? '' : v.link ? ' is-bad' : ' is-off');
 const dotOf = (v: GuestView): string => { const tone = dotTone(v); return `<span class="dot${tone ? ' dot--' + tone : ''}"></span>`; };
 /** The state as a coloured dot; its words are what the pointer brings up. */
 export function stateDot(tone: 'ok' | 'warn' | 'bad' | '', label: string): string {
@@ -243,7 +245,7 @@ export function cardHtml(v: GuestView, t: T, fmt: Fmt): string {
             <div class="mrow"><span>CPU</span>${barHtml(g.cpu)}<b>${e(fmt.pct(g.cpu))}</b></div>
             <div class="mrow"><span>RAM</span>${barHtml(ramPct(g))}<b>${e(fmt.bytes(g.mem))}</b></div></div>`
         : `<div class="unit__off">${e(t('docker.state_stopped'))}${v.link ? ` · ${e(t('proxmox.stopped_breaks'))} ${e(v.link)}` : ''}</div>`;
-    return `<button type="button" class="card card--btn unit${g.running ? '' : ' is-off'}${v.selected ? ' is-sel' : ''}" ${attrs(v)}>
+    return `<button type="button" class="card card--btn unit${offClass(v)}${v.selected ? ' is-sel' : ''}" ${attrs(v)}>
         <div class="unit__h">${faceHtml(v.face)}<span class="unit__n">${e(g.name) || '—'}</span><span class="unit__tail">${bookmarkChip(v, t)}${dotOf(v)}</span></div>
         <div class="unit__sub">${tech(kindText(g))}<span>· ${e(g.node)}</span>${v.showHost ? `<span>· ${e(v.hostName)}</span>` : ''}</div>
         ${meters}
@@ -252,7 +254,7 @@ export function cardHtml(v: GuestView, t: T, fmt: Fmt): string {
 
 export function rowHtml(v: GuestView, t: T, fmt: Fmt): string {
     const g = v.guest;
-    return `<button type="button" class="tr${g.running ? '' : ' is-off'}${v.selected ? ' is-sel' : ''}" ${attrs(v)}>
+    return `<button type="button" class="tr${offClass(v)}${v.selected ? ' is-sel' : ''}" ${attrs(v)}>
         ${dotOf(v)}<span class="nm">${faceHtml(v.face)} ${e(g.name) || '—'}${v.showHost ? ` <span class="dim">· ${e(v.hostName)}</span>` : ''}</span>
         <span class="cell tech" dir="ltr">${e(kindText(g))} · ${e(g.node)}</span>
         <span class="cell">${e(t(g.running ? 'docker.state_running' : 'docker.state_stopped'))}</span>

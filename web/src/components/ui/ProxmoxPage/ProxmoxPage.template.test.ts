@@ -47,7 +47,10 @@ describe('a machine', () => {
     test('running has meters; stopped says so, and says what depends on it', () => {
         expect(cardHtml(view(guest()), t, fmt)).toContain('mrow');
         const off = cardHtml(view(guest({ running: false }), { link: 'photos' }), t, fmt);
-        expect(off).toContain('is-off');
+        // A bookmark depends on it: it is brought out, not dimmed like one stopped on purpose.
+        expect(off).toContain('is-bad');
+        expect(off).not.toContain('is-off');
+        expect(cardHtml(view(guest({ running: false })), t, fmt)).toContain('is-off');
         expect(off).toContain('photos');
         expect(off).not.toContain('mrow');
         expect(off).toContain('dot--bad');

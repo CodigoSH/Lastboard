@@ -89,7 +89,7 @@ const lastOf = (g: TaskGroup, fmt: Fmt): string => fmt.time(g.last);
  */
 export function taskGroupCardHtml(it: TaskGroupItem, t: T, fmt: Fmt, num: (n: number) => string): string {
     const g = it.group;
-    return `<button type="button" class="card card--btn unit unit--tasks${g.level === 'bad' ? ' is-off' : ''}" data-tg="${e(g.id)}">
+    return `<button type="button" class="card card--btn unit unit--tasks${g.level === 'bad' ? ' is-bad' : ''}" data-tg="${e(g.id)}">
         <div class="unit__h">${faceHtml(it.face)}<span class="unit__n" title="${e(it.name)}">${e(it.name) || '—'}</span><span class="unit__tail">${g.running ? `<span class="chip chip--warn">${e(t('proxmox.task_state_running'))}</span>` : ''}<span class="dot dot--${TONE[g.level]}${g.running ? ' dot--pulse' : ''}"></span></span></div>
         <div class="unit__st unit__st--out"><div class="ocount"><b>${e(num(g.count))}</b><span>${e(t('proxmox.tasks'))}</span></div>
             <div class="orow"><span>${e(t('proxmoxpage.tasks_failed'))}</span><b>${e(num(g.failed))}</b></div>
