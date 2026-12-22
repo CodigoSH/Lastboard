@@ -10,6 +10,7 @@ export class PasswordConfirmModal extends HTMLElement {
     private dialog: HTMLDialogElement | null = null;
     private titleText: string = i18n.t('general.confirm');
     private messageText: string = i18n.t('general.please_enter_password');
+    private destructive = false;
     private resolvePromise: ((value: string | null) => void) | null = null;
     private _unsubscribeI18n: (() => void) | undefined;
 
@@ -99,9 +100,10 @@ export class PasswordConfirmModal extends HTMLElement {
     /**
      * Opens the modal and returns a promise that resolves to the password if confirmed, null otherwise.
      */
-    async prompt(title: string, message: string): Promise<string | null> {
+    async prompt(title: string, message: string, destructive = false): Promise<string | null> {
         this.titleText = title;
         this.messageText = message;
+        this.destructive = destructive;
         this.render();
         this.dialog?.showModal();
 
@@ -121,7 +123,8 @@ export class PasswordConfirmModal extends HTMLElement {
             <style>${css}</style>
             ${template({
             title: this.titleText,
-            message: this.messageText
+            message: this.messageText,
+            destructive: this.destructive,
         })}
         `;
         this.setupDynamicListeners();

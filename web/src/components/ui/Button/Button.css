@@ -67,15 +67,13 @@
     pointer-events: none;
 }
 
-/* Variant: Danger (same style as Primary for consistency) */
+/* Variant: Danger. Only for the button that deletes, in the window that asks first. */
 .btn--danger {
     background: transparent;
-    color: var(--accent-text);
-    border: 2px solid var(--accent);
+    color: var(--danger-text);
+    border: 2px solid var(--danger-color);
 }
 
 .btn--danger:hover {
-    background: rgba(var(--accent-rgb), 0.1);
-    color: var(--accent-text);
-    border-color: var(--accent);
+    background: rgba(var(--danger-rgb), 0.1);
 }

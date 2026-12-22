@@ -17,6 +17,7 @@ export function deleteDashboard(id: number) {
     eventBus.emit(EVENTS.SHOW_CONFIRMATION, {
         title: i18n.t('dashboard.delete'),
         message: i18n.t('bookmark.delete_confirm_message'),
+        destructive: true,
         onConfirm: async () => {
             try {
                 await dashboardStore.deleteDashboard(id);

@@ -1,12 +1,14 @@
 interface PasswordConfirmModalData {
     title: string;
     message: string;
+    /** It deletes: the button is red, and says what the title says. */
+    destructive?: boolean;
 }
 
 import { i18n } from '../../../services/i18n';
 import { escapeHtml } from '../../../services/escape';
 
-export const template = ({ title, message }: PasswordConfirmModalData) => `
+export const template = ({ title, message, destructive }: PasswordConfirmModalData) => `
     <dialog class="dialog-base" id="modal" aria-labelledby="pc-title">
         <div class="modal-header">
             <h3 class="modal-title" id="pc-title">${escapeHtml(title)}</h3>
@@ -28,7 +30,7 @@ export const template = ({ title, message }: PasswordConfirmModalData) => `
         </div>
 
         <div class="modal-actions">
-            <app-button variant="danger" id="btn-confirm">${i18n.t('general.confirm')}</app-button>
+            <app-button variant="${destructive ? 'danger' : 'primary'}" id="btn-confirm">${destructive ? escapeHtml(title) : i18n.t('general.confirm')}</app-button>
         </div>
     </dialog>
 `;

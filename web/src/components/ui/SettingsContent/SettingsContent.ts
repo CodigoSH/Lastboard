@@ -680,7 +680,7 @@ class SettingsContent extends HTMLElement {
         if (!id) return;
         const name = this.passkeys.items.find(p => p.id === id)?.name || '';
         // One window says what goes and asks for the password that the server wants for it.
-        const password = await this.askPassword(i18n.t('action.remove'), i18n.t('passkey.remove_confirm', { name }));
+        const password = await this.askPassword(i18n.t('action.remove'), i18n.t('passkey.remove_confirm', { name }), true);
         if (!password) return;
         try {
             await apiService.delete(`/api/passkeys/${id}`, { current_password: password });
@@ -789,10 +789,10 @@ class SettingsContent extends HTMLElement {
     }
 
     /** Asks for the account password with the same prompt the backup restore uses. */
-    private async askPassword(title: string, message: string): Promise<string | null> {
+    private async askPassword(title: string, message: string, destructive = false): Promise<string | null> {
         const modal = document.querySelector('password-confirm-modal') as any;
         if (!modal) return null;
-        return (await modal.prompt(title, message)) || null;
+        return (await modal.prompt(title, message, destructive)) || null;
     }
 
     async newRecoveryCodes() {
@@ -876,6 +876,8 @@ class SettingsContent extends HTMLElement {
         eventBus.emit(EVENTS.SHOW_CONFIRMATION, {
             title: i18n.t('monitor.clear_all'),
             message: i18n.t('monitor.clear_all_confirm'),
+            confirmLabel: i18n.t('monitor.clear_all'),
+            destructive: true,
             onConfirm: async () => {
                 try {
                     await apiService.delete('/api/monitor/history');
@@ -1261,6 +1263,8 @@ class SettingsContent extends HTMLElement {
             eventBus.emit(EVENTS.SHOW_CONFIRMATION, {
                 title: i18n.t('action.remove'),
                 message: h.name || i18n.t('widget.proxmox.name'),
+                confirmLabel: i18n.t('action.remove'),
+                destructive: true,
                 onConfirm: async () => {
                     const hosts = this.proxmox.hosts.filter((_, i) => i !== index);
                     if (await this.putProxmoxHosts(hosts)) this.verifyProxmox();
@@ -1509,6 +1513,8 @@ class SettingsContent extends HTMLElement {
             eventBus.emit(EVENTS.SHOW_CONFIRMATION, {
                 title: i18n.t('action.remove'),
                 message: h.name || i18n.t('widget.docker.name'),
+                confirmLabel: i18n.t('action.remove'),
+                destructive: true,
                 onConfirm: async () => {
                     const hosts = this.docker.hosts.filter((_, i) => i !== index);
                     if (await this.putDockerHosts(hosts)) this.verifyDocker();
@@ -1743,6 +1749,8 @@ class SettingsContent extends HTMLElement {
             eventBus.emit(EVENTS.SHOW_CONFIRMATION, {
                 title: i18n.t('action.remove'),
                 message: name,
+                confirmLabel: i18n.t('action.remove'),
+                destructive: true,
                 onConfirm: async () => {
                     await this.putChannels(stored => stored.filter(x => x.id !== c.id));
                 },
@@ -2206,7 +2214,9 @@ class SettingsContent extends HTMLElement {
         if (confirmationModal) {
             const confirmed = await confirmationModal.confirm(
                 i18n.t('general.delete'),
-                i18n.t('notifier.user_delete_confirm')
+                i18n.t('notifier.user_delete_confirm'),
+                '',
+                true,
             );
             if (!confirmed) return;
         }
@@ -2215,7 +2225,8 @@ class SettingsContent extends HTMLElement {
         if (passwordModal) {
             const password = await passwordModal.prompt(
                 i18n.t('general.delete'),
-                i18n.t('notifier.user_delete_confirm')
+                i18n.t('notifier.user_delete_confirm'),
+                true,
             );
             if (!password) return;
 
@@ -2499,7 +2510,8 @@ class SettingsContent extends HTMLElement {
 
         const password = await passwordModal.prompt(
             i18n.t('settings.factory_reset'),
-            i18n.t('settings.confirm_reset_msg')
+            i18n.t('settings.confirm_reset_msg'),
+            true,
         );
 
         if (!password) return;

@@ -585,6 +585,7 @@ class BookmarkGrid extends HTMLElement {
         eventBus.emit(EVENTS.SHOW_CONFIRMATION, {
             title: `${i18n.t('general.delete')}: ${name || typeLabel}`,
             message: i18n.t(hasInside ? 'bookmark.delete_section_message' : 'bookmark.delete_confirm_message'),
+            destructive: true,
             toggle: hasInside ? { label: i18n.t('bookmark.delete_section_only'), messageOn: i18n.t('bookmark.delete_section_only_message') } : undefined,
             onConfirm: (onlySection?: boolean) => { this._dissolveThenDelete(id, !!onlySection); }
         });

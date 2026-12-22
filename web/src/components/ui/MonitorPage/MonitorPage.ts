@@ -657,6 +657,8 @@ class MonitorPage extends HTMLElement {
         eventBus.emit(EVENTS.SHOW_CONFIRMATION, {
             title: this.t('monitor.clear_data'),
             message: this.t('monitor.clear_data_confirm'),
+            confirmLabel: this.t('monitor.clear_data'),
+            destructive: true,
             onConfirm: async () => {
                 try {
                     await apiService.delete(`/api/monitor/history?item_id=${r.item_id}`);

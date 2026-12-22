@@ -98,7 +98,7 @@ export const sessionsListTemplate = (view: SessionsView) => view.status === 'err
         ? `<div class="sessions-head" aria-hidden="true"><span>${i18n.t('sessions.col_device')}</span><span>${i18n.t('sessions.col_address')}</span><span>${i18n.t('sessions.col_seen')}</span><span></span></div>
             <div class="sessions-list">${sessionsInOrder(view.items).map(sessionRowTemplate).join('')}</div>
             ${view.items.some(s => !s.current) ? `<div class="sessions-foot">
-                <app-button variant="danger" data-action="close-other-sessions">${i18n.t('sessions.close_others')}</app-button>
+                <app-button variant="primary" data-action="close-other-sessions">${i18n.t('sessions.close_others')}</app-button>
             </div>` : ''}`
         : '';
 
@@ -155,7 +155,7 @@ const passkeyRowTemplate = (p: PasskeyRow) => {
                     ${added ? `<p>${esc(i18n.t('passkey.added', { date: added }))}</p>` : ''}
                     <p>${esc(used ? i18n.t('passkey.last_used', { date: used }) : i18n.t('passkey.never_used'))}</p>
                 </div>
-                <app-button variant="danger" data-action="passkey-remove" data-passkey-id="${p.id}">${i18n.t('action.remove')}</app-button>
+                <app-button variant="primary" data-action="passkey-remove" data-passkey-id="${p.id}">${i18n.t('action.remove')}</app-button>
             </div>`;
 };
 
@@ -243,7 +243,7 @@ const twoFactorBody = (v: TwoFactorView) => {
             <p class="settings-content__text-dim">${i18n.t('two_factor.recovery_left', { count: String(v.recoveryLeft) })}${v.recoveryLeft <= 2 ? ` ${i18n.t('two_factor.recovery_low')}` : ''}</p>
             <div class="settings-content__form-actions two-factor__buttons">
                 <app-button data-action="tf-new-codes">${i18n.t('two_factor.new_codes')}</app-button>
-                <app-button variant="danger" data-action="tf-off">${i18n.t('two_factor.turn_off')}</app-button>
+                <app-button variant="primary" data-action="tf-off">${i18n.t('two_factor.turn_off')}</app-button>
             </div>`;
 };
 
@@ -598,7 +598,7 @@ const pushTemplate = (push: PushView | undefined) => {
                         <h3>${esc(d.label)}${d.id === p.thisDevice ? ` · ${esc(i18n.t('push.this_device'))}` : ''}</h3>
                         <p>${esc(delivered)}</p>
                     </div>
-                    <app-button variant="danger" data-action="push-remove" data-push-id="${d.id}" ${p.busy ? 'disabled' : ''}>${esc(i18n.t('action.remove'))}</app-button>
+                    <app-button variant="primary" data-action="push-remove" data-push-id="${d.id}" ${p.busy ? 'disabled' : ''}>${esc(i18n.t('action.remove'))}</app-button>
                 </div>`;
     }).join('');
     return `

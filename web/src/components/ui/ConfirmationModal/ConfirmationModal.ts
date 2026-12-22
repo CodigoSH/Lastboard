@@ -11,6 +11,7 @@ export class ConfirmationModal extends HTMLElement {
     private toggle: ConfirmationToggle | null = null;
     private toggleOn = false;
     private confirmLabel = '';
+    private destructive = false;
     private resolvePromise: ((value: boolean) => void) | null = null;
     private _unsubscribeI18n: (() => void) | undefined;
 
@@ -71,16 +72,16 @@ export class ConfirmationModal extends HTMLElement {
     /**
      * Opens the modal and returns a promise that resolves to true if confirmed, false otherwise.
      */
-    async confirm(title: string, message: string, confirmLabel = ''): Promise<boolean> {
-        return (await this.ask(title, message, null, confirmLabel)).confirmed;
+    async confirm(title: string, message: string, confirmLabel = '', destructive = false): Promise<boolean> {
+        return (await this.ask(title, message, null, confirmLabel, destructive)).confirmed;
     }
 
     /** The same, with a switch the person may turn on; says whether it was on when they confirmed. */
-    async confirmWithToggle(title: string, message: string, toggle: ConfirmationToggle): Promise<{ confirmed: boolean; on: boolean }> {
-        return this.ask(title, message, toggle);
+    async confirmWithToggle(title: string, message: string, toggle: ConfirmationToggle, confirmLabel = '', destructive = false): Promise<{ confirmed: boolean; on: boolean }> {
+        return this.ask(title, message, toggle, confirmLabel, destructive);
     }
 
-    private async ask(title: string, message: string, toggle: ConfirmationToggle | null, confirmLabel = ''): Promise<{ confirmed: boolean; on: boolean }> {
+    private async ask(title: string, message: string, toggle: ConfirmationToggle | null, confirmLabel: string, destructive: boolean): Promise<{ confirmed: boolean; on: boolean }> {
         // One question at a time is shown: one still open is answered no, or its caller would wait for ever.
         this.resolvePromise?.(false);
         this.titleText = title;
@@ -88,6 +89,7 @@ export class ConfirmationModal extends HTMLElement {
         this.toggle = toggle;
         this.toggleOn = false;
         this.confirmLabel = confirmLabel;
+        this.destructive = destructive;
         this.render();
         this.dialog?.showModal();
 
@@ -106,6 +108,7 @@ export class ConfirmationModal extends HTMLElement {
             toggle: this.toggle,
             toggleOn: this.toggleOn,
             confirmLabel: this.confirmLabel,
+            destructive: this.destructive,
         })}
         `;
         this.setupDynamicListeners();

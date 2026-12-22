@@ -184,7 +184,7 @@ export class LookStylesModal extends HTMLElement {
 
     private async removeAt(at: number) {
         const style = this.styles[at];
-        if (!style || !await askFirst(t('widget.look.styles'), t('widget.look.style_delete_ask', { name: style.name }), t('general.delete'))) return;
+        if (!style || !await askFirst(t('widget.look.styles'), t('widget.look.style_delete_ask', { name: style.name }), t('general.delete'), true)) return;
         // A row still being named is not part of the list that is saved.
         const gone = this.fresh && this.editing >= 0 && this.editing < at;
         this.settle();
