@@ -281,35 +281,79 @@ export function lowestAvailability(rows: ServiceRow[], n = 5): ServiceRow[] {
 
 // ── Outages ────────────────────────────────────────────────────────────────
 
-/** One service's outages, as a line of the outages tab: who, each of them, and for how long in all. */
-export interface ServiceOutages {
-    id: number | undefined;
+/** A column of the outages grid: a day of the calendar, or an hour of the last twenty-four. */
+export interface Slot { from: number; to: number }
+
+/** The columns of a range, oldest first, the last one being today or this hour. Days are the calendar's, so one that gains or loses an hour is still one. */
+export function gridSlots(range: RangeLabel, nowMs: number): Slot[] {
+    const now = new Date(nowMs);
+    if (range === '24 h') {
+        const hour = new Date(nowMs).setMinutes(0, 0, 0);
+        return Array.from({ length: 24 }, (_, i) => ({ from: hour - (23 - i) * 3600000, to: hour - (22 - i) * 3600000 }));
+    }
+    const n = range === '7 d' ? 7 : 30;
+    const midnight = (back: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - back).getTime();
+    return Array.from({ length: n }, (_, i) => ({ from: midnight(n - 1 - i), to: midnight(n - 2 - i) }));
+}
+
+const endOf = (o: Outage, nowMs: number): number => (o.end === null ? nowMs : Date.parse(o.end));
+
+/** Whether any of an outage falls in a stretch of time; one with no length counts where it began. */
+export function outageIn(o: Outage, s: Slot, nowMs: number): boolean {
+    const start = Date.parse(o.start);
+    return start < s.to && (start >= s.from || endOf(o, nowMs) > s.from);
+}
+
+/** The seconds of an outage that fall in a stretch of time. */
+export function secondsIn(o: Outage, s: Slot, nowMs: number): number {
+    return Math.max(0, Math.min(endOf(o, nowMs), s.to, nowMs) - Math.max(Date.parse(o.start), s.from)) / 1000;
+}
+
+/** What a set of outages adds up to in a stretch of time. */
+export interface Down { sec: number; n: number }
+export function downIn(list: Outage[], s: Slot, nowMs: number): Down {
+    let sec = 0, n = 0;
+    for (const o of list) if (outageIn(o, s, nowMs)) { n++; sec += secondsIn(o, s, nowMs); }
+    return { sec, n };
+}
+
+/** One service's outages inside the grid: each of them, what they add up to, and that by column. */
+export interface GridLine extends Down {
+    id: number;
     name: string;
     list: Outage[];
-    /** Down right now: one of its outages has not ended. */
-    ongoing: boolean;
-    downSec: number;
+    cells: Down[];
 }
 
-/** The outages gathered by service, the one that was down the longest first. */
-export function groupOutagesByService(list: Outage[]): ServiceOutages[] {
-    const by = new Map<string, ServiceOutages>();
+/** A line for each service that was down, the one that was down the longest first. */
+export function outageGrid(list: Outage[], slots: Slot[], nowMs: number): GridLine[] {
+    if (!slots.length) return [];
+    const whole = { from: slots[0]!.from, to: slots.at(-1)!.to };
+    const by = new Map<number, Outage[]>();
     for (const o of list) {
-        const key = o.item_id !== undefined ? `#${o.item_id}` : `n:${o.name ?? ''}`;
-        const g = by.get(key) ?? { id: o.item_id, name: o.name ?? '', list: [], ongoing: false, downSec: 0 };
-        g.list.push(o);
-        g.downSec += Math.max(0, o.duration_sec);
-        if (o.end === null) g.ongoing = true;
-        by.set(key, g);
+        if (o.item_id === undefined || !outageIn(o, whole, nowMs)) continue;
+        const mine = by.get(o.item_id);
+        if (mine) mine.push(o); else by.set(o.item_id, [o]);
     }
-    return [...by.values()].sort((a, b) => b.downSec - a.downSec || b.list.length - a.list.length || a.name.localeCompare(b.name));
+    return [...by].map(([id, mine]) => ({ id, name: mine[0]!.name ?? '', list: mine, ...downIn(mine, whole, nowMs), cells: slots.map(s => downIn(mine, s, nowMs)) }))
+        .sort((a, b) => b.sec - a.sec || b.n - a.n || a.name.localeCompare(b.name));
 }
 
-/** Where an outage falls in a window of time, as percentages of it: only the part inside counts. */
-export function outageSpot(o: Outage, sinceMs: number, nowMs: number): { from: number; width: number } {
-    const at = (ms: number) => Math.min(100, Math.max(0, ((ms - sinceMs) / (nowMs - sinceMs)) * 100));
-    const from = at(Date.parse(o.start));
-    return { from, width: Math.max(0, at(o.end === null ? nowMs : Date.parse(o.end)) - from) };
+/** How red a cell is, 0 to 4: by the minutes down, with shorter steps when the cell is an hour. */
+export function downLevel(d: Down, hours: boolean): number {
+    if (!d.n) return 0;
+    const steps = hours ? [2, 10, 30] : [5, 30, 90];
+    return 1 + steps.filter(m => d.sec >= m * 60).length;
+}
+
+/** How many outages began in each hour of the day. */
+export function startsByHour(list: Outage[]): number[] {
+    const hours = new Array<number>(24).fill(0);
+    for (const o of list) {
+        const h = new Date(o.start).getHours();
+        if (h >= 0) hours[h]!++;
+    }
+    return hours;
 }
 
 export type OutageFilter = 'all' | 'ongoing';
@@ -321,8 +365,11 @@ export function sortOutages<T extends { start: string; end: string | null }>(lis
     return list.toSorted((x, y) => (x.end === null ? 0 : 1) - (y.end === null ? 0 : 1) || at(y) - at(x));
 }
 
+/** The outages the grid draws. "Ongoing" is the services that are down now with all they had: with that outage alone, their other bad days would be drawn as good ones. */
 export function filterOutages(list: Outage[], filter: OutageFilter): Outage[] {
-    return filter === 'ongoing' ? list.filter(o => o.end === null) : list;
+    if (filter === 'all') return list;
+    const down = new Set(list.filter(o => o.end === null).map(o => o.item_id));
+    return list.filter(o => down.has(o.item_id));
 }
 
 // ── Series ─────────────────────────────────────────────────────────────────

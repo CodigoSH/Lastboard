@@ -1,7 +1,7 @@
 import { escapeHtml } from '../../../services/escape';
 import {
-    attentionCount, certOf, groupOutagesByService, outageSpot, sortOutages, stateOf,
-    type AttentionItem, type Cert, type Check, type FleetTotals, type Outage, type OutageFilter, type RangeLabel, type RowGroup, type ServiceRow, type ServiceState, type StateFilter,
+    attentionCount, certOf, downIn, downLevel, outageGrid, outageIn, sortOutages, startsByHour, stateOf,
+    type AttentionItem, type Cert, type Check, type Down, type FleetTotals, type GridLine, type Outage, type OutageFilter, type RangeLabel, type RowGroup, type ServiceRow, type ServiceState, type Slot, type StateFilter,
 } from '../../../services/monitorPage';
 import {
     amount, attentionRowsHtml, bareHtml, boxHtml, calmHtml, chartHtml, dotHtml, faceHtml, footHtml, heroHtml, icon, kvHtml, LINE_1, LINE_2, panelButtonHtml, panelHeadHtml,
@@ -38,6 +38,10 @@ export interface Fmt {
     clock: (iso: string) => string;
     /** A moment to the minute: when a mute ends, where seconds would only be noise. */
     minute: (iso: string) => string;
+    /** A length of time where there is no room for words: "14 h 24 min". */
+    short: (sec: number) => string;
+    /** A moment as the outages grid writes it: a whole day, a short one, its number, with its weekday, an hour, a time. */
+    at: (ms: number, kind: 'long' | 'short' | 'num' | 'week' | 'hour' | 'time') => string;
 }
 
 const e = escapeHtml;
@@ -331,11 +335,8 @@ export function stateChips(t: T): { id: StateFilter; label: string }[] {
 
 // ── The outages tab ────────────────────────────────────────────────────────
 
-/** One outage as a row of the whole list: which service, why, when, for how long, and whether it still is. */
-function outageRowHtml(o: Outage, t: T, fmt: Fmt, faceOf: FaceOf): string {
-    const cause = causeText(o.status_code, t, o.failure);
-    return `<button type="button" class="tr" data-id="${o.item_id}" data-open-tab="outages"><span class="nm">${faceHtml(faceOf(o.item_id), 'sm')}<span class="cut" title="${e(o.name ?? '')}">${e(o.name ?? '')}</span></span><span class="dim" title="${e(causeCode(o.status_code) || cause)}">${e(cause)}</span><span class="dim" title="${e(fmt.date(o.start))}">${e(agoText(o.start, t, fmt))}</span><span class="len">${e(outageSpan(o.duration_sec, t, fmt))}</span><span>${o.end === null ? ongoingChip(t) : `<span class="dim">${e(t('monitorpage.resolved'))}</span>`}</span></button>`;
-}
+/** What is chosen in the grid: a service, a column (by the moment it begins), both, or nothing. */
+export interface GridPick { id: number | null; at: number | null }
 
 export interface OutagesData {
     /** Those of the range, and those of them the filter lets through. */
@@ -344,30 +345,132 @@ export interface OutagesData {
     range: RangeLabel;
     ranges: readonly RangeLabel[];
     filter: OutageFilter;
-    /** The window drawn, and what is written under it. */
-    sinceMs: number;
+    slots: Slot[];
     nowMs: number;
-    axis: string[];
+    pick: GridPick;
     faceOf: FaceOf;
 }
 
-/** When each service was down, one line per service over the same time, and under it every outage. */
+/** A list this long has said what it had to: the rest are in the service's own panel. */
+export const GRID_LINES = 100;
+
+const incidentsText = (n: number, t: T, fmt: Fmt): string => `${t('monitor.incidents')}: ${fmt.num(n)}`;
+const upper = (s: string): string => `<span class="og__cap">${e(s)}</span>`;
+
+/** The name of a column: the day, or the hour from its beginning to its end. */
+const slotName = (s: Slot, hours: boolean, fmt: Fmt, kind: 'long' | 'short' = 'long'): string =>
+    (hours ? `${fmt.at(s.from, 'time')} – ${fmt.at(s.to, 'time')}` : fmt.at(s.from, kind));
+
+/** The grid: a line for each service, a cell for each day or hour, redder the longer it was down. */
+function gridHtml(o: OutagesData, lines: GridLine[], hours: boolean, t: T, fmt: Fmt): string {
+    const names = o.slots.map(s => slotName(s, hours, fmt));
+    const { id, at } = o.pick;
+    // The arrows move among the cells, so the keyboard stops at one of them and not at every one.
+    const stop = `${id ?? ''}|${at ?? o.slots[0]!.from}`;
+    const head = o.slots.map((s, i) => {
+        const label = hours ? fmt.at(s.from, 'hour') : fmt.at(s.from, o.slots.length > 7 ? 'num' : 'week');
+        return `<button type="button" class="og__d" data-ocell="|${s.from}" tabindex="${stop === `|${s.from}` || (at === null && i === 0) ? 0 : -1}" aria-pressed="${id === null && at === s.from}" aria-label="${e(names[i]!)}" title="${e(names[i]!)}"><span>${e(label)}</span></button>`;
+    }).join('');
+    const body = lines.map(l => {
+        const cells = l.cells.map((c: Down, i) => {
+            const from = o.slots[i]!.from;
+            const said = `${l.name} · ${names[i]} · ${c.n ? `${incidentsText(c.n, t, fmt)} · ${outageSpan(c.sec, t, fmt)}` : t('monitorpage.grid_none')}`;
+            return `<button type="button" class="og__c" data-l="${downLevel(c, hours)}" data-ocell="${l.id}|${from}" tabindex="${stop === `${l.id}|${from}` && at !== null ? 0 : -1}" aria-pressed="${id === l.id && at === from}" aria-label="${e(said)}" title="${e(said)}"></button>`;
+        }).join('');
+        return `<div class="og__r"><button type="button" class="og__n" data-osvc="${l.id}" aria-pressed="${id === l.id && at === null}">${faceHtml(o.faceOf(l.id), 'sm')}<span class="cut" dir="auto" title="${e(l.name)}">${e(l.name) || '—'}</span></button><span class="og__cells">${cells}</span><b class="og__v" title="${e(outageSpan(l.sec, t, fmt))}">${e(fmt.short(l.sec))}</b></div>`;
+    }).join('');
+    return `<div class="og__grid${hours ? ' og__grid--h' : o.slots.length > 7 ? ' og__grid--m' : ''}" style="--n:${o.slots.length}"><div class="og__r og__r--h"><span></span><span class="og__cells">${head}</span><span class="og__v">${e(t('monitorpage.down_time'))}</span></div>${body}</div>`;
+}
+
+/** At what hours of the day the outages began: twenty-four bars. */
+function hoursHtml(list: Outage[], t: T, fmt: Fmt): string {
+    const n = startsByHour(list), top = Math.max(1, ...n);
+    // Any day will do to write an hour the way the language does.
+    const hour = (h: number) => fmt.at(new Date(2026, 0, 1, h).getTime(), 'time');
+    return `<div class="og__p"><p class="og__h">${e(t('monitorpage.by_hour'))}</p><div class="og__bars">${n.map((c, h) => `<span title="${e(`${hour(h)} · ${incidentsText(c, t, fmt)}`)}"><i${c ? '' : ' class="z"'} style="height:${Math.round((c / top) * 100)}%"></i></span>`).join('')}</div><div class="og__x" aria-hidden="true">${[0, 6, 12, 18, 0].map(h => `<span>${e(hour(h))}</span>`).join('')}</div></div>`;
+}
+
+/** Why they went down, the commonest first. */
+function causesHtml(list: Outage[], t: T, fmt: Fmt): string {
+    const by = new Map<string, number>();
+    for (const o of list) { const c = causeText(o.status_code, t, o.failure); by.set(c, (by.get(c) ?? 0) + 1); }
+    const all = [...by].sort((a, b) => b[1] - a[1]);
+    return `<div class="og__p"><p class="og__h">${e(t('monitorpage.col_cause'))}</p>${all.map(([c, n]) => `<div class="og__w"><span>${e(c)}</span><b>${e(fmt.num(n))}</b><span class="bar" data-l="bad"><i style="width:${((n / all[0]![1]) * 100).toFixed(1)}%"></i></span></div>`).join('')}</div>`;
+}
+
+const statsHtml = (stats: [string, string][]): string => `<div class="og__s">${stats.map(([k, v]) => `<div><span>${e(k)}</span><b>${e(v)}</b></div>`).join('')}</div>`;
+
+/** One service's outages, under the day each began. */
+function daysHtml(id: number, list: Outage[], t: T, fmt: Fmt): string {
+    let day = '';
+    const lines = list.toSorted((a, b) => Date.parse(b.start) - Date.parse(a.start)).slice(0, GRID_LINES).map(o => {
+        const start = Date.parse(o.start), its = fmt.at(start, 'long'), cause = causeText(o.status_code, t, o.failure);
+        const head = its === day ? '' : `<div class="og__day">${upper(its)}</div>`;
+        day = its;
+        return `${head}<div class="og__o"><b>${e(fmt.at(start, 'time'))}</b><span class="dim" title="${e(causeCode(o.status_code) || cause)}">${e(cause)}</span>${o.end === null ? ongoingChip(t) : ''}<b title="${e(outageSpan(o.duration_sec, t, fmt))}">${e(fmt.short(o.duration_sec))}</b></div>`;
+    }).join('');
+    return lines + (list.length > GRID_LINES ? `<div class="foot">${footHtml(fmt.num(list.length), t('monitorpage.view_all'), `data-id="${id}" data-open-tab="outages"`)}</div>` : '');
+}
+
+/** What is beside the grid: the period in a few facts or, once something is chosen, what happened there. */
+function sideHtml(o: OutagesData, lines: GridLine[], hours: boolean, t: T, fmt: Fmt): string {
+    const { id, at } = o.pick;
+    const line = id === null ? undefined : lines.find(l => l.id === id);
+    const slot = at === null ? undefined : o.slots.find(s => s.from === at);
+    const whole: Slot = { from: o.slots[0]!.from, to: o.slots.at(-1)!.to };
+    const inside = lines.flatMap(l => l.list);
+    const longest = (list: Outage[]) => list.reduce((a, b) => (b.duration_sec > a.duration_sec ? b : a));
+    if (line || slot) {
+        const span = slot ?? whole;
+        const list = (line ? line.list : inside).filter(x => outageIn(x, span, o.nowMs));
+        const name = slot ? slotName(slot, hours, fmt) : '';
+        const title = line ? `${faceHtml(o.faceOf(line.id), 'sm')}<b class="cut">${e(line.name) || '—'}</b>${name ? `<span class="dim cut">${upper(slotName(slot!, hours, fmt, 'short'))}</span>` : ''}` : `<b class="cut">${upper(name)}</b>`;
+        const open = line ? `<button type="button" class="lnk" data-id="${line.id}" data-open-tab="outages">${e(t('monitorpage.view_service'))}</button>` : '';
+        const back = e(t('monitorpage.back_to_summary'));
+        const head = `<div class="og__t">${title}<span class="pspacer"></span>${open}<button type="button" class="ibtn ibtn--quiet" data-oclear aria-label="${back}" title="${back}">${icon('x', 14)}</button></div>`;
+        if (!list.length) return head + calmHtml(t('monitorpage.grid_none'), '', true);
+        const sum = downIn(list, span, o.nowMs);
+        const by = line ? [] : lines.map(l => ({ l, d: downIn(l.list, span, o.nowMs) })).filter(x => x.d.n).sort((a, b) => b.d.sec - a.d.sec || b.d.n - a.d.n);
+        const stats = statsHtml([
+            [t('monitor.incidents'), fmt.num(sum.n)], [t('monitorpage.down_time'), fmt.short(sum.sec)],
+            line ? [t('monitorpage.longest'), fmt.short(longest(list).duration_sec)] : [t('monitor.services'), fmt.num(by.length)],
+        ]);
+        const rows = line ? daysHtml(line.id, list, t, fmt) : by.map(({ l, d }) => {
+            // In the order they happened; one that was already going on says the day it began.
+            const starts = l.list.filter(x => outageIn(x, span, o.nowMs)).map(x => Date.parse(x.start)).sort((a, b) => a - b)
+                .map(ms => (ms < span.from && !hours ? `${fmt.at(ms, 'short')} ${fmt.at(ms, 'time')}` : fmt.at(ms, 'time')));
+            return `<button type="button" class="row" data-ocell="${l.id}|${span.from}">${faceHtml(o.faceOf(l.id), 'sm')}<span class="row__t"><b>${e(l.name) || '—'}</b><span>${e(starts.slice(0, 4).join(' · ') + (starts.length > 4 ? '…' : ''))}</span></span><span class="row__r"><b>${e(fmt.short(d.sec))}</b>${e(incidentsText(d.n, t, fmt))}</span></button>`;
+        }).join('');
+        // An hour is too short for its hours to say anything.
+        return `${head}${stats}${slot && hours ? '' : hoursHtml(list.filter(x => Date.parse(x.start) >= span.from), t, fmt)}<div class="og__list">${rows}</div>`;
+    }
+    const fact = (attrs: string, mark: string, label: string, what: string, right: string) =>
+        `<button type="button" class="row" ${attrs}>${mark}<span class="row__t"><span>${e(label)}</span><b>${what}</b></span><span class="row__r">${right}</span></button>`;
+    const face = (n: number | undefined) => faceHtml(o.faceOf(n), 'sm');
+    const top = lines[0]!, long = longest(inside);
+    const worst = o.slots.map(s => ({ s, d: downIn(inside, s, o.nowMs) })).reduce((a, b) => (b.d.sec > a.d.sec || (b.d.sec === a.d.sec && b.d.n > a.d.n) ? b : a));
+    const now = inside.filter(x => x.end === null).slice(0, 5).map(x => fact(`data-osvc="${x.item_id}"`, face(x.item_id), t('monitorpage.still_down'), e(x.name ?? '') || '—', `<span class="chip chip--bad">${e(fmt.short(x.duration_sec))}</span>`)).join('');
+    return `<div class="og__t"><b>${e(t('dockerpage.tab_summary'))}</b><span class="dim">${e(o.range)}</span></div><div class="og__list">${now}
+        ${fact(`data-osvc="${top.id}"`, face(top.id), t('monitorpage.most_down'), e(top.name) || '—', e(fmt.short(top.sec)))}
+        ${fact(`data-ocell="|${worst.s.from}"`, symbolHtml('clock', 'sm'), t(hours ? 'monitorpage.worst_hour' : 'monitorpage.worst_day'), upper(slotName(worst.s, hours, fmt)), e(fmt.short(worst.d.sec)))}
+        ${fact(`data-osvc="${long.item_id}"`, face(long.item_id), t('monitorpage.longest_outage'), e(long.name ?? '') || '—', `${e(fmt.short(long.duration_sec))}<br>${e(fmt.at(Date.parse(long.start), 'short'))}`)}
+        ${hoursHtml(inside, t, fmt)}${causesHtml(inside, t, fmt)}</div>`;
+}
+
+/** The outages of a range as a grid of services by days (by hours, for a day), and beside it what was chosen in it. */
 export function outagesTabHtml(o: OutagesData, t: T, fmt: Fmt): string {
     const count = (list: Outage[]) => fmt.num(list.length);
     const tools = `<div class="tools">${segHtml('ofilter', [
         { id: 'all', label: t('monitorpage.all_outages'), count: count(o.all) }, { id: 'ongoing', label: t('monitorpage.ongoing'), count: count(o.all.filter(x => x.end === null)) },
     ], o.filter)}<span class="pspacer"></span>${rangeSegHtml('orange', o.range, o.ranges)}</div>`;
-    if (!o.shown.length) return `${tools}${bareHtml(calmHtml(t('monitor.no_incidents'), '', true))}`;
-    const mark = (x: Outage): string => {
-        const { from, width } = outageSpot(x, o.sinceMs, o.nowMs);
-        const said = `${causeText(x.status_code, t, x.failure)} · ${agoText(x.start, t, fmt)} · ${outageSpan(x.duration_sec, t, fmt)}`;
-        // One that is still going ends at the edge whatever its width comes to; the least width keeps a short one in sight.
-        return `<i title="${e(said)}" style="${x.end === null ? 'right:0' : `left:min(${from.toFixed(2)}%,100% - 4px)`};width:${width.toFixed(2)}%"></i>`;
-    };
-    const lines = groupOutagesByService(o.shown).map(g => `<button type="button" class="tl__r" data-id="${g.id}" data-open-tab="outages"><span class="tl__n">${faceHtml(o.faceOf(g.id), 'sm')}<span class="cut" title="${e(g.name)}">${e(g.name) || '—'}</span></span><span class="tl__t">${g.list.map(mark).join('')}</span><span class="tl__v"><b>${e(outageSpan(g.downSec, t, fmt))}</b>${e(t('monitor.incidents'))}: ${count(g.list)}</span></button>`).join('');
-    const line = `<div class="tl">${lines}<div class="tl__x" aria-hidden="true"><div>${o.axis.map(x => `<span>${e(x)}</span>`).join('')}</div></div></div>`;
-    const head = `<div class="tr tr--h" aria-hidden="true"><span>${e(t('monitorpage.col_service'))}</span><span>${e(t('monitorpage.col_cause'))}</span><span>${e(t('monitorpage.col_when'))}</span><span>${e(t('monitorpage.col_length'))}</span><span>${e(t('dockerpage.state'))}</span></div>`;
-    return `${tools}${boxHtml(t('monitorpage.timeline'), line)}<div class="tbl tbl--out">${head}${o.shown.map(x => outageRowHtml(x, t, fmt, o.faceOf)).join('')}</div>`;
+    const lines = outageGrid(o.shown, o.slots, o.nowMs);
+    if (!lines.length) return `${tools}${bareHtml(calmHtml(t('monitor.no_incidents'), '', true))}`;
+    const hours = o.range === '24 h';
+    const clean = o.slots.filter((_, i) => lines.every(l => !l.cells[i]!.n)).length;
+    const said = { count: fmt.num(clean), total: fmt.num(o.slots.length) };
+    const legend = `<span class="og__k" aria-hidden="true">${e(t('monitorpage.less'))}${[0, 1, 2, 3, 4].map(l => `<i class="og__c" data-l="${l}"></i>`).join('')}${e(t('monitorpage.more'))}</span>`;
+    const head = `<div class="og__lead"><div><h2>${e(t(hours ? 'monitorpage.clean_hours' : 'monitorpage.clean_days', said))}</h2><p>${e(t(hours ? 'monitorpage.grid_note_hours' : 'monitorpage.grid_note_days'))}</p></div>${legend}</div>`;
+    return `${tools}<section class="box box--bare og"><div class="og__m">${head}${gridHtml(o, lines, hours, t, fmt)}</div><aside class="og__side">${sideHtml(o, lines, hours, t, fmt)}</aside></section>`;
 }
 
 // ── The drawer: one service ────────────────────────────────────────────────

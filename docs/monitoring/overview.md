@@ -105,11 +105,19 @@ Choosing a service opens a **side panel** with three tabs: **Summary** (availabi
 
 ### Outages
 
-When each service went down, and every outage under it. *All* and *Ongoing* say how many there are of each, and beside them is the range: 24 hours, 7 days or 30 days.
+Which services went down and on which days, all on one screen however many outages there were. *All* and *Ongoing* say how many there are of each — *Ongoing* leaves only the services that are down right now, with everything that happened to them — and beside them is the range: 24 hours, 7 days or 30 days.
 
-![The outages tab: how many, how long and the table of every outage](../assets/monitor-outages.png)
+![The outages tab: a line for each service, and what happened beside it](../assets/monitor-outages.png)
 
-**When each service went down** draws one line for each service that had an outage in the range, all over the same time, so services that fall together are seen to. The one that was down the longest comes first, with its time without service and its number of outages at the end of the line. Rest the pointer on a mark to read what happened, when and for how long; choosing a line opens that service's side panel on its **Outages** tab. The table under it lists every outage with its service, cause, when it began, length and state, *Ongoing* or *Resolved*.
+**The grid** has one line for each service that went down in the range and one cell for each day (for each hour, over 24 hours). A cell is green when nothing fell and redder the longer the service was down that day, so services that fall together, or always on the same day, are seen at once. The service that was down the longest comes first, with its time down at the end of its line. An outage that crosses midnight colours both days, each with its own part. The title over the grid says how many days had no outage at all.
+
+**Beside the grid** is the summary of the range: what is still down, the service that was down the longest in all, the worst day, the longest outage, at what time of day they begin and why. Choose something in the grid and that place answers for it instead:
+
+- **a service** (its name): its outages, the latest first, under the day each began;
+- **a day** (its number, at the top): the services that went down that day;
+- **a cell**: what happened to that service on that day.
+
+Choose it again, or press the cross, to go back to the summary. **View service** opens the service's side panel on its **Outages** tab. With the keyboard, the arrow keys move from cell to cell and **Enter** chooses. On a narrow screen the summary is under the grid.
 
 The cause of an outage is said in words (*Service unavailable*, *No answer*, *Access denied*…) with the HTTP code it comes from as a tooltip, and its length is in minutes at the least, never seconds. In the panel each one also says the moment it began, and one still going says **Ongoing**. The panel lists the fifteen most pressing, and **View all** opens the rest in a window of their own. **An outage keeps its own start and length whatever range you pick**: one that began before the range still shows when it really began and how long it really lasted — as far back as the 30 days of history kept. Durations are written in words, in your own language, with that language's plural rules.
 

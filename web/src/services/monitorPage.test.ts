@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
-    attentionCount, attentionList, certOf, groupOutagesByService, bucketLatency, countByFilter, fillGaps, filterOutages, fleetTotals, groupRows, isSlow, lowestAvailability,
-    outageSpot, outagesDue, historyDue, HISTORY_REFRESH_MS, latencySeries, OUTAGES_CALM_MS, OUTAGES_DOWN_MS, passes, readRow, statusSignature, sortOutages, sortRows, stateOf, trendSeries, type Outage, type ServiceRow,
+    attentionCount, attentionList, certOf, downIn, downLevel, gridSlots, outageGrid, outageIn, secondsIn, startsByHour, bucketLatency, countByFilter, fillGaps, filterOutages, fleetTotals, groupRows, isSlow, lowestAvailability,
+    outagesDue, historyDue, HISTORY_REFRESH_MS, latencySeries, OUTAGES_CALM_MS, OUTAGES_DOWN_MS, passes, readRow, statusSignature, sortOutages, sortRows, stateOf, trendSeries, type Outage, type ServiceRow,
 } from './monitorPage';
 
 const row = (over: Partial<ServiceRow> & { name: string }): ServiceRow => readRow({
@@ -158,8 +158,11 @@ describe('outages', () => {
         { start: 's3', end: 'e3', duration_sec: 600, status_code: 0 },
     ];
     test('the filters', () => {
-        expect(filterOutages(list, 'ongoing')).toHaveLength(1);
-        expect(filterOutages(list, 'all')).toHaveLength(3);
+        const [a, b, c] = list.map((o, i) => ({ ...o, item_id: i === 2 ? 1 : i + 1 }));
+        // The first is still going, and the third is an earlier one of its service.
+        expect(filterOutages([a!, b!, c!], 'ongoing')).toEqual([a!, c!]);
+        expect(filterOutages([a!, b!, c!], 'all')).toHaveLength(3);
+        expect(filterOutages([b!], 'ongoing')).toEqual([]);
     });
 });
 
@@ -223,37 +226,66 @@ describe('a service that went down inside the day', () => {
     });
 });
 
-describe('groupOutagesByService', () => {
-    const o = (item_id: number, name: string, start: string, duration_sec: number, end: string | null = 'x') => ({ item_id, name, start, end, duration_sec, status_code: 0 } as Outage);
-    test('one line per service, with each of its outages and its time down', () => {
-        const mine = [o(1, 'A', '2026-01-01T00:00:00Z', 600), o(1, 'A', '2026-01-03T00:00:00Z', 300)];
-        const g = groupOutagesByService([...mine, o(2, 'B', '2026-01-02T00:00:00Z', 60)]);
-        expect(g.find(x => x.id === 1)).toEqual({ id: 1, name: 'A', list: mine, ongoing: false, downSec: 900 });
-        expect(g.length).toBe(2);
-    });
-    test('the one that was down the longest comes first, then the one with most outages; one still going says so', () => {
-        const g = groupOutagesByService([o(1, 'Many', 'a', 10), o(1, 'Many', 'b', 10), o(2, 'Down', 'd', 5, null), o(3, 'Long', 'e', 900), o(4, 'Once', 'g', 20)]);
-        expect(g.map(x => x.name)).toEqual(['Long', 'Many', 'Once', 'Down']);
-        expect(g.map(x => x.ongoing)).toEqual([false, false, false, true]);
-    });
-});
+describe('the outages grid', () => {
+    // Local time, as the grid is: whatever zone the tests run in, a day is that zone's.
+    const when = (d: number, h = 0, m = 0) => new Date(2026, 2, d, h, m).getTime();
+    const now = when(20, 15, 30);
+    const o = (item_id: number, start: number, end: number | null, name = `s${item_id}`): Outage =>
+        ({ item_id, name, start: new Date(start).toISOString(), end: end === null ? null : new Date(end).toISOString(), duration_sec: ((end ?? now) - start) / 1000, status_code: 0 });
 
-describe('where an outage falls in the window drawn', () => {
-    const H = 3600000;
-    const since = Date.parse('2026-01-01T00:00:00Z');
-    const now = since + 100 * H;
-    const at = (h: number) => new Date(since + h * H).toISOString();
-    const o = (start: number, end: number | null) => ({ start: at(start), end: end === null ? null : at(end), duration_sec: 1, status_code: 0 } as Outage);
-    test('as a share of the window: where it begins and how long it lasts', () => {
-        expect(outageSpot(o(25, 35), since, now)).toEqual({ from: 25, width: 10 });
+    test('has a column for each day of the calendar, today the last, and one follows the other', () => {
+        for (const [range, n] of [['7 d', 7], ['30 d', 30]] as const) {
+            const s = gridSlots(range, now);
+            expect(s).toHaveLength(n);
+            expect(s.at(-1)).toEqual({ from: when(20), to: when(21) });
+            expect(s.every((x, i) => i === 0 || x.from === s[i - 1]!.to)).toBe(true);
+            expect(s.every(x => new Date(x.from).getHours() === 0)).toBe(true);
+        }
     });
-    test('one still going reaches the end', () => {
-        expect(outageSpot(o(90, null), since, now)).toEqual({ from: 90, width: 10 });
+    test('has, for a day, a column for each of twenty-four hours, this one the last', () => {
+        const s = gridSlots('24 h', now);
+        expect(s).toHaveLength(24);
+        expect(s.at(-1)).toEqual({ from: when(20, 15), to: when(20, 16) });
+        expect(s[0]!.from).toBe(when(20, 16) - 24 * 3600000);
     });
-    test('of one that began before the window only the part inside is drawn, and of one outside it nothing', () => {
-        expect(outageSpot(o(-50, 20), since, now)).toEqual({ from: 0, width: 20 });
-        expect(outageSpot(o(-50, -20), since, now).width).toBe(0);
-        expect(outageSpot(o(120, 130), since, now)).toEqual({ from: 100, width: 0 });
+    test('an outage over midnight is of both days, each with its part', () => {
+        const [line] = outageGrid([o(1, when(18, 23), when(19, 2))], gridSlots('7 d', now), now);
+        expect(line!.cells.map(c => c.sec / 3600)).toEqual([0, 0, 0, 0, 1, 2, 0]);
+        expect(line!.cells.map(c => c.n)).toEqual([0, 0, 0, 0, 1, 1, 0]);
+        expect({ n: line!.n, sec: line!.sec }).toEqual({ n: 1, sec: 3 * 3600 });
+    });
+    test('one still going reaches now and no further', () => {
+        const today = gridSlots('7 d', now).at(-1)!;
+        expect(secondsIn(o(1, when(20, 15), null), today, now)).toBe(1800);
+        expect(outageIn(o(1, when(20, 15), null), today, now)).toBe(true);
+    });
+    test('one that ended as the day began is not of that day, and one with no length counts where it began', () => {
+        const today = gridSlots('7 d', now).at(-1)!;
+        expect(outageIn(o(1, when(19, 22), when(20)), today, now)).toBe(false);
+        expect(downIn([o(1, when(20), when(20))], today, now)).toEqual({ n: 1, sec: 0 });
+        expect(outageIn(o(1, when(21), when(21, 1)), today, now)).toBe(false);
+    });
+    test('only what falls inside the range counts, and a service that did not fall in it has no line', () => {
+        const g = outageGrid([o(1, when(13, 23), when(14, 1)), o(2, when(2), when(2, 5))], gridSlots('7 d', now), now);
+        expect(g.map(l => [l.id, l.sec])).toEqual([[1, 3600]]);
+    });
+    test('the service that was down the longest comes first, then the one with most outages, then by name', () => {
+        const g = outageGrid([
+            o(1, when(18, 1), when(18, 2), 'Once'), o(2, when(18, 1), when(18, 1, 30), 'Twice'), o(2, when(18, 3), when(18, 3, 30), 'Twice'),
+            o(3, when(18), when(18, 9), 'Long'), o(4, when(18, 1), when(18, 2), 'Again'),
+        ], gridSlots('7 d', now), now);
+        expect(g.map(l => l.name)).toEqual(['Long', 'Twice', 'Again', 'Once']);
+    });
+    test('a cell is redder the longer the service was down, and an hour needs less than a day', () => {
+        const level = (min: number, hours = false) => downLevel({ n: 1, sec: min * 60 }, hours);
+        expect(downLevel({ n: 0, sec: 0 }, false)).toBe(0);
+        expect([0, 4.9, 5, 30, 89, 90].map(m => level(m))).toEqual([1, 1, 2, 3, 3, 4]);
+        expect([0, 2, 10, 30].map(m => level(m, true))).toEqual([1, 2, 3, 4]);
+    });
+    test('the hours of the day count the outages that began in each', () => {
+        const h = startsByHour([o(1, when(18, 4), when(18, 7)), o(2, when(19, 4, 59), when(19, 5)), o(1, when(19, 23), null), { ...o(1, 0, 1), start: 'x' }]);
+        expect(h).toHaveLength(24);
+        expect([h[4], h[5], h[23], h.reduce((a, b) => a + b)]).toEqual([2, 0, 1, 3]);
     });
 });
 

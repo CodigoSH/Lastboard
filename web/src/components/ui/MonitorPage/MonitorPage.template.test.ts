@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
-    attentionRows, certText, cardHtml, causeCode, causeText, checksTabHtml, downLine, figures, outageSpan, CHECK_LINES, OUTAGE_LINES, drawerFooterHtml, drawerHeadHtml, muteMark,
+    attentionRows, certText, cardHtml, causeCode, causeText, checksTabHtml, downLine, figures, outageSpan, CHECK_LINES, GRID_LINES, OUTAGE_LINES, drawerFooterHtml, drawerHeadHtml, muteMark,
     inventoryHtml, listHeadHtml, outagesPanelHtml, outagesTabHtml, overviewHtml, rowHtml, stateChips, summaryTabHtml,
     type FaceOf, type Fmt, type MonitoringSetup, type OutagesData, type OverviewData, type ServiceView, type T,
 } from './MonitorPage.template';
@@ -11,6 +11,7 @@ const t: T = (key, params) => `[${key}${params ? ':' + Object.entries(params).ma
 const fmt: Fmt = {
     num: n => `N(${n})`, avail: (p, d) => (p < 0 ? '—' : `A(${p}${d !== undefined ? ',' + d : ''})`), ms: n => (n === null ? '—' : `M(${n})`),
     span: s => `S(${s})`, one: s => `O(${s})`, ago: iso => (iso === 'now' ? '' : `G(${iso})`), date: iso => `D(${iso})`, clock: iso => `C(${iso})`, minute: iso => `Mi(${iso})`,
+    short: s => `Sh(${s})`, at: (ms, kind) => `${kind}(${(ms - SINCE) / 3600000})`,
 };
 const evil = '<img src=x onerror=alert(1)>';
 
@@ -29,14 +30,19 @@ const overview = (rows: ServiceRow[], o: Partial<OverviewData> = {}): string => 
     totals: fleetTotals(rows), setup: setup(), attention: attentionList(rows, 'background'), rows: new Map(rows.map(r => [r.item_id, r])), response: [], chart: false, chartLoading: false,
     range: '24 h', ranges: RANGES, lowest: [], outages: { list: [], total: 0 }, faceOf: noFace, ...o,
 }, t, fmt);
-/** The outages tab over a hundred hours. */
+/** The outages tab over ten days, whose columns begin at 0, 24, 48… hours; a moment is written as those hours. */
 const SINCE = Date.parse('2026-01-01T00:00:00Z');
 const at = (h: number) => new Date(SINCE + h * 3600000).toISOString();
+const outage = (item_id: number, name: string, from: number, to: number | null, over: Partial<Outage> = {}): Outage =>
+    ({ item_id, name, start: at(from), end: to === null ? null : at(to), duration_sec: ((to ?? 239) - from) * 3600, status_code: 0, ...over });
 const outagesTab = (all: Outage[], o: Partial<OutagesData> = {}): string => outagesTabHtml({
-    all, shown: all, range: '30 d', ranges: RANGES, filter: 'all', sinceMs: SINCE, nowMs: SINCE + 100 * 3600000, axis: ['x0', 'x1'], faceOf: noFace, ...o,
+    all, shown: all, range: '30 d', ranges: RANGES, filter: 'all', nowMs: SINCE + 239 * 3600000, pick: { id: null, at: null }, faceOf: noFace,
+    slots: Array.from({ length: 10 }, (_, i) => ({ from: SINCE + i * 86400000, to: SINCE + (i + 1) * 86400000 })), ...o,
 }, t, fmt);
-/** The whole list under the timeline, one row each. */
-const tableRows = (html: string): string[] => html.slice(html.indexOf('tbl--out')).split('<button').slice(1);
+const gridOf = (html: string): string => html.slice(html.indexOf('og__grid'), html.indexOf('<aside'));
+const sideOf = (html: string): string => html.slice(html.indexOf('<aside'));
+/** The lines of the grid, one for each service. */
+const gridLines = (html: string): string[] => gridOf(html).split('class="og__r"').slice(1);
 
 const noMarkup = (html: string, payload: string) => {
     expect(html).not.toContain(payload);
@@ -56,10 +62,10 @@ describe('what comes from the bookmark never becomes markup', () => {
     });
     test('attention, the page and the outages carry the name through escaping', () => {
         const down = { ...bad, status: 'down' as const, latency_ms: null };
-        const outage: Outage = { item_id: 1, name: evil, start: at(1), end: null, duration_sec: 1, status_code: 0 };
+        const bent = outage(1, evil, 1, null);
         noMarkup(attention([down]), evil);
-        noMarkup(overview([down], { lowest: [down], outages: { list: [outage], total: 1 } }), evil);
-        noMarkup(outagesTab([outage]), evil);
+        noMarkup(overview([down], { lowest: [down], outages: { list: [bent], total: 1 } }), evil);
+        for (const pick of [{ id: null, at: null }, { id: 1, at: null }, { id: null, at: SINCE }]) noMarkup(outagesTab([bent], { pick }), evil);
     });
 });
 
@@ -257,55 +263,94 @@ describe('the inventory', () => {
 });
 
 describe('outages', () => {
-    const list: Outage[] = [
-        { item_id: 1, name: 'Immich', start: 'a', end: null, duration_sec: 600, status_code: 502 },
-        { item_id: 2, name: 'Plex', start: 'b', end: 'c', duration_sec: 1200, status_code: 0 },
-    ];
-    test('an ongoing one says so; a closed one says how long and that it recovered', () => {
-        const [going, closed] = tableRows(outagesTab(list));
-        expect(going).toContain('[monitorpage.ongoing]');
-        expect(closed).toContain('O(1200)');
-        expect(closed).toContain('[monitorpage.resolved]');
-        expect(closed).toContain('[monitorpage.cause_none]');
-    });
-    test('"when" reads as how long ago, and the exact moment it began is its tooltip', () => {
-        expect(tableRows(outagesTab(list))[1]).toContain('title="D(b)">[monitorpage.ago:time=G(b)]<');
-        // Even one that began a moment ago: there is still a moment to name, and no "ago" with nothing before it.
-        expect(tableRows(outagesTab([{ ...list[0]!, start: 'now' }]))[0]).toContain('title="D(now)">[monitorpage.just_now]<');
-    });
-    test('the tab: its filters with their numbers, its ranges and the list', () => {
-        const html = outagesTab(list, { shown: [list[0]!], filter: 'ongoing' });
-        expect(html).toContain('data-ofilter="all" aria-pressed="false">[monitorpage.all_outages] <span class="n">N(2)</span>');
+    const list = [outage(1, 'Immich', 10, 12), outage(1, 'Immich', 50, 53, { status_code: 502 }), outage(2, 'Plex', 47, 49), outage(3, 'Sonarr', 238, null)];
+    test('the tab: its filters with their numbers, its ranges and the grid of what the filter lets through', () => {
+        const html = outagesTab(list, { shown: [list[3]!], filter: 'ongoing' });
+        expect(html).toContain('data-ofilter="all" aria-pressed="false">[monitorpage.all_outages] <span class="n">N(4)</span>');
         expect(html).toContain('data-ofilter="ongoing" aria-pressed="true">[monitorpage.ongoing] <span class="n">N(1)</span>');
         expect(html).toContain('data-orange="7 d"');
-        expect(tableRows(html)).toHaveLength(1);
+        expect(gridLines(html)).toHaveLength(1);
     });
-    test('the timeline has a line for each service, with its time down and its number of outages', () => {
-        const many: Outage[] = [
-            { item_id: 1, name: 'Immich', start: at(10), end: at(20), duration_sec: 600, status_code: 0 },
-            { item_id: 1, name: 'Immich', start: at(50), end: at(51), duration_sec: 300, status_code: 0 },
-            { item_id: 2, name: 'Plex', start: at(0), end: at(2), duration_sec: 7200, status_code: 0 },
-        ];
-        const lines = outagesTab(many).split('class="tl__r"').slice(1).map(x => x.split('</button>')[0]!);
-        expect(lines).toHaveLength(2);
-        // The one that was down the longest is first.
-        expect(lines[0]).toContain('Plex');
-        expect(lines[0]).toContain('<b>S(7200)</b>[monitor.incidents]: N(1)');
-        expect(lines[1]).toContain('<b>O(900)</b>[monitor.incidents]: N(2)');
-        expect(lines[1]!.match(/<i /g)?.length).toBe(2);
-        expect(lines[1]).toContain('left:min(10.00%,100% - 4px);width:10.00%');
-        // Choosing a line opens the service on its outages.
-        expect(lines[1]).toContain('data-id="1" data-open-tab="outages"');
+    test('a line for each service, the longest down first, with a cell for each day and its time in all', () => {
+        const lines = gridLines(outagesTab(list));
+        expect(lines.map(l => /data-osvc="(\d)"/.exec(l)![1])).toEqual(['1', '2', '3']);
+        expect(lines[0]!.match(/data-ocell=/g)).toHaveLength(10);
+        expect(lines[0]).toContain(`Sh(${5 * 3600})`);
+        // Over midnight: an hour of one day and an hour of the next.
+        expect([...lines[1]!.matchAll(/data-l="(\d)"/g)].map(m => m[1]).join('')).toBe('0330000000');
+        expect(lines[1]).toContain(`aria-label="Plex · long(24) · [monitor.incidents]: N(1) · ${outageSpan(3600, t, fmt)}"`);
+        expect(lines[1]).toContain('aria-label="Plex · long(0) · [monitorpage.grid_none]"');
     });
-    test('one still going is drawn up to now', () => {
-        const html = outagesTab([{ item_id: 1, name: 'Immich', start: at(80), end: null, duration_sec: 1, status_code: 0 }]);
-        expect(html).toContain('style="right:0;width:20.00%"');
-        for (const x of ['x0', 'x1']) expect(html).toContain(`<span>${x}</span>`);
+    test('its title says how many days had none', () => {
+        // Days 0, 1, 2 and 9 had one.
+        expect(outagesTab(list)).toContain('[monitorpage.clean_days:count=N(6),total=N(10)]');
+        expect(outagesTab(list, { range: '24 h' })).toContain('[monitorpage.clean_hours:count=N(6),total=N(10)]');
     });
-    test('with none, it says there were none, and draws no timeline', () => {
+    test('the Tab key stops once in the cells: where something is chosen, or at the first', () => {
+        const stops = (html: string) => [...gridOf(html).matchAll(/data-ocell="([^"]*)" tabindex="0"/g)].map(m => m[1]);
+        expect(stops(outagesTab(list))).toEqual([`|${SINCE}`]);
+        expect(stops(outagesTab(list, { pick: { id: 2, at: null } }))).toEqual([`|${SINCE}`]);
+        expect(stops(outagesTab(list, { pick: { id: 2, at: SINCE + 86400000 } }))).toEqual([`2|${SINCE + 86400000}`]);
+        expect(stops(outagesTab(list, { pick: { id: null, at: SINCE + 86400000 } }))).toEqual([`|${SINCE + 86400000}`]);
+    });
+    test('with nothing chosen, beside it are the facts of the range, each leading to its own', () => {
+        const side = sideOf(outagesTab(list));
+        const facts = side.split('class="row"').slice(1);
+        expect(facts[0]).toContain('data-osvc="3"');
+        expect(facts[0]).toContain('[monitorpage.still_down]');
+        expect(facts[1]).toContain('data-osvc="1"');
+        expect(facts[1]).toContain('[monitorpage.most_down]');
+        // Day 2 had three hours of one and one of another.
+        expect(facts[2]).toContain(`data-ocell="|${SINCE + 2 * 86400000}"`);
+        expect(facts[2]).toContain('[monitorpage.worst_day]');
+        expect(facts[2]).toContain(`Sh(${4 * 3600})`);
+        expect(facts[3]).toContain('[monitorpage.longest_outage]');
+        expect(side.match(/class="og__w"/g)).toHaveLength(2);
+        expect(side).toContain('[monitorpage.cause_none]</span><b>N(3)</b>');
+    });
+    test('a day chosen lists its services with their part of it; one of them there leads to its cell', () => {
+        const from = SINCE + 2 * 86400000;
+        const html = outagesTab(list, { pick: { id: null, at: from } });
+        expect(gridOf(html)).toContain(`data-ocell="|${from}" tabindex="0" aria-pressed="true"`);
+        const rows = sideOf(html).split('class="row"').slice(1);
+        expect(rows.map(r => /data-ocell="(\d)\|/.exec(r)![1])).toEqual(['1', '2']);
+        expect(rows[1]).toContain('Sh(3600)');
+        // Plex had been down since the day before, and says so; the hours count only what began that day.
+        expect(rows[1]).toContain('<span>short(47) time(47)</span>');
+        expect(rows[0]).toContain('<span>time(50)</span>');
+        expect(sideOf(html).match(/<i style/g)).toHaveLength(1);
+        expect(sideOf(html)).toContain('data-oclear');
+        // Several of one service read in the order they happened.
+        const two = outagesTab([outage(1, 'Immich', 60, 61), outage(1, 'Immich', 50, 51)], { pick: { id: null, at: from } });
+        expect(sideOf(two)).toContain('<span>time(50) · time(60)</span>');
+    });
+    test('a service chosen lists its outages under their day, with the cause, and opens its panel on them', () => {
+        const side = sideOf(outagesTab(list, { pick: { id: 1, at: null } }));
+        expect(side.match(/class="og__o"/g)).toHaveLength(2);
+        expect(side.match(/class="og__day"/g)).toHaveLength(2);
+        expect(side.split('class="og__o"').slice(1).map(x => /time\((\d+)\)/.exec(x)![1])).toEqual(['50', '10']);
+        expect(side).toContain('title="HTTP 502">[monitorpage.cause_unavailable]');
+        expect(side).toContain('data-id="1" data-open-tab="outages">[monitorpage.view_service]');
+        expect(sideOf(outagesTab(list, { pick: { id: 3, at: null } }))).toContain('chip--bad">[monitorpage.ongoing]');
+    });
+    test('a service on one day lists only that day, and says so when there is nothing', () => {
+        expect(sideOf(outagesTab(list, { pick: { id: 1, at: SINCE } })).match(/class="og__o"/g)).toHaveLength(1);
+        const none = sideOf(outagesTab(list, { pick: { id: 1, at: SINCE + 5 * 86400000 } }));
+        expect(none).toContain('[monitorpage.grid_none]');
+        expect(none).not.toContain('class="og__s"');
+    });
+    test('a service that never stops falling does not make an endless list', () => {
+        const many = Array.from({ length: GRID_LINES + 5 }, (_, i) => outage(1, 'Flaky', i, i + 0.1));
+        const side = sideOf(outagesTab(many, { pick: { id: 1, at: null } }));
+        expect(side.match(/class="og__o"/g)).toHaveLength(GRID_LINES);
+        expect(side).toContain(`N(${GRID_LINES + 5})`);
+        expect(side).toContain('data-id="1" data-open-tab="outages">[monitorpage.view_all]');
+        expect(sideOf(outagesTab(many.slice(5), { pick: { id: 1, at: null } }))).not.toContain('[monitorpage.view_all]');
+    });
+    test('with none, it says there were none, and draws no grid', () => {
         const html = outagesTab([]);
         expect(html).toContain('[monitor.no_incidents]');
-        expect(html).not.toContain('class="tl"');
+        expect(html).not.toContain('og__');
         expect(html).toContain('data-orange');
     });
     test('the latest outages box and the panel list have the same empty words', () => {
@@ -387,16 +432,7 @@ describe('what a person reads about an outage', () => {
         expect(outageSpan(1848, t, fmt)).toBe('O(1848)');
         expect(outageSpan(3600, t, fmt)).toBe('S(3600)');
     });
-    test('a row is short: the length alone, the state in one word, the code in a tooltip', () => {
-        const [html] = tableRows(outagesTab([{ item_id: 1, name: 'Plex', start: 'a', end: 'b', duration_sec: 1848, status_code: 502 }]));
-        expect(html).toContain('>O(1848)<');
-        expect(html).toContain('[monitorpage.resolved]');
-        expect(html).toContain('title="HTTP 502"');
-    });
-    test('the whole list of outages and the one of checks name their columns', () => {
-        const named = outagesTab([{ item_id: 1, name: 'Plex', start: 'a', end: 'b', duration_sec: 600, status_code: 0 }]);
-        for (const k of ['col_service', 'col_cause', 'col_when', 'col_length']) expect(named).toContain(`[monitorpage.${k}]`);
-        expect(named).toContain('[dockerpage.state]');
+    test('the list of checks names its columns', () => {
         const c = checksTabHtml([{ checked_at: 't', up: true, latency_ms: 1, status_code: 200 }] as never, 86400, t, fmt);
         for (const k of ['col_time', 'col_result']) expect(c).toContain(`[monitorpage.${k}]`);
     });

@@ -26,24 +26,80 @@
 
 .tbl--mon .tr { grid-template-columns: minmax(150px, 1.2fr) minmax(130px, 1fr) 80px 80px minmax(200px, 1.2fr); }
 .tbl--mon .tr > .beats { display: flex; }
-/* When and for how long are read whole; the cause gives way first. */
-.tbl--out { margin-block-start: 14px; }
-.tbl--out .tr { grid-template-columns: minmax(150px, 1.2fr) minmax(120px, 1.2fr) minmax(130px, 0.8fr) minmax(150px, 0.8fr) 110px; }
-.tbl--out .tr > .len { white-space: normal; }
-.tbl--out .chip { vertical-align: middle; }
+/* The outages: services by days (by hours, for one day), and beside the grid what was chosen in it. Both scroll inside, so the page never grows. */
+.pbody:has(> .og) { padding-block-end: 24px; }
+.og { display: grid; grid-template-columns: minmax(0, 1fr) 348px; block-size: max(480px, calc(100dvh - 48px - var(--bar-h) - 20px - 48px - 24px)); }
+.og__m, .og__side { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.og__side { border-inline-start: 1px solid var(--card-border); }
+.og__cap { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.og__cap::first-letter { text-transform: uppercase; }
 
-/* When each service was down, one line per service over the same stretch of time. Time runs left to right in every language. */
-.tl { padding: 4px 18px 14px; }
-.tl__r, .tl__x { width: 100%; display: grid; grid-template-columns: 170px minmax(0, 1fr) 132px; gap: 18px; }
-.tl__r { align-items: center; min-height: 46px; padding-block: 4px; border-radius: var(--radius-pill); }
-.tl__r:hover .tl__n { color: var(--accent-text); }
-.tl__n { display: flex; align-items: center; gap: 11px; min-width: 0; font-weight: 600; }
-.tl__t { position: relative; height: 18px; border-radius: var(--radius-detail); background: rgba(var(--ok-rgb), 0.16); direction: ltr; overflow: hidden; }
-.tl__t i { position: absolute; inset-block: 0; min-width: 4px; background: var(--danger); }
-.tl__v { text-align: end; font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
-.tl__v b { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-main); }
-.tl__x { padding-block-start: 6px; font-size: 11.5px; color: var(--text-dim); }
-.tl__x > div { grid-column: 2; display: flex; justify-content: space-between; direction: ltr; }
+.og__lead { flex: none; padding: 18px 20px 14px; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 20px; }
+.og__lead h2 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.og__lead p { margin: 5px 0 0; font-size: 12.5px; color: var(--text-dim); }
+.og__k { flex: none; display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--text-dim); white-space: nowrap; }
+.og__k > .og__c { width: 16px; height: 12px; }
+.og__k > .og__c:first-of-type { margin-inline-start: 4px; }
+.og__k > .og__c:last-of-type { margin-inline-end: 4px; }
+
+.og__grid { flex: 1; min-height: 0; padding: 0 20px 16px; display: flex; flex-direction: column; gap: 3px; overflow: auto; scrollbar-width: thin; }
+.og__r { flex: 1 0 26px; max-height: 44px; display: grid; grid-template-columns: 150px minmax(0, 1fr) 112px; gap: 10px; align-items: stretch; }
+.og__cells { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 3px; direction: ltr; }
+.og__n { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 600; }
+.og__n:hover, .og__n[aria-pressed="true"] { color: var(--accent-text); }
+.og__v { align-self: center; text-align: end; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.og__r--h { flex: none; position: sticky; inset-block-start: 0; z-index: 2; min-height: 26px; padding-block-end: 2px; background: linear-gradient(var(--surface), var(--surface)), var(--canvas); }
+.og__r--h .og__v { font-weight: 500; font-size: 11.5px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; }
+.og__d { min-width: 0; display: grid; place-items: center; border-radius: var(--radius-detail); font-size: 11px; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.og__d:hover { color: var(--text-main); background: var(--surface-hover); }
+.og__d[aria-pressed="true"] { color: var(--text-main); background: var(--surface-active); font-weight: 600; }
+/* A weekday that does not fit beside its number goes over it. */
+.og__grid:not(.og__grid--h, .og__grid--m) .og__d { white-space: normal; text-align: center; line-height: 1.25; }
+/* An hour is written every three: twenty-four of them do not fit. */
+.og__grid--h .og__d:not(:nth-child(3n + 1)) > span { visibility: hidden; }
+
+/* A cell: green when nothing fell, and from there redder the longer it was down. */
+.og__c { min-width: 0; border-radius: var(--radius-detail); background: rgba(var(--ok-rgb), 0.14); }
+.og__c[data-l="1"] { background: color-mix(in srgb, var(--danger) 30%, var(--surface-solid)); }
+.og__c[data-l="2"] { background: color-mix(in srgb, var(--danger) 55%, var(--surface-solid)); }
+.og__c[data-l="3"] { background: color-mix(in srgb, var(--danger) 78%, var(--surface-solid)); }
+.og__c[data-l="4"] { background: var(--danger); }
+button.og__c:hover { box-shadow: 0 0 0 1px var(--text-dim); }
+button.og__c[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--text-main); }
+.og__grid button:focus-visible { outline-offset: 1px; border-radius: var(--radius-detail); }
+
+.og__t { flex: none; min-height: 46px; padding-block: 6px; padding-inline: 18px 8px; display: flex; align-items: center; gap: 10px; border-block-end: 1px solid var(--card-border); font-size: 13.5px; }
+.og__t b { font-weight: 600; }
+.og__t .dim { font-size: 12px; }
+.og__t .ibtn { color: var(--text-dim); }
+.og__s { flex: none; display: grid; grid-template-columns: repeat(3, auto); border-block-end: 1px solid var(--card-border); }
+.og__s > div { min-width: 0; padding: 12px 10px 12px 14px; }
+.og__s > div:first-child { padding-inline-start: 18px; }
+.og__s > div + div { border-inline-start: 1px solid var(--card-border); }
+.og__s span { display: block; font-size: 11.5px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.og__s b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.og__list { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; }
+.og__list > .row:first-child { border-block-start: 0; }
+.og__list > .row .row__t > :is(span + b, b + span) { white-space: normal; }
+.og__list > button.row:hover { background: var(--surface-hover); }
+.og__list > button.row:focus-visible { outline-offset: -3px; }
+.og__p { flex: none; padding: 14px 18px; border-block-start: 1px solid var(--card-border); }
+.og__s + .og__p { border-block-start: 0; }
+.og__p + .og__list { border-block-start: 1px solid var(--card-border); }
+.og__h { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--text-dim); }
+.og__bars { display: flex; align-items: flex-end; gap: 3px; height: 44px; direction: ltr; }
+.og__bars > span { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
+.og__bars i { width: 100%; min-height: 2px; border-radius: var(--radius-detail) var(--radius-detail) 0 0; background: var(--danger); opacity: 0.75; }
+.og__bars i.z { border-radius: 0; background: var(--track); opacity: 1; }
+.og__x { padding-block-start: 4px; display: flex; justify-content: space-between; direction: ltr; font-size: 11px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.og__w { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; font-size: 12.5px; }
+.og__w + .og__w { margin-block-start: 10px; }
+.og__w b { font-weight: 500; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.og__w .bar { grid-column: 1 / -1; }
+.og__day { position: sticky; inset-block-start: 0; z-index: 1; padding: 6px 18px; background: linear-gradient(var(--surface), var(--surface)), var(--canvas); border-block-end: 1px solid var(--card-border); font-size: 11.5px; font-weight: 600; color: var(--text-dim); }
+.og__o { padding: 9px 18px; display: flex; align-items: center; gap: 12px; border-block-end: 1px solid var(--card-border); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.og__o > .dim { flex: 1; min-width: 0; }
+.og__o b { flex: none; font-weight: 600; white-space: nowrap; }
 
 /* One check, in the panel: when, how fast, and how it went. */
 .chk { display: grid; grid-template-columns: 82px 82px minmax(0, 1fr); gap: 10px; padding: 9px 18px; border-block-start: 1px solid var(--card-border); font-size: 12.5px; font-variant-numeric: tabular-nums; }
@@ -101,12 +157,27 @@
 @container body (max-width: 760px) {
     .tbl--mon .tr { grid-template-columns: minmax(0, 1fr) 70px 80px; }
     .tbl--mon .tr > :nth-child(5) { display: none; }
-    /* Three facts of an outage: who, for how long, and whether it is over. Why and when are in the service's panel. */
-    .tbl--out .tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
-    .tbl--out .tr > :nth-child(3) { display: none; }
-    .tbl--out .tr > :nth-child(5) { display: block; }
-    .tl__r, .tl__x { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
-    .tl__r { padding-block: 9px; }
-    .tl__t { grid-column: 1 / -1; order: 3; }
-    .tl__x > div { grid-column: 1 / -1; }
+}
+@container body (max-width: 1100px) {
+    .og { grid-template-columns: minmax(0, 1fr); block-size: auto; }
+    .og__side { border-inline-start: 0; border-block-start: 1px solid var(--card-border); }
+    .og__grid { flex: none; max-height: 70dvh; }
+    .og__r { flex: none; min-height: 32px; }
+    .og__r--h { min-height: 26px; }
+    .og__list { max-height: 420px; }
+}
+/* Thirty numbers do not fit side by side: one in five is written. */
+@container body (max-width: 800px) {
+    .og__grid--m .og__d:not(:nth-child(5n + 1)) > span { visibility: hidden; }
+}
+@container body (max-width: 620px) {
+    .og__lead { flex-direction: column; align-items: flex-start; padding: 15px 14px 12px; }
+    .og__grid { padding-inline: 14px; gap: 8px; }
+    .og__r { max-height: none; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; }
+    .og__r > .og__cells { grid-column: 1 / -1; grid-row: 2; gap: 2px; min-height: 24px; }
+    .og__n { min-height: 28px; }
+    .og__r--h { min-height: 0; }
+    .og__r--h > .og__cells { grid-row: 1; }
+    .og__grid--h .og__d:not(:nth-child(6n + 1)) > span { visibility: hidden; }
+    .og__r--h > :is(span:first-child, .og__v) { display: none; }
 }

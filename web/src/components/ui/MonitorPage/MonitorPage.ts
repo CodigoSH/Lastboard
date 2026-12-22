@@ -16,8 +16,8 @@ import { axisTimes, ChartStage } from '../infra/chartStage';
 import { BRAND_CSS } from '../brand/brandMark';
 import { resolveIconUrl } from '../../../services/iconUrl';
 import {
-    attentionCount, attentionList, bucketLatency, countByFilter, filterOutages, fleetTotals, groupRows, isOutageFilter, isRange, isSortKey, isStateFilter,
-    HELD_MS, historyDue, latencySeries, lowestAvailability, outagesDue, passes, rangeMs, rangeParam, RANGES, readRow, sortOutages, sortRows, statusSignature, trendSeries,
+    attentionCount, attentionList, bucketLatency, countByFilter, filterOutages, fleetTotals, gridSlots, groupRows, isOutageFilter, isRange, isSortKey, isStateFilter,
+    HELD_MS, historyDue, latencySeries, lowestAvailability, outageIn, outagesDue, passes, rangeMs, rangeParam, RANGES, readRow, sortOutages, sortRows, statusSignature, trendSeries,
     type Check, type LatencyPoint, type Outage, type OutageFilter, type RangeLabel, type ServiceRow, type SortKey, type StateFilter, type TrendPoint,
 } from '../../../services/monitorPage';
 import {
@@ -26,7 +26,7 @@ import {
 import '../Select/Select';
 import {
     checksTabHtml, drawerFooterHtml, drawerHeadHtml, inventoryHtml, MUTE_MAX_MINUTES, noMatchHtml, outagesPanelHtml, outagesTabHtml, overviewHtml, stateChips, summaryTabHtml,
-    type Fmt, type MonitoringSetup, type MuteMenu, type ServiceView, type T,
+    type Fmt, type GridPick, type MonitoringSetup, type MuteMenu, type ServiceView, type T,
 } from './MonitorPage.template';
 import infraCss from '../infra/infra.css' with { type: 'text' };
 import css from './MonitorPage.css' with { type: 'text' };
@@ -62,6 +62,11 @@ interface History {
 /** `stale` is empty while the page is up to date, so not knowing what is on screen is its own value: null. */
 interface Written { head: string; tabs: string; body: string; list: string; tools: string; dhead: string; dtabs: string; dbody: string; dfoot: string; mdl: string; stale: string | null }
 const blank = (): Written => ({ head: '', tabs: '', body: '', list: '', tools: '', dhead: '', dtabs: '', dbody: '', dfoot: '', mdl: '', stale: null });
+
+const AT: Record<Exclude<Parameters<Fmt['at']>[1], 'num'>, Intl.DateTimeFormatOptions> = {
+    long: { weekday: 'long', day: 'numeric', month: 'long' }, short: { weekday: 'short', day: 'numeric', month: 'short' },
+    week: { weekday: 'short', day: 'numeric' }, hour: { hour: 'numeric' }, time: { hour: '2-digit', minute: '2-digit' },
+};
 
 /** The top of a response chart's axis: a round figure above the readings with some room, never below 100 ms. */
 export function niceTop(highest: number): number {
@@ -117,6 +122,8 @@ class MonitorPage extends HTMLElement {
     private fleetRange: RangeLabel = '24 h';
     private outRange: RangeLabel = '30 d';
     private outFilter: OutageFilter = 'all';
+    /** What is chosen in the outages grid. */
+    private pick: GridPick = { id: null, at: null };
 
     private sel: number | null = null;
     private drawerOpen = false;
@@ -315,6 +322,16 @@ class MonitorPage extends HTMLElement {
             const at = Date.parse(iso);
             return Number.isFinite(at) ? i18n.formatDateTime(new Date(at), { timeStyle: 'medium' }) : '—';
         },
+        short: (sec) => {
+            const unit = (n: number, u: 'day' | 'hour' | 'minute') => i18n.formatNumber(n, { style: 'unit', unit: u, unitDisplay: 'short', maximumFractionDigits: 0 });
+            const min = Math.floor(sec / 60);
+            if (min < 1) return `< ${unit(1, 'minute')}`;
+            const parts = [[Math.floor(min / 1440), 'day'], [Math.floor(min / 60) % 24, 'hour'], [min % 60, 'minute']] as const;
+            const first = parts.findIndex(([n]) => n > 0);
+            return parts.slice(first, first + 2).filter(([n]) => n > 0).map(([n, u]) => unit(n, u)).join(' ');
+        },
+        // A day's number alone: some languages would write "23日", and thirty of those do not fit.
+        at: (ms, kind) => (!Number.isFinite(ms) ? '—' : kind === 'num' ? i18n.formatNumber(new Date(ms).getDate()) : i18n.formatDateTime(new Date(ms), AT[kind])),
     };
 
     private byId(): Map<number, ServiceRow> {
@@ -396,8 +413,46 @@ class MonitorPage extends HTMLElement {
 
     /** Enter in the box for a number of minutes mutes, as its button does. */
     private readonly onKey = (e: KeyboardEvent) => {
-        if (isEnter(e) && (e.target as HTMLElement).id === 'mute-min') { e.preventDefault(); void this.muteCustom(); }
+        const el = e.target as HTMLElement;
+        if (isEnter(e) && el.id === 'mute-min') { e.preventDefault(); void this.muteCustom(); return; }
+        if (el.matches('.og__grid [data-ocell]')) this.moveInGrid(e, el);
     };
+
+    /** The arrows go from cell to cell of the outages grid, which is one stop of the Tab key. Time runs left to right in every language. */
+    private moveInGrid(e: KeyboardEvent, from: HTMLElement) {
+        const rows = [...this.shadowRoot!.querySelectorAll<HTMLElement>('.og__grid .og__cells')].map(r => [...r.children] as HTMLElement[]);
+        const y = rows.findIndex(r => r.includes(from)), x = rows[y]?.indexOf(from) ?? -1;
+        const to = { ArrowLeft: [y, x - 1], ArrowRight: [y, x + 1], ArrowUp: [y - 1, x], ArrowDown: [y + 1, x], Home: [y, 0], End: [y, (rows[y]?.length ?? 1) - 1] }[e.key];
+        if (!to) return;
+        e.preventDefault();
+        const next = rows[to[0]!]?.[to[1]!];
+        if (!next) return;
+        from.tabIndex = -1;
+        next.tabIndex = 0;
+        next.focus();
+    }
+
+    /** A cell, a day or a service of the outages grid: chosen, or let go when it already was. */
+    private choosePick(el: HTMLElement) {
+        const [id = '', at = ''] = el.dataset.ocell !== undefined ? el.dataset.ocell.split('|') : [el.dataset.osvc ?? ''];
+        const next: GridPick = { id: id ? Number(id) : null, at: at ? Number(at) : null };
+        const inSide = !!el.closest('.og__side');
+        const same = next.id === this.pick.id && next.at === this.pick.at;
+        this.pick = same ? { id: null, at: null } : next;
+        this.last.body = '';
+        this.paintBody();
+        const side = this.shadowRoot!.querySelector<HTMLElement>('.og__side');
+        if (!side) return;
+        const list = side.querySelector('.og__list');
+        if (list) list.scrollTop = 0;
+        // What was pressed beside the grid is gone with what it was in: the keyboard goes on from there.
+        if (inSide) side.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+        // On a narrow page the answer is under the grid, out of sight of whoever asked.
+        const body = this.$('body');
+        if (body && side.getBoundingClientRect().top > body.getBoundingClientRect().bottom - 120) {
+            side.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        }
+    }
 
     private readonly onClick = (e: Event) => {
         const el = e.target as HTMLElement;
@@ -447,9 +502,11 @@ class MonitorPage extends HTMLElement {
         const fleet = el.closest<HTMLElement>('[data-fleet]');
         if (fleet && isRange(fleet.dataset.fleet)) { this.fleetRange = fleet.dataset.fleet; this.last.body = ''; void this.loadTrend(this.fleetRange); this.paintBody(); return; }
         const orange = el.closest<HTMLElement>('[data-orange]');
-        if (orange && isRange(orange.dataset.orange)) { this.outRange = orange.dataset.orange; this.last.body = ''; this.paintBody(); return; }
+        if (orange && isRange(orange.dataset.orange)) { this.outRange = orange.dataset.orange; this.pick = { ...this.pick, at: null }; this.last.body = ''; this.paintBody(); return; }
         const ofilter = el.closest<HTMLElement>('[data-ofilter]');
         if (ofilter && isOutageFilter(ofilter.dataset.ofilter)) { this.outFilter = ofilter.dataset.ofilter; this.last.body = ''; this.paintBody(); return; }
+        const cell = el.closest<HTMLElement>('[data-ocell], [data-osvc], [data-oclear]');
+        if (cell) { this.choosePick(cell); return; }
         const range = el.closest<HTMLElement>('[data-range]');
         if (range && isRange(range.dataset.range)) { this.histRange = range.dataset.range; this.last.dbody = ''; void this.loadHistory(); this.paintDrawer(); return; }
 
@@ -858,9 +915,15 @@ class MonitorPage extends HTMLElement {
             this.paintTools();
             this.paintInventory();
         } else {
-            const top = body.scrollTop;
+            // The grid and what is beside it scroll on their own, and the keyboard may be on a cell: a refresh moves neither.
+            const parts = ['.og__grid', '.og__list'], held = parts.map(q => body.querySelector(q)?.scrollTop ?? 0), top = body.scrollTop;
+            const active = this.shadowRoot?.activeElement as HTMLElement | null;
+            const on = active && body.contains(active) ? (['ocell', 'osvc', 'orange', 'ofilter'] as const).find(k => active.dataset[k] !== undefined) : undefined;
+            const which = on && `${active!.closest('.og__side') ? '.og__side ' : ''}[data-${on}="${active!.dataset[on]}"]`;
             this.setBody(body, 'outages', this.outagesHtml());
             body.scrollTop = top;
+            parts.forEach((q, i) => { const el = body.querySelector(q); if (el) el.scrollTop = held[i]!; });
+            if (which) body.querySelector<HTMLElement>(which)?.focus({ preventScroll: true });
         }
     }
 
@@ -896,12 +959,19 @@ class MonitorPage extends HTMLElement {
         if (!this.outagesLoaded) return bareHtml(calmHtml(this.t('general.loading')));
         const mine = new Set(this.scope().map(r => r.item_id));
         const now = Date.now();
-        const window = rangeMs(this.outRange);
+        const slots = gridSlots(this.outRange, now);
+        const whole = { from: slots[0]!.from, to: slots.at(-1)!.to };
         // An outage shows in a range when it was still going on, or ended, inside it.
-        const inRange = this.outages.filter(o => o.item_id !== undefined && mine.has(o.item_id) && (o.end === null || Date.parse(o.end) >= now - window));
+        const inRange = this.outages.filter(o => o.item_id !== undefined && mine.has(o.item_id) && outageIn(o, whole, now));
+        const shown = filterOutages(inRange, this.outFilter);
+        // What was chosen may have gone: the hours move on, and a filter or a board can leave a service out.
+        const pick: GridPick = {
+            id: shown.some(o => o.item_id === this.pick.id) ? this.pick.id : null,
+            at: slots.some(s => s.from === this.pick.at) ? this.pick.at : null,
+        };
+        this.pick = pick;
         return outagesTabHtml({
-            all: inRange, shown: filterOutages(inRange, this.outFilter), range: this.outRange, ranges: RANGES, filter: this.outFilter,
-            sinceMs: now - window, nowMs: now, axis: this.axis(this.outRange, 4), faceOf: this.faceOfId,
+            all: inRange, shown, range: this.outRange, ranges: RANGES, filter: this.outFilter, slots, nowMs: now, pick, faceOf: this.faceOfId,
         }, this.t, this.fmt);
     }
 
