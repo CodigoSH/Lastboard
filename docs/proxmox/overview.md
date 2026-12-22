@@ -92,28 +92,28 @@ Removing one asks first. Its machines lose the icons you chose for them, which i
 
 The Proxmox icon in the top bar opens it, and the **×** in its header closes it. The address says what is on screen: while the page is open it reads `/?view=proxmox&tab=machines` (and `&sel=…` for the machine in its panel), so reloading the browser keeps you on the page, and the address opens it straight away — in a new tab, or from a bookmark. **Open** on the [widget](../widgets/proxmox.md) opens it without reloading the board. You still sign in first. While it is open the rest of the top bar is locked, the same way the status page behaves, and **Esc**, the **×** or the browser's Back button close it. Back walks through the page before it leaves it: each tab and each machine, node or store you opened is a step, so Back returns to the tab or the panel you came from, and one more leaves the page for your board.
 
-The header says how many machines are running, how many are stopped and how many have warnings. **With more than one hypervisor** connected there is a filter beside it: *All* and one button per hypervisor when there are two, a selector when there are more, so every figure on the page can be read for all of them at once or for one. A button asks for a fresh reading at once; otherwise everything refreshes every 15 seconds while the page is open and the browser tab is visible. If the browser asks to save data (Data Saver, or a connection marked as limited) the refresh that runs by itself pauses; the refresh button, and opening the page, still read. A refresh never starts while the one before is still on its way. Each hypervisor is read on its own and all of them together, and drawn as it answers: one that does not answer shows as unreachable when its time is up (six seconds) and does not keep the others from showing. The page has five tabs: **Overview**, **Machines**, **Storage**, **Tasks** and **System log**.
+The bar at the top holds the name of the page, its tabs and its buttons. **With more than one hypervisor** connected there is a filter in it: *All* and one button per hypervisor when there are two, a selector when there are more, so every figure on the page can be read for all of them at once or for one. A button asks for a fresh reading at once; otherwise everything refreshes every 15 seconds while the page is open and the browser tab is visible. If the browser asks to save data (Data Saver, or a connection marked as limited) the refresh that runs by itself pauses; the refresh button, and opening the page, still read. A refresh never starts while the one before is still on its way. Each hypervisor is read on its own and all of them together, and drawn as it answers: one that does not answer shows as unreachable when its time is up (six seconds) and does not keep the others from showing. The page has five tabs: **Overview**, **Machines**, **Storage**, **Tasks** and **System log**.
 
 ### Overview
 
-Four indicators:
+It opens with **how everything stands, in one sentence**: that everything is running, or the worst of what needs a look, with a button that opens it. Four figures go with it:
 
-- **Machines** — a ring with the share that is running, and chips for how many are containers (`LXC`), how many are virtual machines (`VM`) and how many are stopped.
+- **Machines** — how many are running of how many there are, how many are containers (`LXC`), how many are virtual machines (`VM`) and how many are stopped.
 - **CPU** — the CPU of all the nodes in view, **weighted by cores**, with its curve.
 - **RAM** — what the nodes use together against what they have, and what is free.
-- **Storage** — the fullest store, with how many there are and how much space is free in all of them.
+- **Storage** — what all the stores hold together against what fits in them, and what is free.
 
-Under them, a chart of the CPU over the last day (move the pointer over it to read a value), and **Needs attention**, worst first:
+Under them, the **Nodes**, each with its CPU, memory and disk, and **Needs attention**, worst first:
 
 - a hypervisor that did not answer;
 - a stopped machine that serves a bookmark of yours, which is an outage — your service is not answering — and is named: **This stops responding: Plex**;
 - a store at 90% or more (red from 95%);
-- a node with a meter at 90% or more — CPU, memory or disk, and the line says which — which is when its card turns red, or whose memory is at 85% or more, which is only a warning;
+- a node with a meter at 90% or more — CPU, memory or disk, and the line says which — or whose memory is at 85% or more, which is only a warning;
 - a running machine whose CPU or RAM is at 90% or more, which is when the bar on its card turns red; the line says the worse of the two.
 
 A machine somebody turned off, with no bookmark depending on it, is not an alarm: it is under **Stopped** in the Machines tab. Choosing an item opens it. When there is nothing to list the box says everything is running as it should.
 
-Below, a box for the **Nodes** (CPU and memory of each), one for the five fullest **Storage** and one with the **latest tasks** of the first node in view. With several hypervisors, a box lists them with whether each is a cluster or a single node, and which did not answer.
+Below, a chart of the CPU and the memory over the last hour, 24 hours or 7 days (move the pointer over it to read a value), the four fullest **stores** and the **latest tasks** of all the nodes in view.
 
 Two figures are weighted rather than averaged, and deliberately: a node of 8 cores at 12% and one of 32 at 78% average to a number that describes neither, so the CPU — the figure and the curve alike — is weighted by cores. The curve costs one request per node, which is what the endpoint answers; it is kept for five minutes.
 
@@ -121,13 +121,13 @@ Two figures are weighted rather than averaged, and deliberately: a node of 8 cor
 
 > **Two connections to the same address are allowed, and warned about.** A second token with narrower permissions is a reasonable thing to want, but every total on this page adds the hypervisors up, so the same server connected twice lands in each of them twice. Settings says so when you save it, and saves anyway.
 
-**Every bar on the page reads the same way**, whether it measures a node's CPU, a hypervisor's memory or how full a store is: **green** while the figure is comfortable, **amber from 60%** and **red from 90%**. They are deliberately not your accent color — an accent belongs to you and may itself be red, and a healthy bar has to look healthy to someone who has never seen your palette. The widget follows the same rule, so a board with both reads one way rather than two.
+**Every bar on the page reads the same way**, whether it measures a node's CPU, a hypervisor's memory or how full a store is: **green** while the figure is comfortable, **amber from 80%** and **red from 90%**. They are deliberately not your accent color — an accent belongs to you and may itself be red, and a healthy bar has to look healthy to someone who has never seen your palette. The widget follows the same rule, so a board with both reads one way rather than two.
 
 ### Machines
 
 ![The machines as cards, each with the bookmark it serves](../assets/proxmox-machines.png)
 
-One card per virtual machine or container (or a list, with the two buttons at the end of the toolbar). A card carries the icon of the bookmark it serves — the one chosen for it if there is one, then the bookmark's (matched by name, or told to it — see below) — its name, its type and VMID, its node, the bookmark it serves as a chip — or, when it serves none, the same bookmark icon struck through, so the machines still to link stand out at a glance — and CPU and memory. A stopped machine is dimmed and says so; if a bookmark of yours runs on it, it says which service it takes with it and its dot is red. Templates are left out: they cannot run, so they have no state to show.
+One card per virtual machine or container (or a list, with the two buttons at the end of the toolbar). A card carries the icon of the bookmark it serves — the one chosen for it if there is one, then the bookmark's (matched by name, or told to it — see below) — its name, its type and VMID, its node, a small bookmark mark when it serves one (rest the pointer on it to read which), and CPU and memory. A stopped machine is dimmed and says so; if a bookmark of yours runs on it, it says which service it takes with it and its dot is red. Templates are left out: they cannot run, so they have no state to show.
 
 - **Search** filters by name, VMID, node, hypervisor or bookmark. **Ctrl+K** (**Cmd+K** on macOS) puts the cursor in it from anywhere on the page.
 - **Chips** — *All*, *Running*, *Stopped* and *Warnings* — each with how many it would show. *Warnings* are the stopped machines a bookmark depends on and the ones at 90% CPU or more.
@@ -154,7 +154,7 @@ The window sorts the machines into **To add** (open, ticked to start with when t
 
 ### Storage
 
-Every store, fullest first, as cards or as a list — the two buttons at the top, remembered in this browser together with the choice for the machines: how full it is, used and total, the kind (`ZFSPOOL`, `LVMTHIN`, `PBS`, `DIR`) and which node it belongs to. Choosing one opens its figures.
+Every store, in a box for each hypervisor and the fullest first: how full it is, used and total, what is left, the kind (`ZFSPOOL`, `LVMTHIN`, `PBS`, `DIR`) and which node it belongs to, or that it is shared. Choosing one opens its figures.
 
 ## The side panel
 
@@ -162,19 +162,21 @@ Choosing a machine, a node or a store opens it in a **side panel**. On a wide wi
 
 ![A machine in the side panel: its CPU, memory and uptime, the bookmark it serves, and what the page says when it is stopped](../assets/proxmox-machine.png)
 
-**A machine** has two tabs. **Summary** shows its state, CPU, memory and uptime, the bookmark it serves, its CPU over the last day, and the sentence this page exists for when it is stopped. **Tasks** lists what the hypervisor has done to it. At the foot: **Start** or **Shut down** (when the token allows it), **Open bookmark**, and **Remove icon**. Click its icon to [choose one](#machines-that-will-never-have-a-bookmark).
+**A machine** has two tabs. **Summary** shows its CPU, memory and uptime, its history over the last hour, 24 hours or 7 days, the bookmark it serves, and the sentence this page exists for when it is stopped. **Tasks** lists what the hypervisor has done to it. At the foot: **Start** or **Shut down** (when the token allows it), **Open bookmark**, and **Remove icon**. Click its icon to [choose one](#machines-that-will-never-have-a-bookmark).
 
-**A node** has **Summary** (CPU, memory and disk now, the figures behind those percentages — *15 GiB / 31,1 GiB* — cores and threads, uptime and load, and its CPU and memory over the last day), **Tasks** and **System log**. The header counts both **cores and threads**, which are not the same number: a chip with 12 cores reports 16 threads.
+**A node** has **Summary** (CPU, memory and disk now, the figures behind those percentages — *15 GiB / 31,1 GiB* — cores and threads, uptime and load, and its CPU and memory over the range you pick), **Tasks** and **System log**. It counts both **cores and threads**, which are not the same number: a chip with 12 cores reports 16 threads.
 
 **A store** shows how full it is and how much is left, with a warning from 90%.
 
 ### Tasks
 
-The **Tasks** tab gathers what the hypervisor has recently done on the node you pick — up to 50 tasks — **by machine**: one card for each machine that had any, with the **number of its tasks** where the eye lands first, how many failed and when the last began; the tasks the node did on its own (package updates, for one) are a card named after the node, and a machine with a task running says so and comes first. Choosing a card opens that machine's side panel on its **Tasks** tab. The two buttons at the end of the toolbar switch between cards and a table of the same facts, remembered in this browser together with the choice for the machines and the stores.
+The **Tasks** tab lists what the hypervisors have recently done, on every node in view and newest first, under the day it began: backups, starts and shutdowns, migrations, clones, snapshots and package updates. *All*, *Running* and *Failures* say how many there are of each, and with several nodes a selector limits the list to one. The number on the tab itself is how many failed. A task that two nodes report, as a migration is, is listed once.
 
-The **Tasks** tab of a machine or a node, in its side panel, lists them newest first: backups, starts and shutdowns, migrations, clones, snapshots and package updates. It shows the fifteen latest and **View all** opens the rest in a window of their own, where choosing one closes the window and opens its log. Each row shows a dot (green for success, amber for warnings or a task still running, red for failure), what it was, who started it, when, how long it took, and the message it ended with when it did not end cleanly. On a machine only that machine's tasks are listed. The list refreshes every 15 seconds while it is open.
+Each row shows a dot (green for success, amber for warnings or a task still running, red for failure), when it began, what it was, the machine or node it was for, who started it — or, when it did not end cleanly, the message it ended with — and how long it took. The first forty are shown and **View all** brings the rest.
 
-Click a task to read its log, up to its first 1,000 lines, with a button to copy it. While the task is still running the log is read again every 3 seconds, and it stops as soon as the task finishes. Tasks need nothing new: they are read with `Sys.Audit`, which the role above already has. If the token lacks it, the list says so instead of staying empty.
+The **Tasks** tab of a machine or a node, in its side panel, is the same list for that machine or node alone, with the fifteen latest first. The lists refresh every 15 seconds while they are open.
+
+Click a task to read its log under it, up to its first 1,000 lines, with a button to copy it and another that opens the machine or the node it was for. While the task is still running the log is read again every 3 seconds, and it stops as soon as the task finishes. Tasks need nothing new: they are read with `Sys.Audit`, which the role above already has. If the token lacks it, the list says so instead of staying empty.
 
 ### System log
 
