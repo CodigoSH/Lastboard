@@ -5,8 +5,9 @@ import { setupButtonHtml } from './setupButton';
 // Docker and Proxmox with nothing connected: the way to the settings is for the account that has those settings.
 
 const as = (role: string | null) => spyOn(userStore, 'getUser').mockReturnValue((role ? { role } : null) as any);
-let spy: ReturnType<typeof as>;
-afterEach(() => spy.mockRestore());
+let spy: ReturnType<typeof as> | undefined;
+// The last test stands nothing in, and it may be the first to run.
+afterEach(() => spy?.mockRestore());
 
 const page = (name: string) => Bun.file(new URL(`../${name}/${name}.ts`, import.meta.url)).text();
 
