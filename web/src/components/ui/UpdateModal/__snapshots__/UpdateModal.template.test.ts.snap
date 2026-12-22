@@ -3,10 +3,7 @@
 exports[`UpdateModal template offers the install action and both versions before starting 1`] = `
 "
         <div class="modal-header">
-            <div class="modal-heading">
-                <span class="badge ">New update!</span>
-                <h3 class="modal-title" id="um-title">Software update</h3>
-            </div>
+            <h3 class="modal-title" id="um-title">Software update</h3>
             
         <button class="modal-close" id="modal-close" aria-label="Close">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
@@ -17,10 +14,12 @@ exports[`UpdateModal template offers the install action and both versions before
             <span class="versions__from">v1.6.2</span>
             <span class="versions__arrow" aria-hidden="true">→</span>
             <span class="versions__to">v1.7.0</span>
+            <span class="badge ">New update!</span>
         </div>
 
-        <p class="modal-message" id="modal-message">It downloads, verifies and installs.</p>
+        <p class="modal-message" id="modal-message">It downloads, verifies and installs. A copy is made first.</p>
 
+        
         
         
     <ol class="timeline" id="timeline" role="list" aria-live="polite" aria-busy="false">
@@ -82,9 +81,7 @@ exports[`UpdateModal template offers the install action and both versions before
         </div>
 
         <div class="modal-actions">
-            <a class="link-button" href="https://example.test/releases" target="_blank" rel="noopener noreferrer">
-                <app-button variant="ghost">Changelog</app-button>
-            </a>
+            <a class="link-button" href="https://example.test/releases" target="_blank" rel="noopener noreferrer">Changelog</a>
             <app-button variant="primary" id="btn-install">Download &amp; install</app-button></div>
 "
 `;
@@ -92,10 +89,7 @@ exports[`UpdateModal template offers the install action and both versions before
 exports[`UpdateModal template marks the failed step and leaves the later ones untouched 1`] = `
 "
         <div class="modal-header">
-            <div class="modal-heading">
-                <span class="badge badge--error">Update failed</span>
-                <h3 class="modal-title" id="um-title">Software update</h3>
-            </div>
+            <h3 class="modal-title" id="um-title">Software update</h3>
             
         <button class="modal-close" id="modal-close" aria-label="Close">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
@@ -106,10 +100,12 @@ exports[`UpdateModal template marks the failed step and leaves the later ones un
             <span class="versions__from">v1.6.2</span>
             <span class="versions__arrow" aria-hidden="true">→</span>
             <span class="versions__to">v1.7.0</span>
+            <span class="badge badge--error">Update failed</span>
         </div>
 
         
 
+        
         
         
     <ol class="timeline" id="timeline" role="list" aria-live="polite" aria-busy="false">
@@ -171,7 +167,6 @@ exports[`UpdateModal template marks the failed step and leaves the later ones un
         </div>
 
         <div class="modal-actions">
-                <app-button variant="ghost" id="btn-dismiss">Close</app-button>
                 <app-button variant="primary" id="btn-retry">Retry</app-button></div>
 "
 `;

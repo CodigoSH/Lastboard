@@ -1,11 +1,15 @@
-import { shell, body, stepItem, stepNoteKey, TimelineStep, UpdateModalData } from './UpdateModal.template';
+import { shell, body, stepItem, stepNoteKey, releaseUrl, TimelineStep, UpdateModalData } from './UpdateModal.template';
 import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { i18n } from '../../../services/i18n';
 import { updateStore, UpdatePhase, UpdateState } from '../../../store/updateStore';
 import { UPDATE_STEPS } from '../../../services/UpdateService';
+import { MarkdownParser } from '../../../services/MarkdownParser';
 import css from './UpdateModal.css' with { type: 'text' };
 
 const CHANGELOG_URL = 'https://git.codigosh.com/CodigoSH/Lastboard/releases';
+
+/** What the release says of itself. Its pictures stay out: they would be asked of another server just by looking. */
+const notesHtml = (markdown = ''): string => MarkdownParser.parse(markdown.replace(/!\[[^\]]*\]\([^)]*\)/g, '').trim());
 
 /** How long the finished timeline stays on screen before the page reloads. */
 const RELOAD_DELAY_MS = 1400;
@@ -81,12 +85,11 @@ export class UpdateModal extends HTMLElement {
             return;
         }
 
-        const action = target.closest?.('#modal-close, #btn-dismiss, #btn-install, #btn-retry');
+        const action = target.closest?.('#modal-close, #btn-install, #btn-retry');
         if (!action) return;
 
         switch (action.id) {
             case 'modal-close':
-            case 'btn-dismiss':
                 this.close();
                 break;
             case 'btn-install':
@@ -203,7 +206,8 @@ export class UpdateModal extends HTMLElement {
             steps: this.buildSteps(state),
             errorText: state.errorKey ? i18n.t(state.errorKey) : '',
             detailText: state.errorDetail ? i18n.t(state.errorDetail) : '',
-            changelogUrl: CHANGELOG_URL,
+            changelogUrl: releaseUrl(CHANGELOG_URL, info?.latest_version || ''),
+            notesHtml: notesHtml(info?.release_notes),
             text: {
                 title: i18n.t('update.modal_title'),
                 close: i18n.t('general.close'),
@@ -215,6 +219,8 @@ export class UpdateModal extends HTMLElement {
                 restarting: i18n.t('update.restarting'),
                 done: i18n.t('update.done', { version: info?.latest_version || '' }),
                 retry: i18n.t('general.retry'),
+                backup: i18n.t('update.backup_first'),
+                dockerHow: info?.is_docker ? i18n.t('update.docker_how') : '',
                 dockerTitle: i18n.t(info?.is_docker ? 'settings.docker_mode' : 'settings.image_mode'),
                 dockerBody: i18n.t(info?.is_docker ? 'settings.docker_desc' : 'settings.image_desc'),
             },

@@ -7,8 +7,8 @@ Lastboard makes updates as painless as possible. We offer multiple ways to keep 
 The easiest way to update is directly from the Lastboard web interface. Installing an update is restricted to the **administrator** — the single account created by the Setup Wizard. Members can use Lastboard normally but never see the update controls.
 
 1. Open **Settings** and go to **About**.
-2. Click **Check for Updates**. It asks the release server again, so the answer is always fresh (the dot in the top bar and the panel reuse one answer for ten minutes). If an update is available, **Update** opens the update window.
-3. Confirm there, and the window follows the process step by step — download, signature,
+2. Click **Check for Updates**. It asks the release server again, so the answer is always fresh (the dot in the top bar and the panel reuse one answer for ten minutes). If an update is available, **Update** opens the update window, which shows what the new version brings.
+3. Confirm there: a copy of the database is made first, and the window follows the process step by step — download, signature,
    integrity, extract, install, restart — turning each step green as the server completes it.
    If a step fails, it turns red with the reason and the remaining ones are left untouched.
 
@@ -20,7 +20,7 @@ behind it without interrupting anything.
 
 > **Just published, and nothing shows up?** A release's page appears about ten minutes after its tag is pushed, while its files are built. A check made before then — by the top bar or by anyone else on your server — finds the previous version and keeps that answer for ten minutes. Press **Check for Updates** again a little later. An installed app that was open before you updated keeps running the old interface until you close it fully and open it again.
 
-> **No Update button?** An installation that cannot replace its own program — one made from a container image, or one running as a non-root user (`PUID`/`PGID`) — is updated from outside. Lastboard checks whether it may write where its binary is, so it does not need to know what runs it: **About** says when there is a newer version and that the image is what to update, without offering a button that would fail halfway. See **From a container image (OCI)** below.
+> **No Update button?** An installation that cannot replace its own program — one made from a container image, or one running as a non-root user (`PUID`/`PGID`) — is updated from outside. Lastboard checks whether it may write where its binary is, so it does not need to know what runs it: **About** says when there is a newer version, and its button opens what the version brings and how to update the image, instead of an install that would fail halfway. See **From a container image (OCI)** below.
 
 ## Manual Update
 

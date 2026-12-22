@@ -33,6 +33,10 @@ export interface UpdateModalText {
     retry: string;
     dockerTitle: string;
     dockerBody: string;
+    /** How a container is updated, before the command. Empty where there is no command to give. */
+    dockerHow: string;
+    /** Said with the introduction: nothing is replaced before the copy is made. */
+    backup: string;
 }
 
 export interface UpdateModalData {
@@ -47,7 +51,16 @@ export interface UpdateModalData {
     detailText: string;
     text: UpdateModalText;
     changelogUrl: string;
+    /** What the new version brings, already markup; empty when the release says nothing. */
+    notesHtml: string;
 }
+
+/** What updates a container installed with Compose. Typed as it is in any language. */
+export const DOCKER_COMMAND = 'docker compose pull && docker compose up -d';
+
+/** The page of one release; the list of all of them when the version is not one that can be a page's name. */
+export const releaseUrl = (base: string, version: string): string =>
+    /^v\d[\w.-]*$/.test(version) ? `${base}/tag/${version}` : base;
 
 /**
  * The i18n key of the short note a step carries in a given state, or null.
@@ -98,6 +111,8 @@ const dockerBody = (data: UpdateModalData) => `
     <div class="notice">
         <h4 class="notice__title">${escapeHtml(data.text.dockerTitle)}</h4>
         <p class="notice__text">${escapeHtml(data.text.dockerBody)}</p>
+        ${data.text.dockerHow ? `<p class="notice__text">${escapeHtml(data.text.dockerHow)}</p>
+        <code class="notice__code" dir="ltr">${DOCKER_COMMAND}</code>` : ''}
     </div>
 `;
 
@@ -110,7 +125,9 @@ export const shell = () => `<dialog class="dialog-base" id="modal" aria-labelled
 
 export const body = (data: UpdateModalData) => {
     const busy = data.phase === 'running' || data.phase === 'restarting';
-    const showTimeline = !data.isDocker;
+    // Before starting, what matters is what the version brings; the steps take that place once it is under way.
+    const notes = data.phase === 'available' ? data.notesHtml : '';
+    const showTimeline = !data.isDocker && !notes;
 
     // While the update runs there is no way back: there is no cancel endpoint,
     // and half a binary swap cannot be undone on request. Offering a close
@@ -123,7 +140,7 @@ export const body = (data: UpdateModalData) => {
     let message = '';
     // Updated from outside there is nothing to download here: the notice says what
     // to do instead, and the sentence about downloading would contradict it.
-    if (data.phase === 'available') message = data.isDocker ? '' : data.text.intro;
+    if (data.phase === 'available') message = data.isDocker ? '' : `${data.text.intro} ${data.text.backup}`.trim();
     else if (data.phase === 'running') message = data.text.runningHint;
     else if (data.phase === 'restarting') message = data.text.restarting;
     else if (data.phase === 'done') message = data.text.done;
@@ -133,27 +150,17 @@ export const body = (data: UpdateModalData) => {
         if (data.phase === 'done') return '';
         if (data.phase === 'error') {
             return `
-                <app-button variant="ghost" id="btn-dismiss">${escapeHtml(data.text.close)}</app-button>
                 <app-button variant="primary" id="btn-retry">${escapeHtml(data.text.retry)}</app-button>`;
         }
-        if (data.isDocker) {
-            return `<a class="link-button" href="${escapeHtml(data.changelogUrl)}" target="_blank" rel="noopener noreferrer">
-                        <app-button variant="ghost">${escapeHtml(data.text.changelog)}</app-button>
-                    </a>`;
-        }
-        return `
-            <a class="link-button" href="${escapeHtml(data.changelogUrl)}" target="_blank" rel="noopener noreferrer">
-                <app-button variant="ghost">${escapeHtml(data.text.changelog)}</app-button>
-            </a>
+        const link = `<a class="link-button" href="${escapeHtml(data.changelogUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(data.text.changelog)}</a>`;
+        return data.isDocker ? link : `
+            ${link}
             <app-button variant="primary" id="btn-install">${escapeHtml(data.text.install)}</app-button>`;
     })();
 
     return `
         <div class="modal-header">
-            <div class="modal-heading">
-                <span class="badge ${data.phase === 'error' ? 'badge--error' : ''}">${escapeHtml(data.text.badge)}</span>
-                <h3 class="modal-title" id="um-title">${escapeHtml(data.text.title)}</h3>
-            </div>
+            <h3 class="modal-title" id="um-title">${escapeHtml(data.text.title)}</h3>
             ${closeButton}
         </div>
 
@@ -161,11 +168,13 @@ export const body = (data: UpdateModalData) => {
             <span class="versions__from">${escapeHtml(data.currentVersion)}</span>
             <span class="versions__arrow" aria-hidden="true">→</span>
             <span class="versions__to">${escapeHtml(data.latestVersion)}</span>
+            <span class="badge ${data.phase === 'error' ? 'badge--error' : ''}">${escapeHtml(data.text.badge)}</span>
         </div>
 
         ${message ? `<p class="modal-message" id="modal-message">${escapeHtml(message)}</p>` : ''}
 
         ${data.isDocker ? dockerBody(data) : ''}
+        ${notes ? `<div class="notes" tabindex="0" role="region" aria-label="${escapeHtml(data.text.changelog)}">${notes}</div>` : ''}
         ${showTimeline ? timeline(data.steps, busy) : ''}
 
         <div class="failure" id="failure" ${data.errorText ? '' : 'hidden'}>

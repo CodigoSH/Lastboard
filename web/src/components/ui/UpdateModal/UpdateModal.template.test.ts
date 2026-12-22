@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { body, stepItem, stepNoteKey, UpdateModalData, TimelineStep, StepStatus, UpdatePhase } from './UpdateModal.template';
+import { body, stepItem, stepNoteKey, releaseUrl, DOCKER_COMMAND, UpdateModalData, TimelineStep, StepStatus, UpdatePhase } from './UpdateModal.template';
 
 /**
  * The timeline is the part of this modal that carries information: which step
@@ -22,6 +22,7 @@ const data = (over: Partial<UpdateModalData> = {}): UpdateModalData => ({
     errorText: '',
     detailText: '',
     changelogUrl: 'https://example.test/releases',
+    notesHtml: '',
     text: {
         title: 'Software update',
         close: 'Close',
@@ -35,6 +36,8 @@ const data = (over: Partial<UpdateModalData> = {}): UpdateModalData => ({
         retry: 'Retry',
         dockerTitle: 'Docker mode',
         dockerBody: 'Managed by Docker.',
+        dockerHow: 'Update the image:',
+        backup: 'A copy is made first.',
     },
     ...over,
 });
@@ -94,9 +97,9 @@ describe('UpdateModal template', () => {
         expect(out).toContain('class="tl-step is-pending" data-step="install"');
         expect(out).toContain('Integrity check failed');
         expect(out).toContain('The previous version was restored.');
-        // A failed run can be closed or retried.
+        // A failed run can be closed, with the one cross every window has, or retried.
         expect(out).toContain('id="btn-retry"');
-        expect(out).toContain('id="btn-dismiss"');
+        expect(out).toContain('id="modal-close"');
         expect(out).toMatchSnapshot();
     });
 
@@ -125,6 +128,40 @@ describe('UpdateModal template', () => {
         expect(out).toContain('https://example.test/releases');
         // The timeline describes a binary swap this deployment never performs.
         expect(out).not.toContain('data-step="install"');
+    });
+});
+
+describe('what is said before starting', () => {
+    const notes = '<ul><li>Something new</li></ul>';
+
+    it('shows what the version brings, and that a copy is made first', () => {
+        const out = body(data({ notesHtml: notes }));
+        expect(out).toContain('Something new');
+        expect(out).toContain('A copy is made first.');
+    });
+
+    it('gives the place to the steps once it runs', () => {
+        const out = body(data({ phase: 'running', notesHtml: notes }));
+        expect(out).not.toContain('Something new');
+        expect(out).toContain('data-step="install"');
+    });
+
+    it('says how a container is updated, with the command', () => {
+        const out = body(data({ isDocker: true, notesHtml: notes }));
+        expect(out).toContain('Update the image:');
+        expect(out).toContain(DOCKER_COMMAND);
+        expect(out).toContain('Something new');
+    });
+
+    it('gives no command where there is none to give', () => {
+        const base = data({ isDocker: true });
+        expect(body({ ...base, text: { ...base.text, dockerHow: '' } })).not.toContain(DOCKER_COMMAND);
+    });
+
+    it('leads to the page of that version', () => {
+        expect(releaseUrl('https://x.test/releases', 'v2.0.0-Beta.01')).toBe('https://x.test/releases/tag/v2.0.0-Beta.01');
+        expect(releaseUrl('https://x.test/releases', '')).toBe('https://x.test/releases');
+        expect(releaseUrl('https://x.test/releases', '../../evil')).toBe('https://x.test/releases');
     });
 });
 
