@@ -38,3 +38,23 @@ test('a change refused for that is not sent again by itself', async () => {
         globalThis.fetch = original;
     }
 });
+
+test('containers asked for too fast are asked for again; starting one is not', async () => {
+    const { fetchContainers } = await import('../services/dockerShared');
+    const { runAction } = await import('../services/dockerPage');
+    const host = { id: 'h1', name: 'One' } as Parameters<typeof runAction>[0];
+    const original = globalThis.fetch;
+    let asked = 0;
+    globalThis.fetch = (async () => ++asked === 1
+        ? new Response('error.rate_limited\n', { status: 429 })
+        : new Response('[{"ID":"a"}]', { status: 200 })) as unknown as typeof fetch;
+    try {
+        expect(await fetchContainers(host)).toHaveLength(1);
+        expect(asked).toBe(2);
+        asked = 0;
+        await runAction(host, 'a', 'start').catch(() => {});
+        expect(asked).toBe(1);
+    } finally {
+        globalThis.fetch = original;
+    }
+});

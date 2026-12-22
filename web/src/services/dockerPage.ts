@@ -1,4 +1,4 @@
-import { DEMO_CONTAINERS, dockerPost, hostRef, isDemoMode, containerName, type DockerHost, type DockerContainer } from './dockerShared';
+import { DEMO_CONTAINERS, dockerPost, dockerRead, hostRef, isDemoMode, containerName, type DockerHost, type DockerContainer } from './dockerShared';
 
 /**
  * What the Docker page needs that is not drawing: the shape of what the server
@@ -97,7 +97,7 @@ export function pageErrorKey(err: unknown): string {
 async function post<T>(path: string, body: Record<string, unknown>): Promise<T> {
     let res: Response;
     try {
-        res = await fetch(path, dockerPost(body));
+        res = await dockerRead(path, body);
     } catch {
         throw new DockerPageError('docker.connection_error');
     }

@@ -1,3 +1,4 @@
+import { retryOnRateLimit } from './retryOnRateLimit';
 import { apiService } from './apiService';
 
 /**
@@ -23,10 +24,10 @@ export async function fetchAddresses(hostId: string, machines: MachineRef[]): Pr
     const urls: Record<string, string> = {};
     for (let i = 0; i < machines.length; i += BATCH) {
         try {
-            const r = await apiService.post<{ addresses?: Record<string, string>; urls?: Record<string, string> }>('/api/proxmox/addresses', {
+            const r = await retryOnRateLimit(() => apiService.post<{ addresses?: Record<string, string>; urls?: Record<string, string> }>('/api/proxmox/addresses', {
                 host: hostId,
                 guests: machines.slice(i, i + BATCH),
-            });
+            }));
             Object.assign(out, r?.addresses ?? {});
             Object.assign(urls, r?.urls ?? {});
         } catch { /* this batch has no addresses; the others may */ }

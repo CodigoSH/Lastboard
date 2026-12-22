@@ -1,3 +1,4 @@
+import { retryOnRateLimit } from '../../services/retryOnRateLimit';
 import { dashboardStore } from '../../store/dashboardStore';
 import { i18n } from '../../services/i18n';
 import { apiService } from '../../services/apiService';
@@ -160,7 +161,7 @@ class ApiWidget extends HTMLElement {
         const history = !!chartedOf(this._config) && (hour !== this._historyHour || (this._reading?.history?.length ?? 0) < 2);
         let reply: Reply;
         try {
-            reply = await apiService.post<Reply>(`/api/widget/${this._itemId}/api-fetch`, { paths: pathsOf(this._config), ...(history ? { history } : {}) });
+            reply = await retryOnRateLimit(() => apiService.post<Reply>(`/api/widget/${this._itemId}/api-fetch`, { paths: pathsOf(this._config), ...(history ? { history } : {}) }));
         } catch {
             reply = { ok: false };
         }

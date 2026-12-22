@@ -1,5 +1,6 @@
 import { csrfToken } from './csrf';
 import { sharedRead } from './infraReadings';
+import { RATE_LIMITED, retryOnRateLimit } from './retryOnRateLimit';
 
 /**
  * Docker types and container fetching, shared by the widget and its config
@@ -85,6 +86,15 @@ export function dockerPost(body: unknown): RequestInit {
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken() },
         body: JSON.stringify(body),
     };
+}
+
+/** A reading from the Docker endpoints: refused for coming too fast, it is asked for again after a moment. */
+export function dockerRead(path: string, body: unknown): Promise<Response> {
+    return retryOnRateLimit(async () => {
+        const res = await fetch(path, dockerPost(body));
+        if (res.status === 429) throw new Error(RATE_LIMITED);
+        return res;
+    });
 }
 
 /**
@@ -192,7 +202,7 @@ export class DockerHostError extends Error {
 export async function fetchAgentVersion(host: DockerHost): Promise<string | null> {
     if (host.type !== 'agent' || isDemoMode()) return null;
     try {
-        const res = await fetch('/api/docker/agent-version', dockerPost(hostRef(host)));
+        const res = await dockerRead('/api/docker/agent-version', hostRef(host));
         if (!res.ok) return null;
         const data = await res.json();
         return agentVersionLabel(typeof data?.version === 'string' ? data.version : '');
@@ -209,7 +219,7 @@ export async function fetchAgentVersion(host: DockerHost): Promise<string | null
 export async function fetchEngine(host: DockerHost): Promise<'docker' | 'podman' | null> {
     if (isDemoMode()) return null;
     try {
-        const res = await fetch('/api/docker/engine', dockerPost(hostRef(host)));
+        const res = await dockerRead('/api/docker/engine', hostRef(host));
         if (!res.ok) return null;
         const data = await res.json();
         return data?.engine === 'podman' || data?.engine === 'docker' ? data.engine : null;
@@ -261,7 +271,7 @@ export async function fetchContainers(host: DockerHost | undefined): Promise<Doc
 
     // A tile and the page asking for the same host at the same moment make one request between them.
     return sharedRead(`docker:containers:${host.id}`, async () => {
-        const res = await fetch('/api/docker/containers', dockerPost(hostRef(host)));
+        const res = await dockerRead('/api/docker/containers', hostRef(host));
         if (!res.ok) throw new DockerHostError((await res.text().catch(() => '')).trim());
         const data = await res.json();
         return Array.isArray(data) ? data : [];

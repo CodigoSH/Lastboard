@@ -1,3 +1,4 @@
+import { retryOnRateLimit } from './retryOnRateLimit';
 import { apiService } from './apiService';
 import { guardedUpdateBody } from './itemUpdate';
 import type { Check } from './statusPlan';
@@ -67,7 +68,7 @@ export const dashboardService = {
 
     /** The status of each address, by address, checked as the account's bookmark with it asks. */
     async checkHealthBatch(urls: string[]): Promise<Record<string, string>> {
-        return apiService.post<Record<string, string>>('/api/dashboard/health/batch', { urls });
+        return retryOnRateLimit(() => apiService.post<Record<string, string>>('/api/dashboard/health/batch', { urls }));
     },
 
     /**
@@ -75,6 +76,6 @@ export const dashboardService = {
      * answered in the same order: one address may be asked about twice.
      */
     async checkHealthEach(urls: string[], checks: Check[]): Promise<string[]> {
-        return apiService.post<string[]>('/api/dashboard/health/batch', { urls, checks });
+        return retryOnRateLimit(() => apiService.post<string[]>('/api/dashboard/health/batch', { urls, checks }));
     }
 };

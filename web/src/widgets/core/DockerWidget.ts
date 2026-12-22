@@ -7,7 +7,7 @@ import {
     type DockerHost,
     fetchContainers,
     hostRef,
-    dockerPost,
+    dockerRead,
     hostErrorKey,
     isDemoMode,
 } from '../../services/dockerShared';
@@ -460,7 +460,7 @@ class DockerWidget extends HTMLElement {
         await Promise.all([...byHost.values()].map(async ({ host, ids }) => {
             if (this._pollingTimer === null) return;
             try {
-                const res = await fetch('/api/docker/stats', dockerPost({ ...hostRef(host), ids }));
+                const res = await dockerRead('/api/docker/stats', { ...hostRef(host), ids });
                 if (!res.ok) return;
                 const all: Record<string, ContainerStats> = await res.json();
                 // A container the daemon wouldn't report on is missing from the answer. It gets no number, not a zero.
