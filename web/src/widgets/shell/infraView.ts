@@ -243,7 +243,7 @@ export const INFRA_CSS = `
 .row .n small { font-size: calc(11px * var(--fs, 1)); color: var(--text-dim); }
 .row .v small { font: 400 calc(9.5px * var(--fs, 1))/1 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; opacity: .8; }
 .row .v.note { flex: 0 1 auto; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
-.row.r .v.note { color: var(--danger); } .row.w-row .v.note { color: var(--warn); }
+.row.r .v.note { color: var(--danger-text); } .row.w-row .v.note { color: var(--warn-text); }
 div.row:hover { background: none; }
 .line { display: flex; align-items: center; padding-inline-end: 12px; transition: background .15s; }
 .line:hover { background: rgba(var(--accent-rgb), .07); }
@@ -257,7 +257,7 @@ div.row:hover { background: none; }
 .cols.split { grid-template-columns: 1fr 1.6fr; }
 .side { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .nodes { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
-.nodes li b.bad { color: var(--danger); }
+.nodes li b.bad { color: var(--danger-text); }
 .dot.off { background: var(--text-dim); box-shadow: 0 0 0 3px var(--track); }
 .menu .pick { max-height: 190px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
 .menu .pick button { display: block; width: 100%; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }

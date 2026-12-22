@@ -113,11 +113,26 @@ describe('the colours of the figures', () => {
         expect(insideStyle(look({ accent: '#e8520e' }), false, 'api')).toContain('--accent: #e8520e;');
     });
 
+    test('as words, it is the one for the theme only over the theme\'s own card', () => {
+        const same = '--accent-text: var(--accent);';
+        expect(insideStyle(look(), false, 'api')).not.toContain(same);
+        expect(insideStyle(look({ accent: '#facc15' }), false, 'api')).toContain(same);
+        for (const id of ['api', 'text']) expect(insideStyle(look({ bg: 'solid', bgColor: '#1f2937' }), false, id)).toContain(same);
+        expect(insideStyle(look({ bg: 'solid', bgColor: '#1f2937' }), true, 'api')).not.toContain(same);
+    });
+
+    test('a ground of its own brings the words of a state too', () => {
+        for (const bgColor of ['#1f2937', '#facc15']) {
+            const style = insideStyle(look({ bg: 'solid', bgColor }), false, 'api');
+            for (const word of ['--success-text', '--warning-text', '--danger-text']) expect(style).toContain(`${word}: #`);
+        }
+    });
+
     // The tick boxes of a note take the account's accent, as every other in the product: no look changes them.
     test('never reach a note, whose tick boxes are the house\'s', () => {
         for (const note of ['notepad', 'markdown']) {
-            for (const name of Object.keys(LOOK_PRESETS)) expect(insideStyle(presetLook(name, look()), false, note)).not.toContain('--accent');
-            expect(insideStyle(look({ bg: 'solid', bgColor: '#4ade80', accent: '#60a5fa', text: 'large' }), false, note)).not.toMatch(/--accent|--fs/);
+            for (const name of Object.keys(LOOK_PRESETS)) expect(insideStyle(presetLook(name, look()), false, note)).not.toContain('--accent:');
+            expect(insideStyle(look({ bg: 'solid', bgColor: '#4ade80', accent: '#60a5fa', text: 'large' }), false, note)).not.toMatch(/--accent:|--fs/);
             expect(lookParts(note)).toEqual({ accent: false, second: false, text: false });
         }
     });

@@ -238,8 +238,8 @@ export const MONITOR_CSS = `
 .pills { display: flex; flex: none; gap: 6px; padding: 5px 14px 4px; overflow: hidden; }
 .pl { flex: none; font: 600 calc(11px * var(--fs, 1))/1 var(--font-sans); font-variant-numeric: tabular-nums; border-radius: var(--radius-pill); padding: 4px 8px; border: 1px solid var(--border); color: var(--text-dim); white-space: nowrap; }
 .pl b { font-weight: 700; }
-.pl.ok { color: var(--ok); border-color: rgba(var(--ok-rgb), .4); }
-.pl.er { color: var(--danger); border-color: rgba(var(--danger-rgb), .4); }
+.pl.ok { color: var(--ok-text); border-color: rgba(var(--ok-rgb), .4); }
+.pl.er { color: var(--danger-text); border-color: rgba(var(--danger-rgb), .4); }
 /* Time runs left to right in every language: the last reading is at the right. */
 /* Beside a ring a figure is not cut either: the ring's own room is what gives. */
 .kpi.ringed .tx { min-width: min-content; }

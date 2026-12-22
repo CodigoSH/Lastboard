@@ -202,7 +202,7 @@ ${CLOCK_VIEWS_CSS}
 .big.stacked b small { position: absolute; inset-inline-start: 100%; bottom: .2em; margin-inline-start: .12em; font-size: .3em; letter-spacing: 0; }
 /* The day of the month leads. */
 .big.date { display: flex; flex-direction: column; align-items: center; gap: .06em; font-size: calc(clamp(26px, min(30cqw, 42cqh), 140px) * var(--fs, 1)); line-height: 1; white-space: normal; letter-spacing: 0; }
-.big.date i { font: 600 max(10px, .16em)/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); font-style: normal; }
+.big.date i { font: 600 max(10px, .16em)/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent-text); font-style: normal; }
 .big.date b { font-weight: 650; letter-spacing: -.04em; }
 .big.date span { font-size: max(11px, .19em); font-weight: 400; color: var(--text-dim); }
 .one .big:is(.analog, .date) + .sub, .one .sub.city:has(+ .big:is(.analog, .stacked, .date)) { display: none; }

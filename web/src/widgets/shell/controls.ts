@@ -9,7 +9,7 @@ export const CONTROLS_CSS = `
 /* It clips at its own edge: a little more of it, given back, so the tail of a letter is not cut. */
 .foot .st { overflow: hidden; text-overflow: ellipsis; min-width: 0; padding-block: 3px; margin-block: -3px; }
 .foot .sp { flex: 1; }
-.foot a { color: var(--accent); text-decoration: none; flex: none; }
+.foot a { color: var(--accent-text); text-decoration: none; flex: none; }
 .foot a:hover { text-decoration: underline; }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(var(--ok-rgb), .15); flex: none; }
 .dot.warn { background: var(--warn); box-shadow: 0 0 0 3px rgba(var(--warn-rgb), .15); }
@@ -19,7 +19,7 @@ export const CONTROLS_CSS = `
 .act:hover:not(:disabled) { border-color: rgba(var(--accent-rgb), .5); }
 .act:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .act svg { width: 10px; height: 10px; }
-.act.acc { color: var(--accent); border: 1px solid var(--accent); }
+.act.acc { color: var(--accent-text); border: 1px solid var(--accent); }
 .act.dis, .act:disabled { opacity: .45; cursor: default; }
 .act.ico { padding: 0 6px; }
 .spin { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--text-dim); border-top-color: transparent; flex: none; animation: spin .9s linear infinite; }

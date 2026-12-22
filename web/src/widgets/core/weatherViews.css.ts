@@ -56,9 +56,9 @@ export const WEATHER_CSS = `
 .wfig .arr, .wfig .trend { display: inline-block; font-size: calc(13px * var(--fs, 1)); color: var(--series-4); letter-spacing: 0; }
 .wfig .arr { transform: rotate(var(--d)); }
 .chip { align-self: flex-start; font: 500 calc(10px * var(--fs, 1))/1 var(--font-sans); padding: 4px 7px; border-radius: var(--radius-pill); white-space: nowrap; }
-.chip.ok { background: rgba(var(--ok-rgb), .14); color: var(--ok); }
-.chip.warn { background: rgba(var(--warning-rgb), .14); color: var(--warn); }
-.chip.bad { background: rgba(var(--danger-rgb), .14); color: var(--danger); }
+.chip.ok { background: rgba(var(--ok-rgb), .12); color: var(--ok-text); }
+.chip.warn { background: rgba(var(--warning-rgb), .12); color: var(--warn-text); }
+.chip.bad { background: rgba(var(--danger-rgb), .12); color: var(--danger-text); }
 
 .whead { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px 4px; flex: none; min-width: 0; }
 .whead > div { display: flex; align-items: center; gap: 10px; min-width: 0; }

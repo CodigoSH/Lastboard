@@ -19,7 +19,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .row .n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row.o .n { color: var(--text-dim); }
 .row .v { flex: none; min-width: max(48px, var(--col, 0ch)); text-align: end; font: 600 calc(11.5px * var(--fs, 1))/1 var(--font-sans); color: var(--text-dim); font-variant-numeric: tabular-nums; }
-.row .v.warn { color: var(--warn); } .row .v.bad { color: var(--danger); }
+.row .v.warn { color: var(--warn-text); } .row .v.bad { color: var(--danger-text); }
 .ic { flex: none; width: 18px; height: 18px; display: grid; place-items: center; border-radius: var(--radius-detail); overflow: hidden; border: 1px solid var(--border); background: var(--track); }
 .ic img { width: 100%; height: 100%; object-fit: contain; }
 .ic svg { width: 12px; height: 12px; fill: var(--text-dim); opacity: .7; }
@@ -40,6 +40,6 @@ button.cell:hover { border-color: rgba(var(--accent-rgb), .55); }
 .row .rb { flex: 1 1 0; min-width: 24px; height: 5px; border-radius: 3px; background: var(--track); overflow: hidden; }
 .row .rb i { display: block; height: 100%; border-radius: 3px; background: var(--c, var(--accent)); }
 .row.barred .n { flex: 0 1 40%; }
-.foot .open { flex: none; color: var(--accent); }
+.foot .open { flex: none; color: var(--accent-text); }
 .foot .open:hover { text-decoration: underline; }
 `;

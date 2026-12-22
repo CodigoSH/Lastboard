@@ -75,6 +75,17 @@ describe('the accent as text', () => {
     });
 });
 
+describe('a warning and a failure as text', () => {
+    test.each(['danger', 'warning'])('%s reads on a card of either theme and on its own wash', (name) => {
+        const [lightText, darkText] = [...theme.matchAll(new RegExp(`--${name}-text: (#[0-9a-f]{6})`, 'g'))].map(m => parse(m[1]!));
+        const [light, dark] = [...theme.matchAll(new RegExp(`--${name}-color: (#[0-9a-f]{6})`, 'g'))].map(m => parse(m[1]!));
+        for (const [text, fill, card] of [[lightText, light, parse('#fafafa')], [darkText, dark, parse('#282828')]] as [Rgb, Rgb, Rgb][]) {
+            expect(contrast(text, card)).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(text, wash(fill, card))).toBeGreaterThanOrEqual(4.5);
+        }
+    });
+});
+
 describe('success as text', () => {
     const lightText = theme.match(/--success-text: (#[0-9a-f]{6})/)![1]!;
     const lightFill = theme.match(/--success-color: (#[0-9a-f]{6})/)![1]!;

@@ -240,9 +240,11 @@ export const takesLightInk = (colour: string): boolean => {
  */
 const INK = {
     light: '--text-main: #ffffff; --text-dim: rgba(255, 255, 255, 0.74); --border: rgba(255, 255, 255, 0.18); --input-bg: rgba(0, 0, 0, 0.2); --bright: 100%;'
-        + ' --success-color: #4ade80; --success-rgb: 74, 222, 128; --warning-color: #fb923c; --warning-rgb: 251, 146, 60; --danger-color: #f87171; --danger-rgb: 248, 113, 113;',
+        + ' --success-color: #4ade80; --success-rgb: 74, 222, 128; --warning-color: #fb923c; --warning-rgb: 251, 146, 60; --danger-color: #f87171; --danger-rgb: 248, 113, 113;'
+        + ' --success-text: #4ade80; --warning-text: #fb923c; --danger-text: #f87171;',
     dark: '--text-main: #0f172a; --text-dim: rgba(15, 23, 42, 0.74); --border: rgba(0, 0, 0, 0.14); --input-bg: rgba(255, 255, 255, 0.4); --bright: 70%;'
-        + ' --success-color: #15803d; --success-rgb: 21, 128, 61; --warning-color: #c2410c; --warning-rgb: 194, 65, 12; --danger-color: #b91c1c; --danger-rgb: 185, 28, 28;',
+        + ' --success-color: #15803d; --success-rgb: 21, 128, 61; --warning-color: #c2410c; --warning-rgb: 194, 65, 12; --danger-color: #b91c1c; --danger-rgb: 185, 28, 28;'
+        + ' --success-text: #15803d; --warning-text: #c2410c; --danger-text: #b91c1c;',
 };
 
 /**
@@ -386,6 +388,8 @@ export function insideStyle(look: Look, isEditing: boolean, widgetId: unknown): 
         isEditing ? '' : wordsOf(look.ink),
         unseen ? `--accent: var(--text-main); --accent-rgb: ${takesLightInk(under) ? '255, 255, 255' : '15, 23, 42'};` : '',
         parts.accent && look.accent ? `--accent: ${legible(look.accent)}; --accent-rgb: ${channels(look.accent).join(', ')};` : '',
+        // The accent as words is worked out for the theme's cards: over another ground, or with an accent of its own, it is the accent here.
+        (!isEditing && under) || (parts.accent && look.accent) ? '--accent-text: var(--accent);' : '',
         // The figures of an API are all alike: a main colour chosen for them reaches every one.
         widgetId === 'api' && look.accent ? `--fig-ink: ${legible(look.accent)};` : '',
         parts.second && look.second ? `--second: ${legible(look.second)};` : '',

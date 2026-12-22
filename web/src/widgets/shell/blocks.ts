@@ -8,6 +8,8 @@ export const BLOCK_HOST_CSS = `
     --ok: var(--success-color); --ok-rgb: var(--success-rgb);
     --warn: var(--warning-color); --warn-rgb: var(--warning-rgb);
     --danger: var(--danger-color);
+    /* The same as words, and the accent as words: --accent-text. */
+    --ok-text: var(--success-text); --warn-text: var(--warning-text);
     --track: color-mix(in srgb, var(--text-main) 9%, transparent);
     /* The card leaves room for the pill above (its padding-top with a title), as for every widget. */
     display: block; position: relative; width: 100%; height: 100%; box-sizing: border-box;
@@ -30,12 +32,12 @@ export const BLOCKS_CSS = `
 .kpi i { display: block; font: 400 calc(9.5px * var(--fs, 1))/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; font-style: normal; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kpi b { display: block; font-family: var(--fig-font, inherit); font-size: calc(19px * var(--fs, 1)); font-weight: var(--fig-weight, 650); letter-spacing: var(--fig-spacing, -.02em); margin-top: calc(5px * var(--air, 1)); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kpi b small { font-size: calc(11px * var(--fs, 1)); font-weight: 500; color: var(--text-dim); margin-inline-start: 2px; }
-.kpi b.acc { color: var(--accent); }
+.kpi b.acc { color: var(--accent-text); }
 .kpi .bar { height: 4px; border-radius: 99px; background: var(--track); margin-top: 6px; overflow: hidden; }
 .kpi .bar > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
 .kpi .bar.none { background: none; }
 .kpi .bar.good > span { background: var(--ok); } .kpi .bar.warn > span { background: var(--warn); } .kpi .bar.bad > span { background: var(--danger); }
-.kpi b.good { color: var(--ok); } .kpi b.warn { color: var(--warn); } .kpi b.bad { color: var(--danger); }
+.kpi b.good { color: var(--ok-text); } .kpi b.warn { color: var(--warn-text); } .kpi b.bad { color: var(--danger-text); }
 /* The ring gives way to the value: smaller where the two are tight, and away where they do not fit. */
 .kpi.ringed { display: flex; align-items: center; gap: 8px; flex: 1.2; container-type: inline-size; }
 .kpi.ringed .tx { min-width: 0; flex: 1; }
@@ -60,7 +62,7 @@ export const BLOCKS_CSS = `
 .kpis:has(.ringed) { align-items: center; }
 .mini { flex: 1; display: flex; align-items: center; gap: 12px; padding: 0 14px 6px; }
 .mini .kpi b { font-size: calc(17px * var(--fs, 1)); margin-top: 4px; }
-.arrow-dn { color: var(--ok); } .arrow-up { color: var(--accent); }
+.arrow-dn { color: var(--ok-text); } .arrow-up { color: var(--accent-text); }
 .sep { border-top: 1px solid var(--border); }
 
 .chart { padding: calc(8px * var(--air, 1)) 14px calc(4px * var(--air, 1)); flex: 1; min-height: 0; display: flex; flex-direction: column; min-width: 0; }
@@ -139,5 +141,5 @@ export const BLOCKS_CSS = `
 
 .state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 4px 14px 10px; text-align: center; font-size: calc(12px * var(--fs, 1)); color: var(--text-dim); line-height: 1.4; }
 .state b { color: var(--text-main); font-size: calc(12.5px * var(--fs, 1)); font-weight: 600; }
-.state.err b { color: var(--danger); }
+.state.err b { color: var(--danger-text); }
 `;

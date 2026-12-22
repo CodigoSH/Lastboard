@@ -18,7 +18,7 @@
 .act--mute { flex: 0 1 auto; min-inline-size: 0; padding-inline: 14px; white-space: nowrap; }
 .act--mute svg { flex: none; }
 .act--mute span { overflow: hidden; text-overflow: ellipsis; }
-.act--mute.is-on { border-color: rgba(var(--warn-rgb), 0.45); color: var(--warn); }
+.act--mute.is-on { border-color: rgba(var(--warn-rgb), 0.45); color: var(--warning-text); }
 .act--ico { flex: none; padding-inline: 0; inline-size: 38px; gap: 0; overflow: hidden; white-space: nowrap; transition: inline-size 0.32s cubic-bezier(0.22, 1, 0.36, 1), padding-inline 0.32s cubic-bezier(0.22, 1, 0.36, 1), gap 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.15s, color 0.15s, background 0.15s; }
 .act--ico svg { flex: none; }
 .act--ico .act__t { max-inline-size: 0; opacity: 0; overflow: hidden; transition: max-inline-size 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease; }
@@ -68,7 +68,7 @@
 /* A muted service: a bell on its card and its row, and a chip in the panel. */
 .mute-ic { display: inline-flex; align-items: center; color: var(--warn); }
 .nm .mute-ic { margin-inline-start: 6px; vertical-align: middle; }
-.chip--mute { display: inline-flex; align-items: center; gap: 5px; color: var(--warn); border-color: rgba(var(--warn-rgb), 0.3); background: rgba(var(--warn-rgb), 0.08); }
+.chip--mute { display: inline-flex; align-items: center; gap: 5px; color: var(--warning-text); border-color: rgba(var(--warn-rgb), 0.3); background: rgba(var(--warn-rgb), 0.08); }
 
 /* The heartbeat: one bar per check, green when it answered, red when it did not, grey where nothing was asked. */
 .beats { display: flex; gap: 2px; block-size: 18px; direction: ltr; }
@@ -111,7 +111,7 @@
 /* One check, in the panel: when, what it answered, how fast, and how it went. */
 .chk { display: grid; grid-template-columns: 82px 72px minmax(0, 1fr); gap: 10px; padding: 7px 14px; border-block-start: 1px solid var(--card-border); font: 500 12px/1.4 var(--font-sans); font-variant-numeric: tabular-nums; }
 .chk:first-child { border-block-start: 0; }
-.chk .bad { color: var(--danger); }
+.chk .bad { color: var(--danger-text); }
 
 /* "Response" is a word, not three letters: its column is as wide as the word. */
 .unit__st .mrow { grid-template-columns: minmax(54px, auto) minmax(0, 1fr) auto; }

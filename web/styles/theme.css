@@ -96,6 +96,9 @@
     --danger-rgb: 220, 38, 38;
     --success-color: #16a34a;
     --success-rgb: 22, 163, 74;
+    /* The same three as words: the fills above are too pale to read on a light card. */
+    --danger-text: #b91c1c;
+    --warning-text: #b43c08;
     --success-text: #157a3a;
     --warning-color: #ea580c;
     --warning-rgb: 234, 88, 12;
@@ -225,6 +228,8 @@
     --danger-rgb: 248, 113, 113;
     --success-color: #4ade80;
     --success-rgb: 74, 222, 128;
+    --danger-text: #f87171;
+    --warning-text: #fb923c;
     --success-text: #4ade80;
     --warning-color: #fb923c;
     --warning-rgb: 251, 146, 60;

@@ -228,7 +228,7 @@ ${CONTROLS_CSS}
 .prose code { font-family: var(--font-mono); font-size: .92em; background: var(--input-bg, rgba(128, 128, 128, .15)); padding: 1px 5px; border-radius: var(--radius-detail); }
 .prose pre { margin: .5em 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--input-bg, rgba(128, 128, 128, .15)); font-family: var(--font-mono); font-size: .92em; line-height: 1.5; overflow-x: auto; }
 .prose pre code { background: none; padding: 0; font-size: 1em; }
-.prose a { color: var(--accent); }
+.prose a { color: var(--accent-text); }
 .prose hr { border: 0; border-top: 1px solid var(--border); margin: .8em 0; }
 .prose img { max-width: 100%; height: auto; border-radius: var(--radius); margin: 4px 0; }
 
