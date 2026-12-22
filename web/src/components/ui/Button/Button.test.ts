@@ -7,17 +7,32 @@ import { install, StandIns } from '../../../testing/standIns';
 class FakeHost {
     shadowRoot: any = null;
     private attributes_ = new Map<string, string>();
-    attachShadow() { this.shadowRoot = { innerHTML: '' }; return this.shadowRoot; }
+    attachShadow() {
+        const inner = new Map<string, string>();
+        const button = { setAttribute: (n: string, v: string) => inner.set(n, v), removeAttribute: (n: string) => inner.delete(n) };
+        let html = '';
+        this.shadowRoot = {
+            inner, querySelector: () => button,
+            get innerHTML() { return html; },
+            // Drawn again, the button inside is another one, which nobody has told anything.
+            set innerHTML(v: string) { html = v; inner.clear(); },
+        };
+        return this.shadowRoot;
+    }
     listeners: Array<{ fn: (e: any) => void; capture: boolean }> = [];
     addEventListener(_: string, fn: (e: any) => void, capture?: boolean) { this.listeners.push({ fn, capture: capture === true }); }
     submits = 0;
     closest() { return { requestSubmit: () => { this.submits++; } }; }
     getAttribute(name: string) { return this.attributes_.get(name) ?? null; }
     hasAttribute(name: string) { return this.attributes_.has(name); }
+    setAttribute(name: string, value: string) {
+        this.attributes_.set(name, value);
+        if (((this.constructor as any).observedAttributes ?? []).includes(name)) (this as any).attributeChangedCallback(name);
+    }
     toggleAttribute(name: string, on: boolean) {
         if (on) this.attributes_.set(name, ''); else this.attributes_.delete(name);
         const watched: string[] = (this.constructor as any).observedAttributes ?? [];
-        if (watched.includes(name)) (this as any).attributeChangedCallback();
+        if (watched.includes(name)) (this as any).attributeChangedCallback(name);
     }
 }
 
@@ -84,4 +99,17 @@ test('a click on a disabled or loading button goes no further and sends nothing'
     el.loading = true;
     expect(click(el).stopped).toBe(true);
     expect(el.submits).toBe(1);
+});
+
+test('what a screen reader is told is said by the button inside, without drawing it again', () => {
+    const el = new Button();
+    el.setAttribute('aria-label', 'Change: Name');
+    el.connectedCallback();
+    expect(el.shadowRoot.inner.get('aria-label')).toBe('Change: Name');
+    expect(el.shadowRoot.inner.has('aria-expanded')).toBe(false);
+    let drawn = 0;
+    el.render = () => { drawn++; };
+    el.setAttribute('aria-expanded', 'true');
+    expect(el.shadowRoot.inner.get('aria-expanded')).toBe('true');
+    expect(drawn).toBe(0);
 });

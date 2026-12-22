@@ -1,9 +1,12 @@
 import css from './Button.css' with { type: 'text' };
 import { i18n } from '../../../services/i18n';
 
+/** What a screen reader is told of the button: written on the element, said by the button inside it. */
+const SAID = ['aria-label', 'aria-expanded'];
+
 class AppButton extends HTMLElement {
     static get observedAttributes() {
-        return ['variant', 'disabled'];
+        return ['variant', 'disabled', ...SAID];
     }
 
     constructor() {
@@ -44,8 +47,19 @@ class AppButton extends HTMLElement {
         }
     }
 
-    attributeChangedCallback() {
-        this.render();
+    attributeChangedCallback(name: string) {
+        // Written in place: drawing again would take the keyboard off the button that was just pressed.
+        if (SAID.includes(name)) this.say();
+        else this.render();
+    }
+
+    private say() {
+        const button = this.shadowRoot!.querySelector('button');
+        for (const name of SAID) {
+            const value = this.getAttribute(name);
+            if (value === null) button?.removeAttribute(name);
+            else button?.setAttribute(name, value);
+        }
     }
 
     private _loading: boolean = false;
@@ -71,6 +85,7 @@ class AppButton extends HTMLElement {
                 ${content}
             </button>
         `;
+        this.say();
     }
 }
 
