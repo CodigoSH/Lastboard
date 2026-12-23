@@ -55,8 +55,8 @@ The application will be available at `http://localhost:8080`.
 
 Lastboard ships translations for 20 languages. The master locale file is `web/public/locales/en.json`; every other language lives alongside it as `web/public/locales/<lang>.json`. To add or update translations:
 1. Add or edit the English keys in `web/public/locales/en.json`.
-2. Run the sync command: `bun run i18n:sync`. This copies any missing keys into every other locale file using the English text as a **placeholder fallback** — it does not translate anything, and it also prunes keys that no longer exist in the master.
-3. Replace those English placeholders with real translations by hand in each `web/public/locales/<lang>.json`.
+2. Run `bun run i18n:sync`. It lists, per language, the keys that are missing, empty or no longer in the master, and exits with an error if there are any. It writes nothing.
+3. Add the real translations by hand in each `web/public/locales/<lang>.json`, and remove the keys the master no longer has, until the command reports no differences.
 4. Commit `en.json` together with all updated locale files.
 
 ## Code Style

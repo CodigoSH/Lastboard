@@ -1,55 +1,47 @@
-import { readFileSync, writeFileSync, readdirSync } from 'fs';
+/**
+ * Reports which keys a catalogue is missing, which it has that English does
+ * not, and which are empty. Exits with an error when any catalogue differs.
+ *
+ * It reports and writes nothing. A missing key filled with the English sentence
+ * is a catalogue that looks complete and reads as neglected, so every language
+ * is translated by hand and this is the tool that says what still needs it.
+ */
+import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 
 const LOCALE_DIR = join(process.cwd(), 'web/public/locales');
-const MASTER_FILE = join(LOCALE_DIR, 'en.json');
 
-const masterContent = JSON.parse(readFileSync(MASTER_FILE, 'utf-8'));
-const masterKeys = Object.keys(masterContent);
+function read(file: string): Record<string, string> {
+    return JSON.parse(readFileSync(join(LOCALE_DIR, file), 'utf-8'));
+}
 
-console.log(`📚 Master (EN) has ${masterKeys.length} keys.`);
+const masterKeys = Object.keys(read('en.json'));
+const inMaster = new Set(masterKeys);
+let differing = 0;
 
-// All locale files except en.json
-const files = readdirSync(LOCALE_DIR).filter(f => f.endsWith('.json') && f !== 'en.json');
+for (const file of readdirSync(LOCALE_DIR).sort()) {
+    if (!file.endsWith('.json') || file === 'en.json') continue;
 
-files.forEach(file => {
-    const lang = file.replace('.json', '');
-    const path = join(LOCALE_DIR, file);
-    let content: Record<string, string> = {};
+    const table = read(file);
+    const keys = Object.keys(table);
+    const report = {
+        'missing': masterKeys.filter(k => !Object.hasOwn(table, k)),
+        'not in en': keys.filter(k => !inMaster.has(k)),
+        'empty': keys.filter(k => !table[k]?.trim()),
+    };
 
-    try { content = JSON.parse(readFileSync(path, 'utf-8')); } catch (e) { }
+    if (Object.values(report).every(list => list.length === 0)) continue;
 
-    let added = 0;
-    let updated = 0;
-
-    // Remove legacy/deprecated keys
-    const legacyKeys = ['type.group', 'bookmark.visible_mobile', 'bookmark.visible_tablet'];
-    legacyKeys.forEach(key => { if (content[key]) { delete content[key]; updated++; } });
-
-    // Add missing keys using English as fallback
-    masterKeys.forEach(key => {
-        if (!content.hasOwnProperty(key)) {
-            content[key] = masterContent[key];
-            added++;
-        }
-    });
-
-    // Remove keys that no longer exist in master
-    Object.keys(content).forEach(key => {
-        if (!masterContent.hasOwnProperty(key) && !legacyKeys.includes(key)) {
-            delete content[key];
-            updated++;
-        }
-    });
-
-    if (added > 0 || updated > 0) {
-        // Sort keys to match master order
-        const sorted: Record<string, string> = {};
-        masterKeys.forEach(k => { if (content[k]) sorted[k] = content[k]; });
-
-        writeFileSync(path, JSON.stringify(sorted, null, 2));
-        console.log(`✅ ${lang}: Added ${added} keys, Removed/Updated ${updated} keys`);
-    } else {
-        console.log(`✨ ${lang}: Up to date`);
+    differing++;
+    console.log(`\n${file.replace('.json', '')}`);
+    for (const [label, list] of Object.entries(report)) {
+        if (list.length) console.log(`  ${label} (${list.length}): ${list.join(', ')}`);
     }
-});
+}
+
+if (differing === 0) {
+    console.log(`all catalogues match en.json (${masterKeys.length} keys)`);
+} else {
+    console.log(`\n${differing} catalogue(s) differ from en.json`);
+    process.exitCode = 1;
+}
