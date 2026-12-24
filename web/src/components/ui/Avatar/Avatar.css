@@ -30,7 +30,3 @@
     height: 100%;
     object-fit: cover;
 }
-
-.avatar__initials {
-    user-select: none;
-}

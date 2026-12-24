@@ -4,11 +4,11 @@
 
 import { escapeHtml, safeImageSrc } from '../../../services/escape';
 
-export const template = ({ src, initials, alt }: { src?: string, initials: string, alt: string }) => `
+/** What an account without a picture of its own wears: the same drawing every new account is given. */
+export const DEFAULT_AVATAR = '/images/default-avatar.svg';
+
+export const template = ({ src, alt }: { src?: string, alt: string }) => `
     <div class="avatar" title="${escapeHtml(alt)}">
-        ${src
-        ? `<img src="${safeImageSrc(src)}" alt="${escapeHtml(alt)}" class="avatar__img">`
-        : `<span class="avatar__initials">${escapeHtml(initials)}</span>`
-    }
+        <img src="${safeImageSrc(src || '') || DEFAULT_AVATAR}" alt="${escapeHtml(alt)}" class="avatar__img">
     </div>
 `;

@@ -4,7 +4,7 @@ import { i18n } from '../../../services/i18n';
 
 class AppAvatar extends HTMLElement {
     static get observedAttributes() {
-        return ['src', 'alt', 'initials'];
+        return ['src', 'alt'];
     }
 
     constructor() {
@@ -34,12 +34,11 @@ class AppAvatar extends HTMLElement {
 
     render() {
         const src = this.getAttribute('src');
-        const initials = this.getAttribute('initials') || '??';
         const alt = this.getAttribute('alt') || i18n.t('general.user_avatar');
 
         this.shadowRoot!.innerHTML = `
             <style>${css}</style>
-            ${template({ src: src || undefined, initials, alt })}
+            ${template({ src: src || undefined, alt })}
         `;
     }
 }
