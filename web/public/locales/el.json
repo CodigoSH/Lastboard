@@ -438,7 +438,6 @@
   "notifier.password_required": "Απαιτείται ο τρέχων κωδικός",
   "notifier.please_wait": "Παρακαλώ περιμένετε ενώ το σύστημα επαναφέρεται…",
   "notifier.profile_error": "Σφάλμα ενημέρωσης προφίλ",
-  "notifier.profile_updated": "Το προφίλ ενημερώθηκε",
   "notifier.reset_error": "Η επαναφορά απέτυψε (ελέγξτε τη σύνδεση)",
   "notifier.restore_confirm": "ΠΡΟΕΙΔΟΠΟΙΗΣΗ: Αυτό θα αντικαταστήσει τα πάντα. Είστε σίγουροι;",
   "notifier.restore_failed": "Η επαναφορά απέτυχε",

@@ -438,7 +438,6 @@
   "notifier.password_required": "वर्तमान पासवर्ड आवश्यक",
   "notifier.please_wait": "कृपया प्रतीक्षा करें जब तक सिस्टम रीसेट हो रहा है…",
   "notifier.profile_error": "प्रोफ़ाइल अपडेट करने में त्रुटि",
-  "notifier.profile_updated": "प्रोफ़ाइल अपडेट की गई",
   "notifier.reset_error": "रीसेट विफल (कनेक्शन जांचें)",
   "notifier.restore_confirm": "चेतावनी: यह सब कुछ बदल देगा। क्या आप सुनिश्चित हैं?",
   "notifier.restore_failed": "पुनर्स्थापना विफल रही",

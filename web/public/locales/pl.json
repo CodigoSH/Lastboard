@@ -438,7 +438,6 @@
   "notifier.password_required": "Wymagane obecne hasło",
   "notifier.please_wait": "Proszę czekać, trwa resetowanie systemu…",
   "notifier.profile_error": "Błąd aktualizacji profilu",
-  "notifier.profile_updated": "Profil zaktualizowany",
   "notifier.reset_error": "Reset nie powiódł się (sprawdź połączenie)",
   "notifier.restore_confirm": "OSTRZEŻENIE: To zastąpi wszystko. Na pewno?",
   "notifier.restore_failed": "Przywracanie nie zadziałało",

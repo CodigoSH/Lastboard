@@ -253,7 +253,6 @@ class UserStore {
 
             this.user = { ...this.user, ...data };
             this.notify();
-            if (window.notifier) window.notifier.show(i18n.t('notifier.profile_updated'));
             return true;
         } catch (e) {
             console.error('[UserStore] Update profile failed', e);

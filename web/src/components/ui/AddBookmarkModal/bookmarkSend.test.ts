@@ -108,7 +108,7 @@ async function opened() {
     };
     (dashboardStore as any).addItem = keep(w.added);
     (dashboardStore as any).updateItem = keep(w.updated);
-    (globalThis as any).notifier = { show: (message: string) => { w.notices.push(message); } };
+    (globalThis as any).notifier = { show: (said: string | { message: string }) => { w.notices.push(typeof said === 'string' ? said : said.message); } };
 
     w.modal.open();
     return w;

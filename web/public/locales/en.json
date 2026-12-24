@@ -438,7 +438,6 @@
   "notifier.password_required": "Need your current password",
   "notifier.please_wait": "Please wait...",
   "notifier.profile_error": "Couldn't save your profile",
-  "notifier.profile_updated": "Profile saved",
   "notifier.reset_error": "Reset failed (check your connection)",
   "notifier.restore_confirm": "WARNING: This will replace everything. Sure?",
   "notifier.restore_failed": "Restore didn't work",

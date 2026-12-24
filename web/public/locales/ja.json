@@ -438,7 +438,6 @@
   "notifier.password_required": "現在のパスワードが必要です",
   "notifier.please_wait": "システムがリセットされるまでお待ちください…",
   "notifier.profile_error": "プロフィール更新エラー",
-  "notifier.profile_updated": "プロフィールが更新されました",
   "notifier.reset_error": "リセット失敗（接続を確認してください）",
   "notifier.restore_confirm": "警告：これによりすべてが置き換えられます。よろしいですか？",
   "notifier.restore_failed": "復元に失敗しました",

@@ -438,7 +438,6 @@
   "notifier.password_required": "Se necesita tu contraseña actual",
   "notifier.please_wait": "Espera un momento…",
   "notifier.profile_error": "Error al actualizar el perfil",
-  "notifier.profile_updated": "Perfil actualizado",
   "notifier.reset_error": "Reinicio fallido (revisa tu conexión)",
   "notifier.restore_confirm": "ADVERTENCIA: Esto reemplazará todo. ¿Estás seguro?",
   "notifier.restore_failed": "La restauración no funcionó",

@@ -89,6 +89,17 @@ describe('moving one item that the server does not take', () => {
         expect(notices.said.map(n => n.message)).toEqual(['Moved to «Lab»']);
         expect(b.here()).toEqual([2, 3]);
     });
+
+    test('names what moved and shows its icon', async () => {
+        const b = await board(() => null);
+        const shown: Array<{ title?: string; image?: string }> = [];
+        (globalThis as any).notifier.show = (notice: { title?: string; image?: string }) => { shown.push(notice); };
+        b.state.items[0].content = JSON.stringify({ label: 'Media', icon: '/icons/media.png' });
+        b.state.items[1].content = 'not readable';
+        await b.move({ itemId: 1 });
+        await b.move({ itemId: 2 });
+        expect(shown.map(({ title, image }) => ({ title, image }))).toEqual([{ title: 'Media', image: '/icons/media.png' }, { title: undefined, image: undefined }]);
+    });
 });
 
 describe('moving several items', () => {

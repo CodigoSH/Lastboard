@@ -438,7 +438,6 @@
   "notifier.password_required": "需要当前密码",
   "notifier.please_wait": "请稍候，系统正在重置…",
   "notifier.profile_error": "更新个人资料时出错",
-  "notifier.profile_updated": "个人资料已更新",
   "notifier.reset_error": "重置失败（检查连接）",
   "notifier.restore_confirm": "警告：这将替换所有内容。确定吗？",
   "notifier.restore_failed": "恢复失败",

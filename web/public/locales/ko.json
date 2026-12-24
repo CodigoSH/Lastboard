@@ -438,7 +438,6 @@
   "notifier.password_required": "현재 비밀번호가 필요합니다",
   "notifier.please_wait": "시스템이 초기화되는 동안 잠시 기다려 주세요…",
   "notifier.profile_error": "프로필 업데이트 오류",
-  "notifier.profile_updated": "프로필 업데이트됨",
   "notifier.reset_error": "재설정 실패 (연결 확인)",
   "notifier.restore_confirm": "경고: 모든 것이 교체됩니다. 계속할까요?",
   "notifier.restore_failed": "복원하지 못했습니다",

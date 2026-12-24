@@ -438,7 +438,6 @@
   "notifier.password_required": "Kata sandi saat ini diperlukan",
   "notifier.please_wait": "Harap tunggu saat sistem diatur ulang…",
   "notifier.profile_error": "Kesalahan memperbarui profil",
-  "notifier.profile_updated": "Profil diperbarui",
   "notifier.reset_error": "Reset gagal (periksa koneksi)",
   "notifier.restore_confirm": "PERINGATAN: Ini akan mengganti semuanya. Apakah Anda yakin?",
   "notifier.restore_failed": "Pemulihan gagal",

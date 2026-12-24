@@ -438,7 +438,6 @@
   "notifier.password_required": "Huidig wachtwoord vereist",
   "notifier.please_wait": "Een ogenblik geduld terwijl het systeem reset…",
   "notifier.profile_error": "Fout bij bijwerken profiel",
-  "notifier.profile_updated": "Profiel bijgewerkt",
   "notifier.reset_error": "Reset mislukt (controleer verbinding)",
   "notifier.restore_confirm": "WAARSCHUWING: Dit vervangt alles. Weet je het zeker?",
   "notifier.restore_failed": "Herstellen is mislukt",

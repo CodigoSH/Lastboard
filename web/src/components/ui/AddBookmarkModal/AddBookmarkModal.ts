@@ -281,7 +281,7 @@ class AddBookmarkModal extends HTMLElement {
                         id: editing,
                         content: content
                     });
-                    if (window.notifier) window.notifier.show(i18n.t('notifier.bookmark_updated'));
+                    window.notifier?.show({ title: fields.label, message: i18n.t('notifier.bookmark_updated'), image: resolveIconUrl(icon) });
                 } else {
                     const state = dashboardStore.getState();
                     const items = Array.isArray(state.items) ? state.items : [];
@@ -295,7 +295,7 @@ class AddBookmarkModal extends HTMLElement {
                         h: 1,
                         content: content
                     });
-                    if (window.notifier) window.notifier.show(i18n.t('notifier.bookmark_added'));
+                    window.notifier?.show({ title: fields.label, message: i18n.t('notifier.bookmark_added'), image: resolveIconUrl(icon) });
                 }
                 if (this.form === form) this.close();
             } catch (err) {

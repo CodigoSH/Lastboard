@@ -1,29 +1,24 @@
-import { template } from './Notifier.template';
+import { template, toastDuration, toastHtml, type ToastContent, type ToastType } from './Notifier.template';
 import { i18n } from '../../../services/i18n';
 import css from './Notifier.css' with { type: 'text' };
-
-type ToastType = 'success' | 'error' | 'info' | 'warning';
 
 interface ToastAction {
     label: string;
     onClick: () => void;
 }
 
-interface ToastOptions {
-    message: string;
-    type?: ToastType;
+interface ToastOptions extends ToastContent {
     action?: ToastAction;
     duration?: number;
 }
 
 const MAX_VISIBLE = 3;
-const DEFAULT_DURATION = 3000;
-const ACTION_DURATION = 6000; // toasts with an action stay longer so it can be reached
 const EXIT_MS = 260;          // must match the CSS leave transition
 
 interface Timer {
     remaining: number;
     startedAt: number;
+    /** Zero while it is stopped. */
     handle: number;
 }
 
@@ -53,7 +48,8 @@ class AppNotifier extends HTMLElement {
     /**
      * Show a toast.
      * Backward compatible: show('message'), show('message', 'error').
-     * New: show({ message, type, action: { label, onClick }, duration }).
+     * Whole: show({ message, title, type, image, iconHtml, action: { label, onClick }, duration }).
+     * An error stays until it is closed, or until something done after it went well.
      */
     show(input: string | ToastOptions, type: ToastType = 'success') {
         const opts: ToastOptions = typeof input === 'string'
@@ -61,17 +57,25 @@ class AppNotifier extends HTMLElement {
             : { type: 'success', ...input };
         if (!opts.message) return;
 
+        const kind = opts.type ?? 'success';
+        if (kind === 'success') this.standing().forEach(t => this.dismiss(t));
+
         // Dedupe non-action toasts (e.g. repeated "Saved"): refresh the existing
         // one's timer instead of stacking duplicates. Action toasts are unique
         // intents, never deduped.
         if (!opts.action) {
             const existing = this.findVisibleByKey(this.keyOf(opts));
             if (existing) {
-                this.restart(existing, opts.duration ?? DEFAULT_DURATION);
+                this.restart(existing, this.durationOf(opts));
                 return;
             }
         }
 
+        // Errors have no time of their own, so the oldest makes room: waiting for it could be forever.
+        if (this.visibleCount() >= MAX_VISIBLE) {
+            const oldest = this.standing()[0];
+            if (oldest) this.dismiss(oldest);
+        }
         if (this.visibleCount() >= MAX_VISIBLE) {
             this.queue.push(opts);
             return;
@@ -80,8 +84,18 @@ class AppNotifier extends HTMLElement {
         this.renderToast(opts);
     }
 
+    private durationOf(o: ToastOptions): number | null {
+        return o.duration ?? toastDuration(o.type ?? 'success', `${o.title ?? ''}${o.message}`, !!o.action);
+    }
+
+    /** The toasts on screen that no timer will take away, oldest first. */
+    private standing(): HTMLElement[] {
+        const toasts = this.container?.querySelectorAll<HTMLElement>('.toast:not(.toast--leaving)') ?? [];
+        return Array.from(toasts).filter(t => !this.timers.has(t));
+    }
+
     private keyOf(o: ToastOptions): string {
-        return `${o.type ?? 'success'}|${o.message}`;
+        return `${o.type ?? 'success'}|${o.title ?? ''}|${o.message}`;
     }
 
     private visibleCount(): number {
@@ -102,90 +116,72 @@ class AppNotifier extends HTMLElement {
         if (!container) return;
 
         const type = opts.type ?? 'success';
-        const duration = opts.duration ?? (opts.action ? ACTION_DURATION : DEFAULT_DURATION);
+        const duration = this.durationOf(opts);
 
         const toast = document.createElement('div');
         toast.className = `toast toast--${type}`;
         toast.dataset.key = this.keyOf(opts);
         // Errors interrupt (assertive); everything else is announced politely.
         toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
-        toast.style.setProperty('--toast-duration', `${duration}ms`);
+        toast.innerHTML = toastHtml(opts, { close: i18n.t('general.close') || 'Close', action: opts.action?.label }, duration !== null);
 
-        const msg = document.createElement('span');
-        msg.className = 'toast__msg';
-        msg.textContent = opts.message;
-        toast.appendChild(msg);
+        // A picture that cannot be loaded leaves the badge on an empty tile rather than a broken image.
+        toast.querySelector('img')?.addEventListener('error', e => (e.target as HTMLElement).remove());
+        toast.querySelector('.toast__action')?.addEventListener('click', () => {
+            try {
+                opts.action!.onClick();
+            } catch (e) {
+                console.error('Toast action handler failed', e);
+            }
+            this.dismiss(toast);
+        });
+        toast.querySelector('.toast__close')!.addEventListener('click', () => this.dismiss(toast));
 
-        if (opts.action) {
-            const btn = document.createElement('button');
-            btn.className = 'toast__action';
-            btn.type = 'button';
-            btn.textContent = opts.action.label;
-            btn.addEventListener('click', () => {
-                try {
-                    opts.action!.onClick();
-                } catch (e) {
-                    console.error('Toast action handler failed', e);
-                }
-                this.dismiss(toast);
-            });
-            toast.appendChild(btn);
-        }
-
-        const close = document.createElement('button');
-        close.className = 'toast__close';
-        close.type = 'button';
-        close.setAttribute('aria-label', i18n.t('general.close') || 'Close');
-        close.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
-        close.addEventListener('click', () => this.dismiss(toast));
-        toast.appendChild(close);
-
-        const progress = document.createElement('div');
-        progress.className = 'toast__progress';
-        toast.appendChild(progress);
-
-        // Pause/resume the auto-dismiss timer on hover (the bar pauses via CSS).
-        toast.addEventListener('mouseenter', () => this.pause(toast));
-        toast.addEventListener('mouseleave', () => this.resume(toast));
+        // The time stops while the pointer or the keyboard is on the toast (the ring stops via CSS).
+        const held = () => toast.matches(':hover, :focus-within');
+        for (const on of ['mouseenter', 'focusin']) toast.addEventListener(on, () => this.pause(toast));
+        toast.addEventListener('mouseleave', () => { if (!held()) this.resume(toast); });
+        toast.addEventListener('focusout', () => setTimeout(() => { if (!held()) this.resume(toast); }));
 
         container.appendChild(toast);
         this.raise(container);
         requestAnimationFrame(() => toast.classList.add('toast--visible'));
 
-        this.startTimer(toast, duration);
+        if (duration !== null) this.startTimer(toast, duration);
     }
 
     private startTimer(toast: HTMLElement, remaining: number) {
+        toast.style.setProperty('--toast-duration', `${remaining}ms`);
         const handle = window.setTimeout(() => this.dismiss(toast), remaining);
         this.timers.set(toast, { remaining, startedAt: Date.now(), handle });
     }
 
     private pause(toast: HTMLElement) {
         const t = this.timers.get(toast);
-        if (!t) return;
+        if (!t || !t.handle) return;
         clearTimeout(t.handle);
+        t.handle = 0;
         t.remaining = Math.max(0, t.remaining - (Date.now() - t.startedAt));
     }
 
     private resume(toast: HTMLElement) {
         const t = this.timers.get(toast);
-        if (!t) return;
+        if (!t || t.handle) return;
         t.startedAt = Date.now();
         t.handle = window.setTimeout(() => this.dismiss(toast), t.remaining);
     }
 
-    /** Refresh a deduped toast: restart both its countdown bar and its timer. */
-    private restart(toast: HTMLElement, duration: number) {
-        toast.style.setProperty('--toast-duration', `${duration}ms`);
-        const p = toast.querySelector('.toast__progress') as HTMLElement | null;
-        if (p) {
-            p.style.animation = 'none';
-            void p.offsetWidth; // force reflow so the animation restarts
-            p.style.animation = '';
-        }
+    /** The same thing said again: the toast that says it comes in once more, with its whole time ahead. */
+    private restart(toast: HTMLElement, duration: number | null) {
+        const parts = [toast, ...Array.from(toast.querySelectorAll<SVGElement>('.toast__ring circle'))];
+        for (const part of parts) part.style.animation = 'none';
+        void toast.offsetWidth; // force reflow so the animations restart
+        for (const part of parts) part.style.animation = '';
+        toast.classList.add('toast--again');
+
         const t = this.timers.get(toast);
         if (t) clearTimeout(t.handle);
-        this.startTimer(toast, duration);
+        if (duration !== null) this.startTimer(toast, duration);
     }
 
     private dismiss(toast: HTMLElement) {

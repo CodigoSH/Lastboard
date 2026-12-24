@@ -438,7 +438,6 @@
   "notifier.password_required": "Senha atual necessária",
   "notifier.please_wait": "Aguarde enquanto o sistema é redefinido…",
   "notifier.profile_error": "Erro ao atualizar o perfil",
-  "notifier.profile_updated": "Perfil atualizado",
   "notifier.reset_error": "Falha ao redefinir (verifique a conexão)",
   "notifier.restore_confirm": "AVISO: Isto substituirá tudo. Tem certeza?",
   "notifier.restore_failed": "A restauração não funcionou",

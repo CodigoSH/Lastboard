@@ -438,7 +438,6 @@
   "notifier.password_required": "È richiesta la password attuale",
   "notifier.please_wait": "Attendi mentre il sistema viene ripristinato…",
   "notifier.profile_error": "Errore nell'aggiornamento del profilo",
-  "notifier.profile_updated": "Profilo aggiornato",
   "notifier.reset_error": "Reset fallito (controlla la connessione)",
   "notifier.restore_confirm": "AVVISO: Questo sostituirà tutto. Confermi?",
   "notifier.restore_failed": "Il ripristino non ha funzionato",

@@ -8,7 +8,7 @@
 
 .toast-container {
     position: fixed;
-    inset: auto auto 24px 50%;
+    inset: auto auto calc(24px + env(safe-area-inset-bottom, 0px)) 50%;
     margin: 0;
     padding: 0;
     border: 0;
@@ -29,87 +29,150 @@
 }
 
 .toast {
+    --tone: var(--accent);
     pointer-events: auto;
     position: relative;
     display: flex;
     align-items: center;
-    gap: 12px;
-    width: 100%;
+    gap: 13px;
+    max-width: 100%;
     box-sizing: border-box;
-    background-color: var(--surface);
+    background: var(--surface-solid);
     color: var(--text-main);
-    padding: 12px 12px 12px 16px;
+    padding-block: 10px;
+    padding-inline: 11px 10px;
+    border: 1px solid var(--card-border);
     border-radius: var(--radius);
     box-shadow: var(--shadow-lg);
-    border-inline-start: 4px solid var(--accent);
-    font-size: 14px;
-    overflow: hidden;
+    font-size: 13.5px;
+    line-height: 1.35;
     opacity: 0;
-    transform: translateY(16px);
-    transition: opacity 240ms ease, transform 240ms ease;
+    transform: translateY(10px) scale(.98);
+    transition: opacity 240ms ease, transform 320ms cubic-bezier(.2, .9, .3, 1.1);
 }
 
 .toast--visible {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
 }
 
 .toast--leaving {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(10px) scale(.98);
+}
+
+.toast--again {
+    animation: toast-again 320ms ease;
 }
 
 .toast--success {
-    border-inline-start-color: var(--success-color);
+    --tone: var(--success-color);
 }
 
 .toast--error {
-    border-inline-start-color: var(--danger-color);
-}
-
-.toast--info {
-    border-inline-start-color: var(--accent);
+    --tone: var(--danger-color);
 }
 
 .toast--warning {
-    border-inline-start-color: var(--warning-color, #e0a800);
+    --tone: var(--warning-color);
+}
+
+/* What changed, drawn as one more tile of the board, with how it went on its corner. */
+.toast__pic {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius);
+    color: var(--text-dim);
+}
+
+.toast__pic > :is(svg, img) {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+}
+
+.toast__pic:not(.toast__pic--kind) > svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+}
+
+.toast__pic--kind {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--tone) 14%, transparent);
+    color: var(--tone);
+}
+
+.toast__badge {
+    position: absolute;
+    inset-inline-end: -6px;
+    bottom: -6px;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--tone);
+    color: var(--surface-solid);
+    box-shadow: 0 0 0 2.5px var(--surface-solid);
 }
 
 .toast__msg {
     flex: 1 1 auto;
-    line-height: 1.35;
-    word-break: break-word;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.toast__msg > * {
+    display: block;
+}
+
+.toast__msg b {
+    font-weight: 600;
+}
+
+.toast__msg b + span {
+    color: var(--text-dim);
+    font-size: 12.5px;
 }
 
 .toast__action {
-    flex: 0 0 auto;
-    background: transparent;
+    flex: none;
     border: none;
     cursor: pointer;
     color: var(--accent-text);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
     font: inherit;
+    font-size: 13px;
     font-weight: 600;
-    padding: 4px 8px;
-    border-radius: var(--radius-detail);
+    padding: 6px 11px;
+    border-radius: var(--radius-pill);
     white-space: nowrap;
 }
 
 .toast__action:hover {
-    background: rgba(128, 128, 128, 0.15);
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
 .toast__close {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: transparent;
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
     border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-dim);
     cursor: pointer;
-    color: var(--text-dim, var(--text-main));
-    padding: 3px;
-    border-radius: var(--radius-detail);
-    line-height: 0;
 }
 
 .toast__close:hover {
@@ -117,51 +180,61 @@
     background: rgba(128, 128, 128, 0.15);
 }
 
-.toast__progress {
+:is(.toast__action, .toast__close):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+/* The time left, around the button that ends it. An error has no ring: it waits to be closed. */
+.toast__ring {
     position: absolute;
-    left: 0;
-    bottom: 0;
-    height: 3px;
-    width: 100%;
-    transform-origin: left center;
-    /* transform-origin has no logical keyword, so the mirrored case is stated
-       explicitly: the bar must drain from the side the text starts on. */
-    background: var(--accent);
-    opacity: 0.7;
-    animation: toast-progress var(--toast-duration, 3000ms) linear forwards;
+    inset: 1px;
+    transform: rotate(-90deg) scaleY(var(--rtl-flip, 1));
 }
 
-.toast--success .toast__progress {
-    background: var(--success-color);
+.toast__ring circle {
+    fill: none;
+    stroke: var(--tone);
+    stroke-width: 1.6;
+    stroke-dasharray: 100;
+    animation: toast-time var(--toast-duration, 3000ms) linear forwards;
 }
 
-.toast--error .toast__progress {
-    background: var(--danger-color);
-}
-
-/* Pause the countdown bar while the pointer is over the toast (the JS timer is
-   paused in tandem on mouseenter/mouseleave). */
-.toast:hover .toast__progress {
+/* The JS timer stops in tandem. */
+.toast:is(:hover, :focus-within) .toast__ring circle {
     animation-play-state: paused;
 }
 
-@keyframes toast-progress {
-    from { transform: scaleX(1); }
-    to   { transform: scaleX(0); }
+@keyframes toast-time {
+    to { stroke-dashoffset: 100; }
+}
+
+@keyframes toast-again {
+    40% { transform: translateY(-5px); }
+}
+
+/* A long one on a phone: its button goes under the words instead of squeezing them. */
+@media (max-width: 480px) {
+    .toast--error:has(.toast__action) {
+        flex-wrap: wrap;
+    }
+    .toast--error .toast__msg {
+        flex-basis: 150px;
+    }
+    .toast--error .toast__action {
+        order: 1;
+        margin-inline-start: 53px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    /* Keep the functional countdown bar, drop the decorative slide. */
-    .toast {
+    /* Keep the ring that says how long is left, drop the decorative moves. */
+    .toast,
+    .toast--leaving {
         transform: none;
         transition: opacity 120ms linear;
     }
-    .toast--visible,
-    .toast--leaving {
-        transform: none;
+    .toast--again {
+        animation: none;
     }
-}
-
-.toast__progress:dir(rtl) {
-    transform-origin: right center;
 }

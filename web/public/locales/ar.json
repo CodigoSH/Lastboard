@@ -438,7 +438,6 @@
   "notifier.password_required": "مطلوب كلمة المرور الحالية",
   "notifier.please_wait": "يرجى الانتظار بينما يتم إعادة تعيين النظام…",
   "notifier.profile_error": "خطأ في تحديث الملف الشخصي",
-  "notifier.profile_updated": "تم تحديث الملف الشخصي",
   "notifier.reset_error": "فشلت إعادة التعيين (تحقق من الاتصال)",
   "notifier.restore_confirm": "تحذير: سيؤدي هذا إلى استبدال كل شيء. هل أنت متأكد؟",
   "notifier.restore_failed": "لم تنجح الاستعادة",

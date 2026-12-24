@@ -44,6 +44,7 @@ import { isEnter } from '../../../services/imeKeys';
 import { bindRadioKeys } from '../../../services/radioKeys';
 import { BRAND_CSS } from '../brand/brandMark';
 import css from './SettingsContent.css' with { type: 'text' };
+import { SECTION_ICONS, type Section } from './sectionIcons';
 
 /** The engine the host form's two-button choice is on. Anything but Podman is Docker. */
 const currentEngine = (group: HTMLElement | null): DockerEngine =>
@@ -655,7 +656,7 @@ class SettingsContent extends HTMLElement {
             const cfg = await importService.parseFile(file, this.importFormat);
             const count = importService.countItems(cfg);
             if (!count) {
-                if (window.notifier) window.notifier.show(i18n.t('settings.import_empty'), 'error');
+                this.tell(i18n.t('settings.import_empty'), 'error');
                 return;
             }
             const { eventBus, EVENTS } = await import('../../../services/EventBus');
@@ -671,18 +672,18 @@ class SettingsContent extends HTMLElement {
                     try {
                         const gridCols = userStore.getUser()?.preferences?.grid_columns || 12;
                         await importService.materialize(cfg, gridCols, i18n.t('settings.import_ungrouped'));
-                        if (window.notifier) window.notifier.show(i18n.t('settings.import_ok'));
+                        this.tell(i18n.t('settings.import_ok'));
                     } catch (err) {
                         // Say why when it is something the person can act on.
                         const why = err instanceof ImportTooLargeError ? 'settings.import_too_large'
                             : (err as Error)?.message === 'error.item_limit_reached' ? 'error.item_limit_reached'
                             : 'settings.import_fail';
-                        if (window.notifier) window.notifier.show(i18n.t(why), 'error');
+                        this.tell(i18n.t(why), 'error');
                     }
                 },
             });
         } catch {
-            if (window.notifier) window.notifier.show(i18n.t('settings.import_fail'), 'error');
+            this.tell(i18n.t('settings.import_fail'), 'error');
         }
     }
 
@@ -730,7 +731,7 @@ class SettingsContent extends HTMLElement {
                 const name = (e as { name?: string } | null)?.name;
                 if (name === 'NotAllowedError' || name === 'AbortError') return;
                 if (name === 'InvalidStateError') {
-                    if (window.notifier) window.notifier.show(i18n.t('passkey.device_has_one'), 'error');
+                    this.tell(i18n.t('passkey.device_has_one'), 'error');
                     return;
                 }
                 throw e;
@@ -741,7 +742,7 @@ class SettingsContent extends HTMLElement {
                 clientDataJSON: res.clientDataJSON,
                 attestationObject: res.attestationObject,
             }));
-            if (window.notifier) window.notifier.show(i18n.t('passkey.created'));
+            this.tell(i18n.t('passkey.created'));
         } catch (e) {
             this.toastError(e);
         }
@@ -756,7 +757,7 @@ class SettingsContent extends HTMLElement {
         if (!password) return;
         try {
             await apiService.delete(`/api/passkeys/${id}`, { current_password: password });
-            if (window.notifier) window.notifier.show(i18n.t('passkey.removed'));
+            this.tell(i18n.t('passkey.removed'));
         } catch (e) {
             this.toastError(e);
         }
@@ -780,9 +781,9 @@ class SettingsContent extends HTMLElement {
         if (!id) return;
         try {
             await apiService.delete(`/api/sessions/${id}`);
-            if (window.notifier) window.notifier.show(i18n.t('sessions.closed'));
+            this.tell(i18n.t('sessions.closed'));
         } catch {
-            if (window.notifier) window.notifier.show(i18n.t('settings.save_error'), 'error');
+            this.tell(i18n.t('settings.save_error'), 'error');
         }
         this.fetchSessions();
     }
@@ -793,16 +794,22 @@ class SettingsContent extends HTMLElement {
         return /^[a-z_]+(\.[a-z_]+)+$/.test(key) ? i18n.t(key) : i18n.t('settings.save_error');
     }
 
+    /** Says something with the drawing of the page it happened on. */
+    private tell(message: string, type: 'success' | 'error' | 'warning' = 'success') {
+        const section = this.getAttribute('section') as Section | null;
+        window.notifier?.show({ message, type, iconHtml: section ? SECTION_ICONS[section] : undefined });
+    }
+
     private toastError(e: unknown) {
-        if (window.notifier) window.notifier.show(this.failureText(e), 'error');
+        this.tell(this.failureText(e), 'error');
     }
 
     private async copyText(text: string, doneKey: string) {
         try {
             await navigator.clipboard.writeText(text);
-            if (window.notifier) window.notifier.show(i18n.t(doneKey));
+            this.tell(i18n.t(doneKey));
         } catch {
-            if (window.notifier) window.notifier.show(i18n.t('settings.save_error'), 'error');
+            this.tell(i18n.t('settings.save_error'), 'error');
         }
     }
 
@@ -885,7 +892,7 @@ class SettingsContent extends HTMLElement {
         try {
             await apiService.post('/api/2fa/disable', { current_password: password });
             this.twoFactor = { ...this.twoFactor, enabled: false, recoveryLeft: 0, step: 'state', codes: [] };
-            if (window.notifier) window.notifier.show(i18n.t('two_factor.turned_off'));
+            this.tell(i18n.t('two_factor.turned_off'));
             this.render();
         } catch (e) {
             this.toastError(e);
@@ -916,7 +923,7 @@ class SettingsContent extends HTMLElement {
             onConfirm: async () => {
                 try {
                     await apiService.post('/api/users/2fa/remove', { id });
-                    if (window.notifier) window.notifier.show(i18n.t('two_factor.admin_removed'));
+                    this.tell(i18n.t('two_factor.admin_removed'));
                     // Drawn again without that row; what was typed is in the draft.
                     this.drawnForm = '';
                 } catch (e) {
@@ -935,9 +942,9 @@ class SettingsContent extends HTMLElement {
             onConfirm: async () => {
                 try {
                     await apiService.post('/api/sessions/close-others', {});
-                    if (window.notifier) window.notifier.show(i18n.t('sessions.closed'));
+                    this.tell(i18n.t('sessions.closed'));
                 } catch {
-                    if (window.notifier) window.notifier.show(i18n.t('settings.save_error'), 'error');
+                    this.tell(i18n.t('settings.save_error'), 'error');
                 }
                 this.fetchSessions();
             },
@@ -954,9 +961,9 @@ class SettingsContent extends HTMLElement {
             onConfirm: async () => {
                 try {
                     await apiService.delete('/api/monitor/history');
-                    if (window.notifier) window.notifier.show(i18n.t('monitor.data_cleared'));
+                    this.tell(i18n.t('monitor.data_cleared'));
                 } catch {
-                    if (window.notifier) window.notifier.show(i18n.t('settings.save_error'), 'error');
+                    this.tell(i18n.t('settings.save_error'), 'error');
                 }
             },
         });
@@ -1095,23 +1102,13 @@ class SettingsContent extends HTMLElement {
             this.pendingIcons = r?.pending ?? 0;
             this.localIcons = r?.local ?? this.localIcons;
 
-            if (window.notifier) {
-                if (r?.failed) {
-                    window.notifier.show(
-                        i18n.t('settings.icons_stored_partial', {
-                            stored: String(r.stored),
-                            failed: String(r.failed),
-                        }),
-                        'error',
-                    );
-                } else {
-                    window.notifier.show(
-                        i18n.t('settings.icons_stored', { count: String(r?.stored ?? 0) }),
-                    );
-                }
+            if (r?.failed) {
+                this.tell(i18n.t('settings.icons_stored_partial', { stored: String(r.stored), failed: String(r.failed) }), 'error');
+            } else {
+                this.tell(i18n.t('settings.icons_stored', { count: String(r?.stored ?? 0) }));
             }
         } catch {
-            if (window.notifier) window.notifier.show(i18n.t('settings.save_error'), 'error');
+            this.tell(i18n.t('settings.save_error'), 'error');
         } finally {
             this.storingIcons = false;
             this.render();
@@ -1160,7 +1157,7 @@ class SettingsContent extends HTMLElement {
             await change();
         } catch (e) {
             const denied = e instanceof Error && e.message === 'push.permission_denied';
-            if (window.notifier) window.notifier.show(i18n.t(denied ? 'push.permission_denied' : 'push.failed'), 'error');
+            this.tell(i18n.t(denied ? 'push.permission_denied' : 'push.failed'), 'error');
         }
         await this.fetchPush();
         this.push = { ...this.push, busy: false };
@@ -1195,12 +1192,12 @@ class SettingsContent extends HTMLElement {
         this.monitoringSeq++;
         this.showMonitoring();
         if (!saved) {
-            if (window.notifier) window.notifier.show(i18n.t('settings.save_error'), 'error');
+            this.tell(i18n.t('settings.save_error'), 'error');
             return;
         }
         const { eventBus, EVENTS } = await import('../../../services/EventBus');
         eventBus.emit(EVENTS.MONITORING_CHANGED, { mode: saved.mode });
-        if (window.notifier) window.notifier.show(i18n.t('settings.saved'));
+        this.tell(i18n.t('settings.saved'));
     }
 
     private monitoringWithPending(): typeof this.monitoring {
@@ -1254,7 +1251,7 @@ class SettingsContent extends HTMLElement {
         // Enabled with nothing behind it would put a page in the top bar with
         // nothing to draw. Left off, an incomplete one is just a draft.
         if (enabled && (!url || !tokenId || !hasSecret)) {
-            if (window.notifier) window.notifier.show(i18n.t('settings.proxmox_needs_connection'), 'error');
+            this.tell(i18n.t('settings.proxmox_needs_connection'), 'error');
             return;
         }
 
@@ -1274,7 +1271,7 @@ class SettingsContent extends HTMLElement {
         // always a mistake, and the summary adds every hypervisor up, so the
         // same server lands in every total twice. Said once, and it saves.
         if (this.proxmox.hosts.some((h, i) => i !== index && sameHostUrl(h.url || '', url))) {
-            if (window.notifier) window.notifier.show(i18n.t('proxmox.duplicate_host'), 'warning');
+            this.tell(i18n.t('proxmox.duplicate_host'), 'warning');
         }
 
         const hosts = [...this.proxmox.hosts] as (PxSettingsHost & { secret?: string; clear_secret?: boolean })[];
@@ -1325,12 +1322,12 @@ class SettingsContent extends HTMLElement {
             this.render();
             const { eventBus: bus, EVENTS: E } = await import('../../../services/EventBus');
             bus.emit(E.PROXMOX_CHANGED, { enabled: this.proxmox.enabled });
-            if (window.notifier) window.notifier.show(i18n.t('settings.saved'));
+            this.tell(i18n.t('settings.saved'));
             return true;
         } catch (e) {
             // The refusals the person can put right, said as what they are.
             const key = String((e as Error)?.message || '').trim();
-            if (window.notifier) window.notifier.show(i18n.t(key === 'proxmox.invalid_url' || key === SECRET_AGAIN ? key : 'settings.save_error'), 'error');
+            this.tell(i18n.t(key === 'proxmox.invalid_url' || key === SECRET_AGAIN ? key : 'settings.save_error'), 'error');
             return false;
         }
     }
@@ -1469,7 +1466,7 @@ class SettingsContent extends HTMLElement {
         const url = locked ? existing!.url : (type === 'local' ? val('docker-socket') : val('docker-url'));
 
         if (type !== 'local' && !url) {
-            if (window.notifier) window.notifier.show(i18n.t('docker.missing_url'), 'error');
+            this.tell(i18n.t('docker.missing_url'), 'error');
             return;
         }
 
@@ -1520,11 +1517,11 @@ class SettingsContent extends HTMLElement {
             const next = await saveDockerSettings(hosts);
             this.docker = { admin: next.admin, hosts: next.hosts };
             this.render();
-            if (window.notifier) window.notifier.show(i18n.t('settings.saved'));
+            this.tell(i18n.t('settings.saved'));
             return true;
         } catch (e) {
             const key = String((e as Error)?.message || '').trim();
-            if (window.notifier) window.notifier.show(i18n.t(key.startsWith('docker.') || key === SECRET_AGAIN ? key : 'settings.save_error'), 'error');
+            this.tell(i18n.t(key.startsWith('docker.') || key === SECRET_AGAIN ? key : 'settings.save_error'), 'error');
             return false;
         }
     }
@@ -1636,7 +1633,7 @@ class SettingsContent extends HTMLElement {
         const edited = this.openChannel();
         if (!edited) return;
         if (takesAddress(edited.type) && !edited.url) {
-            if (window.notifier) window.notifier.show(i18n.t('error.invalid_url'), 'error');
+            this.tell(i18n.t('error.invalid_url'), 'error');
             return;
         }
         this.savingChannel = true;
@@ -1717,11 +1714,11 @@ class SettingsContent extends HTMLElement {
             if (hasPush(this.channels)) this.fetchPush();
             const { eventBus, EVENTS } = await import('../../../services/EventBus');
             eventBus.emit(EVENTS.MONITORING_CHANGED, { mode: this.monitoringStored.mode });
-            if (window.notifier) window.notifier.show(i18n.t('settings.saved'));
+            this.tell(i18n.t('settings.saved'));
             return true;
         } catch (e) {
             const key = String((e as Error)?.message || '').trim();
-            if (window.notifier) window.notifier.show(i18n.t(key === 'error.invalid_url' || key === SECRET_AGAIN ? key : 'settings.save_error'), 'error');
+            this.tell(i18n.t(key === 'error.invalid_url' || key === SECRET_AGAIN ? key : 'settings.save_error'), 'error');
             return false;
         }
     }
@@ -1798,9 +1795,7 @@ class SettingsContent extends HTMLElement {
             }
         }
         this.render();
-        if (ok && opts.notify && window.notifier) {
-            window.notifier.show(i18n.t('settings.saved'));
-        }
+        if (ok && opts.notify) this.tell(i18n.t('settings.saved'));
         return ok;
     }
 
@@ -1868,7 +1863,7 @@ class SettingsContent extends HTMLElement {
         this.prefs = { ...this.prefs, grid_columns: val };
         try {
             await userStore.updatePreferences({ grid_columns: val });
-            if (window.notifier) window.notifier.show(i18n.t('settings.saved'));
+            this.tell(i18n.t('settings.saved'));
         } catch {
             // userStore rolled back and already told the user.
         }
@@ -1878,7 +1873,7 @@ class SettingsContent extends HTMLElement {
         const u = userStore.getUser();
         if (!u) return;
         if (!newUsername.trim()) {
-            if (window.notifier) window.notifier.show(i18n.t('notifier.username_required'), 'error');
+            this.tell(i18n.t('notifier.username_required'), 'error');
             return;
         }
         const saved = await userStore.updateProfile({
@@ -1888,7 +1883,7 @@ class SettingsContent extends HTMLElement {
         // Said only when the server took it; otherwise the page stays, with what was typed, to try again.
         if (!saved) return;
         this.go('account');
-        if (window.notifier) window.notifier.show(i18n.t('notifier.username_updated'));
+        this.tell(i18n.t('notifier.username_updated'));
     }
 
     async updatePassword() {
@@ -1897,17 +1892,17 @@ class SettingsContent extends HTMLElement {
         const confirmPw = (this.shadowRoot!.getElementById('confirm-password') as HTMLInputElement)?.value;
 
         if (!currentPw) {
-            if (window.notifier) window.notifier.show(i18n.t('notifier.password_required'), 'error');
+            this.tell(i18n.t('notifier.password_required'), 'error');
             return;
         }
 
         if (newPw !== confirmPw) {
-            if (window.notifier) window.notifier.show(i18n.t('notifier.password_mismatch'), 'error');
+            this.tell(i18n.t('notifier.password_mismatch'), 'error');
             return;
         }
 
         if (!newPw) {
-            if (window.notifier) window.notifier.show(i18n.t('notifier.password_empty'), 'error');
+            this.tell(i18n.t('notifier.password_empty'), 'error');
             return;
         }
 
@@ -1923,7 +1918,7 @@ class SettingsContent extends HTMLElement {
             (this.shadowRoot!.getElementById('confirm-password') as HTMLInputElement).value = '';
 
             // Show success message
-            if (window.notifier) window.notifier.show(i18n.t('notifier.password_changed_relogin'));
+            this.tell(i18n.t('notifier.password_changed_relogin'));
 
             // Session was invalidated by backend, redirect to login
             setTimeout(() => {
@@ -1933,7 +1928,7 @@ class SettingsContent extends HTMLElement {
                 window.location.href = '/login';
             }, 2000);
         } catch (e) {
-            if (window.notifier) window.notifier.show(i18n.t('notifier.password_incorrect'), 'error');
+            this.tell(i18n.t('notifier.password_incorrect'), 'error');
         }
     }
 
@@ -1943,7 +1938,7 @@ class SettingsContent extends HTMLElement {
 
         // Validation: Must be image
         if (!file.type.startsWith('image/')) {
-            if (window.notifier) window.notifier.show(i18n.t('notifier.invalid_image_type'), 'error');
+            this.tell(i18n.t('notifier.invalid_image_type'), 'error');
             return;
         }
 
@@ -1963,10 +1958,10 @@ class SettingsContent extends HTMLElement {
             // A refused picture is not kept: the next save of the name would send it again.
             if (!saved) this.prefs.avatar_url = u.avatar_url;
             this.render();
-            if (saved && window.notifier) window.notifier.show(i18n.t('notifier.avatar_updated'));
+            if (saved) this.tell(i18n.t('notifier.avatar_updated'));
         } catch (error) {
             console.error('Resize failed', error);
-            if (window.notifier) window.notifier.show(i18n.t('notifier.avatar_error'), 'error');
+            this.tell(i18n.t('notifier.avatar_error'), 'error');
         }
     }
 
@@ -1976,7 +1971,7 @@ class SettingsContent extends HTMLElement {
 
         // Validation: Must be image
         if (!file.type.startsWith('image/')) {
-            if (window.notifier) window.notifier.show(i18n.t('notifier.invalid_image_type'), 'error');
+            this.tell(i18n.t('notifier.invalid_image_type'), 'error');
             return;
         }
 
@@ -1994,7 +1989,7 @@ class SettingsContent extends HTMLElement {
             this.render();
         } catch (error) {
             console.error('Background resize failed', error);
-            if (window.notifier) window.notifier.show(i18n.t('notifier.save_error'), 'error');
+            this.tell(i18n.t('notifier.save_error'), 'error');
         }
     }
 
@@ -2006,7 +2001,7 @@ class SettingsContent extends HTMLElement {
             }, { notify: true });
             this.render();
         } catch (error) {
-            if (window.notifier) window.notifier.show(i18n.t('notifier.save_error'), 'error');
+            this.tell(i18n.t('notifier.save_error'), 'error');
         }
     }
 
@@ -2078,7 +2073,7 @@ class SettingsContent extends HTMLElement {
         };
 
         if (!form.username || (id === null && !form.password)) {
-            if (window.notifier) window.notifier.show(i18n.t(id === null ? 'notifier.fields_required' : 'notifier.username_required'), 'error');
+            this.tell(i18n.t(id === null ? 'notifier.fields_required' : 'notifier.username_required'), 'error');
             return;
         }
 
@@ -2094,10 +2089,10 @@ class SettingsContent extends HTMLElement {
         try {
             if (id === null) {
                 await userService.createUser(createBody(form, adminPassword));
-                if (window.notifier) window.notifier.show(i18n.t('notifier.user_created'));
+                this.tell(i18n.t('notifier.user_created'));
             } else {
                 await userService.adminUpdateUser(updateBody(id, form, adminPassword));
-                if (window.notifier) window.notifier.show(i18n.t('notifier.user_updated'));
+                this.tell(i18n.t('notifier.user_updated'));
             }
             this.go('users');
             this.fetchUsers();
@@ -2105,7 +2100,7 @@ class SettingsContent extends HTMLElement {
             // A refused password says so; the form stays open to try again.
             const reason = (e as Error | null)?.message || '';
             const named = ['error.admin_password_invalid', 'error.admin_password_required', 'auth.too_many_attempts'].includes(reason);
-            if (window.notifier) window.notifier.show(i18n.t(named ? reason : (id === null ? 'notifier.user_create_error' : 'notifier.user_update_error')), 'error');
+            this.tell(i18n.t(named ? reason : (id === null ? 'notifier.user_create_error' : 'notifier.user_update_error')), 'error');
         }
     }
 
@@ -2116,9 +2111,9 @@ class SettingsContent extends HTMLElement {
             await userService.setOwnLabel(input.value);
             await userStore.fetchUser();
             this.go('account');
-            if (window.notifier) window.notifier.show(i18n.t('users.label_saved'));
+            this.tell(i18n.t('users.label_saved'));
         } catch (e) {
-            if (window.notifier) window.notifier.show(i18n.t('settings.save_error'), 'error');
+            this.tell(i18n.t('settings.save_error'), 'error');
         }
     }
 
@@ -2149,7 +2144,7 @@ class SettingsContent extends HTMLElement {
                 this.render();
 
                 await userService.deleteUser(id, password);
-                if (window.notifier) window.notifier.show(i18n.t('notifier.user_deleted'));
+                this.tell(i18n.t('notifier.user_deleted'));
                 this.fetchUsers();
             } catch (e: any) {
                 this.fetchUsers();
@@ -2159,7 +2154,7 @@ class SettingsContent extends HTMLElement {
                 } else if (e.status === 401) {
                     msg = i18n.t('notifier.password_incorrect');
                 }
-                if (window.notifier) window.notifier.show(msg, 'error');
+                this.tell(msg, 'error');
             }
         }
     }
@@ -2246,7 +2241,7 @@ class SettingsContent extends HTMLElement {
             await this.checkForUpdates(true);
             // One that could not be made says so on the card, and never that all is up to date.
             if (this.updateInfo && !this.updateInfo.available && !this.updateInfo.check_error) {
-                if (window.notifier) window.notifier.show(i18n.t('settings.up_to_date'));
+                this.tell(i18n.t('settings.up_to_date'));
             }
         } finally {
             this.isCheckingUpdates = false;
@@ -2337,7 +2332,7 @@ class SettingsContent extends HTMLElement {
             const reason = (e as Error | null)?.message || '';
             const named = ['error.current_password_incorrect', 'auth.too_many_attempts', 'error.password_min_length',
                 'backup.too_large'].includes(reason);
-            if (window.notifier) window.notifier.show(i18n.t(named ? reason : 'general.error'), 'error');
+            this.tell(i18n.t(named ? reason : 'general.error'), 'error');
         }
     }
 
@@ -2385,7 +2380,7 @@ class SettingsContent extends HTMLElement {
 
             try {
                 await apiService.postForm('/api/system/restore', formData);
-                if (window.notifier) window.notifier.show(i18n.t('notifier.restore_success'));
+                this.tell(i18n.t('notifier.restore_success'));
                 // Clear all localStorage so stale cached items/dashboard IDs don't
                 // survive into the fresh session. The server also sends Clear-Site-Data
                 // to wipe browser cache and cookies, but localStorage is cleared here
@@ -2398,7 +2393,7 @@ class SettingsContent extends HTMLElement {
             } catch (e) {
                 console.error('Restore error', e);
                 if (protectedFile && (e as Error).message === 'backup.wrong_password') {
-                    if (window.notifier) window.notifier.show(i18n.t('backup.wrong_password'), 'error');
+                    this.tell(i18n.t('backup.wrong_password'), 'error');
                     continue;
                 }
                 // A file the server refused for a reason it named says that
@@ -2406,7 +2401,7 @@ class SettingsContent extends HTMLElement {
                 const reason = (e as Error).message;
                 const named = ['error.invalid_backup_format', 'backup.newer_version', 'backup.too_large',
                     'error.current_password_incorrect', 'auth.too_many_attempts'].includes(reason);
-                if (window.notifier) window.notifier.show(i18n.t(named ? reason : 'notifier.restore_failed'), 'error');
+                this.tell(i18n.t(named ? reason : 'notifier.restore_failed'), 'error');
                 return;
             }
         }
@@ -2479,7 +2474,7 @@ class SettingsContent extends HTMLElement {
             // A password the server refused says so; only the rest is "your connection".
             const reason = (e as Error).message;
             const named = reason === 'error.current_password_incorrect' || reason === 'auth.too_many_attempts';
-            if (window.notifier) window.notifier.show(i18n.t(named ? reason : 'notifier.reset_error'), 'error');
+            this.tell(i18n.t(named ? reason : 'notifier.reset_error'), 'error');
         }
     }
 

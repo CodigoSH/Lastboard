@@ -438,7 +438,6 @@
   "notifier.password_required": "رمز عبور فعلی مورد نیاز است",
   "notifier.please_wait": "لطفاً صبر کنید تا سیستم بازنشانی شود…",
   "notifier.profile_error": "خطا در به‌روزرسانی نمایه",
-  "notifier.profile_updated": "نمایه به‌روز شد",
   "notifier.reset_error": "بازنشانی ناموفق (اتصال را بررسی کنید)",
   "notifier.restore_confirm": "هشدار: این همه چیز را جایگزین می‌کند. آیا مطمئن هستید؟",
   "notifier.restore_failed": "بازیابی ناموفق بود",

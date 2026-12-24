@@ -438,7 +438,6 @@
   "notifier.password_required": "Требуется текущий пароль",
   "notifier.please_wait": "Пожалуйста, подождите, пока система сбрасывается…",
   "notifier.profile_error": "Ошибка обновления профиля",
-  "notifier.profile_updated": "Профиль обновлен",
   "notifier.reset_error": "Сброс не удался (проверьте подключение)",
   "notifier.restore_confirm": "ВНИМАНИЕ: Это заменит все. Вы уверены?",
   "notifier.restore_failed": "Не удалось восстановить",

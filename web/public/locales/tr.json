@@ -438,7 +438,6 @@
   "notifier.password_required": "Mevcut parola gerekli",
   "notifier.please_wait": "Sistem sıfırlanırken lütfen bekleyin…",
   "notifier.profile_error": "Profil güncellenirken hata",
-  "notifier.profile_updated": "Profil güncellendi",
   "notifier.reset_error": "Sıfırlama başarısız (bağlantıyı kontrol edin)",
   "notifier.restore_confirm": "UYARI: Bu her şeyin yerine geçecek. Emin misiniz?",
   "notifier.restore_failed": "Geri yükleme tamamlanamadı",
