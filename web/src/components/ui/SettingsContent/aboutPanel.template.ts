@@ -3,11 +3,11 @@ import { escapeHtml as esc } from '../../../services/escape';
 import { parseReleaseNotes } from '../../../services/releaseNotes';
 import { markHtml, tilesHtml, type Focus } from '../brand/brandMark';
 import { typeLabel } from './notifyChannels.template';
-import { box } from './pageParts.template';
+import { box, rowHtml } from './pageParts.template';
 
 /**
- * What About shows: the product and its version in one card that says one thing at a time, whatever needs the
- * administrator with the dialog that lists it all, and the server at a glance with the dialog of its details.
+ * What About shows: the product and its version in one card that says one thing at a time, and a row each for what
+ * needs the administrator and for the server, with the page of each behind it.
  *
  * Pure: the text and the formatting arrive as arguments, so a test can read every piece without the translation
  * singleton.
@@ -29,7 +29,7 @@ export interface AttentionItem {
     params?: Record<string, string | number | boolean>;
 }
 
-/** What the server says about itself for the details dialog. */
+/** What the server says about itself for its row and its page. */
 export interface ServerDetails {
     version?: string;
     go?: string;
@@ -140,29 +140,19 @@ function words(item: AttentionItem, t: T, fmt: Fmt): Words | null {
     }
 }
 
-/** How many things are named on the page; the rest are in the dialog. */
-const SHOWN = 2;
-
-/** What needs the administrator: the worst two by name, each one the way to the dialog, and how many more there are. */
-export function attentionCardHtml(items: AttentionItem[], t: T, fmt: Fmt): string {
-    const known = attentionInOrder(items).flatMap(item => {
-        const w = words(item, t, fmt);
-        return w ? [{ tone: item.tone, w }] : [];
+/** What needs the administrator, in a line: the worst by name and how many more there are. The rest is on its page. */
+export function attentionRowHtml(items: AttentionItem[], t: T, fmt: Fmt): string {
+    const known = attentionInOrder(items).flatMap(item => words(item, t, fmt)?.title ?? []);
+    const worst = attentionInOrder(items)[0]?.tone;
+    return rowHtml({
+        title: t('attention.title'),
+        note: known.length === 0 ? t('attention.all_good')
+            : [known[0], known.length > 1 ? t('attention.more', { count: fmt.num(known.length - 1) }) : ''].filter(Boolean).join(' · '),
+        noteTone: known.length === 0 ? 'ok' : worst === 'bad' ? 'bad' : undefined,
+        icon: 'check',
+        to: 'about/needs',
     });
-    const text = (tone: string, title: string, why = '') =>
-        `<i class="set-dot set-dot--${tone}" aria-hidden="true"></i><span class="set-row__text"><b>${esc(title)}</b>${why ? `<span>${esc(why)}</span>` : ''}</span>`;
-    if (known.length === 0) {
-        return box(t('attention.title'), `<div class="set-row">${text('ok', t('attention.all_good'), t('attention.nothing'))}</div>`, 'attention-card');
-    }
-    const rest = known.length - SHOWN;
-    return box(t('attention.title'), known.slice(0, SHOWN).map(({ tone, w }) =>
-        `<button type="button" class="set-row" data-action="open-attention" aria-haspopup="dialog">${text(tone, w.title, w.why)}${ICON.chevron()}</button>`).join('')
-        + (rest > 0 ? moreHtml('open-attention', t('attention.more', { count: fmt.num(rest) })) : ''), 'attention-card');
 }
-
-/** The way from a box to all there is of it. */
-const moreHtml = (action: string, label: string) =>
-    `<div class="set-box__foot"><button type="button" class="about-more" data-action="${action}" aria-haspopup="dialog">${esc(label)}${ICON.chevron(14)}</button></div>`;
 
 /**
  * A command or a setting to type, with a button that puts it on the clipboard: selecting it by hand is where a
@@ -197,79 +187,43 @@ export function supportText(d: ServerDetails): string {
     ].filter(Boolean).join('\n');
 }
 
-const dialog = (id: string, title: string, count: string, body: string, t: T) => `
-    <dialog id="${id}" class="dialog-base about-dialog" aria-labelledby="${id}-title">
-        <div class="modal-header">
-            <h3 class="modal-title" id="${id}-title">${esc(title)}${count ? `<span class="modal-count" id="${id}-count">${esc(count)}</span>` : ''}</h3>
-            <button class="modal-close" data-action="close-modal" data-modal="${id}" aria-label="${esc(t('general.close'))}">${ICON.close()}</button>
-        </div>
-        ${body}
-    </dialog>`;
-
-export function attentionDialogHtml(items: AttentionItem[], t: T, fmt: Fmt): string {
-    return dialog('attention-modal', t('attention.title'), fmt.num(items.length),
-        `<div class="about-needs" id="attention-body">${attentionListHtml(items, t, fmt)}</div>`, t);
+/** How the server stands, in a line. */
+export function serverRowHtml(d: ServerDetails | null, t: T, fmt: Fmt): string {
+    const share = (label: string, used: number, total: number) => (total > 0 ? `${label}: ${fmt.num(Math.round((used / total) * 100))} %` : '');
+    const h = d?.host;
+    return rowHtml({
+        title: t('server_info.title'),
+        note: d ? [
+            h ? share(t('server_info.cpu'), h.cpu_percent, 100) : '',
+            h ? share(t('server_info.memory'), h.mem_used_bytes, h.mem_total_bytes) : '',
+            d.disk_free_bytes !== undefined && d.disk_total_bytes !== undefined
+                ? share(t('server_info.disk'), d.disk_total_bytes - d.disk_free_bytes, d.disk_total_bytes) : '',
+        ].filter(Boolean).join(' · ') : '…',
+        icon: 'server',
+        to: 'about/server',
+    });
 }
 
-/** The details dialog: the machine, the installation and how it is set up, and the copy for support. */
-export function serverDialogHtml(d: ServerDetails | null, t: T, fmt: Fmt): string {
-    if (!d) return dialog('server-modal', t('server_info.title'), '', `<p class="settings-content__text-dim">…</p>`, t);
-    const row = (label: string, value: string, extra = '') =>
-        `<div class="about-kv"><span class="about-kv__k">${esc(label)}</span><span class="about-kv__v">${value}</span>${extra}</div>`;
-    const meter = (used: number, total: number, label: string) => total > 0
-        ? `<meter class="about-meter" min="0" max="${Math.round(total)}" value="${Math.round(used)}" low="${Math.round(total * 0.75)}" high="${Math.round(total * 0.9)}" optimum="0" aria-label="${esc(label)}"></meter>`
-        : '';
-    const state = (on: boolean, text: string) => `<i class="set-dot set-dot--${on ? 'ok' : 'off'}" aria-hidden="true"></i>${esc(text)}`;
-    const small = (s: string) => ` <small>${esc(s)}</small>`;
-
-    const machine: string[] = [];
-    if (d.host) {
-        const h = d.host;
-        machine.push(row(t('server_info.cpu'), `${esc(fmt.num(Math.round(h.cpu_percent)))} %${small(t('server_info.cores', { count: fmt.num(h.cores) }))}`, meter(h.cpu_percent, 100, t('server_info.cpu'))));
-        machine.push(row(t('server_info.memory'), esc(t('server_info.used_of', { used: bytesText(h.mem_used_bytes, fmt), total: bytesText(h.mem_total_bytes, fmt) })), meter(h.mem_used_bytes, h.mem_total_bytes, t('server_info.memory'))));
-        // Only where the machine has a sensor to read: a virtual machine has none and a container usually sees none, and a
-        // row that says there is none is noise on every one of them.
-        if (h.temperature !== undefined) machine.push(row(t('server_info.temperature'), `${esc(fmt.num(Math.round(h.temperature)))} °C`));
-    }
-    if (d.disk_free_bytes !== undefined && d.disk_total_bytes !== undefined) {
-        machine.push(row(t('server_info.disk'), esc(t('server_info.free_of', { free: bytesText(d.disk_free_bytes, fmt), total: bytesText(d.disk_total_bytes, fmt) })),
-            meter(d.disk_total_bytes - d.disk_free_bytes, d.disk_total_bytes, t('server_info.disk'))));
-    }
-    if (d.uptime_seconds !== undefined) {
-        machine.push(row(t('server_info.uptime'), `${esc(fmt.duration(d.uptime_seconds))}${d.started_at !== undefined ? small(t('server_info.since', { date: fmt.date(d.started_at) })) : ''}`));
-    }
-
-    const install = [
-        row(t('server_info.version'), esc(d.version || '—')),
-        d.database_bytes !== undefined ? row(t('server_info.database'), `${esc(bytesText(d.database_bytes, fmt))}${d.schema !== undefined ? small(t('server_info.schema', { schema: fmt.num(d.schema) })) : ''}`) : '',
-        d.memory_bytes !== undefined ? row(t('server_info.app_memory'), esc(bytesText(d.memory_bytes, fmt))) : '',
-        row(t('server_info.platform'), esc([d.os, d.go].filter(Boolean).join(' · ') || '—')),
-    ];
-
+/** The installation and how it is set up, two to a line, and the copy for support where the clipboard cannot be written. */
+export function serverInstallHtml(d: ServerDetails, t: T, fmt: Fmt): string {
     const c = d.config;
-    const config = c ? [
-        row(t('server_info.proxy'), state(c.trust_proxy, c.trust_proxy ? t('server_info.proxy_yes', { hops: fmt.num(c.proxy_hops) }) : t('server_info.no'))),
-        row(t('server_info.auth_proxy'), state(c.auth_proxy, t(c.auth_proxy ? 'server_info.set' : 'server_info.not_set'))),
-        row(t('server_info.https'), state(c.https, t(c.https ? 'server_info.yes' : 'server_info.no'))),
-    ] : [];
-
-    const group = (title: string, rows: string[]) =>
-        rows.filter(Boolean).length === 0 ? '' : `<p class="about-group">${esc(title)}</p><div class="about-kvs">${rows.join('')}</div>`;
-
-    return dialog('server-modal', t('server_info.title'), '', `
-        <div class="about-details">
-            ${group(t('server_info.machine'), machine)}
-            ${group(t('server_info.install'), install)}
-            ${group(t('server_info.config'), config)}
-            <textarea class="about-support" id="support-text" readonly hidden rows="4" aria-label="${esc(t('server_info.copy'))}">${esc(supportText(d))}</textarea>
-        </div>
-        <div class="about-details__foot">
-            <app-button data-action="copy-support">${ICON.copy(15)}<span>${esc(t('server_info.copy'))}</span></app-button>
-        </div>`, t);
+    const facts: Array<[string, string] | null> = [
+        [t('server_info.version'), d.version || '—'],
+        [t('server_info.platform'), [d.os, d.go].filter(Boolean).join(' · ') || '—'],
+        d.database_bytes !== undefined ? [t('server_info.database'), [bytesText(d.database_bytes, fmt), d.schema !== undefined ? t('server_info.schema', { schema: fmt.num(d.schema) }) : ''].filter(Boolean).join(' · ')] : null,
+        d.memory_bytes !== undefined ? [t('server_info.app_memory'), bytesText(d.memory_bytes, fmt)] : null,
+        c ? [t('server_info.https'), t(c.https ? 'server_info.yes' : 'server_info.no')] : null,
+        c ? [t('server_info.proxy'), c.trust_proxy ? t('server_info.proxy_yes', { hops: fmt.num(c.proxy_hops) }) : t('server_info.no')] : null,
+        c ? [t('server_info.auth_proxy'), t(c.auth_proxy ? 'server_info.set' : 'server_info.not_set')] : null,
+        // Only where the machine has a sensor to read: a virtual machine has none and a container usually sees none.
+        d.host?.temperature !== undefined ? [t('server_info.temperature'), `${fmt.num(Math.round(d.host.temperature))} °C`] : null,
+    ];
+    return box(t('server_info.install'), `<dl class="about-facts">${facts.filter(f => f !== null).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`)
+        + `<textarea class="about-support" id="support-text" readonly hidden rows="4" aria-label="${esc(t('server_info.copy'))}">${esc(supportText(d))}</textarea>`;
 }
 
-/** The server at a glance: how much of each thing is in use and since when it runs. */
-export function serverBoxHtml(d: ServerDetails | null, t: T, fmt: Fmt): string {
+/** The machine: how much of each thing is in use and since when it runs. */
+export function serverMachineHtml(d: ServerDetails, t: T, fmt: Fmt): string {
     const figure = (label: string, value: string, under: string, used?: number) => {
         const level = used === undefined ? '' : used >= 90 ? ' about-kpi--bad' : used >= 75 ? ' about-kpi--warn' : '';
         return `<div class="about-kpi${level}"><span class="about-kpi__k">${esc(label)}</span><b${used === undefined ? ' class="about-kpi__words"' : ''}>${value}</b>
@@ -282,19 +236,19 @@ export function serverBoxHtml(d: ServerDetails | null, t: T, fmt: Fmt): string {
         return figure(label, `${esc(fmt.num(percent))} <small>%</small>`, `${a.endsWith(unit) ? a.slice(0, -unit.length) : a} / ${b}`, percent);
     };
     const figures: string[] = [];
-    if (d?.host) {
+    if (d.host) {
         const h = d.host;
         const cpu = Math.round(h.cpu_percent);
         figures.push(figure(t('server_info.cpu'), `${esc(fmt.num(cpu))} <small>%</small>`, t('server_info.cores', { count: fmt.num(h.cores) }), cpu));
         figures.push(share(t('server_info.memory'), h.mem_used_bytes, h.mem_total_bytes));
     }
-    if (d?.disk_free_bytes !== undefined && d.disk_total_bytes !== undefined) {
+    if (d.disk_free_bytes !== undefined && d.disk_total_bytes !== undefined) {
         figures.push(share(t('server_info.disk'), d.disk_total_bytes - d.disk_free_bytes, d.disk_total_bytes));
     }
-    if (d?.uptime_seconds !== undefined) {
+    if (d.uptime_seconds !== undefined) {
         figures.push(figure(t('server_info.uptime'), esc(fmt.span(d.uptime_seconds)), d.started_at !== undefined ? t('server_info.since', { date: fmt.date(d.started_at) }) : ''));
     }
-    return box(t('server_info.server'), `<div class="about-kpis" style="--n:${figures.length || 1}">${figures.join('')}</div>${moreHtml('open-server', t('server_info.all'))}`, 'server-card');
+    return figures.length === 0 ? '' : box(t('server_info.machine'), `<div class="about-kpis" style="--n:${figures.length}">${figures.join('')}</div>`);
 }
 
 /** What is known of the updates, as the card at the top tells it. */
@@ -329,7 +283,7 @@ export function heroTextHtml(state: HeroState, version: string, info: HeroInfo |
         member: t('update.by_admin'),
         unknown: '',
     };
-    return `<h2 class="about-hero__name">${state === 'new' ? esc(t('update.ready', { version: latest })) : `Lastboard ${esc(version || '…')}`}</h2>
+    return `<h2 class="about-hero__name" tabindex="-1">${state === 'new' ? esc(t('update.ready', { version: latest })) : `Lastboard <bdi class="about-hero__version">${esc(version || '…')}</bdi>`}</h2>
         ${said[state] ? `<p class="about-hero__state">${esc(said[state])}</p>` : ''}
         ${headline ? `<p class="about-hero__what" lang="en" dir="auto">${esc(headline)}</p>` : ''}`;
 }

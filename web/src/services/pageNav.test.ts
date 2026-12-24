@@ -176,3 +176,53 @@ describe('the address says what is on screen', () => {
         expect(h.url()).toBe('/?x=1&view=docker&tab=overview#t');
     });
 });
+
+describe('places that hang from one another', () => {
+    const at = (tab: string, sel: string | null = null) => ({ tab, sel });
+    const settings = () => { const h = fakeHistory(), nav = pageOver(h, 'settings'); nav.open(at('account')); return { h, nav }; };
+
+    test('deeper is a step, and Back undoes it', () => {
+        const { h, nav } = settings();
+        nav.travel(at('account', 'user'));
+        expect(h.entries.length).toBe(3);
+        h.back();
+        expect(nav.pop(h.state())).toEqual({ kind: 'show', state: at('account') });
+    });
+    test('another section takes the place of the one that was open', () => {
+        const { h, nav } = settings();
+        nav.travel(at('theme'));
+        expect(h.entries.length).toBe(2);
+        expect(h.url()).toBe('/?view=settings&tab=theme');
+    });
+    test('going up from inside takes its steps back, so Back does not go through them again', () => {
+        const { h, nav } = settings();
+        nav.travel(at('users', '2'));
+        nav.travel(at('users', '2/perms'));
+        nav.travel(at('users', '2'));
+        // The page already shows it: what the browser says on landing changes nothing on screen.
+        expect(nav.pop(h.state())).toEqual({ kind: 'ignore' });
+        expect(h.at()).toBe(2);
+        nav.travel(at('users'));
+        expect(nav.pop(h.state())).toEqual({ kind: 'ignore' });
+        // The entry it landed on was made in another section, and now says where the person is.
+        expect(h.url()).toBe('/?view=settings&tab=users');
+        h.back();
+        expect(nav.pop(h.state())).toEqual({ kind: 'leave' });
+    });
+    test('to another section from two levels down takes both steps back', () => {
+        const { h, nav } = settings();
+        nav.travel(at('users', '2'));
+        nav.travel(at('users', '2/perms'));
+        nav.travel(at('data'));
+        nav.pop(h.state());
+        expect(h.at()).toBe(1);
+        expect(h.url()).toBe('/?view=settings&tab=data');
+    });
+    test('up from a page the address opened directly has no step to take back, and does not leave', () => {
+        const h = fakeHistory(), nav = pageOver(h, 'settings');
+        nav.open(at('users', '2/perms'));
+        nav.travel(at('users', '2'));
+        expect(h.at()).toBe(1);
+        expect(h.url()).toBe('/?view=settings&tab=users&sel=2');
+    });
+});

@@ -1,21 +1,24 @@
 import { sessionIsOnline, sessionsInOrder } from '../../../services/sessionsOrder';
-import { attentionCardHtml, attentionDialogHtml, beyondUpdate, heroHtml, heroState, serverBoxHtml, serverDialogHtml, type AttentionItem, type Fmt as AboutFmt, type HeroInfo, type ServerDetails, type T as AboutT } from './aboutPanel.template';
+import { attentionListHtml, attentionRowHtml, beyondUpdate, heroHtml, heroState, serverInstallHtml, serverMachineHtml, serverRowHtml, type AttentionItem, type Fmt as AboutFmt, type HeroInfo, type ServerDetails, type T as AboutT } from './aboutPanel.template';
 import { agentIsOld } from '../../../services/dockerShared';
 import { i18n } from '../../../services/i18n';
 import { escapeHtml as esc, safeImageSrc } from '../../../services/escape';
 import type { PushView } from '../../../services/pushClient';
 import { unixToDate } from '../../../services/pushSupport';
-import { hasPush, type NotifyChannel } from '../../../services/notifyChannelList';
-import { channelsHead, channelsRowsHtml, channelModalHtml } from './notifyChannels.template';
-import { box, dotHtml, foldButton, iconButton, pageHtml, rowHtml, switchHtml, type Head } from './pageParts.template';
+import { type NotifyChannel } from '../../../services/notifyChannelList';
+import { channelFormHtml, channelNote, channelsHead, channelsRowsHtml, channelTitle, pushChannelHtml } from './notifyChannels.template';
+import { box, dotHtml, fieldHtml, footHtml, iconButton, padHtml, pageHtml, rowHtml, switchHtml, type Field, type Head } from './pageParts.template';
 import type { Section } from './sectionIcons';
 import { markHtml } from '../brand/brandMark';
 import { ALERT_TEXT_FIELDS, ALERT_MARKERS } from './alertTexts';
-import { unusableKey, type AccountDockerHost } from '../../../services/dockerHostList';
+import { isLockedHost, unusableKey, type AccountDockerHost } from '../../../services/dockerHostList';
 import { roleOrLabel } from '../../../services/accountAccess';
-import { userDialogTemplate, MAX_LABEL } from './userDialog.template';
+import { MAX_LABEL, profileNote, userPageHtml, userPermsPageHtml, type UserDraft } from './userPage.template';
+import type { Grants, ProfileName } from '../../../services/accountAccess';
+import { SECRET_MASK } from '../../../services/secretField';
 import { formatSecret, CODE_MAX_LENGTH } from '../../../services/twoFactor';
 import { infoTip } from '../../../services/infoTip';
+import { DEFAULT_AVATAR } from '../Avatar/Avatar.template';
 import { userAgentLabel, type BrowserId, type OsId } from '../../../services/userAgentLabel';
 
 const pwToggle = () => `<button type="button" class="pw-toggle" aria-label="${i18n.t('auth.toggle_password')}">
@@ -23,7 +26,6 @@ const pwToggle = () => `<button type="button" class="pw-toggle" aria-label="${i1
     <svg style="display:block" viewBox="0 0 24 24" fill="currentColor"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/></svg>
 </button>`;
 interface User {
-    initials?: string;
     avatar_url?: string;
     username?: string;
     role?: string;
@@ -38,6 +40,26 @@ interface Prefs {
 }
 
 const t = (key: string) => i18n.t(key);
+
+/** What the menu calls each section, which is where the way back of its pages leads. */
+const SECTION_NAME: Record<Section, string> = {
+    account: 'settings.profile', theme: 'settings.appearance', personalization: 'settings.personalization',
+    monitoring: 'settings.monitoring', notifications: 'settings.notifications', proxmox: 'widget.proxmox.name',
+    docker: 'widget.docker.name', users: 'settings.users', data: 'settings.data', advanced: 'settings.advanced', about: 'settings.about',
+};
+
+/** A page inside a section: the head says what it is and how it stands, and has the way back. */
+const innerPage = (section: Section, head: Omit<Head, 'section' | 'back'>, bodyHtml: string, back = t(SECTION_NAME[section])) =>
+    pageHtml({ section, ...head, back: { label: t('general.back'), to: back } }, bodyHtml);
+
+const say = (text: string) => `<p class="set-about">${esc(text)}</p>`;
+const paragraph = (text: string) => `<p>${esc(text)}</p>`;
+/** A password box with the button that shows it. */
+const passwordField = (f: Field) => fieldHtml({ ...f, password: true, eyeHtml: pwToggle() });
+/** One field and the button that saves it, on a line. */
+const oneField = (form: string, fieldMarkup: string, buttonHtml: string, about: string) =>
+    padHtml(`<div class="set-form" data-form="${form}">${fieldMarkup}${buttonHtml}</div>${paragraph(about)}`);
+
 const roleText = (role?: string) => (role || '').toLowerCase() === 'user' ? i18n.t('settings.role_user') : i18n.t('settings.role_admin');
 
 /** One sign-in of this account, as the server lists it. */
@@ -75,53 +97,24 @@ export const deviceName = (userAgent: string): string => {
     return `${b} · ${OS_NAMES[os]}`;
 };
 
-/** One sign-in, on one line, in the columns the header names. */
-const sessionRowTemplate = (s: SessionRow) => {
-    const seen = i18n.formatDateTime(s.last_seen, { dateStyle: 'medium', timeStyle: 'short' });
-    return `
-            <div class="sessions-row${s.current ? ' is-current' : ''}">
-                <span class="sessions-row__who">${sessionIsOnline(s)
-                    ? `<i class="sessions-dot sessions-dot--on" role="img" title="${esc(i18n.t('sessions.online'))}" aria-label="${esc(i18n.t('sessions.online'))}"></i>`
-                    : '<i class="sessions-dot" aria-hidden="true"></i>'}<b class="sessions-row__device">${esc(deviceName(s.user_agent))}</b></span>
-                <span class="sessions-row__ip" dir="ltr">${esc(s.ip || '—')}</span>
-                <span class="sessions-row__seen">${esc(seen)}</span>
-                <span class="sessions-row__act">${s.current
-                    ? `<span class="user-role-tag">${i18n.t('sessions.this_device')}</span>`
-                    : `<app-button data-action="close-session" data-session-id="${s.id}">${i18n.t('sessions.close')}</app-button>`}</span>
-            </div>`;
-};
-
-/** What is inside the sessions dialog: the list under its column heads, which scrolls, and the one action on the others. */
-export const sessionsListTemplate = (view: SessionsView) => view.status === 'error'
-    ? `<p class="settings-content__text-dim">${i18n.t('sessions.load_error')}</p>`
-    : view.status === 'ready' && view.items.length > 0
-        ? `<div class="sessions-head" aria-hidden="true"><span>${i18n.t('sessions.col_device')}</span><span>${i18n.t('sessions.col_address')}</span><span>${i18n.t('sessions.col_seen')}</span><span></span></div>
-            <div class="sessions-list">${sessionsInOrder(view.items).map(sessionRowTemplate).join('')}</div>
-            ${view.items.some(s => !s.current) ? `<div class="sessions-foot">
-                <app-button variant="primary" data-action="close-other-sessions">${i18n.t('sessions.close_others')}</app-button>
-            </div>` : ''}`
-        : '';
-
-/** The row in My profile: how many sign-ins there are, and the way to the list. The list itself lives in a dialog, so a long one does not stretch the page. */
-const sessionsRow = (view: SessionsView) => rowHtml({
+/** The browsers the account is signed in on, the one in use first. */
+const sessionsPage = (view: SessionsView) => innerPage('account', {
+    icon: 'sessions',
     title: t('sessions.title'),
-    noteId: 'sessions-count',
-    note: view.status === 'error' ? t('sessions.load_error')
-        : view.status === 'ready' ? i18n.t('sessions.count', { count: String(view.items.length) }) : t('general.loading'),
-    ctlHtml: view.status === 'ready' ? `<app-button data-action="open-sessions">${t('sessions.manage')}</app-button>` : '',
-});
+    note: sessionsNote(view),
+    tone: view.status === 'error' ? 'warn' : 'idle',
+    actHtml: view.items.some(s => !s.current) ? `<app-button data-action="close-other-sessions">${esc(t('sessions.close_rest'))}</app-button>` : '',
+}, view.items.length === 0 ? '' : box(t('push.devices'), sessionsInOrder(view.items).map(s => rowHtml({
+    title: deviceName(s.user_agent),
+    // The address keeps its own direction in a page read from right to left.
+    note: `\u2066${s.ip || '—'}\u2069 · ${sessionIsOnline(s) ? t('sessions.online') : i18n.formatDateTime(s.last_seen, { dateStyle: 'medium', timeStyle: 'short' })}`,
+    leadHtml: dotHtml(sessionIsOnline(s) ? 'ok' : 'idle'),
+    ctlHtml: s.current ? `<em class="set-tag">${esc(t('sessions.this_device'))}</em>`
+        : `<app-button data-action="close-session" data-session-id="${s.id}" aria-label="${esc(`${t('sessions.close')}: ${deviceName(s.user_agent)}`)}">${esc(t('sessions.close'))}</app-button>`,
+})).join('')));
 
-const sessionsDialogTemplate = (view: SessionsView) => `
-    <dialog id="sessions-modal" class="dialog-base sessions-dialog">
-        <div class="modal-header">
-            <h3 class="modal-title">${i18n.t('sessions.title')}<span class="modal-count" id="sessions-modal-count">${view.status === 'ready' ? esc(String(view.items.length)) : ''}</span></h3>
-            <button class="modal-close" data-action="close-modal" data-modal="sessions-modal" aria-label="${i18n.t('general.close')}">
-                <svg viewBox="0 0 24 24" style="width: 20px; height: 20px; fill: currentColor;"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-            </button>
-        </div>
-        <div id="sessions-body">${sessionsListTemplate(view)}</div>
-    </dialog>
-`;
+const sessionsNote = (view: SessionsView) => view.status === 'error' ? t('sessions.load_error')
+    : view.status === 'ready' ? i18n.t('sessions.count', { count: String(view.items.length) }) : t('general.loading');
 
 /** One passkey of this account, as the server lists it. */
 export interface PasskeyRow {
@@ -140,23 +133,28 @@ export interface PasskeysView {
 
 export const passkeysIdle: PasskeysView = { status: 'idle', canAdd: false, items: [] };
 
-const passkeysRows = (view: PasskeysView) => {
+const passkeysNote = (view: PasskeysView) => view.status === 'error' ? t('passkey.load_error')
+    : view.status === 'idle' ? t('general.loading')
+        : view.items.length === 0 ? t('passkey.none') : i18n.t('passkey.count', { count: String(view.items.length) });
+
+const passkeysPage = (view: PasskeysView) => {
     const date = (s: string) => i18n.formatDateTime(s, { dateStyle: 'medium' });
-    return rowHtml({
+    return innerPage('account', {
+        icon: 'passkeys',
         title: t('passkey.title'),
-        note: view.status === 'error' ? t('passkey.load_error')
-            : view.status === 'idle' ? t('general.loading')
-                : view.canAdd ? t('passkey.hint') : t('passkey.need_https'),
-        ctlHtml: view.status === 'ready' && view.canAdd
-            ? `<app-button data-action="passkey-add" aria-label="${esc(t('passkey.add'))}">${t('general.add')}</app-button>` : '',
-    }) + view.items.map(p => rowHtml({
+        note: passkeysNote(view),
+        tone: view.status === 'error' ? 'bad' : 'idle',
+        actHtml: view.status === 'error' ? `<app-button data-action="passkeys-retry">${esc(t('general.retry'))}</app-button>`
+            : view.canAdd ? `<app-button variant="filled" data-action="passkey-add" aria-label="${esc(t('passkey.add'))}">${esc(t('general.add'))}</app-button>` : '',
+    }, (view.items.length === 0 ? '' : box(t('push.devices'), view.items.map(p => rowHtml({
         title: p.name,
         note: [
             date(p.created_at) ? i18n.t('passkey.added', { date: date(p.created_at) }) : '',
             p.last_used_at ? i18n.t('passkey.last_used', { date: date(p.last_used_at) }) : t('passkey.never_used'),
         ].filter(Boolean).join(' · '),
         ctlHtml: iconButton('remove', 'passkey-remove', t('action.remove'), `data-passkey-id="${p.id}"`, p.name),
-    })).join('');
+    })).join('')))
+    + (view.status !== 'ready' ? '' : !view.canAdd ? say(t('passkey.need_https')) : view.items.length === 0 ? say(t('passkey.hint')) : ''));
 };
 
 /**
@@ -179,126 +177,100 @@ export const twoFactorIdle: TwoFactorView = {
     status: 'idle', enabled: false, recoveryLeft: 0, step: 'state', secret: '', qr: '', codes: [],
 };
 
-/** What a step of the setup asks for, under the row it belongs to; '' while there is no step under way. */
-const twoFactorStep = (v: TwoFactorView) => {
+const twoFactorNote = (v: TwoFactorView) => v.status === 'error' ? t('two_factor.load_error')
+    : v.status === 'idle' ? t('general.loading') : t(v.enabled ? 'two_factor.on' : 'two_factor.off');
+
+const twoFactorBody = (v: TwoFactorView): string => {
     if (v.step === 'setup') {
-        return `
-            <p>${i18n.t('two_factor.scan')}</p>
+        return box(t('two_factor.turn_on'), padHtml(`<div class="two-factor" data-form="two-factor">
             <div class="two-factor__qr">${v.qr}</div>
-            <div class="settings-content__form-group">
-                <label class="settings-content__label">${i18n.t('two_factor.setup_key')}</label>
-                <div class="settings-content__input-row">
-                    <code class="two-factor__secret" dir="ltr">${esc(formatSecret(v.secret))}</code>
-                    <app-button data-action="tf-copy-key">${i18n.t('two_factor.copy_key')}</app-button>
-                </div>
-            </div>
-            <div class="settings-content__form-group">
-                <label class="settings-content__label" for="tf-enable-code">${i18n.t('two_factor.confirm_code')}</label>
-                <input type="text" id="tf-enable-code" class="settings-content__input two-factor__code" inputmode="numeric"
-                    autocomplete="one-time-code" maxlength="${CODE_MAX_LENGTH}" placeholder="123456" spellcheck="false">
-            </div>
-            <div class="set-fold__end">
-                <app-button data-action="tf-cancel">${i18n.t('general.cancel')}</app-button>
-                <app-button variant="filled" data-action="tf-confirm">${i18n.t('general.confirm')}</app-button>
-            </div>`;
+            <div class="two-factor__steps">
+                ${paragraph(t('two_factor.scan'))}
+                <div class="two-factor__key"><code dir="ltr" aria-label="${esc(t('two_factor.setup_key'))}">${esc(formatSecret(v.secret))}</code>
+                    <app-button data-action="tf-copy-key">${esc(t('two_factor.copy_key'))}</app-button></div>
+                ${fieldHtml({
+            id: 'tf-enable-code', label: t('two_factor.confirm_code'), placeholder: '123456',
+            attrs: `inputmode="numeric" autocomplete="one-time-code" maxlength="${CODE_MAX_LENGTH}"`,
+        })}
+            </div></div>`) + footHtml(`<app-button variant="filled" data-action="tf-confirm">${esc(t('general.confirm'))}</app-button>`,
+            `<app-button data-action="tf-cancel">${esc(t('general.cancel'))}</app-button>`));
     }
     if (v.step === 'codes') {
-        return `
-            <p>${i18n.t('two_factor.codes_warning')}</p>
-            <ul class="two-factor__codes" dir="ltr">${v.codes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
-            <div class="set-fold__end">
-                <app-button data-action="tf-copy-codes">${i18n.t('two_factor.copy')}</app-button>
-                <app-button data-action="tf-download-codes">${i18n.t('two_factor.download')}</app-button>
-                <app-button variant="filled" data-action="tf-done">${i18n.t('two_factor.done')}</app-button>
-            </div>`;
+        return box(t('two_factor.recovery_codes'), padHtml(`${paragraph(t('two_factor.codes_warning'))}
+            <ul class="two-factor__codes" dir="ltr">${v.codes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`)
+            + footHtml(`<app-button variant="filled" data-action="tf-done">${esc(t('two_factor.done'))}</app-button>`,
+                `<span class="set-foot__two"><app-button data-action="tf-copy-codes">${esc(t('two_factor.copy'))}</app-button>
+                <app-button data-action="tf-download-codes">${esc(t('two_factor.download'))}</app-button></span>`));
     }
-    return '';
-};
-
-const twoFactorRows = (v: TwoFactorView) => {
-    const step = twoFactorStep(v);
-    const on = v.status === 'ready' && v.enabled;
-    const resting = v.status === 'ready' && !step;
-    return rowHtml({
-        title: t('two_factor.title'),
-        note: v.status === 'error' ? t('two_factor.load_error')
-            : v.status === 'idle' ? t('general.loading')
-                : on ? t('two_factor.on') : t('two_factor.off_hint'),
-        noteTone: on ? 'ok' : undefined,
-        ctlHtml: !resting ? ''
-            : on ? `<app-button data-action="tf-off" aria-label="${esc(`${t('two_factor.turn_off')}: ${t('two_factor.title')}`)}">${t('two_factor.turn_off')}</app-button>`
-                : `<app-button data-action="tf-start" aria-label="${esc(`${t('two_factor.turn_on')}: ${t('two_factor.title')}`)}">${t('two_factor.turn_on')}</app-button>`,
-        fold: step ? { id: 'two-factor', open: true, html: step } : undefined,
-    }) + (on && resting ? rowHtml({
+    if (v.status !== 'ready') return '';
+    if (!v.enabled) return say(t('two_factor.off_hint'));
+    return box(t('settings.access'), rowHtml({
         title: i18n.t('two_factor.recovery_left', { count: String(v.recoveryLeft) }),
         note: v.recoveryLeft <= 2 ? t('two_factor.recovery_low') : '',
         noteTone: 'bad',
-        ctlHtml: `<app-button data-action="tf-new-codes">${t('two_factor.new_codes')}</app-button>`,
-    }) : '');
+        ctlHtml: `<app-button data-action="tf-new-codes">${esc(t('two_factor.new_codes'))}</app-button>`,
+    }) + rowHtml({
+        title: t('two_factor.turn_off'),
+        note: t('two_factor.off_after'),
+        ctlHtml: `<app-button class="is-red" data-action="tf-off">${esc(t('two_factor.turn_off'))}</app-button>`,
+    }));
 };
 
-/** A field of a form that opened under its row. */
-const field = (id: string, label: string, attrs: string, password = false) => `
-                <div class="set-field">
-                    <label class="settings-content__label" for="${id}">${esc(label)}</label>
-                    ${password ? `<div class="pw-wrap"><input type="password" id="${id}" class="settings-content__input" ${attrs}>${pwToggle()}</div>`
-        : `<input type="text" id="${id}" class="settings-content__input" ${attrs}>`}
-                </div>`;
+const twoFactorPage = (v: TwoFactorView) => innerPage('account', {
+    icon: 'twoFactor',
+    title: t('two_factor.title'),
+    note: twoFactorNote(v),
+    tone: v.status === 'error' ? 'warn' : v.status === 'ready' && v.enabled ? 'ok' : 'idle',
+    actHtml: v.status === 'ready' && !v.enabled && v.step === 'state'
+        ? `<app-button variant="filled" data-action="tf-start">${esc(t('two_factor.turn_on'))}</app-button>` : '',
+}, twoFactorBody(v));
 
-const changeButton = (id: string, open: boolean, about: string) =>
-    foldButton(id, open, { open: t('action.change'), close: t('general.close'), about });
-
-/** Which rows are open: kept by the page, because it is drawn again on every save. */
-export type OpenFolds = ReadonlySet<string>;
-const NONE_OPEN: OpenFolds = new Set();
+const accountPages = (page: string, user: User, sessions: SessionsView, twoFactor: TwoFactorView, passkeys: PasskeysView): string => {
+    switch (page) {
+        case 'user': return innerPage('account', { icon: 'user', title: t('auth.username'), note: user.username },
+            box(t('settings.change_name'), oneField('username', fieldHtml({ id: 'username-input', label: t('auth.username'), value: user.username }),
+                `<app-button variant="filled" data-action="update-username">${esc(t('settings.save_username'))}</app-button>`, t('settings.username_relogin_hint'))));
+        case 'label': return innerPage('account', { icon: 'label', title: t('users.label'), note: user.label || t('users.label_none') },
+            box(t('users.change_label'), oneField('label', fieldHtml({
+                id: 'own-label-input', label: t('users.label'), value: user.label, placeholder: t('users.label_placeholder'), attrs: `maxlength="${MAX_LABEL}" autocomplete="off"`,
+            }), `<app-button variant="filled" data-action="save-own-label">${esc(t('users.save_label'))}</app-button>`, t('users.label_own_hint'))));
+        case 'pass': return innerPage('account', { icon: 'password', title: t('auth.password'), note: t('settings.password_state') },
+            box(t('settings.change_password'), `<div data-form="password">${padHtml(`<div class="set-fields set-fields--three">
+                ${passwordField({ id: 'current-password', label: t('settings.current_password'), attrs: 'autocomplete="current-password"' })}
+                ${passwordField({ id: 'new-password', label: t('settings.new_password'), attrs: 'autocomplete="new-password"' })}
+                ${passwordField({ id: 'confirm-password', label: t('settings.confirm_password'), attrs: 'autocomplete="new-password"' })}</div>
+                ${paragraph(t('settings.password_relogin_hint'))}`)}${footHtml(`<app-button variant="filled" data-action="update-password">${esc(t('settings.change_password'))}</app-button>`)}</div>`));
+        case 'two': return twoFactorPage(twoFactor);
+        case 'keys': return passkeysPage(passkeys);
+        default: return sessionsPage(sessions);
+    }
+};
 
 export const accountTemplate = (user: User, sessions: SessionsView = { status: 'idle', items: [] }, twoFactor: TwoFactorView = twoFactorIdle,
-    passkeys: PasskeysView = passkeysIdle, folds: OpenFolds = NONE_OPEN) => {
+    passkeys: PasskeysView = passkeysIdle, page = '') => {
+    if (page) return accountPages(page, user, sessions, twoFactor, passkeys);
     const name = user.username || t('settings.default_user');
-    const picture = safeImageSrc(user.avatar_url || '');
     const own = roleOrLabel(user.label, roleText(user.role));
     return pageHtml({
         section: 'account',
         title: name,
-        note: sessions.status === 'ready' ? `${own} · ${i18n.t('sessions.count', { count: String(sessions.items.length) })}` : own,
+        note: sessions.status === 'ready' ? `${own} · ${sessionsNote(sessions)}` : own,
         tone: 'ok',
-        figureHtml: picture
-            ? `<img class="set-head__photo" src="${picture}" alt="">`
-            : `<span class="set-head__initials" aria-hidden="true">${esc(user.initials || '??')}</span>`,
+        figureHtml: `<img class="set-head__photo" src="${safeImageSrc(user.avatar_url || '') || DEFAULT_AVATAR}" alt="">`,
         actHtml: `<input type="file" id="avatar-upload" hidden accept="image/*" data-change="avatar">
                 <app-button data-action="click-file" data-file="avatar-upload">${t('action.change_image')}</app-button>`,
-    }, box(t('users.step_account'), rowHtml({
-        title: t('auth.username'),
-        note: name,
-        ctlHtml: changeButton('username', folds.has('username'), t('auth.username')),
-        fold: {
-            id: 'username', open: folds.has('username'), html: `<div class="set-form">${field('username-input', t('auth.username'), `value="${esc(user.username || '')}" autocomplete="off"`)}
-                <app-button variant="filled" data-action="update-username">${t('settings.save_username')}</app-button></div>
-                <p>${esc(t('settings.username_relogin_hint'))}</p>`,
-        },
-    }) + (user.is_admin ? rowHtml({
-        title: t('users.label'),
-        note: user.label || t('users.label_own_hint'),
-        ctlHtml: changeButton('label', folds.has('label'), t('users.label')),
-        fold: {
-            id: 'label', open: folds.has('label'), html: `<div class="set-form">${field('own-label-input', t('users.label'), `maxlength="${MAX_LABEL}" value="${esc(user.label || '')}" placeholder="${esc(t('users.label_placeholder'))}" autocomplete="off"`)}
-                <app-button variant="filled" data-action="save-own-label">${t('users.save_label')}</app-button></div>
-                ${user.label ? `<p>${esc(t('users.label_own_hint'))}</p>` : ''}`,
-        },
-    }) : ''))
-    + box(t('settings.access'), rowHtml({
-        title: t('settings.system_password'),
-        note: t('settings.password_state'),
-        ctlHtml: changeButton('password', folds.has('password'), t('settings.system_password')),
-        fold: {
-            id: 'password', open: folds.has('password'), html: `<div class="set-form set-form--three">
-                ${field('current-password', t('settings.current_password'), 'autocomplete="current-password"', true)}
-                ${field('new-password', t('settings.new_password'), 'autocomplete="new-password"', true)}
-                ${field('confirm-password', t('settings.confirm_password'), 'autocomplete="new-password"', true)}</div>
-                <div class="set-fold__end"><app-button variant="filled" data-action="update-password">${t('settings.change_password')}</app-button></div>`,
-        },
-    }) + twoFactorRows(twoFactor) + passkeysRows(passkeys) + sessionsRow(sessions)))
-    + sessionsDialogTemplate(sessions);
+    }, box(t('users.step_account'), rowHtml({ title: t('auth.username'), note: name, icon: 'user', to: 'account/user' })
+        + (user.is_admin ? rowHtml({ title: t('users.label'), note: user.label || t('users.label_none'), icon: 'label', to: 'account/label' }) : ''))
+    + box(t('settings.access'), rowHtml({ title: t('auth.password'), note: t('settings.password_state'), icon: 'password', to: 'account/pass' })
+        + rowHtml({
+            title: t('two_factor.title'),
+            note: twoFactor.status === 'ready' && twoFactor.enabled
+                ? `${t('two_factor.on')} · ${i18n.t('two_factor.recovery_left', { count: String(twoFactor.recoveryLeft) })}` : twoFactorNote(twoFactor),
+            noteTone: twoFactor.status !== 'ready' || !twoFactor.enabled ? undefined : twoFactor.recoveryLeft <= 2 ? 'bad' : 'ok',
+            icon: 'twoFactor', to: 'account/two',
+        })
+        + rowHtml({ title: t('passkey.title'), note: passkeysNote(passkeys), noteTone: passkeys.status === 'error' ? 'bad' : undefined, icon: 'passkeys', to: 'account/keys' })
+        + rowHtml({ title: t('sessions.title'), note: sessionsNote(sessions), icon: 'sessions', to: 'account/ses' })));
 };
 
 /** The accents Lastboard offers, by the name they are kept under. */
@@ -330,40 +302,43 @@ const themeChoice = (theme: ThemeName, chosen: ThemeName) => `
 
 // Look & Feel: everything that changes how the dashboard looks (theme, accent, background). Language and units
 // are in Personalization, with the rest of the per-panel preferences.
-export const themeTemplate = (prefs: Prefs) => {
+export const themeTemplate = (prefs: Prefs, page = '') => {
     const theme: ThemeName = prefs.theme === 'light' || prefs.theme === 'system' ? prefs.theme : 'dark';
     const accent = accentName(prefs.accent_color);
     const own = accent ? '' : prefs.accent_color;
     const background = safeImageSrc(prefs.dashboard_background || '');
+    const picture = background ? t('settings.background_set') : t('settings.background_none');
+    if (page) {
+        return innerPage('theme', {
+            icon: 'picture', title: t('settings.dashboard_background'), note: picture,
+            actHtml: `<input type="file" id="background-upload" hidden accept="image/*" data-change="background">
+                <app-button variant="filled" data-action="click-file" data-file="background-upload">${esc(t(background ? 'action.change_image' : 'action.choose_image'))}</app-button>`,
+        }, background ? box(t('settings.image'), padHtml(`<img class="set-shot" src="${background}" alt="">`)
+            + footHtml('', `<app-button class="is-red" data-action="remove-background">${esc(t('settings.remove_background'))}</app-button>`))
+            : say(t('settings.background_hint')));
+    }
+    const accentText = accent ? t(`accent.${accent}`) : own.toUpperCase();
     return pageHtml({
         section: 'theme',
         title: `${t('settings.theme')}: ${t(THEME_LABEL[theme])}`,
-        note: `${t('settings.studio_accent')}: ${accent ? t(`accent.${accent}`) : own.toUpperCase()}`,
+        note: `${t('settings.studio_accent')}: ${accentText}`,
         tone: 'accent',
     }, box(t('settings.theme'), `<div class="theme-picks" role="group" aria-label="${esc(t('settings.theme'))}">${(['light', 'dark', 'system'] as const).map(x => themeChoice(x, theme)).join('')}
             </div>`)
-    + box(t('settings.studio_accent'), `<div class="accents" role="group" aria-label="${esc(t('settings.studio_accent'))}">
+    + box(t('settings.colour_background'), rowHtml({
+        title: t('settings.studio_accent'), note: accentText, icon: 'accent',
+        ctlHtml: `<div class="accents" role="group" aria-label="${esc(t('settings.studio_accent'))}">
                 ${Object.entries(ACCENTS).map(([name, colour]) => `
                 <button type="button" class="settings-content__color-swatch ${accent === name ? 'settings-content__color-swatch--active' : ''}"
                         style="background-color: ${colour}" aria-pressed="${accent === name}" title="${esc(t(`accent.${name}`))}"
                         aria-label="${esc(t(`accent.${name}`))}" data-action="set-accent" data-color="${name}"></button>`).join('')}
-                <span class="accents__line" aria-hidden="true"></span>
                 <div class="settings-content__color-swatch settings-content__color-swatch--custom ${own ? 'settings-content__color-swatch--active' : ''}"
-                     ${own ? `style="background-color: ${esc(own)}"` : ''}>
+                     ${own ? `style="background-color: ${esc(own)}"` : ''} title="${esc(t('widget.look.other_colour'))}">
                      <app-color-picker class="settings-content__swatch-picker" trigger-opacity="0" value="${esc(own || ACCENTS[accent!]!)}"
                             aria-label="${esc(t('widget.look.other_colour'))}" data-change="accent-picker"></app-color-picker>
                 </div>
-                <span class="accents__other" aria-hidden="true">${esc(t('widget.look.other_colour'))}</span>
-            </div>`)
-    + box(t('settings.dashboard_background'), rowHtml({
-        title: background ? t('settings.background_set') : t('settings.background_none'),
-        note: t('settings.background_size_hint'),
-        leadHtml: background ? `<img class="set-thumb" src="${background}" alt="">`
-            : '<span class="set-thumb set-thumb--none" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span>',
-        ctlHtml: `<input type="file" id="background-upload" hidden accept="image/*" data-change="background">
-                <app-button data-action="click-file" data-file="background-upload">${background ? t('action.change_image') : t('action.choose_image')}</app-button>
-                ${background ? iconButton('remove', 'remove-background', t('settings.remove_background')) : ''}`,
-    })));
+            </div>`,
+    }) + rowHtml({ title: t('settings.dashboard_background'), note: picture, icon: 'picture', to: 'theme/bg' })));
 };
 
 export const MIN_COLUMNS = 3;
@@ -407,16 +382,27 @@ const gridControl = (stored: unknown) => {
             </div>`;
 };
 
-/** What the head of Personalization says: the language, the units and how many columns. The slider rewrites it as it moves. */
-export const personalizationNote = (prefs: Prefs, columns: number | string): string => [
+/** What the head of Personalization says: the language, the units and how many columns. */
+const personalizationNote = (prefs: Prefs, columns: number): string => [
     i18n.getAvailableLocales().find(l => l.code === prefs.language)?.name ?? '',
     t(prefs.unit_system === 'imperial' ? 'settings.unit_imperial' : 'settings.unit_metric'),
     `${t('settings.grid_columns')}: ${columns}`,
 ].filter(Boolean).join(' · ');
 
-export const personalizationTemplate = (prefs: Prefs) => {
+export const personalizationTemplate = (prefs: Prefs, page = '') => {
     const logo = safeImageSrc(prefs.project_logo || '');
     const name = prefs.project_name || 'Lastboard';
+    const columns = `${t('settings.grid_columns')}: ${boardColumns(prefs.grid_columns)}`;
+    if (page === 'name') {
+        return innerPage('personalization', { icon: 'name', title: t('settings.panel_name'), note: name },
+            box(t('settings.change_name'), oneField('panel-name', fieldHtml({ id: 'project-name-input', label: t('settings.panel_name'), value: name, placeholder: t('app.title') }),
+                `<app-button variant="filled" data-action="save-panel-name">${esc(t('settings.save_username'))}</app-button>`, t('settings.panel_name_desc'))));
+    }
+    if (page) {
+        return innerPage('personalization', { icon: 'columns', title: t('settings.grid_layout'), note: columns },
+            box(t('settings.grid_columns'), `<div class="set-box__in">${gridControl(prefs.grid_columns)}
+                ${paragraph(t('settings.density_desc'))}</div>`));
+    }
     return pageHtml({
         section: 'personalization',
         title: name,
@@ -425,19 +411,10 @@ export const personalizationTemplate = (prefs: Prefs) => {
         figureHtml: logo ? `<img class="set-head__logo" src="${logo}" alt="">` : markHtml(),
         actHtml: `<app-button data-action="open-logo-picker">${t('action.change_logo')}</app-button>
                 ${logo ? iconButton('remove', 'remove-logo', t('action.remove'), '', t('settings.project_logo')) : ''}`,
-    }, box(t('settings.panel'), rowHtml({
-        title: t('settings.panel_name'),
-        note: t('settings.panel_name_desc'),
-        ctlHtml: `<input type="text" id="project-name-input" class="settings-content__input" value="${esc(name)}"
-                           placeholder="${esc(t('app.title'))}" aria-label="${esc(t('settings.panel_name'))}" data-change="project-name">`,
-    }) + rowHtml({
-        title: t('settings.language'),
-        ctlHtml: `<app-select id="language-select" value="${esc(prefs.language)}"></app-select>`,
-    }) + rowHtml({
-        title: t('settings.unit_system'),
-        ctlHtml: `<app-select id="unit-system-select" value="${esc(prefs.unit_system || 'metric')}"></app-select>`,
-    })) + box(t('settings.grid_layout'), `<div class="set-box__in">${gridControl(prefs.grid_columns)}
-                <p class="settings-content__text-dim">${esc(t('settings.density_desc'))}</p></div>`));
+    }, box(t('settings.panel'), rowHtml({ title: t('settings.panel_name'), note: name, icon: 'name', to: 'personalization/name' })
+        + rowHtml({ title: t('settings.language'), icon: 'language', ctlHtml: `<app-select id="language-select" value="${esc(prefs.language)}"></app-select>` })
+        + rowHtml({ title: t('settings.unit_system'), icon: 'units', ctlHtml: `<app-select id="unit-system-select" value="${esc(prefs.unit_system || 'metric')}"></app-select>` }))
+    + box(t('settings.board'), rowHtml({ title: t('settings.grid_layout'), note: columns, icon: 'columns', to: 'personalization/grid' })));
 };
 
 /** An account other than one's own, as the server lists it. */
@@ -456,11 +433,31 @@ export type UsersStatus = 'idle' | 'ready' | 'error';
 const isAdminRole = (role?: string) => role?.toLowerCase() === 'admin';
 
 const userAvatar = (username: string, picture?: string) =>
-    `<app-avatar class="set-avatar" initials="${esc(username.substring(0, 2).toUpperCase())}" src="${safeImageSrc(picture || '')}" alt="${esc(username)}"></app-avatar>`;
+    `<app-avatar class="set-avatar" src="${safeImageSrc(picture || '')}" alt="${esc(username)}"></app-avatar>`;
+
+/** The page of an account that is open, its fields as they are typed and its permissions as they are chosen. */
+export interface UserForm {
+    user: UserRow | null;
+    draft: UserDraft;
+    profile: ProfileName;
+    grants: Grants;
+    perms: boolean;
+}
+
+const profileText = (u: UserRow) => isAdminRole(u.role) || !u.profile ? roleText(u.role) : t(`users.profile.${u.profile}`);
+
+const userPage = ({ user, draft, profile, grants, perms }: UserForm) => {
+    const title = user?.username ?? t('action.add_user');
+    if (perms) return innerPage('users', { icon: 'permissions', title: t('users.permissions'), note: profileNote(t, profile) }, userPermsPageHtml(t, grants), title);
+    return innerPage('users', user ? { title, note: profileText(user), figureHtml: `<img class="set-head__photo" src="${safeImageSrc(user.avatar_url || '') || DEFAULT_AVATAR}" alt="">` }
+        : { title, icon: 'user' }, userPageHtml(t, {
+        path: `users/${user?.id ?? 'new'}`, isNew: !user, isAdmin: isAdminRole(user?.role), twoFactor: !!user?.two_factor, draft, profile,
+    }, pwToggle()));
+};
 
 /** The server lists everyone but whoever asks, so the account that is looking is put first here. */
-export const usersTemplate = (users: UserRow[], me: User, status: UsersStatus = 'ready') => {
-    const profileText = (u: UserRow) => isAdminRole(u.role) ? roleText(u.role) : u.profile ? t(`users.profile.${u.profile}`) : roleText(u.role);
+export const usersTemplate = (users: UserRow[], me: User, status: UsersStatus = 'ready', form: UserForm | null = null) => {
+    if (form) return userPage(form);
     const tag = (text: string) => `<em class="set-tag">${esc(text)}</em>`;
     const kinds = new Map<string, number>();
     for (const kind of [roleText(me.role), ...users.map(profileText)]) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
@@ -472,43 +469,55 @@ export const usersTemplate = (users: UserRow[], me: User, status: UsersStatus = 
             : !ready ? t('general.loading')
                 : users.length === 0 ? t('settings.no_users') : [...kinds].map(([kind, n]) => `${kind}: ${n}`).join(' · '),
         tone: status === 'error' ? 'warn' : 'idle',
-        actHtml: `<app-button variant="filled" data-action="open-add-user">${t('action.add_user')}</app-button>`,
+        actHtml: `<app-button variant="filled" data-to="users/new">${t('action.add_user')}</app-button>`,
     }, !ready ? '' : box(t('settings.users'), rowHtml({
         title: me.username || '',
         afterTitleHtml: tag(t('users.you')),
         note: roleOrLabel(me.label, roleText(me.role)),
         leadHtml: userAvatar(me.username || '', me.avatar_url),
+        to: 'account',
     }) + users.map(u => rowHtml({
         title: u.username,
         afterTitleHtml: (u.label ? tag(u.label) : '') + (u.two_factor ? tag(t('two_factor.tag')) : ''),
         note: profileText(u),
         leadHtml: userAvatar(u.username, u.avatar_url),
-        ctlHtml: (isAdminRole(u.role) ? '' : iconButton('edit', 'edit-user', t('general.edit'), `data-user-id="${u.id}"`, u.username))
-            + iconButton('remove', 'delete-user', t('general.delete'), `data-user-id="${u.id}"`, u.username),
-    })).join(''))) + userDialogTemplate(t, pwToggle());
+        to: `users/${u.id}`,
+    })).join('')));
 };
 
 /**
  * The wording of the alerts: four texts an account may write for itself. Empty means the translated
  * default, which the field shows as its placeholder so there is always something to start from.
  */
-const alertTextsRow = (texts: Record<string, unknown>, open: boolean) => {
-    const own = ALERT_TEXT_FIELDS.some(f => String(texts[f.key] ?? '') !== '');
-    return rowHtml({
-        title: t('settings.alert_texts'),
-        note: own ? t('settings.alert_texts_own') : t('settings.alert_texts_default'),
-        ctlHtml: changeButton('alert-texts', open, t('settings.alert_texts')),
-        fold: {
-            id: 'alert-texts', open, html: `<p>${esc(t('settings.alert_texts_desc'))}</p>
-                    ${ALERT_TEXT_FIELDS.map(f => `
-                    <div class="set-field">
-                        <label class="settings-content__label" for="${f.key}">${esc(t(f.label))}</label>
-                        <input type="text" id="${f.key}" class="settings-content__input" data-change="alert-text" data-text-key="${f.key}" maxlength="200" value="${esc(String(texts[f.key] ?? ''))}" placeholder="${esc(t(f.fallback))}" spellcheck="false">
-                    </div>`).join('')}
-                    <p>${esc(t('settings.alert_texts_markers'))} ${ALERT_MARKERS.map(m => `<code>{${m}}</code>`).join(' ')}</p>
-                    <div class="set-fold__end"><app-button data-action="alert-texts-reset">${esc(t('settings.alert_texts_reset'))}</app-button></div>`,
-        },
-    });
+const alertTextsNote = (texts: Record<string, unknown>) =>
+    t(ALERT_TEXT_FIELDS.some(f => String(texts[f.key] ?? '') !== '') ? 'settings.alert_texts_own' : 'settings.alert_texts_default');
+
+const alertTextsPage = (texts: Record<string, unknown>) => innerPage('notifications', {
+    icon: 'text', title: t('settings.alert_texts'), note: alertTextsNote(texts),
+    actHtml: `<app-button data-action="alert-texts-reset">${esc(t('settings.alert_texts_reset'))}</app-button>`,
+}, box(t('settings.your_texts'), padHtml(`<div class="set-fields">${ALERT_TEXT_FIELDS.map(f => fieldHtml({
+    id: f.key, label: t(f.label), value: String(texts[f.key] ?? ''), placeholder: t(f.fallback),
+    attrs: `data-change="alert-text" data-text-key="${f.key}" maxlength="200" autocomplete="off"`,
+})).join('')}</div>${paragraph(t('settings.alert_texts_desc'))}
+                <p>${esc(t('settings.alert_texts_markers'))} ${ALERT_MARKERS.map(m => `<code>{${m}}</code>`).join(' ')}</p>`)));
+
+const certificateNote = (v: NotificationsView) => v.certWarnOn ? i18n.t('settings.cert_warn_note', { count: String(v.certWarnDays) }) : t('notify.off');
+
+const certificatePage = (v: NotificationsView) => {
+    const days = t('settings.days_ahead');
+    return innerPage('notifications', { icon: 'certificate', title: t('settings.cert_warn'), note: certificateNote(v), tone: v.certWarnOn ? 'ok' : 'idle' },
+        box(t('settings.alerts'), rowHtml({
+            title: t('settings.cert_warn'),
+            ctlHtml: switchHtml('cert-toggle', v.certWarnOn, t('settings.cert_warn'), 'id="cert-warn-toggle"'),
+        }) + rowHtml({
+            title: days,
+            note: t('settings.cert_warn_days_desc'),
+            ctlHtml: `<div class="stepper${v.certWarnOn ? '' : ' is-off'}" role="group" aria-label="${esc(days)}">
+                            <button type="button" class="stepper__b" data-action="cert-days-down" aria-label="${esc(days)} −1" ${v.certWarnOn ? '' : 'disabled'}>−</button>
+                            <input type="number" id="cert-warn-days" class="stepper__n" min="1" max="90" step="1" inputmode="numeric" data-change="cert-days" value="${v.certWarnDays}" aria-label="${esc(days)}" ${v.certWarnOn ? '' : 'disabled'}>
+                            <button type="button" class="stepper__b" data-action="cert-days-up" aria-label="${esc(days)} +1" ${v.certWarnOn ? '' : 'disabled'}>+</button>
+                        </div>`,
+        })));
 };
 
 /**
@@ -519,32 +528,33 @@ const alertTextsRow = (texts: Record<string, unknown>, open: boolean) => {
  * maker's push service (Google, Apple, Mozilla or Microsoft), which cannot read it but learns that a
  * device was notified. Saying so after the fact would not be saying it.
  */
-const pushBox = (push: PushView | undefined, howOpen: boolean) => {
+const pushDevices = (push: PushView | undefined) => {
     const p = push ?? { support: 'unsupported' as const, devices: [], thisDevice: null, busy: false };
-    const here = p.thisDevice !== null;
+    const here = p.devices.find(d => d.id === p.thisDevice);
     const refused = p.support === 'needs-install' ? 'push.needs_install'
         : p.support === 'unsupported' ? 'push.unsupported'
-            : p.support === 'denied' && !here ? 'push.denied' : '';
-    // What it is and who sees it stands open beside the button that turns it on; anywhere else it is a press away.
-    const offered = !refused && !here;
-    return box(t('push.this_device'), rowHtml({
-        title: t('settings.notify_push'),
-        note: refused ? t(refused) : here ? t('push.this_device_on') : t('push.this_device_off'),
-        noteTone: here ? 'ok' : undefined,
-        ctlHtml: (offered ? '' : foldButton('push', howOpen, { open: t('push.how'), close: t('general.close'), about: t('settings.notify_push') }))
-            + (refused ? '' : `<app-button ${here ? '' : 'variant="primary" '}data-action="${here ? 'push-disable' : 'push-enable'}" ${p.busy ? 'disabled' : ''}>${esc(here ? t('push.disable') : t('push.enable'))}</app-button>`),
-        fold: { id: 'push', open: offered || howOpen, html: `<p>${esc(t('push.desc'))}</p><p>${esc(t('push.privacy'))}</p>` },
-    })) + (p.devices.length > 0 ? box(t('push.devices'), p.devices.map(d => rowHtml({
+            : p.support === 'denied' && p.thisDevice === null ? 'push.denied' : '';
+    const busy = p.busy ? 'disabled' : '';
+    const delivered = (d: PushView['devices'][number]) => d.last_ok_at
+        ? i18n.t('push.last_delivered', { date: i18n.formatDateTime(unixToDate(d.last_ok_at), { dateStyle: 'medium', timeStyle: 'short' }) }) : t('push.never_delivered');
+    return box(t('push.devices'), rowHtml({
+        title: here?.label ?? t('push.this_device'),
+        afterTitleHtml: here ? `<em class="set-tag">${esc(t('push.this_device'))}</em>` : '',
+        note: here ? delivered(here) : refused ? t(refused) : t(p.thisDevice !== null ? 'push.this_device_on' : 'push.this_device_off'),
+        ctlHtml: p.thisDevice !== null ? `<app-button data-action="push-disable" ${busy}>${esc(t('push.disable'))}</app-button>`
+            : refused ? '' : `<app-button variant="filled" data-action="push-enable" ${busy}>${esc(t('push.enable'))}</app-button>`,
+    }) + p.devices.filter(d => d.id !== p.thisDevice).map(d => rowHtml({
         title: d.label,
-        afterTitleHtml: d.id === p.thisDevice ? `<em class="set-tag">${esc(t('push.this_device'))}</em>` : '',
-        note: d.last_ok_at ? i18n.t('push.last_delivered', { date: i18n.formatDateTime(unixToDate(d.last_ok_at), { dateStyle: 'medium', timeStyle: 'short' }) }) : t('push.never_delivered'),
-        ctlHtml: iconButton('remove', 'push-remove', t('action.remove'), `data-push-id="${d.id}" ${p.busy ? 'disabled' : ''}`, d.label),
-    })).join('')) : '');
+        note: delivered(d),
+        ctlHtml: iconButton('remove', 'push-remove', t('action.remove'), `data-push-id="${d.id}" ${busy}`, d.label),
+    })).join('')) + say(t('push.desc')) + say(t('push.privacy'));
 };
 
 /** A page whose settings the server has not given yet, or could not: its head says so and nothing else is drawn. */
-const waitingPage = (section: Section, title: string, failure: string) =>
-    pageHtml({ section, title, note: failure || t('general.loading'), tone: failure ? 'warn' : 'idle' });
+const waitingPage = (section: Section, title: string, failure: string, page = '') => {
+    const head = { title, note: failure || t('general.loading'), tone: failure ? 'warn' as const : 'idle' as const };
+    return page ? innerPage(section, head, '') : pageHtml({ section, ...head });
+};
 
 /** How the monitored services stand, for the head of Monitoring; `idle` until the server has said. */
 export interface ServicesView {
@@ -572,10 +582,15 @@ const monitoringHead = (on24: boolean, s: ServicesView): Pick<Head, 'title' | 'n
 
 export const monitoringTemplate = (monitoring: {
     mode: string; interval_sec: number;
-}, loaded: boolean, failed: boolean, services: ServicesView = servicesIdle) => {
+}, loaded: boolean, failed: boolean, services: ServicesView = servicesIdle, page = '') => {
     // Until the server has answered there is nothing true to draw: a switch flipped over a guess would save the
     // guess over the real configuration.
-    if (!loaded) return waitingPage('monitoring', t('settings.monitoring'), failed ? t('settings.monitoring_unavailable') : '');
+    if (!loaded) return waitingPage('monitoring', t('settings.monitoring'), failed ? t('settings.monitoring_unavailable') : '', page);
+    if (page) {
+        return innerPage('monitoring', { icon: 'erase', title: t('monitor.clear_all'), note: t('general.no_undo'), tone: 'warn' },
+            box(t('proxmoxpage.history'), padHtml(paragraph(t('settings.monitoring_clear_desc')))
+                + footHtml(`<app-button class="is-red" data-action="clear-monitor-data">${esc(t('monitor.clear_data'))}</app-button>`)));
+    }
     const on24 = monitoring.mode === 'background';
     return pageHtml({
         section: 'monitoring',
@@ -584,15 +599,13 @@ export const monitoringTemplate = (monitoring: {
     }, box(t('settings.watching'), rowHtml({
         title: t('settings.monitoring_mode'),
         note: t('settings.monitoring_mode_desc'),
+        icon: 'pulse',
         ctlHtml: switchHtml('monitoring-toggle', on24, t('settings.monitoring_mode'), 'id="monitoring-toggle"'),
     }) + (on24 ? rowHtml({
         title: t('settings.monitoring_interval'),
+        icon: 'clock',
         ctlHtml: `<app-select id="monitoring-interval" value="${monitoring.interval_sec}"></app-select>`,
-    }) : '')) + box(t('proxmoxpage.history'), rowHtml({
-        title: t('monitor.clear_all'),
-        note: t('settings.monitoring_clear_desc'),
-        ctlHtml: `<app-button class="is-red" data-action="clear-monitor-data">${t('monitor.clear_data')}</app-button>`,
-    })));
+    }) : '')) + box(t('proxmoxpage.history'), rowHtml({ title: t('monitor.clear_all'), note: t('settings.history_all'), icon: 'erase', to: 'monitoring/clear' })));
 };
 
 export interface NotificationsView {
@@ -608,42 +621,45 @@ export interface NotificationsView {
     /** The account is warned of certificates at all. */
     certWarnOn: boolean;
     push: PushView | undefined;
-    folds: OpenFolds;
-    /** The account's own wording, for the fold of advanced texts. */
+    /** The account's own wording. */
     texts: Record<string, unknown>;
+    /** Only the administrator can update the server, so only they are offered the notice of a new version. */
+    admin: boolean;
 }
 
-/**
- * Where alerts go. One card with the list of channels, each on its own switch, and the window that adds or
- * edits one; push, when it is in the list, brings the browsers it reaches; and the settings every channel
- * shares (the failures before an alert, and the wording) come last, the wording folded away.
- */
-export const notificationsTemplate = (v: NotificationsView) => {
-    if (!v.loaded) return waitingPage('notifications', t('settings.notifications'), v.failed ? t('settings.monitoring_unavailable') : '');
+/** Where alerts go: the channels, each on its own switch and with a page of its own, and what they all share. */
+export const notificationsTemplate = (v: NotificationsView, page = '') => {
+    if (!v.loaded) return waitingPage('notifications', t('settings.notifications'), v.failed ? t('settings.monitoring_unavailable') : '', page);
     const words = (key: string, params?: Record<string, string>) => i18n.t(key, params);
     const ctx = {
         devices: v.push ? v.push.devices.length : null,
         when: (s: number) => i18n.formatAgo(s * 1000),
     };
+    if (page === 'cert') return certificatePage(v);
+    if (page === 'texts') return alertTextsPage(v.texts);
+    if (page) {
+        const c = v.channels.find(x => x.id === page) ?? null;
+        const note = c ? channelNote(c, words, ctx) : null;
+        return innerPage('notifications', {
+            icon: c?.type === 'push' ? 'phone' : 'text',
+            title: c ? channelTitle(c, words) : t('notify.add'),
+            note: note?.text,
+            tone: note?.tone === 'up' ? 'ok' : note?.tone === 'bad' ? 'bad' : 'idle',
+            actHtml: `<app-button data-action="test-channel">${esc(t('settings.notify_test_btn'))}</app-button>`,
+        }, c?.type === 'push' ? pushChannelHtml(c, pushDevices(v.push), v.admin, words) : channelFormHtml(c, v.admin, words));
+    }
     const view = { channels: v.channels, max: v.max, monitoringOn: v.monitoringOn };
-    const days = t('settings.cert_warn_days');
     return pageHtml({ section: 'notifications', ...channelsHead(view, words, ctx) },
-        box(t('settings.channels'), channelsRowsHtml(view, words, ctx))
-        + (hasPush(v.channels) ? pushBox(v.push, v.folds.has('push')) : '')
+        (v.channels.length > 0 || !v.monitoringOn ? box(t('settings.channels'), channelsRowsHtml(view, words, ctx)) : say(t('notify.desc')))
         + (v.channels.length > 0 ? box(t('settings.alerts'), rowHtml({
             title: t('settings.fail_threshold'),
             note: t('settings.fail_threshold_desc'),
+            icon: 'failures',
             ctlHtml: `<app-select class="is-short" id="fail-threshold" value="${v.failThreshold}"></app-select>`,
         }) + rowHtml({
-            title: days,
-            note: t('settings.cert_warn_days_desc'),
-            ctlHtml: `<div class="stepper${v.certWarnOn ? '' : ' is-off'}" role="group" aria-label="${esc(days)}">
-                            <button type="button" class="stepper__b" data-action="cert-days-down" aria-label="${esc(days)} −1" ${v.certWarnOn ? '' : 'disabled'}>−</button>
-                            <input type="number" id="cert-warn-days" class="stepper__n" min="1" max="90" step="1" inputmode="numeric" data-change="cert-days" value="${v.certWarnDays}" aria-label="${esc(days)}" ${v.certWarnOn ? '' : 'disabled'}>
-                            <button type="button" class="stepper__b" data-action="cert-days-up" aria-label="${esc(days)} +1" ${v.certWarnOn ? '' : 'disabled'}>+</button>
-                        </div>${switchHtml('cert-toggle', v.certWarnOn, days, 'id="cert-warn-toggle"')}`,
-        }) + alertTextsRow(v.texts, v.folds.has('alert-texts'))) : ''))
-        + channelModalHtml(words);
+            title: t('settings.cert_warn'), note: certificateNote(v), icon: 'certificate', to: 'notifications/cert',
+            ctlHtml: switchHtml('cert-toggle', v.certWarnOn, t('settings.cert_warn'), 'id="cert-warn-toggle"'),
+        }) + rowHtml({ title: t('settings.alert_texts'), note: alertTextsNote(v.texts), icon: 'text', to: 'notifications/texts' })) : ''));
 };
 
 /**
@@ -668,14 +684,6 @@ export type PxHostStatus = {
     nodes?: number; guests?: number; power?: boolean; key?: string;
 };
 
-/**
- * The hypervisors, as a list.
- *
- * They were a card each, with every field on screen at once, which turned four
- * connections into a page nobody could see the end of. This is the shape the
- * user list already uses here: a row you can read at a glance, and a dialog for
- * the moment you actually want to type.
- */
 type RowState = { dot: 'ok' | 'bad' | 'off' | 'idle'; note: string };
 
 /** How a list of hosts stands: who does not answer, or that all of them do. Nothing is claimed while one is being asked. */
@@ -686,7 +694,7 @@ const hostsHead = (rows: Array<RowState & { name: string }>, asking: string, off
     return rows.some(r => r.dot === 'idle') ? { note: asking } : { note: t('settings.all_responding'), tone: 'ok' };
 };
 
-const hostRow = (name: string, s: RowState, kind: 'proxmox' | 'docker', index: number, afterTitleHtml = '', attrs = '') => rowHtml({
+const hostRow = (name: string, s: RowState, to: string, afterTitleHtml = '', attrs = '') => rowHtml({
     title: name,
     afterTitleHtml,
     note: s.note,
@@ -694,8 +702,23 @@ const hostRow = (name: string, s: RowState, kind: 'proxmox' | 'docker', index: n
     leadHtml: dotHtml(s.dot),
     off: s.dot === 'off',
     attrs,
-    ctlHtml: iconButton('edit', `edit-${kind}-host`, t('general.edit'), `data-index="${index}"`, name)
-        + iconButton('remove', `delete-${kind}-host`, t('action.remove'), `data-index="${index}"`, name),
+    to,
+});
+
+/** The page a host is reached by: its id, or its place in the list while it has none. */
+export const hostPage = (h: { id: string }, index: number): string => h.id || String(index);
+
+/** The head and the end of the page of a host, the same for both kinds. */
+const hostHead = (row: (RowState & { name: string }) | undefined, add: string): Pick<Head, 'icon' | 'title' | 'note' | 'tone'> =>
+    row ? { icon: 'server', title: row.name, note: row.note, tone: row.dot === 'ok' || row.dot === 'bad' ? row.dot : 'idle' } : { icon: 'server', title: add };
+
+const hostFoot = (kind: 'proxmox' | 'docker', isNew: boolean) => footHtml(
+    `<app-button variant="filled" data-action="save-${kind}-host">${esc(t(isNew ? 'settings.proxmox_save' : 'general.save'))}</app-button>`,
+    isNew ? '' : `<app-button class="is-red" data-action="delete-${kind}-host">${esc(t('general.delete'))}</app-button>`);
+
+/** A host turned off is kept and no widget shows it. */
+const hostSwitch = (id: string, on: boolean) => rowHtml({
+    title: t('settings.docker_enabled'), note: t('settings.docker_enabled_desc'), ctlHtml: switchHtml('host-enabled', on, t('settings.docker_enabled'), `id="${id}"`),
 });
 
 const proxmoxState = (h: PxSettingsHost, status: PxHostStatus | undefined): RowState =>
@@ -709,75 +732,39 @@ export const proxmoxTemplate = (
     loaded: boolean,
     failed: boolean,
     status: Record<string, PxHostStatus>,
+    page = '',
 ) => {
-    if (!loaded) return waitingPage('proxmox', t('widget.proxmox.name'), failed ? t('settings.proxmox_unavailable') : '');
+    if (!loaded) return waitingPage('proxmox', t('widget.proxmox.name'), failed ? t('settings.proxmox_unavailable') : '', page);
 
-    const rows = (px.hosts || []).map((h, i) => ({ name: h.name || t('widget.proxmox.name'), ...proxmoxState(h, status[h.id || String(i)]) }));
+    const hosts = px.hosts || [];
+    const rows = hosts.map((h, i) => ({ name: h.name || t('widget.proxmox.name'), ...proxmoxState(h, status[h.id || String(i)]) }));
+
+    if (page) {
+        const index = hosts.findIndex((x, i) => hostPage(x, i) === page);
+        const h = hosts[index];
+        return innerPage('proxmox', hostHead(rows[index], t('settings.proxmox_add')), `<div data-form="proxmox/${esc(page)}">${box(t('widget.service.tab_connection'), padHtml(`<div class="set-fields">
+            ${fieldHtml({ id: 'proxmox-name', label: t('docker.host_name'), value: h?.name, placeholder: t('widget.proxmox.name'), tipHtml: infoTip(t('settings.proxmox_name_desc')) })}
+            ${fieldHtml({ id: 'proxmox-url', label: t('settings.proxmox_url'), value: h?.url, placeholder: 'https://192.168.1.10:8006', tipHtml: infoTip(t('settings.proxmox_url_desc')) })}
+            ${fieldHtml({ id: 'proxmox-token-id', label: t('settings.proxmox_token_id'), value: h?.token_id, placeholder: 'lastboard@pve!lastboard', tipHtml: infoTip(t('settings.proxmox_token_id_desc')) })}
+            ${fieldHtml({
+            // Dots when one is stored: the operator sees that it is there and never what it is.
+            id: 'proxmox-secret', label: t('settings.proxmox_secret'), password: true, value: h?.has_secret ? SECRET_MASK : '',
+            placeholder: '00000000-0000-0000-0000-000000000000', tipHtml: infoTip(t('settings.proxmox_secret_desc')), attrs: 'autocomplete="new-password"',
+        })}</div>`)
+            + hostSwitch('proxmox-enabled', h ? h.enabled : true)
+            + rowHtml({
+                title: t('settings.proxmox_insecure'), note: t('settings.proxmox_insecure_desc'),
+                ctlHtml: switchHtml('host-insecure', h ? h.insecure : true, t('settings.proxmox_insecure'), 'id="proxmox-insecure"'),
+            }) + hostFoot('proxmox', !h))}</div>`);
+    }
 
     return pageHtml({
         section: 'proxmox',
         title: rows.length > 0 ? i18n.t('settings.hypervisors_count', { count: String(rows.length) }) : t('widget.proxmox.name'),
         ...(rows.length > 0 ? hostsHead(rows, t('settings.proxmox_testing'), t('settings.proxmox_off')) : { note: t('settings.proxmox_none') }),
-        actHtml: `<app-button variant="filled" data-action="add-proxmox-host">${t('settings.proxmox_add')}</app-button>`,
-    }, rows.length > 0 ? box(t('widget.proxmox.name'), rows.map((r, i) => hostRow(r.name, r, 'proxmox', i)).join(''))
-        : `<p class="set-about">${esc(t('settings.proxmox_desc'))}</p>`) + `
-
-    <dialog id="proxmox-modal" class="dialog-base host-dialog" aria-labelledby="proxmox-modal-title">
-        <div class="modal-header">
-            <h3 class="modal-title" id="proxmox-modal-title">${i18n.t('settings.proxmox_add')}</h3>
-            <button class="modal-close" data-action="close-modal" data-modal="proxmox-modal" aria-label="${i18n.t('general.close')}">
-                <svg viewBox="0 0 24 24" style="width: 20px; height: 20px; fill: currentColor;"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-            </button>
-        </div>
-
-        <input type="hidden" id="proxmox-edit-index" value="-1">
-
-        <div class="settings-content__form-group">
-            <div class="field-head"><label class="settings-content__label">${i18n.t('docker.host_name')}</label>${infoTip(i18n.t('settings.proxmox_name_desc'))}</div>
-            <input type="text" id="proxmox-name" class="settings-content__input" spellcheck="false" placeholder="${esc(i18n.t('widget.proxmox.name'))}">
-        </div>
-
-        <div class="settings-content__form-group">
-            <label class="settings-content__label">${i18n.t('settings.proxmox_url')}</label>
-            <input type="text" id="proxmox-url" class="settings-content__input" spellcheck="false" placeholder="https://192.168.1.10:8006">
-        </div>
-
-        <div class="settings-content__form-group">
-            <label class="settings-content__label">${i18n.t('settings.proxmox_token_id')}</label>
-            <input type="text" id="proxmox-token-id" class="settings-content__input" spellcheck="false" placeholder="lastboard@pve!lastboard">
-        </div>
-
-        <div class="settings-content__form-group">
-            <div class="field-head"><label class="settings-content__label">${i18n.t('settings.proxmox_secret')}</label>${infoTip(i18n.t('settings.proxmox_secret_desc'))}</div>
-            <input type="password" id="proxmox-secret" class="settings-content__input" value="" spellcheck="false" autocomplete="new-password" placeholder="00000000-0000-0000-0000-000000000000">
-        </div>
-
-        <div class="settings-content__action-group">
-            <div class="settings-content__action-row">
-                <div class="settings-content__action-info">
-                    <h3>${i18n.t('settings.proxmox_enabled')}${infoTip(i18n.t('settings.proxmox_enabled_desc'))}</h3>
-                </div>
-                <label class="toggle-switch">
-                    <input type="checkbox" id="proxmox-enabled">
-                    <span class="slider"></span>
-                </label>
-            </div>
-            <div class="settings-content__action-row">
-                <div class="settings-content__action-info">
-                    <h3>${i18n.t('settings.proxmox_insecure')}${infoTip(i18n.t('settings.proxmox_insecure_desc'))}</h3>
-                </div>
-                <label class="toggle-switch">
-                    <input type="checkbox" id="proxmox-insecure">
-                    <span class="slider"></span>
-                </label>
-            </div>
-        </div>
-
-        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px;">
-            <app-button variant="primary" data-action="save-proxmox-host" id="proxmox-save">${i18n.t('general.save')}</app-button>
-        </div>
-    </dialog>
-`;
+        actHtml: `<app-button variant="filled" data-to="proxmox/new">${esc(t('settings.proxmox_add'))}</app-button>`,
+    }, rows.length > 0 ? box(t('widget.proxmox.name'), rows.map((r, i) => hostRow(r.name, r, `proxmox/${hostPage(hosts[i]!, i)}`)).join(''))
+        : say(t('settings.proxmox_desc')));
 };
 
 /**
@@ -814,94 +801,58 @@ const agentVersion = (h: AccountDockerHost, status: DockerRowStatus | undefined)
     return ` <span class="set-version${old ? ' set-version--old' : ''}" title="${esc(old ? t('settings.docker_agent_old') : i18n.t('settings.docker_agent_version', { version: status.version }))}">${esc(status.version)}</span>`;
 };
 
+/**
+ * The connection of a Docker host. Which fields show follows the engine and the kind, and is set once drawn. A host
+ * the account cannot use any more has none: it can be renamed, turned off or removed, never pointed anywhere.
+ */
+const dockerFields = (h: AccountDockerHost | undefined): string => {
+    const locked = !!h && isLockedHost(h);
+    const podman = h?.engine === 'podman';
+    const engine = (id: 'docker' | 'podman', name: string, on: boolean) =>
+        `<button type="button" class="settings-content__segment${on ? ' active' : ''}" data-engine="${id}" aria-pressed="${on}">${name}</button>`;
+    return padHtml(`${locked ? '' : `<div class="settings-content__segmented-control set-engine" id="docker-engine" role="group" aria-label="${esc(t('docker.engine'))}">
+                ${engine('docker', 'Docker', !podman)}${engine('podman', 'Podman', podman)}</div>`}
+            <div class="set-fields">
+            ${fieldHtml({ id: 'docker-name', label: t('docker.host_name'), value: h?.name, placeholder: t('docker.host_name_placeholder') })}
+            ${locked ? '' : `<div class="set-field"><div class="set-field__head"><label class="settings-content__label">${esc(t('docker.host_type'))}</label></div>
+                <app-select id="docker-type" value="${esc(h?.type ?? 'agent')}"></app-select></div>
+            ${fieldHtml({ id: 'docker-url', boxId: 'docker-url-row', label: t('docker.host_url'), value: h?.url, placeholder: '192.168.1.100:9091' })}
+            ${fieldHtml({ id: 'docker-socket', boxId: 'docker-socket-row', label: t('docker.socket_path'), value: h?.type === 'local' ? h.url : '' })}
+            ${fieldHtml({
+        id: 'docker-token', boxId: 'docker-token-row', label: t('docker.host_token'), password: true, value: h?.has_token ? SECRET_MASK : '',
+        placeholder: t('docker.host_token_placeholder'), tipHtml: infoTip(t('settings.docker_token_desc')), attrs: 'autocomplete="new-password" data-secret',
+    })}`}</div>
+            ${locked ? paragraph(t('docker.admin_only')) : '<p id="docker-hint"></p><p id="docker-agent-note" hidden></p>'}`);
+};
+
 export const dockerTemplate = (
     dk: { admin: boolean; hosts: AccountDockerHost[] },
     loaded: boolean,
     failed: boolean,
     status: Record<string, DockerRowStatus>,
+    page = '',
 ) => {
-    if (!loaded) return waitingPage('docker', t('widget.docker.name'), failed ? t('settings.docker_unavailable') : '');
+    if (!loaded) return waitingPage('docker', t('widget.docker.name'), failed ? t('settings.docker_unavailable') : '', page);
 
     const hosts = dk.hosts || [];
     const rows = hosts.map(h => ({ name: h.name || t('widget.docker.name'), ...dockerState(h, status[h.id]) }));
+    if (page) {
+        const index = hosts.findIndex((x, i) => hostPage(x, i) === page);
+        const h = hosts[index];
+        return innerPage('docker', hostHead(rows[index], t('docker.add_new_host')), `<div class="set-page" data-form="docker/${esc(page)}">${box(t('widget.service.tab_connection'), dockerFields(h)
+            + hostSwitch('docker-enabled', h ? h.enabled : true) + hostFoot('docker', !h))}</div>`);
+    }
+
     const about = [hosts.length > 0 ? '' : t('settings.docker_hosts_desc'), dk.admin ? '' : t('settings.docker_member_note')].filter(Boolean);
 
     return pageHtml({
         section: 'docker',
         title: rows.length > 0 ? i18n.t('settings.hosts_count', { count: String(rows.length) }) : t('widget.docker.name'),
         ...(rows.length > 0 ? hostsHead(rows, t('settings.docker_testing'), t('settings.docker_off')) : { note: t('settings.docker_none') }),
-        actHtml: `<app-button variant="filled" data-action="add-docker-host">${t('docker.add_new_host')}</app-button>`,
+        actHtml: `<app-button variant="filled" data-to="docker/new">${t('docker.add_new_host')}</app-button>`,
     }, (rows.length > 0 ? box(t('widget.docker.name'), rows.map((r, i) =>
-        hostRow(r.name, r, 'docker', i, agentVersion(hosts[i]!, status[hosts[i]!.id]), `data-docker-host="${esc(hosts[i]!.id)}"`)).join('')) : '')
-        + about.map(x => `<p class="set-about">${esc(x)}</p>`).join('')) + `
-
-    <dialog id="docker-modal" class="dialog-base host-dialog" aria-labelledby="docker-modal-title">
-        <div class="modal-header">
-            <h3 class="modal-title" id="docker-modal-title">${i18n.t('docker.add_new_host')}</h3>
-            <button class="modal-close" data-action="close-modal" data-modal="docker-modal" aria-label="${i18n.t('general.close')}">
-                <svg viewBox="0 0 24 24" style="width: 20px; height: 20px; fill: currentColor;"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-            </button>
-        </div>
-
-        <input type="hidden" id="docker-edit-index" value="-1">
-
-        <div class="settings-content__form-group">
-            <label class="settings-content__label">${i18n.t('docker.host_name')}</label>
-            <input type="text" id="docker-name" class="settings-content__input" spellcheck="false" placeholder="${esc(i18n.t('docker.host_name_placeholder'))}">
-        </div>
-
-        <p class="settings-content__text-dim" id="docker-locked-note" style="font-size: 12px; margin: 0 0 16px; display: none;">${i18n.t('docker.admin_only')}</p>
-
-        <div id="docker-connection">
-            <div class="settings-content__form-group settings-content__engine">
-                <div class="settings-content__segmented-control" id="docker-engine" role="group" aria-label="${esc(i18n.t('docker.engine'))}">
-                    <button type="button" class="settings-content__segment active" data-engine="docker" aria-pressed="true">Docker</button>
-                    <button type="button" class="settings-content__segment" data-engine="podman" aria-pressed="false">Podman</button>
-                </div>
-            </div>
-
-            <div class="settings-content__form-group">
-                <label class="settings-content__label">${i18n.t('docker.host_type')}</label>
-                <app-select id="docker-type" value="agent"></app-select>
-            </div>
-
-            <div class="settings-content__form-group" id="docker-url-row">
-                <label class="settings-content__label">${i18n.t('docker.host_url')}</label>
-                <input type="text" id="docker-url" class="settings-content__input" spellcheck="false" placeholder="192.168.1.100:9091">
-            </div>
-
-            <div class="settings-content__form-group" id="docker-socket-row">
-                <label class="settings-content__label">${i18n.t('docker.socket_path')}</label>
-                <input type="text" id="docker-socket" class="settings-content__input" spellcheck="false" autocomplete="off">
-            </div>
-
-            <p class="settings-content__text-dim" id="docker-hint" style="font-size: 12px; margin: -6px 0 16px;"></p>
-
-            <p class="settings-content__text-dim" id="docker-agent-note" style="font-size: 12px; margin: -6px 0 16px; display: none;"></p>
-
-            <div class="settings-content__form-group" id="docker-token-row">
-                <div class="field-head"><label class="settings-content__label">${i18n.t('docker.host_token')}</label>${infoTip(i18n.t('settings.docker_token_desc'))}</div>
-                <input type="password" id="docker-token" class="settings-content__input" value="" spellcheck="false" autocomplete="new-password" placeholder="${esc(i18n.t('docker.host_token_placeholder'))}" data-secret>
-            </div>
-        </div>
-
-        <div class="settings-content__action-group">
-            <div class="settings-content__action-row">
-                <div class="settings-content__action-info">
-                    <h3>${i18n.t('settings.docker_enabled')}${infoTip(i18n.t('settings.docker_enabled_desc'))}</h3>
-                </div>
-                <label class="toggle-switch">
-                    <input type="checkbox" id="docker-enabled">
-                    <span class="slider"></span>
-                </label>
-            </div>
-        </div>
-
-        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px;">
-            <app-button variant="primary" data-action="save-docker-host" id="docker-save">${i18n.t('general.save')}</app-button>
-        </div>
-    </dialog>
-`;
+        hostRow(r.name, r, `docker/${hostPage(hosts[i]!, i)}`, agentVersion(hosts[i]!, status[hosts[i]!.id]), `data-docker-host="${esc(hosts[i]!.id)}"`)).join('')) : '')
+        + about.map(say).join(''));
 };
 
 /**
@@ -923,12 +874,33 @@ export interface IconsView {
     storing: boolean;
 }
 
+const dataPage = (page: string) => {
+    const act = (action: string, key: string, attrs = '') => `<app-button variant="filled" data-action="${action}"${attrs}>${esc(t(key))}</app-button>`;
+    switch (page) {
+        case 'save': return innerPage('data', { icon: 'save', title: t('settings.export_db'), note: t('settings.backup_what'), actHtml: act('download-backup', 'action.make_backup') },
+            box(t('settings.what_is_saved'), padHtml(paragraph(t('settings.backup_full_desc')) + paragraph(t('settings.backup_protect')))));
+        case 'restore': return innerPage('data', {
+            icon: 'restore', title: t('general.restore'), note: t('settings.restore_overwrite_warn'), tone: 'warn',
+            actHtml: `<input type="file" id="backup-upload" accept=".json" hidden data-change="restore-backup">${act('click-file', 'action.select_file', ' data-file="backup-upload"')}`,
+        }, box(t('settings.before_going_on'), padHtml(paragraph(t('settings.restore_page')) + paragraph(t('settings.restore_asks')))));
+        case 'export': return innerPage('data', { icon: 'exportOut', title: t('settings.export_native'), note: t('settings.export_what'), actHtml: act('export-native', 'settings.export_native_btn') },
+            box(t('settings.what_is_saved'), padHtml(paragraph(t('settings.export_desc')))));
+        default: return innerPage('data', { icon: 'importIn', title: t('settings.import_dashboards'), note: t('settings.import_what') },
+            box(t('settings.file'), rowHtml({
+                title: t('settings.format'),
+                note: t('settings.import_desc'),
+                ctlHtml: `<app-select id="import-format" value="native" aria-label="${esc(t('settings.format'))}"></app-select>`,
+            }) + footHtml(`<input type="file" id="import-file" accept=".yaml,.yml" hidden data-change="import-file">${act('click-file', 'action.select_file', ' data-file="import-file"')}`)));
+    }
+};
+
 /**
  * Data. Its head answers the one question the stored icons exist for, whether opening the board still asks somebody
  * else for a picture, and says it either way: silence would look the same as there being nothing of the kind.
  */
 export const dataTemplate = (icons: IconsView = { known: false, pending: 0, local: 0, storing: false },
-    show: DataSections = { backup: true, icons: true, transfer: true }) => {
+    show: DataSections = { backup: true, icons: true, transfer: true }, page = '') => {
+    if (page) return dataPage(page);
     const outside = show.icons && icons.known && icons.pending > 0;
     return pageHtml({
         section: 'data',
@@ -937,42 +909,20 @@ export const dataTemplate = (icons: IconsView = { known: false, pending: 0, loca
             : outside ? i18n.t('settings.icons_pending', { count: String(icons.pending) }) : i18n.t('settings.icons_all_local', { count: String(icons.local) }),
         tone: outside ? 'warn' : show.icons && icons.known ? 'ok' : 'idle',
         actHtml: outside ? `<app-button variant="filled" data-action="localize-icons" ${icons.storing ? 'disabled' : ''}>${icons.storing ? t('settings.icons_storing') : t('action.store_icons')}</app-button>` : '',
-    }, (show.backup ? box(t('settings.backup_full'), rowHtml({
-        title: t('settings.export_db'),
-        note: t('settings.backup_full_desc'),
-        ctlHtml: `<app-button variant="${outside ? 'primary' : 'filled'}" data-action="download-backup">${t('action.make_backup')}</app-button>`,
-    }) + rowHtml({
-        title: t('settings.import_db'),
-        note: t('settings.restore_overwrite_warn'),
-        noteTone: 'bad',
-        ctlHtml: `<input type="file" id="backup-upload" accept=".json" hidden data-change="restore-backup">
-                <app-button data-action="click-file" data-file="backup-upload">${t('action.select_file')}</app-button>`,
-    })) : '') + (show.transfer ? box(t('settings.import_export'), rowHtml({
-        title: t('settings.export_native'),
-        note: t('settings.export_desc'),
-        ctlHtml: `<app-button data-action="export-native">${t('settings.export_native_btn')}</app-button>`,
-    }) + rowHtml({
-        title: t('settings.import_dashboards'),
-        note: t('settings.import_desc'),
-        ctlHtml: `<app-select id="import-format" value="native" aria-label="${esc(t('settings.import_dashboards'))}"></app-select>
-                <input type="file" id="import-file" accept=".yaml,.yml" hidden data-change="import-file">
-                <app-button data-action="click-file" data-file="import-file">${t('action.select_file')}</app-button>`,
-    })) : ''));
+    }, (show.backup ? box(t('settings.backup_full'), rowHtml({ title: t('settings.export_db'), note: t('settings.backup_what'), icon: 'save', to: 'data/save' })
+        + rowHtml({ title: t('general.restore'), note: t('settings.restore_what'), icon: 'restore', to: 'data/restore' })) : '')
+    + (show.transfer ? box(t('settings.import_export'), rowHtml({ title: t('settings.export_native'), note: t('settings.export_what'), icon: 'exportOut', to: 'data/export' })
+        + rowHtml({ title: t('settings.import_dashboards'), note: t('settings.import_what'), icon: 'importIn', to: 'data/import' })) : ''));
 };
 
 /** What a reset takes with it: the database and the copies of it, which hold all of this. */
 const WIPED = ['wipe.accounts', 'wipe.boards', 'wipe.settings', 'wipe.history', 'wipe.copies'];
 
-export const advancedTemplate = () => pageHtml({
-    section: 'advanced',
-    title: t('settings.advanced'),
-    note: t('settings.advanced_warn'),
-    tone: 'warn',
-}, box(t('settings.reset_box'), `<div class="set-wipe"><p>${esc(t('wipe.intro'))}</p><ul>${WIPED.map(k => `<li>${esc(t(k))}</li>`).join('')}</ul></div>${rowHtml({
-    title: t('settings.factory_reset'),
-    note: t('wipe.password'),
-    ctlHtml: `<app-button class="is-red" data-action="factory-reset">${t('action.reset_system')}</app-button>`,
-})}`));
+export const advancedTemplate = (page = '') => page ? innerPage('advanced', { icon: 'erase', title: t('settings.reset_box'), note: t('general.no_undo'), tone: 'warn' },
+    box(t('settings.system'), `<div class="set-wipe"><p>${esc(t('wipe.intro'))}</p><ul>${WIPED.map(k => `<li>${esc(t(k))}</li>`).join('')}</ul></div>${footHtml(
+        `<app-button class="is-red" data-action="factory-reset">${esc(t('action.reset_system'))}</app-button>`, `<p>${esc(t('wipe.password'))}</p>`)}`))
+    : pageHtml({ section: 'advanced', title: t('settings.advanced'), note: t('settings.advanced_warn'), tone: 'warn' },
+        box(t('settings.system'), rowHtml({ title: t('settings.reset_box'), note: t('wipe.all'), icon: 'erase', to: 'advanced/reset' })));
 
 /** The words and formats the About pieces take, from the translation singleton. */
 export const aboutT: AboutT = (key, params) => i18n.t(key, params);
@@ -991,26 +941,32 @@ const ABOUT_LINKS = [
 ] as const;
 
 export const aboutTemplate = (version: string, updateInfo: HeroInfo | null, isAdmin: boolean, betaUpdates: boolean, isCheckingUpdates: boolean,
-    attention: AttentionItem[] = [], details: ServerDetails | null = null) => {
+    attention: AttentionItem[] = [], details: ServerDetails | null = null, page = '') => {
     const needs = beyondUpdate(attention, updateInfo);
+    if (page === 'needs') {
+        const list = attentionListHtml(needs, aboutT, aboutFmt);
+        return innerPage('about', {
+            icon: 'check', title: t('attention.title'),
+            note: list ? i18n.t('attention.pending', { count: aboutFmt.num(needs.length) }) : t('attention.all_good'),
+            tone: !list ? 'ok' : needs.some(i => i.tone === 'bad') ? 'bad' : 'warn',
+        }, list ? box(t('server_info.this'), list) : say(t('attention.nothing')));
+    }
+    if (page) {
+        return innerPage('about', {
+            icon: 'server', title: t('server_info.title'),
+            note: details?.started_at !== undefined ? i18n.t('server_info.running_since', { date: aboutFmt.date(details.started_at) }) : t('general.loading'),
+            tone: details ? 'ok' : 'idle',
+            actHtml: details ? `<app-button data-action="copy-support"><span>${esc(t('server_info.copy'))}</span></app-button>` : '',
+        }, details ? serverMachineHtml(details, aboutT, aboutFmt) + serverInstallHtml(details, aboutT, aboutFmt) : '');
+    }
     return `
     <div class="set-page">
         ${heroHtml(heroState(updateInfo, isAdmin, isCheckingUpdates), version, updateInfo, aboutT)}
-        ${isAdmin ? `
-        <div id="attention-host">${attentionCardHtml(needs, aboutT, aboutFmt)}</div>
-        <div id="server-host">${serverBoxHtml(details, aboutT, aboutFmt)}</div>
-        <div class="bento-card set-box">
-            <h3 class="settings-content__title">${esc(i18n.t('settings.updates'))}</h3>
-            <label class="set-row">
-                <span class="set-row__text"><b>${esc(i18n.t('settings.beta_tester'))}</b><span>${esc(i18n.t('settings.beta_updates_desc'))}</span></span>
-                <span class="toggle-switch">
-                    <input type="checkbox" id="beta-updates-toggle-badge" data-change="beta-toggle" ${betaUpdates ? 'checked' : ''}>
-                    <span class="slider"></span>
-                </span>
-            </label>
-        </div>` : ''}
+        ${isAdmin ? box(t('server_info.this'), `<div class="set-host" id="attention-host">${attentionRowHtml(needs, aboutT, aboutFmt)}</div>
+        <div class="set-host" id="server-host">${serverRowHtml(details, aboutT, aboutFmt)}</div>${rowHtml({
+        title: t('settings.beta_tester'), note: t('settings.beta_updates_desc'), icon: 'beta',
+        ctlHtml: switchHtml('beta-toggle', betaUpdates, t('settings.beta_tester'), 'id="beta-updates-toggle-badge"'),
+    })}`) : ''}
         <div class="about-links">${ABOUT_LINKS.map(([href, key, drawing]) => `<a href="${href}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${drawing}</svg>${esc(i18n.t(key))}</a>`).join('')}</div>
-    </div>
-    ${isAdmin ? attentionDialogHtml(needs, aboutT, aboutFmt) + serverDialogHtml(details, aboutT, aboutFmt) : ''}
-        `;
+    </div>`;
 };

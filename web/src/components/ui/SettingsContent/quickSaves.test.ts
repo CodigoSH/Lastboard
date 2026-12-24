@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { install, StandIns } from '../../../testing/standIns';
+import { splitPath } from './pagePath';
 
 // The monitoring settings and the alert channels are written whole, and each control writes as soon as it is
 // touched. A second change made before the server has answered the first has to carry the first one too, a
@@ -35,10 +36,23 @@ function element() {
 /** The section's shadow root: an element for each id of the markup last written, new ones with each writing. */
 class FakeHost {
     shadowRoot: any = null;
+    isConnected = false;
     section = '';
+    /** The page of the section that is open. */
+    page = '';
     /** How many times the section has been drawn. */
     drawings = 0;
-    getAttribute(name: string) { return name === 'section' ? this.section : null; }
+    getAttribute(name: string) { return name === 'section' ? this.section : name === 'page' ? this.page : null; }
+    /** What the window around the section does when a row, or a save, leads to another page. */
+    dispatchEvent(e: { type: string; detail: string }) {
+        if (e.type !== 'settings-go') return true;
+        const { page } = splitPath(e.detail);
+        const before = this.page;
+        this.page = page;
+        this.isConnected = true;
+        (this as any).attributeChangedCallback('page', before, page);
+        return true;
+    }
     attachShadow() {
         const host = this;
         let markup = '';
@@ -61,7 +75,7 @@ class FakeHost {
     changed: (e: unknown) => void = () => {};
 }
 
-const NAMES = ['HTMLElement', 'customElements', 'requestAnimationFrame'] as const;
+const NAMES = ['HTMLElement', 'customElements', 'requestAnimationFrame', 'CSS'] as const;
 const before = NAMES.map(n => [n, Object.getOwnPropertyDescriptor(globalThis, n)] as const);
 
 let browser: StandIns;
@@ -74,6 +88,7 @@ beforeAll(async () => {
     const define = (name: string, value: unknown) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
     define('HTMLElement', FakeHost);
     define('customElements', { define: (tag: string, c: new () => any) => { tags.set(tag, c); }, get: (tag: string) => tags.get(tag) });
+    define('CSS', { escape: (v: string) => v });
     define('requestAnimationFrame', (fn: () => void) => { queueMicrotask(fn); return 1; });
     // The name is new each time: a module is evaluated once in a run, and its element has to be defined here.
     await import(`./SettingsContent.ts?saves-${Math.random()}`);
@@ -156,10 +171,15 @@ async function open(section: 'monitoring' | 'notifications') {
     const drawn = (): string => el.shadowRoot.innerHTML;
     return {
         el, part, drawn,
+        /** Opens a page of the section, '' for its main one. */
+        async go(to: string) {
+            el.go(to ? `${section}/${to}` : section);
+            await settle();
+        },
         drawings: (): number => el.drawings,
         on247: () => /data-change="monitoring-toggle"[^>]* checked/.test(drawn()),
         threshold: () => /id="fail-threshold" value="(\d+)"/.exec(drawn())?.[1],
-        downTitle: () => /data-text-key="text_down_title" maxlength="200" value="([^"]*)"/.exec(drawn())?.[1],
+        downTitle: () => /id="text_down_title"[^>]*? value="([^"]*)"/.exec(drawn())?.[1],
         /** The rows' switches as drawn, first to last. */
         switches: () => [...drawn().matchAll(/data-change="channel-toggle"[^>]*?( checked)?>/g)].map(m => !!m[1]),
         async change(patch: Record<string, unknown>, opts?: { typed: boolean }) {
@@ -307,6 +327,7 @@ describe('the wording of the alerts', () => {
     test('goes back to what is saved when refused', async () => {
         const s = server();
         const page = await open('notifications');
+        await page.go('texts');
         const drawings = page.drawings();
         s.state.hold = true;
         await page.change({ text_down_title: 'Down!' }, { typed: true });
@@ -319,25 +340,24 @@ describe('the wording of the alerts', () => {
         const s = server();
         s.state.monitoring.text_down_title = 'Mine';
         const page = await open('notifications');
+        await page.go('texts');
+        expect(page.downTitle()).toBe('Mine');
         s.state.hold = true;
         await page.change({ text_down_title: '' });
         expect(page.downTitle()).toBe('');
         await s.answer();
     });
 
-    test('refused while the window of a channel is open leaves it, and is put back once it closes', async () => {
+    test('refused while the page of a channel is open leaves what is typed, and is put back in the list', async () => {
         const s = server();
         const page = await open('notifications');
         s.state.hold = true;
         await page.change({ fail_threshold: 3 });
-        page.el.fillChannelModal(-1);
-        await settle();
-        const dialog = page.part('channel-modal');
+        await page.go('new');
+        page.part('channel-name').value = 'half writ';
         await s.refuse();
-        expect(page.part('channel-modal')).toBe(dialog);
-        expect(dialog.open).toBe(true);
-        dialog.close();
-        await settle();
+        expect(page.part('channel-name').value).toBe('half writ');
+        await page.go('');
         expect(page.threshold()).toBe('1');
     });
 });
@@ -392,25 +412,27 @@ describe('quick changes to the alert channels', () => {
         expect(s.state.channels.map(c => [c.id, c.enabled])).toEqual([['one', false]]);
     });
 
-    test('are what the window of that channel opens with', async () => {
+    test('are not undone by saving the page of that channel', async () => {
         const s = server();
         const page = await open('notifications');
         s.state.hold = true;
         await page.toggle(0, false);
-        page.el.fillChannelModal(0);
+        await page.go('one');
+        page.part('channel-name').value = 'Mine';
+        page.part('channel-url').value = 'https://ntfy.sh/one';
+        void page.el.saveChannel();
         await settle();
-        expect(page.part('channel-enabled').checked).toBe(false);
         await s.answer();
+        await s.answer();
+        expect(s.state.channels.map(c => [c.name, c.enabled])).toEqual([['Mine', false], ['two', true]]);
     });
 
     test('do not add a channel twice when its Save is pressed twice', async () => {
         const s = server();
         const page = await open('notifications');
         s.state.hold = true;
-        page.el.fillChannelModal(-1);
-        await settle();
+        await page.go('new');
         page.part('channel-url').value = 'https://ntfy.sh/three';
-        page.part('channel-edit-index').value = '-1';
         void page.el.saveChannel();
         void page.el.saveChannel();
         await settle();
@@ -419,17 +441,16 @@ describe('quick changes to the alert channels', () => {
         expect(s.state.channels).toHaveLength(3);
     });
 
-    test('can be saved from the window again after a refusal', async () => {
+    test('can be saved again after a refusal, with what was typed still there', async () => {
         const s = server();
         const page = await open('notifications');
         s.state.hold = true;
-        page.el.fillChannelModal(-1);
-        await settle();
+        await page.go('new');
         page.part('channel-url').value = 'https://ntfy.sh/three';
-        page.part('channel-edit-index').value = '-1';
         void page.el.saveChannel();
         await settle();
         await s.refuse();
+        expect(page.part('channel-url').value).toBe('https://ntfy.sh/three');
         void page.el.saveChannel();
         await settle();
         await s.answer();

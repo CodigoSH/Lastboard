@@ -95,10 +95,10 @@ describe('the head of Data', () => {
     });
     test('shows an account only the parts that are its own', () => {
         const html = page.dataTemplate(icons, { backup: false, icons: false, transfer: true });
-        expect(html).not.toContain('download-backup');
-        expect(html).not.toContain('backup-upload');
         expect(tone(html)).toBe('idle');
-        expect(html).toContain('export-native');
+        expect(html).toContain('data-to="data/export"');
+        expect(html).not.toContain('data-to="data/save"');
+        expect(html).not.toContain('data-to="data/restore"');
     });
 });
 

@@ -49,6 +49,8 @@ export class PageNav {
     /** How many entries of this page are in the browser's history. */
     private depth = 0;
     private current: NavState | null = null;
+    /** Where a climb is heading while the browser gets there. */
+    private landing: NavState | null = null;
     /** A page over the board for one panel: it takes steps of the history but leaves the address alone. */
     private quiet = false;
 
@@ -102,6 +104,24 @@ export class PageNav {
         this.current = s;
     }
 
+    /**
+     * Goes to a place of a page whose places hang from one another (`sel` is a path, "new/perms"). Deeper is a step of
+     * its own, which Back undoes; at the same depth it takes the place of the one that was open; higher up it takes
+     * back the steps that led down, so that Back never goes through a place that was left from inside the page.
+     */
+    travel(s: NavState): void {
+        if (this.depth === 0 || same(this.current, s)) return;
+        const depth = (x: NavState | null) => (x?.sel ? x.sel.split('/').length : 0);
+        const up = depth(this.current) - depth(s);
+        if (up < 0) { this.push(s); return; }
+        const steps = Math.min(up, this.depth - 1);
+        if (steps === 0) { this.replace(s); return; }
+        this.depth -= steps;
+        this.current = s;
+        this.landing = s;
+        this.h.go(-steps);
+    }
+
     /** Whether the item in the side panel was reached by a step of its own, which closing it takes back. */
     get panelIsAStep(): boolean {
         return this.depth > 1 && !!this.current?.sel;
@@ -120,6 +140,7 @@ export class PageNav {
      */
     close(): number {
         const steps = this.depth;
+        this.landing = null;
         this.depth = 0;
         this.current = null;
         this.quiet = false;
@@ -129,6 +150,7 @@ export class PageNav {
 
     /** The page stays shut although the browser landed on one of its entries: it keeps no steps, and does not touch the history. */
     forget(): void {
+        this.landing = null;
         this.depth = 0;
         this.current = null;
         this.quiet = false;
@@ -141,6 +163,14 @@ export class PageNav {
      */
     pop(state: unknown): NavEffect {
         const asked = navFromSearch(this.where().search);
+        const heading = this.landing;
+        this.landing = null;
+        if (asked.view === this.key && heading) {
+            // The page already shows where it was going: the entry it landed on is made to say so.
+            this.current = this.clean(asked.tab, asked.sel);
+            this.replace(heading);
+            return { kind: 'ignore' };
+        }
         if (asked.view === this.key) {
             const e = state as Partial<Entry> | null;
             // Also when the page is closed: Forward onto an entry it left behind brings it back at that step, instead

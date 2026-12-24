@@ -4,6 +4,7 @@ import { userStore } from '../../../store/userStore';
 import { adoptSharedStyles } from '../../../services/sharedStyles';
 import { template, panelInnerTemplate } from './RightDrawer.template';
 import { i18n } from '../../../services/i18n';
+import { parentPage, splitPath } from '../SettingsContent/pagePath';
 import css from './RightDrawer.css' with { type: 'text' };
 
 /** Mirrors the sheet's slide in RightDrawer.css. */
@@ -12,6 +13,8 @@ const SLIDE_MS = 400;
 class RightDrawer extends HTMLElement {
     isOpen: boolean;
     selectedSection: string | null;
+    /** The inner page of the section that is open ("new/perms"), or none: its main page. */
+    private selectedPage = '';
     _unsubscribe: (() => void) | undefined;
     _unsubscribeI18n: (() => void) | undefined;
     _keydownHandler: ((e: KeyboardEvent) => void) | undefined;
@@ -89,6 +92,7 @@ class RightDrawer extends HTMLElement {
             clearTimeout(this.closeTimer);
             this.closeTimer = null;
             this.selectedSection = null;
+            this.selectedPage = '';
         }
 
         this.isOpen = true;
@@ -125,26 +129,33 @@ class RightDrawer extends HTMLElement {
             this.closeTimer = null;
             if (this.isOpen) return;
             this.selectedSection = null;
+            this.selectedPage = '';
             this.updateSelection();
             const body = this.shadowRoot?.querySelector('.right-drawer__content-body');
             if (body) body.replaceChildren();
         }, SLIDE_MS);
     }
 
-    selectSection(section: string) {
-        // Re-selecting the active section is a no-op: the panel stays open.
-        if (this.selectedSection === section) return;
+    /** Opens a section, or an inner page of it. Choosing the section that is open goes back to its main page. */
+    selectSection(section: string, page = '') {
+        if (this.selectedSection === section && this.selectedPage === page) return;
         this.selectedSection = section;
+        this.selectedPage = page;
         // Surgical update instead of rebuilding the whole shadow DOM, so the
         // content panel and the side menu persist and are not re-animated.
         this.updateSelection();
         // The address says which section is open, so a reload (an update ends in one) lands in it.
-        this.dispatchEvent(new CustomEvent('drawer-section', { bubbles: true, composed: true, detail: { section } }));
+        this.dispatchEvent(new CustomEvent('drawer-section', { bubbles: true, composed: true, detail: { section, page } }));
     }
 
     /** The section that is open, or null while the drawer is shut. */
     get section(): string | null {
         return this.selectedSection;
+    }
+
+    /** The inner page that is open, or '' on the main page of the section. */
+    get page(): string {
+        return this.selectedPage;
     }
 
     /** Whether the menu has this section for the signed-in account: an address can name any. */
@@ -183,10 +194,16 @@ class RightDrawer extends HTMLElement {
         if (this.selectedSection) {
             const existing = body.querySelector('settings-content');
             if (existing) {
-                // SettingsContent observes the `section` attribute and re-renders itself.
+                // SettingsContent observes both attributes and re-renders itself, once.
+                const moved = existing.getAttribute('section') !== this.selectedSection || existing.getAttribute('page') !== this.selectedPage;
                 existing.setAttribute('section', this.selectedSection);
+                existing.setAttribute('page', this.selectedPage);
+                if (moved) body.scrollTop = 0;
             } else {
-                body.innerHTML = `<settings-content section="${this.selectedSection}"></settings-content>`;
+                const content = document.createElement('settings-content');
+                content.setAttribute('section', this.selectedSection);
+                content.setAttribute('page', this.selectedPage);
+                body.replaceChildren(content);
             }
         }
     }
@@ -237,6 +254,12 @@ class RightDrawer extends HTMLElement {
             }
         });
 
+        // A row that leads somewhere, the way back of an inner page, a link of a notice: the page asks, the drawer goes.
+        this.shadowRoot!.addEventListener('settings-go', (e: Event) => {
+            const { section, page } = splitPath((e as CustomEvent<string>).detail);
+            if (this.hasSection(section)) this.selectSection(section, page);
+        });
+
         this._keydownHandler = (e: KeyboardEvent) => {
             if (e.key !== 'Escape' || !this.isOpen) return;
             // Escape with a dialog of a section open closes that dialog, which the browser does by itself just
@@ -244,6 +267,8 @@ class RightDrawer extends HTMLElement {
             // section rather than of where the key landed: focus is not always inside the dialog.
             const section = this.shadowRoot?.querySelector('settings-content')?.shadowRoot;
             if (section?.querySelector('dialog[open]') || e.composedPath().some(n => n instanceof HTMLDialogElement)) return;
+            // An inner page goes back one level before the window closes.
+            if (this.selectedPage && this.selectedSection) { this.selectSection(this.selectedSection, parentPage(this.selectedPage)); return; }
             this.close();
         };
         window.addEventListener('keydown', this._keydownHandler);
@@ -252,7 +277,6 @@ class RightDrawer extends HTMLElement {
     private currentUser() {
         return userStore.getUser() ?? {
             username: 'Guest',
-            initials: '??',
             role: 'Viewer',
             avatar_url: '',
             accent_color: '',

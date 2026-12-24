@@ -10,8 +10,8 @@ import { ThemeService, asThemeChoice } from '../../../services/ThemeService';
 import { apiService } from '../../../services/apiService';
 import { importService } from '../../../services/importService';
 import { ImportTooLargeError } from '../../../services/importPlan';
-import { attentionCardHtml, attentionListHtml, beyondUpdate, heroButtonHtml, heroState, heroTextHtml, serverBoxHtml, serverDialogHtml, supportText, type AttentionItem, type ServerDetails } from './aboutPanel.template';
-import { aboutFmt, aboutT, accountTemplate, deviceName, sessionsListTemplate, type SessionsView, type TwoFactorView, twoFactorIdle, type PasskeysView, passkeysIdle, themeTemplate, personalizationTemplate, columnsShare, MIN_COLUMNS, MAX_COLUMNS, usersTemplate, advancedTemplate, dataTemplate, monitoringTemplate, notificationsTemplate, proxmoxTemplate, dockerTemplate, aboutTemplate, ACCENTS, personalizationNote, servicesIdle, type PxSettingsHost, type PxHostStatus, type DockerRowStatus, type ServicesView, type UserRow, type UsersStatus } from './SettingsContent.template';
+import { attentionRowHtml, beyondUpdate, heroButtonHtml, heroState, heroTextHtml, serverRowHtml, supportText, type AttentionItem, type ServerDetails } from './aboutPanel.template';
+import { aboutFmt, aboutT, accountTemplate, deviceName, hostPage, type SessionsView, type TwoFactorView, twoFactorIdle, type PasskeysView, passkeysIdle, themeTemplate, personalizationTemplate, columnsShare, MIN_COLUMNS, MAX_COLUMNS, usersTemplate, advancedTemplate, dataTemplate, monitoringTemplate, notificationsTemplate, proxmoxTemplate, dockerTemplate, aboutTemplate, ACCENTS, servicesIdle, type PxSettingsHost, type PxHostStatus, type DockerRowStatus, type ServicesView, type UserForm, type UserRow, type UsersStatus } from './SettingsContent.template';
 import { fetchMonitorOverview } from '../../../services/monitorOverview';
 import { askProxmox } from '../../../services/proxmoxApi';
 import { sameHostUrl } from '../../../services/proxmoxMatch';
@@ -23,7 +23,7 @@ import { setupPasswordToggles } from '../../../services/passwordToggle';
 import '../Select/Select';
 import '../ColorPicker/ColorPicker';
 import '../IconSelectionModal/IconSelectionModal';
-import { SECRET_AGAIN, SECRET_MASK, secretChange } from '../../../services/secretField';
+import { SECRET_AGAIN, secretChange } from '../../../services/secretField';
 import { ALERT_TEXT_KEYS } from './alertTexts';
 import { loadPush, enablePush, disablePush, removePushDevice, pushIdle, type PushView } from '../../../services/pushClient';
 import {
@@ -36,7 +36,8 @@ import {
     DEFAULT_PROFILE, PROFILES, createBody, grantsFrom, needsAdminPassword, profileOf, setBool, setLevel, updateBody,
     type BoolKey, type Grants, type LevelKey, type ProfileName,
 } from '../../../services/accountAccess';
-import { userProfilesTemplate, userPermsTemplate, userSummaryTemplate } from './userDialog.template';
+import { profileNote, userPermsTemplate, userProfilesTemplate, type UserDraft } from './userPage.template';
+import { parentPage } from './pagePath';
 import { connectionKinds, DEFAULT_SOCKET, fetchDockerSettings, isLockedHost, saveDockerSettings, startingKind, type AccountDockerHost, type DockerEngine, type DockerHostEdit, type DockerHostType } from '../../../services/dockerHosts';
 import { agentIsOld, fetchAgentVersion, fetchContainers, fetchEngine, hostErrorKey } from '../../../services/dockerShared';
 import { isEnter } from '../../../services/imeKeys';
@@ -48,12 +49,15 @@ import css from './SettingsContent.css' with { type: 'text' };
 const currentEngine = (group: HTMLElement | null): DockerEngine =>
     group?.querySelector<HTMLElement>('[data-engine].active')?.dataset.engine === 'podman' ? 'podman' : 'docker';
 
+/** What tells one control of a page from another. */
+const KEPT_ON = ['action', 'change', 'to', 'step', 'theme', 'color', 'index', 'file', 'kind', 'copy', 'sessionId', 'passkeyId', 'pushId', 'perm', 'level', 'profile'];
+
 /** How to find again, once the section is drawn anew, the control the keyboard is on. */
 function selectorOf(el: HTMLElement | null | undefined): string {
     if (!el) return '';
     if (el.id) return `#${el.id}`;
-    const data = Object.entries(el.dataset ?? {}).filter(([k]) => ['action', 'change', 'step', 'theme', 'color', 'fold', 'index', 'file', 'userId'].includes(k));
-    return el.dataset?.action || el.dataset?.change
+    const data = Object.entries(el.dataset ?? {}).filter(([k]) => KEPT_ON.includes(k));
+    return el.dataset?.action || el.dataset?.change || el.dataset?.to
         ? data.map(([k, v]) => `[data-${k.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`)}="${CSS.escape(v ?? '')}"]`).join('') : '';
 }
 
@@ -61,7 +65,9 @@ class SettingsContent extends HTMLElement {
     private prefs: UserPreferences;
     private users: Array<User & UserRow> = [];
     private usersStatus: UsersStatus = 'idle';
-    /** The account dialog's choice, kept here and painted into it. */
+    /** The account whose page is open ("new", its id, or none), what has been typed there and what it may do. */
+    private userFormId = '';
+    private userDraft: UserDraft = { username: '', password: '', label: '' };
     private userGrants: Grants = { ...PROFILES[DEFAULT_PROFILE] };
     private userProfile: ProfileName = DEFAULT_PROFILE;
     /** This account's sign-ins, for the Active sessions card. */
@@ -106,8 +112,6 @@ class SettingsContent extends HTMLElement {
     private monitoringFailed = false;
     /** The account's push devices and whether this browser can be one. Loaded only when the alert channel is Push. */
     private push: PushView = pushIdle;
-    /** The rows that are open: kept here because the panel is redrawn on every save. */
-    private folds = new Set<string>();
     /** How the monitored services stand, for the head of Monitoring. */
     private services: ServicesView = servicesIdle;
     /**
@@ -150,7 +154,7 @@ class SettingsContent extends HTMLElement {
 
 
     static get observedAttributes() {
-        return ['section'];
+        return ['section', 'page'];
     }
 
     constructor() {
@@ -197,15 +201,24 @@ class SettingsContent extends HTMLElement {
             // Enter on an auto-saving text field commits it (blur fires 'change').
             if (enter && el instanceof HTMLInputElement && el.dataset.change) {
                 el.blur();
+                return;
+            }
+            // On a page that is saved by its button, Enter presses it: there is one filled button to a page.
+            if (enter && el instanceof HTMLInputElement && el.closest('[data-form]')) {
+                root.querySelector<HTMLElement>('app-button[variant="filled"]')?.click();
             }
         });
 
         root.addEventListener('click', (e) => {
-            const el = (e.target as HTMLElement).closest('[data-action]') as HTMLElement | null;
+            const el = (e.target as HTMLElement).closest('[data-action], [data-to]') as HTMLElement | null;
             if (!el) return;
+            if (el.dataset.to !== undefined) {
+                this.go(el.dataset.to);
+                return;
+            }
             switch (el.dataset.action) {
-                case 'toggle-fold':
-                    this.toggleFold(el);
+                case 'page-back':
+                    this.goUp();
                     break;
                 case 'view-status':
                     this.viewStatus();
@@ -221,18 +234,11 @@ class SettingsContent extends HTMLElement {
                 case 'click-file':
                     (root.getElementById(el.dataset.file!) as HTMLElement | null)?.click();
                     break;
-                case 'close-modal':
-                    (root.getElementById(el.dataset.modal!) as HTMLDialogElement | null)?.close();
-                    break;
                 case 'update-username':
                     this.updateUsername((root.getElementById('username-input') as HTMLInputElement).value);
                     break;
-                case 'open-attention':
-                    (root.getElementById('attention-modal') as HTMLDialogElement | null)?.showModal();
-                    break;
-                case 'open-server':
-                    (root.getElementById('server-modal') as HTMLDialogElement | null)?.showModal();
-                    this.fetchAbout();
+                case 'save-panel-name':
+                    this.savePanelName((root.getElementById('project-name-input') as HTMLInputElement).value);
                     break;
                 case 'copy-support':
                     this.copySupport(el);
@@ -242,20 +248,12 @@ class SettingsContent extends HTMLElement {
                     break;
                 case 'attention-open-update':
                     e.preventDefault();
-                    (root.getElementById('attention-modal') as HTMLDialogElement | null)?.close();
-                    // The update is started from the card at the top, with its own confirmation.
-                    root.getElementById('about-hero')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                    // The update is started from the card at the top of the main page, with its own confirmation.
+                    this.go('about');
                     break;
-                case 'attention-open-section': {
+                case 'attention-open-section':
                     e.preventDefault();
-                    (root.getElementById('attention-modal') as HTMLDialogElement | null)?.close();
-                    const drawer = document.getElementById('right-drawer') as (HTMLElement & { selectSection: (s: string) => void }) | null;
-                    drawer?.selectSection(el.dataset.section || 'notifications');
-                    break;
-                }
-                case 'open-sessions':
-                    (root.getElementById('sessions-modal') as HTMLDialogElement | null)?.showModal();
-                    this.fetchSessions();
+                    this.go(el.dataset.section || 'notifications');
                     break;
                 case 'close-session':
                     this.confirmCloseSession(Number(el.dataset.sessionId));
@@ -328,23 +326,14 @@ class SettingsContent extends HTMLElement {
                 case 'localize-icons':
                     this.localizeIcons();
                     break;
-                case 'add-channel':
-                    this.fillChannelModal(-1);
-                    break;
-                case 'edit-channel':
-                    this.fillChannelModal(Number(el.dataset.index ?? -1));
-                    break;
                 case 'delete-channel':
-                    this.deleteChannel(Number(el.dataset.index ?? -1));
+                    this.deleteChannel();
                     break;
                 case 'save-channel':
                     this.saveChannel();
                     break;
                 case 'test-channel':
-                    this.testChannelFromWindow();
-                    break;
-                case 'open-monitoring':
-                    (document.querySelector('right-drawer') as (HTMLElement & { selectSection?: (s: string) => void }) | null)?.selectSection?.('monitoring');
+                    this.testOpenChannel();
                     break;
                 case 'alert-texts-reset':
                     this.saveMonitoring({ text_down_title: '', text_down_body: '', text_up_title: '', text_up_body: '' });
@@ -361,12 +350,6 @@ class SettingsContent extends HTMLElement {
                 case 'export-native':
                     importService.exportNative();
                     break;
-                case 'open-add-user':
-                    this.openAddUserModal();
-                    break;
-                case 'edit-user':
-                    this.openEditUserModal(Number(el.dataset.userId));
-                    break;
                 case 'user-profile':
                     this.pickUserProfile(el.dataset.profile as ProfileName);
                     break;
@@ -382,7 +365,7 @@ class SettingsContent extends HTMLElement {
                     this.saveOwnLabel();
                     break;
                 case 'delete-user':
-                    this.deleteUser(Number(el.dataset.userId));
+                    this.deleteUser(Number(this.page));
                     break;
                 case 'download-backup':
                     this.downloadBackup();
@@ -396,26 +379,14 @@ class SettingsContent extends HTMLElement {
                 case 'check-updates':
                     this.handleManualCheckUpdates();
                     break;
-                case 'add-proxmox-host':
-                    this.openAddProxmoxHost();
-                    break;
-                case 'edit-proxmox-host':
-                    this.openEditProxmoxHost(Number(el.dataset.index ?? -1));
-                    break;
                 case 'delete-proxmox-host':
-                    this.deleteProxmoxHost(Number(el.dataset.index ?? -1));
+                    this.deleteProxmoxHost(this.openHost(this.proxmox.hosts));
                     break;
                 case 'save-proxmox-host':
                     this.saveProxmoxHost();
                     break;
-                case 'add-docker-host':
-                    this.fillDockerModal(-1);
-                    break;
-                case 'edit-docker-host':
-                    this.fillDockerModal(Number(el.dataset.index ?? -1));
-                    break;
                 case 'delete-docker-host':
-                    this.deleteDockerHost(Number(el.dataset.index ?? -1));
+                    this.deleteDockerHost(this.openHost(this.docker.hosts));
                     break;
                 case 'save-docker-host':
                     this.saveDockerHost();
@@ -445,10 +416,6 @@ class SettingsContent extends HTMLElement {
                 case 'background':
                     this.handleBackgroundChange(e);
                     break;
-                case 'project-name':
-                    // Auto-save on blur/Enter (a text input fires 'change' then).
-                    this.savePrefs({ project_name: (el as HTMLInputElement).value.trim() || 'Lastboard' }, { notify: true });
-                    break;
                 case 'accent-picker':
                     this.savePrefs({ accent_color: (el as unknown as { value: string }).value });
                     break;
@@ -471,6 +438,9 @@ class SettingsContent extends HTMLElement {
                     break;
                 case 'channel-toggle':
                     this.toggleChannel(Number((el as HTMLElement).dataset.index ?? -1), (el as HTMLInputElement).checked);
+                    break;
+                case 'channel-kind':
+                    this.setPushKind(el.dataset.kind === 'updates' ? 'updates' : 'alerts', (el as HTMLInputElement).checked);
                     break;
                 case 'cert-toggle':
                     this.saveMonitoring({ cert_warn_on: (el as HTMLInputElement).checked });
@@ -495,6 +465,11 @@ class SettingsContent extends HTMLElement {
         });
 
         root.addEventListener('input', (e) => {
+            // What is typed about an account is kept while its permissions, a page of their own, are being chosen.
+            const box = e.target as HTMLInputElement;
+            if (box.id === 'user-username') this.userDraft.username = box.value;
+            if (box.id === 'user-password') this.userDraft.password = box.value;
+            if (box.id === 'user-label') this.userDraft.label = box.value;
             const el = (e.target as HTMLElement).closest('[data-input]') as HTMLElement | null;
             if (el && el.dataset.input === 'update-columns') {
                 this.updateColumns((el as HTMLInputElement).value);
@@ -506,6 +481,100 @@ class SettingsContent extends HTMLElement {
     private _renderPending = false;
     /** The section comes in once; what is drawn again after a save stays where it was. */
     private drawn = false;
+    /** The page on screen, when it came, and the form it holds, if it is one. */
+    private drawnPath = '';
+    private drawnAt = 0;
+    private drawnForm = '';
+
+    /** The inner page that is open, or '' on the main page of the section. */
+    private get page(): string {
+        return this.getAttribute('page') ?? '';
+    }
+
+    /** Asks for a page, "users/new": whoever holds the settings moves there and keeps the browser's history. */
+    private go(path: string) {
+        this.dispatchEvent(new CustomEvent('settings-go', { detail: path, bubbles: true, composed: true }));
+    }
+
+    /** One level up from the page that is open. */
+    private goUp() {
+        const up = parentPage(this.page);
+        this.go(`${this.getAttribute('section') || 'account'}${up ? `/${up}` : ''}`);
+    }
+
+    /**
+     * Whether there is such a page. An address can name anything: a host that has been removed since, a page only an
+     * administrator has. While what would tell is still being read, there is.
+     */
+    private pageExists(section: string, page: string): boolean {
+        if (!page) return true;
+        const user = userStore.getUser();
+        switch (section) {
+            case 'account': return ['user', 'pass', 'two', 'keys', 'ses'].includes(page) || (page === 'label' && (!user || !!user.is_admin));
+            case 'theme': return page === 'bg';
+            case 'personalization': return page === 'name' || page === 'grid';
+            case 'monitoring': return page === 'clear';
+            case 'notifications':
+                if (page === 'cert' || page === 'texts' || !this.channelsLoaded) return true;
+                return page === 'new' ? addableTypes(this.channels, this.channelsMax).length > 0 : this.channels.some(c => c.id === page);
+            case 'proxmox': return page === 'new' || !this.proxmoxLoaded || this.openHost(this.proxmox.hosts) >= 0;
+            case 'docker': return page === 'new' || !this.dockerLoaded || this.openHost(this.docker.hosts) >= 0;
+            case 'users': {
+                const [id, under, ...more] = page.split('/');
+                if (more.length > 0 || (under !== undefined && under !== 'perms')) return false;
+                if (id === 'new' || this.usersStatus !== 'ready') return true;
+                const other = this.users.find(u => String(u.id) === id);
+                return !!other && (!under || !['admin', 'administrator'].includes(String(other.role).toLowerCase()));
+            }
+            case 'data': {
+                const show = dataSections(user);
+                return ['save', 'restore'].includes(page) ? show.backup : ['export', 'import'].includes(page) && show.transfer;
+            }
+            case 'advanced': return page === 'reset';
+            case 'about': return (page === 'needs' || page === 'server') && (!user || this.isAdministrator());
+            default: return false;
+        }
+    }
+
+    /** Where in its list the host whose page is open stands, or -1. */
+    private openHost(hosts: Array<{ id: string }>): number {
+        return hosts.findIndex((h, i) => hostPage(h, i) === this.page);
+    }
+
+    /** Reads what a section shows. */
+    private load(section: string | null) {
+        switch (section) {
+            case 'account':
+                this.fetchSessions();
+                this.fetchTwoFactor();
+                this.fetchPasskeys();
+                break;
+            case 'users':
+                this.fetchUsers();
+                break;
+            case 'monitoring':
+                this.fetchMonitoring();
+                this.fetchServices();
+                break;
+            case 'notifications':
+                this.fetchMonitoring();
+                this.fetchChannels();
+                break;
+            case 'proxmox':
+                this.fetchProxmox();
+                break;
+            case 'docker':
+                this.fetchDocker();
+                break;
+            case 'data':
+                this.fetchPendingIcons();
+                break;
+            case 'about':
+                this.checkForUpdates();
+                this.fetchAbout();
+                break;
+        }
+    }
 
     connectedCallback() {
         this.unsubscribe = userStore.subscribe(user => {
@@ -521,37 +590,7 @@ class SettingsContent extends HTMLElement {
 
         // Trigger fetch which performs the actual state sync
         this.fetchPrefs();
-        const section = this.getAttribute('section');
-        if (section === 'account') {
-            this.fetchSessions();
-            this.fetchTwoFactor();
-            this.fetchPasskeys();
-        }
-        if (section === 'users') {
-            this.fetchUsers();
-        }
-        if (section === 'monitoring' || section === 'notifications') {
-            this.fetchMonitoring();
-        }
-        if (section === 'monitoring') {
-            this.fetchServices();
-        }
-        if (section === 'notifications') {
-            this.fetchChannels();
-        }
-        if (section === 'docker') {
-            this.fetchDocker();
-        }
-        if (section === 'proxmox') {
-            this.fetchProxmox();
-        }
-        if (section === 'data') {
-            this.fetchPendingIcons();
-        }
-        if (section === 'about') {
-            // No longer checking automatically here. Using background + manual button.
-            this.fetchAbout();
-        }
+        this.load(this.getAttribute('section'));
         this.render();
     }
 
@@ -583,23 +622,6 @@ class SettingsContent extends HTMLElement {
             if (this.usersStatus !== 'ready') this.usersStatus = 'error';
         }
         this.render();
-    }
-
-    /** Opens or closes what is under a row, in place, so that it moves and what is typed in another one stays. */
-    private toggleFold(button: HTMLElement) {
-        const id = button.dataset.fold!;
-        const open = !this.folds.has(id);
-        if (open) this.folds.add(id);
-        else this.folds.delete(id);
-        const fold = this.shadowRoot!.getElementById(`fold-${id}`);
-        fold?.classList.toggle('is-open', open);
-        // Closed, it is out of reach of the keyboard and of a screen reader, not only out of sight.
-        fold?.firstElementChild?.toggleAttribute('inert', !open);
-        const word = (open ? button.dataset.close : button.dataset.open) ?? '';
-        button.textContent = word;
-        button.setAttribute('aria-expanded', String(open));
-        button.setAttribute('aria-label', `${word}: ${button.dataset.about ?? ''}`);
-        if (open) fold?.querySelector<HTMLElement>('input')?.focus();
     }
 
     /** The page with the state of every service, in place of the settings. */
@@ -676,19 +698,6 @@ class SettingsContent extends HTMLElement {
             this.sessions = { status: 'ready', items: Array.isArray(items) ? items : [] };
         } catch {
             this.sessions = { status: 'error', items: [] };
-        }
-        // Under an open dialog only its list is written: a full render would close it.
-        const dialog = this.shadowRoot?.getElementById('sessions-modal') as HTMLDialogElement | null;
-        if (dialog?.open) {
-            const body = this.shadowRoot?.getElementById('sessions-body');
-            if (body) body.innerHTML = sessionsListTemplate(this.sessions);
-            const count = this.shadowRoot?.getElementById('sessions-count');
-            if (count) count.textContent = i18n.t('sessions.count', { count: String(this.sessions.items.length) });
-            // The head under the dialog says the number too.
-            this.shadowRoot?.getElementById('sessions-modal')?.addEventListener('close', () => this.render(), { once: true });
-            const head = this.shadowRoot?.getElementById('sessions-modal-count');
-            if (head) head.textContent = String(this.sessions.items.length);
-            return;
         }
         this.render();
     }
@@ -897,7 +906,7 @@ class SettingsContent extends HTMLElement {
 
     /** The administrator lifting the second step from an account whose owner is locked out. */
     async removeUserTwoFactor() {
-        const id = Number(this.userEl('user-id').value);
+        const id = Number(this.page);
         const user = this.users.find(u => u.id === id);
         if (!user) return;
         const { eventBus, EVENTS } = await import('../../../services/EventBus');
@@ -908,7 +917,8 @@ class SettingsContent extends HTMLElement {
                 try {
                     await apiService.post('/api/users/2fa/remove', { id });
                     if (window.notifier) window.notifier.show(i18n.t('two_factor.admin_removed'));
-                    this.userEl<HTMLDialogElement>('user-modal').close();
+                    // Drawn again without that row; what was typed is in the draft.
+                    this.drawnForm = '';
                 } catch (e) {
                     this.toastError(e);
                 }
@@ -953,8 +963,8 @@ class SettingsContent extends HTMLElement {
     }
 
     /**
-     * What needs the administrator, and the server's details for its box in About and the dialog behind
-     * it. Asked only for the administrator, who is the one shown them, and silent on failure like the
+     * What needs the administrator, and the server's details, for their rows in About and the page behind
+     * each. Asked only for the administrator, who is the one shown them, and silent on failure like the
      * other optional cards: About still shows the product and its update.
      */
     private attention: AttentionItem[] = [];
@@ -972,30 +982,25 @@ class SettingsContent extends HTMLElement {
     }
 
     /**
-     * Puts what was just read into About in place: the two boxes, the attention dialog's list and count, and
-     * the details dialog's content. Not a whole render, which would replace an open dialog with a closed one and
-     * replay the section's entrance. Before the section exists there is nothing to paint, and the render that
-     * draws it reads the same fields.
+     * Puts what was just read into About in place: the two rows that follow it. Not a whole render, which would
+     * take the keyboard off a button being pressed. Its inner pages show nothing else, so they are drawn again.
+     * Before the section exists there is nothing to paint, and the render that draws it reads the same fields.
      */
     private paintAbout() {
         const root = this.shadowRoot;
-        const host = root?.getElementById('attention-host');
-        if (!root || !host) return;
-        const items = beyondUpdate(this.attentionNow(), this.updateInfo);
-        host.innerHTML = attentionCardHtml(items, aboutT, aboutFmt);
-        const body = root.getElementById('attention-body');
-        if (body) body.innerHTML = attentionListHtml(items, aboutT, aboutFmt);
-        const count = root.getElementById('attention-modal-count');
-        if (count) count.textContent = aboutFmt.num(items.length);
-        const glance = root.getElementById('server-host');
-        if (glance) glance.innerHTML = serverBoxHtml(this.details, aboutT, aboutFmt);
-        const server = root.getElementById('server-modal');
-        if (server) {
-            const fresh = document.createElement('template');
-            fresh.innerHTML = serverDialogHtml(this.details, aboutT, aboutFmt).trim();
-            const dialog = fresh.content.firstElementChild;
-            if (dialog) server.replaceChildren(...Array.from(dialog.childNodes));
+        if (!root || this.getAttribute('section') !== 'about') return;
+        if (this.page) {
+            this.render();
+            return;
         }
+        const needs = root.getElementById('attention-host');
+        const server = root.getElementById('server-host');
+        if (!needs || !server) return;
+        const items = beyondUpdate(this.attentionNow(), this.updateInfo);
+        const held = selectorOf(root.activeElement as HTMLElement | null);
+        needs.innerHTML = attentionRowHtml(items, aboutT, aboutFmt);
+        server.innerHTML = serverRowHtml(this.details, aboutT, aboutFmt);
+        if (held && !root.activeElement) root.querySelector<HTMLElement>(held)?.focus({ preventScroll: true });
     }
 
     /** The server's list, and a newer version when the update check has found one. */
@@ -1007,8 +1012,8 @@ class SettingsContent extends HTMLElement {
     }
 
     /**
-     * Copies the command or setting beside a button, and says so on the button itself: a toast would sit under the
-     * dialog the button is in. Where the clipboard cannot be written the text is selected instead, ready for Ctrl+C.
+     * Copies the command or setting beside a button, and says so on the button itself, which is where the
+     * person is looking. Where the clipboard cannot be written the text is selected instead, ready for Ctrl+C.
      */
     private async copyCode(button: HTMLElement) {
         if (!(await copyText(button.dataset.copy ?? ''))) {
@@ -1211,7 +1216,7 @@ class SettingsContent extends HTMLElement {
         const next = this.monitoringWithPending();
         const changed = shown(next) !== shown(this.monitoring);
         this.monitoring = next;
-        if (changed) this.renderUnlessEditingChannel();
+        if (changed) this.render();
     }
 
     async fetchProxmox() {
@@ -1231,54 +1236,14 @@ class SettingsContent extends HTMLElement {
         if (this.proxmoxLoaded && !this.proxmoxFailed) this.verifyProxmox();
     }
 
-    /** The dialog, empty, for a hypervisor that does not exist yet. */
-    openAddProxmoxHost() {
-        if (!this.proxmoxLoaded) return;
-        this.fillProxmoxModal(-1);
-    }
-
-    /** The same dialog, carrying what the row already holds. */
-    openEditProxmoxHost(index: number) {
-        if (!this.proxmoxLoaded || !this.proxmox.hosts[index]) return;
-        this.fillProxmoxModal(index);
-    }
-
-    private fillProxmoxModal(index: number) {
-        const root = this.shadowRoot!;
-        const h = index >= 0 ? this.proxmox.hosts[index] : null;
-        const set = (id: string, v: string) => {
-            const el = root.getElementById(id) as HTMLInputElement | null;
-            if (el) el.value = v;
-        };
-        const check = (id: string, v: boolean) => {
-            const el = root.getElementById(id) as HTMLInputElement | null;
-            if (el) el.checked = v;
-        };
-        set('proxmox-edit-index', String(index));
-        set('proxmox-name', h?.name || '');
-        set('proxmox-url', h?.url || '');
-        set('proxmox-token-id', h?.token_id || '');
-        // Dots when one is stored: the operator sees that it is there and never
-        // what it is. Typing replaces it, emptying the box removes it.
-        set('proxmox-secret', h?.has_secret ? SECRET_MASK : '');
-        check('proxmox-enabled', h ? h.enabled : true);
-        check('proxmox-insecure', h ? h.insecure : true);
-
-        const title = root.getElementById('proxmox-modal-title');
-        if (title) title.textContent = i18n.t(h ? 'general.edit' : 'settings.proxmox_add');
-        const save = root.getElementById('proxmox-save');
-        if (save) save.textContent = i18n.t(h ? 'general.save' : 'general.add');
-        this.openHostWindow('proxmox-modal');
-    }
-
-    /** What the dialog was opened for: one hypervisor, added or edited. */
+    /** What its page was opened for: one hypervisor, added or edited. */
     async saveProxmoxHost() {
         if (!this.proxmoxLoaded) return;
         const root = this.shadowRoot!;
         const val = (id: string) => (root.getElementById(id) as HTMLInputElement | null)?.value.trim() ?? '';
         const on = (id: string) => !!(root.getElementById(id) as HTMLInputElement | null)?.checked;
 
-        const index = Number(val('proxmox-edit-index'));
+        const index = this.openHost(this.proxmox.hosts);
         const existing = index >= 0 ? this.proxmox.hosts[index] : undefined;
         const url = val('proxmox-url');
         const tokenId = val('proxmox-token-id');
@@ -1316,7 +1281,7 @@ class SettingsContent extends HTMLElement {
         if (existing) hosts[index] = edited; else hosts.push(edited);
 
         if (await this.putProxmoxHosts(hosts)) {
-            (root.getElementById('proxmox-modal') as HTMLDialogElement | null)?.close();
+            this.go('proxmox');
             this.verifyProxmox();
         }
     }
@@ -1381,9 +1346,9 @@ class SettingsContent extends HTMLElement {
     async verifyProxmox() {
         const seq = ++this.proxmoxCheckSeq;
         const enabled = this.proxmox.hosts.filter(h => h.enabled && h.id);
-        if (!enabled.length) { this.proxmoxStatus = {}; this.renderUnlessEditingHost('proxmox-modal'); return; }
+        if (!enabled.length) { this.proxmoxStatus = {}; this.render(); return; }
         this.proxmoxStatus = Object.fromEntries(enabled.map(h => [h.id, { state: 'testing' } as PxHostStatus]));
-        this.renderUnlessEditingHost('proxmox-modal');
+        this.render();
         let status: Record<string, PxHostStatus>;
         try {
             const hosts = await askProxmox();
@@ -1405,7 +1370,7 @@ class SettingsContent extends HTMLElement {
         }
         if (seq !== this.proxmoxCheckSeq) return;
         this.proxmoxStatus = status;
-        this.renderUnlessEditingHost('proxmox-modal');
+        this.render();
     }
 
     async fetchDocker() {
@@ -1424,121 +1389,78 @@ class SettingsContent extends HTMLElement {
     }
 
     /**
-     * The dialog for one Docker host, empty or carrying what the row holds.
+     * What the page of a Docker host needs once drawn: which boxes show follows the engine and the kind.
      *
-     * A member is offered the agent only, and a host it cannot use (one of an
-     * administrator's kinds, kept from before hosts belonged to the account)
-     * shows just its name and switch: it can be renamed, switched off or
-     * removed, never pointed anywhere.
+     * A member is offered the agent only. A host it cannot use has no connection on its page, and nothing here.
      */
-    private fillDockerModal(index: number) {
-        if (!this.dockerLoaded) return;
+    private bindDockerForm() {
         const root = this.shadowRoot!;
-        const h = index >= 0 ? this.docker.hosts[index] : null;
-        if (index >= 0 && !h) return;
-        const set = (id: string, v: string) => {
-            const el = root.getElementById(id) as HTMLInputElement | null;
-            if (el) el.value = v;
-        };
-
-        set('docker-edit-index', String(index));
-        set('docker-name', h?.name || '');
-        set('docker-url', h?.url || '');
-        // Dots when a token is stored: its presence is shown, never its value.
-        set('docker-token', h?.has_token ? SECRET_MASK : '');
-        const enabled = root.getElementById('docker-enabled') as HTMLInputElement | null;
-        if (enabled) enabled.checked = h ? h.enabled : true;
-
-        const locked = !!h && isLockedHost(h);
-        const show = (id: string, on: boolean) => {
-            const el = root.getElementById(id) as HTMLElement | null;
-            if (el) el.style.display = on ? '' : 'none';
-        };
-        show('docker-connection', !locked);
-        show('docker-locked-note', locked);
-
-        // The engine comes first because what the rest asks for depends on it.
-        const engineSel = root.getElementById('docker-engine') as HTMLElement | null;
-        const setEngine = (value: DockerEngine) => {
-            engineSel?.querySelectorAll<HTMLElement>('[data-engine]').forEach(b => {
-                const on = b.dataset.engine === value;
-                b.classList.toggle('active', on);
-                b.setAttribute('aria-pressed', String(on));
-            });
-        };
-        setEngine(h?.engine === 'podman' ? 'podman' : 'docker');
         const typeSel = root.getElementById('docker-type') as any;
+        const engineSel = root.getElementById('docker-engine') as HTMLElement | null;
+        if (!typeSel || !engineSel) return;
+        const h = this.docker.hosts[this.openHost(this.docker.hosts)] ?? null;
         const engine = () => currentEngine(engineSel);
         const fillKinds = (wanted?: string) => {
-            if (!typeSel) return;
-            const kinds = connectionKinds(engine(), this.docker.admin);
-            typeSel.options = kinds.map(k => ({
+            typeSel.options = connectionKinds(engine(), this.docker.admin).map(k => ({
                 value: k,
                 label: i18n.t(k === 'agent' ? 'docker.host_type_agent' : `docker.host_type_${k}`),
             }));
             typeSel.value = startingKind(engine(), this.docker.admin, wanted as DockerHostType | undefined);
         };
-        // A new host starts on the agent; an edited one on the kind it has.
-        fillKinds(h ? h.type : undefined);
-        const socket = root.getElementById('docker-socket') as HTMLInputElement | null;
-        if (socket) socket.value = h && h.type === 'local' ? h.url : '';
+        const show = (id: string, on: boolean) => {
+            const el = root.getElementById(id);
+            if (el) el.hidden = !on;
+        };
         const sync = () => {
-            const kind = typeSel?.value || 'agent';
+            const kind = typeSel.value || 'agent';
             show('docker-url-row', kind !== 'local');
             show('docker-socket-row', kind === 'local');
             show('docker-token-row', kind === 'agent');
+            const socket = root.getElementById('docker-socket') as HTMLInputElement | null;
             if (socket) socket.placeholder = DEFAULT_SOCKET[engine()];
             const hint = root.getElementById('docker-hint');
-            if (hint) {
-                hint.textContent = i18n.t(`docker.hint_${kind === 'local' ? 'local' : 'agent'}_${engine()}`);
-                hint.style.display = kind === 'tcp' || kind === 'tls' ? 'none' : '';
-            }
+            if (hint) hint.textContent = i18n.t(`docker.hint_${kind === 'local' ? 'local' : 'agent'}_${engine()}`);
+            show('docker-hint', kind !== 'tcp' && kind !== 'tls');
         };
-        if (engineSel && !engineSel.dataset.bound) {
-            engineSel.dataset.bound = '1';
-            engineSel.addEventListener('click', (e) => {
-                const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-engine]');
-                if (!btn || btn.dataset.engine === engine()) return;
-                setEngine(btn.dataset.engine === 'podman' ? 'podman' : 'docker');
-                fillKinds(typeSel?.value); sync();
+        engineSel.addEventListener('click', (e) => {
+            const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-engine]');
+            if (!btn || btn.dataset.engine === engine()) return;
+            engineSel.querySelectorAll<HTMLElement>('[data-engine]').forEach(b => {
+                b.classList.toggle('active', b === btn);
+                b.setAttribute('aria-pressed', String(b === btn));
             });
-        }
-        if (typeSel && !typeSel.dataset.bound) {
-            typeSel.dataset.bound = '1';
-            typeSel.addEventListener('change', sync);
-        }
+            fillKinds(typeSel.value);
+            sync();
+        });
+        typeSel.addEventListener('change', sync);
+        // A new host starts on the agent; one that exists, on the kind it has.
+        fillKinds(h?.type);
         sync();
         void this.showAgentVersion(h);
-
-        const title = root.getElementById('docker-modal-title');
-        if (title) title.textContent = i18n.t(h ? 'general.edit' : 'docker.add_new_host');
-        const save = root.getElementById('docker-save');
-        if (save) save.textContent = i18n.t(h ? 'general.save' : 'general.add');
-        this.openHostWindow('docker-modal');
     }
 
-    /** The release a saved agent runs, under its address in the editor; nothing for a host that is not saved or not an agent. */
+    /** The release a saved agent runs, under its address; nothing for a host that is not saved or not an agent. */
     private async showAgentVersion(h: { id: string; name: string; type: string; url: string } | null) {
         const note = this.shadowRoot?.getElementById('docker-agent-note') as HTMLElement | null;
         if (!note) return;
-        note.style.display = 'none';
         if (!h || h.type !== 'agent') return;
         const known = this.dockerStatus[h.id]?.version;
         const version = known ?? await fetchAgentVersion({ id: h.id, name: h.name, type: 'agent', url: h.url });
-        if (!version || (this.shadowRoot?.getElementById('docker-edit-index') as HTMLInputElement | null)?.value === '-1') return;
+        // The page may have been left meanwhile, and its line with it.
+        if (!version || !note.isConnected) return;
         const old = agentIsOld(version);
         note.textContent = i18n.t('settings.docker_agent_version', { version }) + (old ? ` — ${i18n.t('settings.docker_agent_old')}` : '');
-        note.style.color = old ? 'var(--warning-color)' : '';
-        note.style.display = '';
+        note.classList.toggle('is-warn', old);
+        note.hidden = false;
     }
 
-    /** What the dialog was opened for: one host, added or edited. */
+    /** What its page was opened for: one host, added or edited. */
     async saveDockerHost() {
         if (!this.dockerLoaded) return;
         const root = this.shadowRoot!;
         const val = (id: string) => (root.getElementById(id) as HTMLInputElement | null)?.value.trim() ?? '';
 
-        const index = Number(val('docker-edit-index'));
+        const index = this.openHost(this.docker.hosts);
         const existing = index >= 0 ? this.docker.hosts[index] : undefined;
         const locked = !!existing && isLockedHost(existing);
         const type = locked ? existing!.type : ((root.getElementById('docker-type') as any)?.value || 'agent');
@@ -1566,7 +1488,7 @@ class SettingsContent extends HTMLElement {
         if (existing) hosts[index] = edited; else hosts.push(edited);
 
         if (await this.putDockerHosts(hosts)) {
-            (root.getElementById('docker-modal') as HTMLDialogElement | null)?.close();
+            this.go('docker');
             this.verifyDocker();
         }
     }
@@ -1607,27 +1529,13 @@ class SettingsContent extends HTMLElement {
         }
     }
 
-    /** Opens the window of a Proxmox or Docker host. */
-    private openHostWindow(id: 'proxmox-modal' | 'docker-modal') {
-        const dialog = this.shadowRoot?.getElementById(id) as HTMLDialogElement | null;
-        // What a check brought while the window was open is drawn once it closes.
-        dialog?.addEventListener('close', () => this.render(), { once: true });
-        dialog?.showModal();
-    }
-
-    /** An answer arriving must not redraw the page under a window someone is typing in. */
-    private renderUnlessEditingHost(id: 'proxmox-modal' | 'docker-modal') {
-        const dialog = this.shadowRoot?.getElementById(id) as HTMLDialogElement | null;
-        if (!dialog?.open) this.render();
-    }
-
     /** Lists what each host holds, so a green line means a widget will draw it. */
     async verifyDocker() {
         const seq = ++this.dockerCheckSeq;
         const hosts = this.docker.hosts.filter(h => h.enabled && h.usable);
-        if (!hosts.length) { this.dockerStatus = {}; this.renderUnlessEditingHost('docker-modal'); return; }
+        if (!hosts.length) { this.dockerStatus = {}; this.render(); return; }
         this.dockerStatus = Object.fromEntries(hosts.map(h => [h.id, { state: 'testing' } as DockerRowStatus]));
-        this.renderUnlessEditingHost('docker-modal');
+        this.render();
         await Promise.all(hosts.map(async h => {
             const host = { id: h.id, name: h.name, type: h.type, url: h.url };
             let status: DockerRowStatus;
@@ -1647,7 +1555,7 @@ class SettingsContent extends HTMLElement {
             }
             if (seq !== this.dockerCheckSeq) return;
             this.dockerStatus = { ...this.dockerStatus, [h.id]: status };
-            this.renderUnlessEditingHost('docker-modal');
+            this.render();
         }));
     }
 
@@ -1664,91 +1572,45 @@ class SettingsContent extends HTMLElement {
             console.error('Failed to fetch the alert channels', e);
             this.channelsFailed = true;
         }
-        this.renderUnlessEditingChannel();
+        this.render();
         // The browsers push reaches are only asked for when push is in the list.
         if (this.channelsLoaded && hasPush(this.channels)) this.fetchPush();
     }
 
-    /** An answer arriving must not redraw the page under a window someone is typing in. */
-    private renderUnlessEditingChannel() {
-        const dialog = this.shadowRoot?.getElementById('channel-modal') as HTMLDialogElement | null;
-        if (!dialog?.open) this.render();
-    }
-
-    /**
-     * The window for one channel, empty or carrying what the row holds. The kind of a channel that exists is
-     * fixed: another kind is another channel, with its own address and token.
-     */
-    private fillChannelModal(index: number) {
-        if (!this.channelsLoaded) return;
+    /** What the page of a channel needs once drawn: which boxes show follows its kind. */
+    private bindChannelForm() {
         const root = this.shadowRoot!;
-        const c = index >= 0 ? this.shownChannels()[index] : null;
-        if (index >= 0 && !c) return;
-        const input = (id: string) => root.getElementById(id) as HTMLInputElement | null;
-        const show = (id: string, on: boolean) => {
-            const el = root.getElementById(id) as HTMLElement | null;
-            if (el) el.style.display = on ? '' : 'none';
-        };
-
+        const typeSel = root.getElementById('channel-type') as any;
+        if (!typeSel) return;
+        const c = this.channels.find(x => x.id === this.page) ?? null;
         const kinds = c ? [c.type] : addableTypes(this.channels, this.channelsMax);
         if (kinds.length === 0) return;
-        const typeSel = root.getElementById('channel-type') as any;
-        if (typeSel) {
-            typeSel.options = kinds.map(k => ({ value: k, label: typeLabel(k, (key, p) => i18n.t(key, p)) }));
-            typeSel.value = c ? c.type : kinds[0];
-            typeSel.toggleAttribute?.('disabled', !!c);
-        }
+        typeSel.options = kinds.map(k => ({ value: k, label: typeLabel(k, (key, p) => i18n.t(key, p)) }));
+        typeSel.value = c ? c.type : kinds[0];
+        const show = (id: string, on: boolean) => {
+            const el = root.getElementById(id);
+            if (el) el.hidden = !on;
+        };
         const sync = () => {
-            const kind = (typeSel?.value || kinds[0]) as ChannelType;
+            const kind = (typeSel.value || kinds[0]) as ChannelType;
             const address = takesAddress(kind);
             show('channel-url-row', address);
             show('channel-token-row', address);
             show('channel-push-note', !address);
-            const url = input('channel-url');
+            const url = root.getElementById('channel-url') as HTMLInputElement | null;
             if (url) url.placeholder = kind === 'ntfy' ? 'https://ntfy.sh/my-topic' : kind === 'gotify' ? 'https://gotify.example.com' : 'https://…';
-            const note = root.getElementById('channel-token-note');
-            if (note) note.textContent = i18n.t(c?.has_token && kind === c.type ? 'settings.notify_token_saved' : 'settings.notify_token_desc');
         };
-        if (typeSel && !typeSel.dataset.bound) {
-            typeSel.dataset.bound = '1';
-            typeSel.addEventListener('change', sync);
-        }
-
-        const set = (id: string, v: string) => { const el = input(id); if (el) el.value = v; };
-        set('channel-edit-index', String(index));
-        set('channel-name', c?.name || '');
-        set('channel-url', c?.url || '');
-        // Dots when a token is stored: its presence is shown, never its value.
-        set('channel-token', c?.has_token ? SECRET_MASK : '');
-        const on = input('channel-enabled');
-        if (on) on.checked = c ? c.enabled : true;
-        // Alerts are on for a channel that is new, and updates are off: they are for whoever asks. Only the
-        // administrator can update the server, so only they are offered the second.
-        const alerts = input('channel-alerts');
-        if (alerts) alerts.checked = c ? c.alerts : true;
-        const updates = input('channel-updates');
-        if (updates) updates.checked = c ? c.updates : false;
-        show('channel-updates-row', this.isAdministrator());
-        const result = root.getElementById('channel-test-result');
-        if (result) { result.textContent = ''; result.style.color = ''; }
+        typeSel.addEventListener('change', sync);
         sync();
-
-        const title = root.getElementById('channel-modal-title');
-        if (title) title.textContent = i18n.t(c ? 'general.edit' : 'notify.add');
-        const save = root.getElementById('channel-save');
-        if (save) save.textContent = i18n.t(c ? 'general.save' : 'general.add');
-        const dialog = root.getElementById('channel-modal') as HTMLDialogElement | null;
-        // What was learned while the window was open (the result of a test) is drawn once it closes.
-        dialog?.addEventListener('close', () => this.render(), { once: true });
-        dialog?.showModal();
     }
 
-    /** What the window holds, as a channel: the form over what the server listed. */
-    private channelFromWindow(): ChannelEdit | null {
+    /** What the page holds, as a channel: the form over what the server listed. */
+    private openChannel(): ChannelEdit | null {
         const root = this.shadowRoot!;
         const val = (id: string) => (root.getElementById(id) as HTMLInputElement | null)?.value ?? '';
-        const index = Number(val('channel-edit-index'));
-        const existing = index >= 0 ? this.channels[index] : undefined;
+        const existing = this.channels.find(c => c.id === this.page);
+        // The page of push has no form: what it shows is what is stored.
+        if (existing?.type === 'push') return { ...existing };
         const type = (existing?.type ?? ((root.getElementById('channel-type') as any)?.value || 'ntfy')) as ChannelType;
         if (!isChannelType(type)) return null;
         return {
@@ -1756,7 +1618,8 @@ class SettingsContent extends HTMLElement {
             name: val('channel-name').trim(),
             type,
             url: takesAddress(type) ? val('channel-url').trim() : '',
-            enabled: !!(root.getElementById('channel-enabled') as HTMLInputElement | null)?.checked,
+            // Its switch is on its row, in the list.
+            enabled: existing?.enabled ?? true,
             alerts: !!(root.getElementById('channel-alerts') as HTMLInputElement | null)?.checked,
             updates: this.isAdministrator() && !!(root.getElementById('channel-updates') as HTMLInputElement | null)?.checked,
             has_token: !!existing?.has_token && takesAddress(type),
@@ -1766,11 +1629,11 @@ class SettingsContent extends HTMLElement {
         };
     }
 
-    /** What the window was opened for: one channel, added or edited. */
+    /** What its page was opened for: one channel, added or edited. */
     async saveChannel() {
         // A second press while the first is on its way would add a new channel twice.
         if (!this.channelsLoaded || this.savingChannel) return;
-        const edited = this.channelFromWindow();
+        const edited = this.openChannel();
         if (!edited) return;
         if (takesAddress(edited.type) && !edited.url) {
             if (window.notifier) window.notifier.show(i18n.t('error.invalid_url'), 'error');
@@ -1778,9 +1641,12 @@ class SettingsContent extends HTMLElement {
         }
         this.savingChannel = true;
         try {
-            if (await this.putChannels(stored => edited.id ? stored.map(c => c.id === edited.id ? edited : c) : [...stored, edited])) {
-                (this.shadowRoot!.getElementById('channel-modal') as HTMLDialogElement | null)?.close();
-                this.render();
+            const before = new Set(this.channels.map(c => c.id));
+            // Its switch is not on this page: one that was moved in the list and is on its way stays as it was moved.
+            if (await this.putChannels(stored => edited.id ? stored.map(c => c.id === edited.id ? { ...edited, enabled: c.enabled } : c) : [...stored, edited])) {
+                // Push is of no use until a browser is turned on, which is on its page.
+                const push = edited.id ? undefined : this.channels.find(c => c.type === 'push' && !before.has(c.id));
+                this.go(push ? `notifications/${push.id}` : 'notifications');
             }
         } finally {
             this.savingChannel = false;
@@ -1795,7 +1661,14 @@ class SettingsContent extends HTMLElement {
         this.channelSwitches.push(change);
         const ok = await this.putChannels(stored => stored.map(x => x.id === change.id ? { ...x, enabled: on } : x));
         this.channelSwitches.splice(this.channelSwitches.indexOf(change), 1);
-        if (!ok) this.renderUnlessEditingChannel(); // the switch goes back to what the server holds
+        if (!ok) this.render(); // the switch goes back to what the server holds
+    }
+
+    /** What push carries saves as it is touched: its page has nothing else to save. On the others it goes with the form. */
+    private async setPushKind(kind: 'alerts' | 'updates', on: boolean) {
+        const c = this.channels.find(x => x.id === this.page);
+        if (c?.type !== 'push') return;
+        if (!(await this.putChannels(stored => stored.map(x => x.id === c.id ? { ...x, [kind]: on } : x)))) this.render();
     }
 
     /** The server's list, with the switches on their way as they were set. */
@@ -1807,8 +1680,8 @@ class SettingsContent extends HTMLElement {
     }
 
     /** Removing one asks first: its token goes with it. */
-    private deleteChannel(index: number) {
-        const c = this.channels[index];
+    private deleteChannel() {
+        const c = this.channels.find(x => x.id === this.page);
         if (!c) return;
         const name = channelTitle(c, (key, p) => i18n.t(key, p));
         import('../../../services/EventBus').then(({ eventBus, EVENTS }) => {
@@ -1840,7 +1713,7 @@ class SettingsContent extends HTMLElement {
             this.channels = next.channels;
             this.channelsMax = next.max;
             this.monitoringSeq++;
-            this.renderUnlessEditingChannel();
+            this.render();
             if (hasPush(this.channels)) this.fetchPush();
             const { eventBus, EVENTS } = await import('../../../services/EventBus');
             eventBus.emit(EVENTS.MONITORING_CHANGED, { mode: this.monitoringStored.mode });
@@ -1853,9 +1726,9 @@ class SettingsContent extends HTMLElement {
         }
     }
 
-    /** Sends a test alert to the channel as the window holds it, and says in the window what came of it. */
-    async testChannelFromWindow() {
-        const c = this.channelFromWindow();
+    /** Sends a test alert to the channel as its page holds it, and says there what came of it. */
+    async testOpenChannel() {
+        const c = this.openChannel();
         const result = this.shadowRoot?.getElementById('channel-test-result') as HTMLElement | null;
         if (!c || !result) return;
         const say = (text: string, bad: boolean) => { result.textContent = text; result.style.color = bad ? 'var(--danger-color)' : 'var(--success-color)'; };
@@ -1869,41 +1742,23 @@ class SettingsContent extends HTMLElement {
             const why = failureText(word);
             say(i18n.t('notify.test_failed', { reason: i18n.t(why.key, why.params) }), true);
         }
-        // What the test came to is on the channel now: the list reads it again behind the window.
-        if (c.id) { void fetchChannels().then(got => { this.channels = got.channels; }).catch(() => { /* the window already said it */ }); }
+        // What the test came to is on the channel now: the head says it, over the form as it is.
+        if (c.id) { void fetchChannels().then(got => { this.channels = got.channels; this.refreshHead(); }).catch(() => { /* the page already said it */ }); }
     }
 
-    attributeChangedCallback(name: string, oldValue: string, newValue: string) {
-        if (name === 'section' && oldValue !== newValue) {
-            if (newValue === 'account') {
-                this.fetchSessions();
-                this.fetchTwoFactor();
-                this.fetchPasskeys();
-            }
-            if (newValue === 'users') {
-                this.fetchUsers();
-            }
-            if (newValue === 'monitoring' || newValue === 'notifications') {
-                this.fetchMonitoring();
-            }
-            if (newValue === 'notifications') {
-                this.fetchChannels();
-            }
-            if (newValue === 'proxmox') {
-                this.fetchProxmox();
-            }
-            if (newValue === 'docker') {
-                this.fetchDocker();
-            }
-            if (newValue === 'data') {
-                this.fetchPendingIcons();
-            }
-            if (newValue === 'about') {
-                this.checkForUpdates();
-                this.fetchAbout();
-            }
-            this.render();
+    attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null) {
+        // Before it is on the page, connectedCallback is still to come and reads everything.
+        if (oldValue === newValue || !this.isConnected) return;
+        if (name === 'section') this.load(newValue);
+        if (name === 'page') {
+            const section = this.getAttribute('section');
+            if (section === 'account' && newValue === 'ses') this.fetchSessions();
+            if (section === 'about' && newValue === 'server') this.fetchAbout();
         }
+        // A secret waiting to be confirmed and what was typed about an account do not outlive their page.
+        if (this.twoFactor.step === 'setup') this.twoFactor = { ...this.twoFactor, step: 'state', secret: '', qr: '' };
+        if (this.getAttribute('section') !== 'users' || this.page.split('/')[0] !== this.userFormId) this.leaveUserForm();
+        this.render();
     }
 
     // --- Logic Layer Delegates ---
@@ -1911,7 +1766,7 @@ class SettingsContent extends HTMLElement {
     // notify: show a "Saved"/error toast. Used for auto-saved text fields (e.g.
     // the project name) where the change isn't otherwise visually obvious; the
     // aesthetic prefs (theme/accent/language) stay silent since the UI reacts.
-    async savePrefs(newPrefs: Partial<UserPreferences>, opts: { notify?: boolean } = {}) {
+    async savePrefs(newPrefs: Partial<UserPreferences>, opts: { notify?: boolean } = {}): Promise<boolean> {
         // Optimistic UI state update
         this.prefs = { ...this.prefs, ...newPrefs };
 
@@ -1946,6 +1801,11 @@ class SettingsContent extends HTMLElement {
         if (ok && opts.notify && window.notifier) {
             window.notifier.show(i18n.t('settings.saved'));
         }
+        return ok;
+    }
+
+    private async savePanelName(name: string) {
+        if (await this.savePrefs({ project_name: name.trim() || 'Lastboard' }, { notify: true })) this.go('personalization');
     }
 
     applyAccent(color: string) {
@@ -1985,7 +1845,7 @@ class SettingsContent extends HTMLElement {
             if (button.disabled && button === held) this.shadowRoot!.getElementById('grid-columns-input')?.focus();
         });
         const said = this.shadowRoot!.getElementById('set-head-note');
-        if (said) said.textContent = personalizationNote(this.prefs, value);
+        if (said) said.textContent = `${i18n.t('settings.grid_columns')}: ${value}`;
         document.documentElement.style.setProperty('--user-preferred-columns', value);
     }
 
@@ -2019,21 +1879,16 @@ class SettingsContent extends HTMLElement {
         if (!u) return;
         if (!newUsername.trim()) {
             if (window.notifier) window.notifier.show(i18n.t('notifier.username_required'), 'error');
-            this.render();
             return;
         }
         const saved = await userStore.updateProfile({
             username: newUsername,
             avatar_url: this.prefs.avatar_url || u.avatar_url
         });
-        // Said only when the server took it; otherwise the box goes back to the name it has.
-        if (saved) {
-            this.folds.delete('username');
-            this.render();
-            if (window.notifier) window.notifier.show(i18n.t('notifier.username_updated'));
-        } else {
-            this.render();
-        }
+        // Said only when the server took it; otherwise the page stays, with what was typed, to try again.
+        if (!saved) return;
+        this.go('account');
+        if (window.notifier) window.notifier.show(i18n.t('notifier.username_updated'));
     }
 
     async updatePassword() {
@@ -2170,62 +2025,54 @@ class SettingsContent extends HTMLElement {
 
     // --- User Management Logic ---
 
-    private userEl<T extends HTMLElement = HTMLInputElement>(id: string) {
-        return this.shadowRoot!.getElementById(id) as T;
+    private leaveUserForm() {
+        this.userFormId = '';
+        this.userDraft = { username: '', password: '', label: '' };
     }
 
-    /** Profiles, permissions and summary follow the choice; the fields above are never redrawn. */
+    /** The account whose page is open, once the list is here; its form starts from what the account has. */
+    private userForm(): UserForm | null {
+        if (!this.page || this.usersStatus !== 'ready') return null;
+        const [id = '', under] = this.page.split('/');
+        const user = id === 'new' ? null : this.users.find(u => String(u.id) === id);
+        if (user === undefined) return null;
+        if (this.userFormId !== id) {
+            this.userFormId = id;
+            this.userDraft = { username: user?.username ?? '', password: '', label: user?.label ?? '' };
+            this.userGrants = user ? grantsFrom(user.grants as Partial<Grants>) : { ...PROFILES[DEFAULT_PROFILE] };
+            this.userProfile = user ? profileOf(this.userGrants) : DEFAULT_PROFILE;
+        }
+        return { user, draft: this.userDraft, profile: this.userProfile, grants: this.userGrants, perms: under === 'perms' };
+    }
+
+    /** Profiles and permissions follow the choice; the fields above are never redrawn. */
     private repaintUserForm() {
+        const root = this.shadowRoot!;
         const t = (k: string) => i18n.t(k);
-        this.userEl('user-profiles').innerHTML = userProfilesTemplate(t, this.userProfile);
-        this.userEl('user-perms').innerHTML = userPermsTemplate(t, this.userGrants);
-        this.userEl('user-summary').innerHTML = userSummaryTemplate(t, this.userGrants);
+        const held = selectorOf(root.activeElement as HTMLElement | null);
+        const profiles = root.getElementById('user-profiles');
+        if (profiles) profiles.innerHTML = userProfilesTemplate(t, this.userProfile);
+        const perms = root.getElementById('user-perms');
+        if (perms) perms.innerHTML = userPermsTemplate(t, this.userGrants);
+        // The row that leads to the permissions says the profile, and so does the head of their page.
+        const said = perms ? root.getElementById('set-head-note') : root.querySelector('#user-perms-row .set-row__text > span');
+        if (said) said.textContent = profileNote(t, this.userProfile);
+        if (held) root.querySelector<HTMLElement>(held)?.focus({ preventScroll: true });
     }
 
     private pickUserProfile(profile: ProfileName) {
-        if (profile === 'custom') {
-            this.userEl<HTMLDetailsElement>('user-custom').open = true;
-        } else {
-            this.userGrants = { ...PROFILES[profile] };
-        }
+        if (profile === 'custom') return;
+        this.userGrants = { ...PROFILES[profile] };
         this.userProfile = profile;
         this.repaintUserForm();
     }
 
-    private openUserDialog(user: User | null) {
-        const editing = !!user;
-        this.userEl('user-id').value = editing ? String(user!.id) : '';
-        this.userEl('user-username').value = user?.username || '';
-        this.userEl('user-password').value = '';
-        this.userEl('user-password-hint').hidden = !editing;
-        this.userEl('user-password-label').textContent = editing ? i18n.t('settings.new_password') : i18n.t('auth.password');
-        this.userEl('user-label').value = user?.label || '';
-        this.userEl('user-modal-title').textContent = i18n.t(editing ? 'action.edit_user' : 'action.add_new_user');
-        this.userEl('user-save').textContent = i18n.t(editing ? 'general.save' : 'action.add_user');
-        this.userGrants = editing ? grantsFrom(user!.grants as Partial<Grants>) : { ...PROFILES[DEFAULT_PROFILE] };
-        this.userProfile = editing ? profileOf(this.userGrants) : DEFAULT_PROFILE;
-        this.userEl<HTMLDetailsElement>('user-custom').open = this.userProfile === 'custom';
-        this.userEl('user-two-factor').hidden = !(editing && user!.two_factor);
-        this.repaintUserForm();
-        this.userEl<HTMLDialogElement>('user-modal').showModal();
-    }
-
-    openAddUserModal() {
-        this.openUserDialog(null);
-    }
-
-    openEditUserModal(id: number) {
-        const user = this.users.find(u => u.id === id);
-        if (user) this.openUserDialog(user);
-    }
-
     async saveUser() {
-        const idText = this.userEl('user-id').value;
-        const id = idText ? Number(idText) : null;
+        const id = this.userFormId === 'new' ? null : Number(this.userFormId);
         const form = {
-            username: this.userEl('user-username').value.trim(),
-            password: this.userEl('user-password').value,
-            label: this.userEl('user-label').value,
+            username: this.userDraft.username.trim(),
+            password: this.userDraft.password,
+            label: this.userDraft.label,
             profile: this.userProfile,
             grants: this.userGrants,
         };
@@ -2252,7 +2099,7 @@ class SettingsContent extends HTMLElement {
                 await userService.adminUpdateUser(updateBody(id, form, adminPassword));
                 if (window.notifier) window.notifier.show(i18n.t('notifier.user_updated'));
             }
-            this.userEl<HTMLDialogElement>('user-modal').close();
+            this.go('users');
             this.fetchUsers();
         } catch (e) {
             // A refused password says so; the form stays open to try again.
@@ -2267,8 +2114,8 @@ class SettingsContent extends HTMLElement {
         const input = this.shadowRoot!.getElementById('own-label-input') as HTMLInputElement;
         try {
             await userService.setOwnLabel(input.value);
-            this.folds.delete('label');
             await userStore.fetchUser();
+            this.go('account');
             if (window.notifier) window.notifier.show(i18n.t('users.label_saved'));
         } catch (e) {
             if (window.notifier) window.notifier.show(i18n.t('settings.save_error'), 'error');
@@ -2319,10 +2166,9 @@ class SettingsContent extends HTMLElement {
 
     // --- Rendering ---
 
-    getContent(section: string) {
+    getContent(section: string, page = this.page) {
         const user = userStore.getUser() || {
             username: 'Guest',
-            initials: '??',
             role: i18n.t('role.view_only'),
             avatar_url: '',
             accent_color: '#e8520e',
@@ -2332,23 +2178,23 @@ class SettingsContent extends HTMLElement {
 
         switch (section) {
             case 'account':
-                return accountTemplate(user, this.sessions, this.twoFactor, this.passkeys, this.folds);
+                return accountTemplate(user, this.sessions, this.twoFactor, this.passkeys, page);
 
             case 'theme':
-                return themeTemplate(this.prefs);
+                return themeTemplate(this.prefs, page);
 
             case 'personalization': {
-                return personalizationTemplate(this.prefs);
+                return personalizationTemplate(this.prefs, page);
             }
 
             case 'advanced':
-                return advancedTemplate();
+                return advancedTemplate(page);
 
             case 'data':
-                return dataTemplate({ known: this.iconsKnown, pending: this.pendingIcons, local: this.localIcons, storing: this.storingIcons }, dataSections(userStore.getUser()));
+                return dataTemplate({ known: this.iconsKnown, pending: this.pendingIcons, local: this.localIcons, storing: this.storingIcons }, dataSections(userStore.getUser()), page);
 
             case 'monitoring':
-                return monitoringTemplate(this.monitoring, this.monitoringLoaded, this.monitoringFailed, this.services);
+                return monitoringTemplate(this.monitoring, this.monitoringLoaded, this.monitoringFailed, this.services, page);
 
             case 'notifications':
                 return notificationsTemplate({
@@ -2361,21 +2207,21 @@ class SettingsContent extends HTMLElement {
                     certWarnDays: (this.monitoring.cert_warn_days || 14),
                     certWarnOn: this.monitoring.cert_warn_on === true,
                     push: this.push,
-                    folds: this.folds,
                     texts: this.monitoring as Record<string, unknown>,
-                });
+                    admin: this.isAdministrator(),
+                }, page);
 
             case 'docker':
-                return dockerTemplate(this.docker, this.dockerLoaded, this.dockerFailed, this.dockerStatus);
+                return dockerTemplate(this.docker, this.dockerLoaded, this.dockerFailed, this.dockerStatus, page);
 
             case 'proxmox':
-                return proxmoxTemplate(this.proxmox, this.proxmoxLoaded, this.proxmoxFailed, this.proxmoxStatus);
+                return proxmoxTemplate(this.proxmox, this.proxmoxLoaded, this.proxmoxFailed, this.proxmoxStatus, page);
 
             case 'users':
-                return usersTemplate(this.users, user, this.usersStatus);
+                return usersTemplate(this.users, user, this.usersStatus, this.userForm());
 
             case 'about':
-                return aboutTemplate(this.version, this.updateInfo, this.isAdministrator(), user.preferences?.beta_updates || false, this.isCheckingUpdates, this.attentionNow(), this.details);
+                return aboutTemplate(this.version, this.updateInfo, this.isAdministrator(), user.preferences?.beta_updates || false, this.isCheckingUpdates, this.attentionNow(), this.details, page);
 
             default:
                 return `<div class="bento-card"><h3>${section}</h3><p class="settings-content__text-dim">${i18n.t('settings.default_module_desc')}</p></div>`;
@@ -2647,26 +2493,89 @@ class SettingsContent extends HTMLElement {
     }
 
     private _doRender() {
-        const held = selectorOf(this.shadowRoot!.activeElement as HTMLElement | null);
-        this.shadowRoot!.innerHTML = `
+        const root = this.shadowRoot!;
+        const section = this.getAttribute('section') || 'account';
+        const page = this.page;
+        if (!this.pageExists(section, page)) {
+            // Never an empty form in its place: saving that would add what somebody meant to change.
+            this.go(section);
+            return;
+        }
+        const content = this.getContent(section, page);
+        const path = page ? `${section}/${page}` : section;
+        const form = /data-form="([^"]*)"/.exec(content)?.[1] ?? '';
+        // An answer arriving does not take away what is being typed: the form stays and only its head follows.
+        if (form && form === this.drawnForm && path === this.drawnPath) {
+            this.refreshHead(content);
+            return;
+        }
+        const active = root.activeElement as HTMLElement | null;
+        const held = selectorOf(active);
+        const from = this.drawnPath;
+        if (path !== from) this.drawnAt = performance.now();
+        this.drawnPath = path;
+        this.drawnForm = form;
+        // How long the page has been here: drawn again, the way back goes on with its first blinks and does not start over.
+        root.innerHTML = `
             <style>${BRAND_CSS}${css}</style>
-            <div${this.drawn ? '' : ' class="fade-in"'}>
-                ${this.getContent(this.getAttribute('section') || 'account')}
+            <div${this.drawn ? '' : ' class="fade-in"'} style="--here-for: ${Math.round(this.drawnAt - performance.now())}ms">
+                ${content}
             </div>
         `;
 
+        const first = !this.drawn;
         this.drawn = true;
 
         this.initSelects();
+        this.bindDockerForm();
+        this.bindChannelForm();
 
-        if (held) {
-            const again = this.shadowRoot!.querySelector<HTMLElement>(held);
-            (again?.shadowRoot?.querySelector<HTMLElement>('button, [tabindex]') ?? again)?.focus({ preventScroll: true });
+        if (path === from) {
+            if (held) {
+                const again = root.querySelector<HTMLElement>(held);
+                (again?.shadowRoot?.querySelector<HTMLElement>('button, [tabindex]') ?? again)?.focus({ preventScroll: true });
+            }
+        } else if (!first) {
+            this.placeFocus(section, page, from, !!active);
         }
 
-        if (this.getAttribute('section') === 'about') {
+        if (section === 'about') {
             this.updateBetaBadgeVisuals();
         }
+    }
+
+    /**
+     * The keyboard follows the pages: going in it lands on the way back, coming out on the row that was taken. A
+     * change of section made from the menu leaves it in the menu.
+     */
+    private placeFocus(section: string, page: string, from: string, wasInside: boolean) {
+        const root = this.shadowRoot!;
+        const sameSection = from.split('/')[0] === section;
+        if (!sameSection && !wasInside) return;
+        const path = page ? `${section}/${page}` : section;
+        const row = from.startsWith(`${path}/`) ? root.querySelector<HTMLElement>(`button[data-to="${CSS.escape(from)}"]`) : null;
+        const back = root.querySelector<HTMLElement>('.set-back');
+        const target = row ?? (page && back && back.offsetParent !== null ? back : root.querySelector<HTMLElement>('.set-head h2, .about-hero h2'));
+        target?.focus({ preventScroll: !row });
+        if (row) row.scrollIntoView({ block: 'nearest' });
+    }
+
+    /** Writes what the head says now, and nothing else of the page. */
+    private refreshHead(content = this.getContent(this.getAttribute('section') || 'account')) {
+        const root = this.shadowRoot!;
+        const shown = root.querySelector<HTMLElement>('.set-head');
+        const words = shown?.querySelector('.set-head__text');
+        if (!shown || !words) return;
+        const fresh = document.createElement('template');
+        fresh.innerHTML = content;
+        const next = fresh.content.querySelector<HTMLElement>('.set-head');
+        const said = next?.querySelector('.set-head__text');
+        if (!next || !said) return;
+        shown.dataset.tone = next.dataset.tone;
+        if (said.innerHTML === words.innerHTML) return;
+        const held = words.contains(root.activeElement);
+        words.innerHTML = said.innerHTML;
+        if (held) words.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
     }
 
     initSelects() {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { NotifyChannel } from '../../../services/notifyChannelList';
 import { headHtml } from './pageParts.template';
-import { channelKinds, channelModalHtml, channelNote, channelRowHtml, channelsHead, channelsRowsHtml, channelTitle, typeLabel, type RowContext, type T } from './notifyChannels.template';
+import { channelFormHtml, channelKinds, channelNote, channelRowHtml, channelsHead, channelsRowsHtml, channelTitle, pushChannelHtml, typeLabel, type RowContext, type T } from './notifyChannels.template';
 
 // The text comes back as its key and what went into it, so a test reads what the screen would say.
 const t: T = (key, params) => `[${key}${params ? ':' + JSON.stringify(params) : ''}]`;
@@ -43,12 +43,12 @@ describe('a channel on its row', () => {
         expect(channelNote(ch({ enabled: false, last: { at: 1, ok: false, error: 'timeout' } }), t, ctx)).toEqual({ text: '[notify.off]', tone: 'off' });
     });
 
-    test('has its own switch, and edit and remove named after it', () => {
+    test('has its own switch, named after it, and leads to its page', () => {
         const row = channelRowHtml(ch({ enabled: true, name: 'Mine' }), 3, t, ctx);
         expect(row).toContain('data-change="channel-toggle" data-index="3"');
         expect(row).toContain(' checked');
-        expect(row).toContain('data-action="edit-channel" data-index="3"');
-        expect(row).toContain('data-action="delete-channel" data-index="3"');
+        expect(row).toContain('aria-label="[notify.enabled]: Mine"');
+        expect(row).toContain('class="set-row__in" data-to="notifications/nc1"');
         expect(row).toContain('Mine');
         expect(channelRowHtml(ch({ enabled: false }), 0, t, ctx)).not.toContain(' checked');
     });
@@ -72,7 +72,7 @@ describe('the page of channels', () => {
 
     test('offers to add one, and says there are none when there are none', () => {
         const html = view([]);
-        expect(html).toContain('data-action="add-channel"');
+        expect(html).toContain('data-to="notifications/new"');
         expect(html).toContain('[notify.none]');
     });
 
@@ -85,20 +85,20 @@ describe('the page of channels', () => {
     test('at the ceiling it stops offering and says why', () => {
         const full = Array.from({ length: 3 }, (_, i) => ch({ id: `nc${i}` }));
         const html = view(full, { max: 3 });
-        expect(html).not.toContain('data-action="add-channel"');
+        expect(html).not.toContain('data-to="notifications/new"');
         expect(html).toContain('[notify.limit:{&quot;count&quot;:&quot;3&quot;}]');
     });
 
     test('push is the only one that cannot be added twice, so with push and room the button stays', () => {
-        expect(view([ch({ type: 'push', url: '' })])).toContain('data-action="add-channel"');
+        expect(view([ch({ type: 'push', url: '' })])).toContain('data-to="notifications/new"');
     });
 
     test('says that alerts need 24/7 monitoring when it is off, with a way to it', () => {
         const off = view([ch()], { monitoringOn: false });
         expect(off).toContain('[settings.alerts_requires_247]');
-        expect(off).toContain('data-action="open-monitoring"');
+        expect(off).toContain('data-to="monitoring"');
         const on = view([ch()], { monitoringOn: true });
-        expect(on).not.toContain('open-monitoring');
+        expect(on).not.toContain('data-to="monitoring"');
     });
 
     test('says that nothing will be sent when every channel is off', () => {
@@ -122,29 +122,48 @@ describe('the page of channels', () => {
     });
 });
 
-describe('the window of a channel', () => {
-    const html = channelModalHtml(t);
-    test('has what every kind needs, and the secret field is marked as one', () => {
-        for (const id of ['channel-modal', 'channel-edit-index', 'channel-type', 'channel-name', 'channel-url-row', 'channel-url', 'channel-token-row', 'channel-token', 'channel-enabled', 'channel-test-result']) {
+describe('the page of a channel', () => {
+    const removes = 'data-action="delete-channel"';
+    /** The switch with this id, as drawn. */
+    const sw = (html: string, id: string) => html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))?.[0] ?? '';
+    test('a new one has what every kind needs, alerts on, and nothing to remove', () => {
+        const html = channelFormHtml(null, true, t);
+        for (const id of ['channel-type', 'channel-name', 'channel-url-row', 'channel-url', 'channel-token-row', 'channel-token', 'channel-push-note', 'channel-test-result']) {
             expect(html).toContain(`id="${id}"`);
         }
         expect(html).toMatch(/<input type="password" id="channel-token"[^>]*data-secret/);
+        expect(html).toContain('data-form="notifications/new"');
+        expect(sw(html, 'channel-alerts')).toContain('checked');
+        expect(sw(html, 'channel-updates')).toContain('<input');
+        expect(sw(html, 'channel-updates')).not.toContain('checked');
+        expect(html).toContain('[notify.add]');
+        expect(html).not.toContain(removes);
+        expect(html).not.toMatch(/id="channel-type"[^>]*disabled/);
     });
-    test('can test, save and close', () => {
-        expect(html).toContain('data-action="test-channel"');
+    test('one that exists carries what it has, cannot change its kind and can be removed', () => {
+        const html = channelFormHtml(ch({ name: 'Mine', has_token: true, alerts: false }), true, t);
+        expect(html).toContain('value="Mine"');
+        expect(html).toContain('value="https://ntfy.sh/secret-topic"');
+        expect(html).toContain('[settings.notify_token_saved]');
+        expect(html).toMatch(/id="channel-type"[^>]* disabled/);
+        expect(sw(html, 'channel-alerts')).not.toContain('checked');
         expect(html).toContain('data-action="save-channel"');
-        expect(html).toContain('data-action="close-modal" data-modal="channel-modal"');
+        expect(html).toContain(removes);
     });
-});
-
-describe('the window of a channel', () => {
-    test('has a switch for each kind it carries, and a row for updates that can be hidden', () => {
-        const html = channelModalHtml((k: string) => k);
+    test('only an administrator is offered the notice of a new version', () => {
+        expect(channelFormHtml(null, false, t)).not.toContain('id="channel-updates"');
+        expect(pushChannelHtml(ch({ type: 'push' }), '', true, t)).toContain('id="channel-updates"');
+        expect(pushChannelHtml(ch({ type: 'push' }), '', false, t)).not.toContain('id="channel-updates"');
+    });
+    test('escapes what came from the account', () => {
+        expect(channelFormHtml(ch({ name: '"><img src=x>', url: '"><img src=x>' }), true, t)).not.toContain('<img');
+    });
+    test('push has its devices and what it carries, and nothing to save', () => {
+        const html = pushChannelHtml(ch({ type: 'push', url: '' }), '<i>devices</i>', true, t);
+        expect(html).toContain('<i>devices</i>');
         expect(html).toContain('id="channel-alerts"');
-        expect(html).toContain('id="channel-updates"');
-        expect(html).toContain('id="channel-updates-row"');
-        expect(html).toContain('notify.kind_alerts');
-        expect(html).toContain('notify.kind_updates');
+        expect(html).toContain(removes);
+        expect(html).not.toContain('save-channel');
     });
 });
 

@@ -1,26 +1,28 @@
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { PROFILES, PROFILE_IDS, setBool } from '../../../services/accountAccess';
-import { userDialogTemplate, userPermsTemplate, userProfilesTemplate, userSummaryTemplate } from './userDialog.template';
+import { userPageHtml, userPermsPageHtml, userPermsTemplate, userProfilesTemplate, type UserPageView } from './userPage.template';
+
+const view = (o: Partial<UserPageView> = {}): UserPageView => ({
+    path: 'users/7', isNew: false, isAdmin: false, twoFactor: false, draft: { username: 'ana', password: '', label: '' }, profile: 'standard', ...o,
+});
 
 const LOCALES = new URL('../../../../public/locales/', import.meta.url);
 
-/** Every key the dialog asks for, for every profile and for a state with everything off. */
+/** Every key the page asks for, for every profile and for a state with everything off. */
 function keysAsked(): Set<string> {
     const asked = new Set<string>();
     const t = (k: string) => { asked.add(k); return k; };
-    userDialogTemplate(t, '');
-    userProfilesTemplate(t, 'standard');
+    userPageHtml(t, view({ path: 'users/new', isNew: true, profile: 'custom' }), '');
+    userPageHtml(t, view({ twoFactor: true }), '');
+    userPageHtml(t, view({ isAdmin: true }), '');
     for (const g of [...PROFILE_IDS.map(id => PROFILES[id]), setBool(PROFILES.homelab, 'watch_monitor', false)]) {
-        userPermsTemplate(t, g);
-        userSummaryTemplate(t, g);
+        userPermsPageHtml(t, g);
     }
-    // The summary lists a level by name, whichever it is.
-    for (const l of [0, 1, 2]) asked.add(`users.level.${l}`);
     return asked;
 }
 
-describe('the account dialog speaks every language it is drawn in', () => {
+describe('the page of an account speaks every language it is drawn in', () => {
     // The scanner cannot see keys built from the catalogue (`users.perm.${key}`),
     // so this asks the templates what they use and looks each one up.
     const asked = keysAsked();
@@ -77,18 +79,39 @@ describe('the permissions panel', () => {
 });
 
 describe('the profile cards', () => {
-    test('four cards, the chosen one marked', () => {
+    test('one for each, the chosen one marked, and none once the permissions were chosen one by one', () => {
         const html = userProfilesTemplate(k => k, 'homelab');
-        expect((html.match(/data-action="user-profile"/g) || []).length).toBe(4);
-        expect(html).toMatch(/is-selected" role="radio"\s+aria-checked="true" data-action="user-profile" data-profile="homelab"/);
+        expect((html.match(/data-action="user-profile"/g) || []).length).toBe(PROFILE_IDS.length);
+        expect(html).toMatch(/aria-checked="true" data-action="user-profile" data-profile="homelab"/);
+        expect(html.match(/aria-checked="true"/g)).toHaveLength(1);
+        expect(userProfilesTemplate(k => k, 'custom')).not.toContain('aria-checked="true"');
     });
 });
 
-describe('the summary', () => {
-    test('says what a viewer cannot do', () => {
-        const html = userSummaryTemplate(k => k, PROFILES.viewer);
-        expect(html).toContain('users.perm.docker');
-        expect(html.indexOf('users.summary_cannot')).toBeLessThan(html.indexOf('users.perm.docker'));
-        expect(html).toContain('users.summary_never');
+describe('the page of an account', () => {
+    const t = (k: string) => k;
+    test('a new one has nothing to remove; one that exists has what was typed and its way to the permissions', () => {
+        const fresh = userPageHtml(t, view({ path: 'users/new', isNew: true }), '');
+        expect(fresh).not.toContain('delete-user');
+        expect(fresh).toContain('data-to="users/new/perms"');
+        const html = userPageHtml(t, view({ draft: { username: 'ana', password: 'typed', label: 'Home' } }), '');
+        for (const said of ['value="ana"', 'value="typed"', 'value="Home"', 'data-action="delete-user"', 'data-to="users/7/perms"', 'data-form="users/7"']) {
+            expect(html).toContain(said);
+        }
+    });
+    test('another administrator can be removed, and nothing else', () => {
+        const html = userPageHtml(t, view({ isAdmin: true }), '');
+        expect(html).toContain('data-action="delete-user"');
+        expect(html).not.toMatch(/<input|save-user|perms/);
+    });
+    test('its two-step verification can be taken off only when it is on', () => {
+        expect(userPageHtml(t, view({ twoFactor: true }), '')).toContain('remove-user-two-factor');
+        expect(userPageHtml(t, view(), '')).not.toContain('remove-user-two-factor');
+    });
+    test('what was typed is written as text', () => {
+        expect(userPageHtml(t, view({ draft: { username: '"><img src=x>', password: '', label: '"><img src=x>' } }), '')).not.toContain('<img');
+    });
+    test('the permissions say what is never given to anyone', () => {
+        expect(userPermsPageHtml(t, PROFILES.viewer)).toContain('users.summary_never');
     });
 });

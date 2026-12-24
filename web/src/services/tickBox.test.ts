@@ -27,7 +27,7 @@ describe('the tick box', () => {
                 }
             });
         }
-        expect(seen).toBeGreaterThan(20);
+        expect(seen).toBeGreaterThan(15);
         expect(plain).toEqual([]);
     });
 

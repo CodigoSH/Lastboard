@@ -1,17 +1,16 @@
 import { escapeHtml as esc } from '../../../services/escape';
 import { infoTip } from '../../../services/infoTip';
-import { dotHtml, iconButton, rowHtml, switchHtml, type Head } from './pageParts.template';
+import { SECRET_MASK } from '../../../services/secretField';
+import { box, dotHtml, fieldHtml, footHtml, padHtml, rowHtml, switchHtml, type Head } from './pageParts.template';
 import { addableTypes, alertsOn, channelHost, failureText, type ChannelType, type NotifyChannel } from '../../../services/notifyChannelList';
 
 /**
  * The channels alerts go to, as Preferences draws them: a card with the list, one row per channel with its own
- * switch, and the window that adds or edits one. Pure: the text arrives through `t` and the time through `when`,
+ * switch, and the page of each one. Pure: the text arrives through `t` and the time through `when`,
  * so a test can read what the screen would say without the translation singleton. Everything that comes from
  * a channel (its name, its address) is escaped here.
  */
 export type T = (key: string, params?: Record<string, string>) => string;
-
-const ICON_CLOSE = `<svg viewBox="0 0 24 24" style="width: 20px; height: 20px; fill: currentColor;"><path d="M19.41 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>`;
 
 /** The name of a kind. ntfy and Gotify are the products' own names and are not translated. */
 export function typeLabel(type: ChannelType, t: T): string {
@@ -82,9 +81,8 @@ export function channelRowHtml(c: NotifyChannel, index: number, t: T, ctx: RowCo
         leadHtml: dotHtml(note.tone === 'up' ? 'ok' : note.tone),
         off: note.tone === 'off',
         attrs: `data-channel="${esc(c.id)}"`,
-        ctlHtml: switchHtml('channel-toggle', c.enabled, `${t('notify.enabled')}: ${title}`, `data-index="${index}"`)
-            + iconButton('edit', 'edit-channel', t('general.edit'), `data-index="${index}"`, title)
-            + iconButton('remove', 'delete-channel', t('action.remove'), `data-index="${index}"`, title),
+        ctlHtml: switchHtml('channel-toggle', c.enabled, `${t('notify.enabled')}: ${title}`, `data-index="${index}"`),
+        to: `notifications/${c.id}`,
     });
 }
 
@@ -110,7 +108,7 @@ export function channelsHead(v: CardView, t: T, ctx: RowContext): Pick<Head, 'ti
         title: none ? t('settings.notifications') : t('notify.count', { count: String(v.channels.length) }),
         ...state(),
         actHtml: addableTypes(v.channels, v.max).length > 0
-            ? `<app-button variant="filled" data-action="add-channel">${esc(t('notify.add'))}</app-button>` : '',
+            ? `<app-button variant="filled" data-to="notifications/new">${esc(t('notify.add'))}</app-button>` : '',
     };
 }
 
@@ -122,85 +120,50 @@ export function channelsRowsHtml(v: CardView, t: T, ctx: RowContext): string {
         title: t('settings.monitoring_mode'),
         note: t('settings.alerts_requires_247'),
         leadHtml: dotHtml('warn'),
-        ctlHtml: `<app-button data-action="open-monitoring">${esc(t('notify.open_monitoring'))}</app-button>`,
+        ctlHtml: `<app-button data-to="monitoring">${esc(t('notify.open_monitoring'))}</app-button>`,
     }))
         + v.channels.map((c, i) => channelRowHtml(c, i, t, ctx)).join('')
         + (v.channels.length === 0 ? about(t('notify.desc')) : '')
         + (full ? about(t('notify.limit', { count: String(v.max) })) : '');
 }
 
+/** What a channel carries. A channel of push has nothing else to save, so each of its switches saves by itself. */
+const sends = (c: Pick<NotifyChannel, 'alerts' | 'updates'>, admin: boolean, t: T): string => {
+    const one = (id: 'alerts' | 'updates', on: boolean) => rowHtml({
+        title: t(`notify.kind_${id}`),
+        afterTitleHtml: infoTip(t(`notify.kind_${id}_desc`)),
+        ctlHtml: switchHtml('channel-kind', on, t(`notify.kind_${id}`), `id="channel-${id}" data-kind="${id}"`),
+    });
+    return one('alerts', c.alerts) + (admin ? one('updates', c.updates) : '');
+};
+
+const testResult = '<p class="set-about" id="channel-test-result" role="status"></p>';
+
 /**
- * The window that adds or edits one channel. Its fields are filled and shown or hidden by kind when it opens;
- * the markup is the same for every kind, and a kind with no address (push) hides the rows that have one.
+ * The page of a channel that has an address, and of the one that is being added. Which fields show follows the kind
+ * and is set once drawn; the kind of a channel that exists is fixed, because another kind is another channel.
  */
-export function channelModalHtml(t: T): string {
-    return `
-    <dialog id="channel-modal" class="dialog-base host-dialog" aria-labelledby="channel-modal-title">
-        <div class="modal-header">
-            <h3 class="modal-title" id="channel-modal-title">${esc(t('notify.add'))}</h3>
-            <button class="modal-close" data-action="close-modal" data-modal="channel-modal" aria-label="${esc(t('general.close'))}">${ICON_CLOSE}</button>
-        </div>
-
-        <input type="hidden" id="channel-edit-index" value="-1">
-
-        <div class="settings-content__form-group">
-            <label class="settings-content__label">${esc(t('notify.type'))}</label>
-            <app-select id="channel-type" value="ntfy"></app-select>
-        </div>
-
-        <div class="settings-content__form-group">
-            <label class="settings-content__label">${esc(t('notify.name'))}</label>
-            <input type="text" id="channel-name" class="settings-content__input" maxlength="40" spellcheck="false" placeholder="${esc(t('notify.name_placeholder'))}">
-        </div>
-
-        <p class="settings-content__text-dim" id="channel-push-note" style="font-size: 12px; margin: 0 0 16px; display: none;">${esc(t('notify.push_hint'))}</p>
-
-        <div class="settings-content__form-group" id="channel-url-row">
-            <div class="field-head"><label class="settings-content__label">${esc(t('settings.notify_url'))}</label>${infoTip(t('settings.notify_url_desc'))}</div>
-            <input type="text" id="channel-url" class="settings-content__input" spellcheck="false" placeholder="https://…">
-        </div>
-
-        <div class="settings-content__form-group" id="channel-token-row">
-            <label class="settings-content__label">${esc(t('settings.notify_token'))}</label>
-            <input type="password" id="channel-token" class="settings-content__input" value="" spellcheck="false" autocomplete="new-password" data-secret>
-            <p class="settings-content__text-dim" id="channel-token-note" style="font-size: 11px; margin: 5px 0 0 0;">${esc(t('settings.notify_token_desc'))}</p>
-        </div>
-
-        <div class="settings-content__action-group">
-            <div class="settings-content__action-row">
-                <div class="settings-content__action-info">
-                    <h3>${esc(t('notify.enabled'))}${infoTip(t('notify.enabled_desc'))}</h3>
-                </div>
-                <label class="toggle-switch">
-                    <input type="checkbox" id="channel-enabled">
-                    <span class="slider"></span>
-                </label>
-            </div>
-            <div class="settings-content__action-row">
-                <div class="settings-content__action-info">
-                    <h3>${esc(t('notify.kind_alerts'))}${infoTip(t('notify.kind_alerts_desc'))}</h3>
-                </div>
-                <label class="toggle-switch">
-                    <input type="checkbox" id="channel-alerts">
-                    <span class="slider"></span>
-                </label>
-            </div>
-            <div class="settings-content__action-row" id="channel-updates-row">
-                <div class="settings-content__action-info">
-                    <h3>${esc(t('notify.kind_updates'))}${infoTip(t('notify.kind_updates_desc'))}</h3>
-                </div>
-                <label class="toggle-switch">
-                    <input type="checkbox" id="channel-updates">
-                    <span class="slider"></span>
-                </label>
-            </div>
-        </div>
-
-        <p class="settings-content__text-dim" id="channel-test-result" role="status" style="font-size: 12px; margin: 16px 0 0; min-height: 1.4em;"></p>
-
-        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;">
-            <app-button variant="ghost" data-action="test-channel">${esc(t('settings.notify_test_btn'))}</app-button>
-            <app-button variant="primary" data-action="save-channel" id="channel-save">${esc(t('general.save'))}</app-button>
-        </div>
-    </dialog>`;
+export function channelFormHtml(c: NotifyChannel | null, admin: boolean, t: T): string {
+    return `<div class="set-page" data-form="notifications/${esc(c?.id ?? 'new')}">${box(t('widget.service.tab_connection'), padHtml(`<div class="set-fields">
+            <div class="set-field"><div class="set-field__head"><label class="settings-content__label">${esc(t('notify.type'))}</label></div>
+                <app-select id="channel-type" value="${esc(c?.type ?? 'ntfy')}"${c ? ' disabled' : ''}></app-select></div>
+            ${fieldHtml({ id: 'channel-name', label: t('notify.name'), value: c?.name, placeholder: t('notify.name_placeholder'), attrs: 'maxlength="40" autocomplete="off"' })}
+            ${fieldHtml({ id: 'channel-url', boxId: 'channel-url-row', label: t('settings.notify_url'), value: c?.url, placeholder: 'https://…', tipHtml: infoTip(t('settings.notify_url_desc')) })}
+            ${fieldHtml({
+        id: 'channel-token', boxId: 'channel-token-row', label: t('settings.notify_token'), password: true,
+        // Dots when a token is stored: its presence is shown, never its value.
+        value: c?.has_token ? SECRET_MASK : '', attrs: 'autocomplete="new-password" data-secret', noteId: 'channel-token-note',
+        note: t(c?.has_token ? 'settings.notify_token_saved' : 'settings.notify_token_desc'),
+    })}
+        </div><p id="channel-push-note" hidden>${esc(t('push.desc'))}</p>`)
+        // Alerts are on for a channel that is new, and updates are off: they are for whoever asks.
+        + sends(c ?? { alerts: true, updates: false }, admin, t)
+        + footHtml(`<app-button variant="filled" data-action="save-channel">${esc(t(c ? 'general.save' : 'notify.add'))}</app-button>`,
+            c ? removeButton(t) : ''))}${testResult}</div>`;
 }
+
+const removeButton = (t: T) => `<app-button class="is-red" data-action="delete-channel">${esc(t('general.delete'))}</app-button>`;
+
+/** The page of the push channel, under the browsers it reaches. */
+export const pushChannelHtml = (c: NotifyChannel, devicesHtml: string, admin: boolean, t: T): string =>
+    devicesHtml + box(t('notify.sends'), sends(c, admin, t) + footHtml('', removeButton(t))) + testResult;

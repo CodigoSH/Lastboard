@@ -34,6 +34,8 @@ const OWN_CORNER = [
     /\.bookmark-grid__label$|\.widget-title$|^BookmarkGrid\.css \.section-title$/,
     /\.tick, \.checkbox-char/,
     /\.mini__(bar|grid i)$/,
+    // One of the tiles drawn behind the figure of a page, lit: it has their corner.
+    /\.set-back$/,
 ];
 
 describe('the corners of the interface', () => {
@@ -74,8 +76,8 @@ const TECHNICAL = new Set([
     'DetectServicesModal.css .row__url .addr', 'DetectServicesModal.css .tile--more',
     'MonitorPage.css .mmenu__c input',
     'SettingsContent.css .stepper__n', 'SettingsContent.css .grid-ctl__ticks', 'SettingsContent.css .about-need__fix code',
-    'SettingsContent.css .two-factor__secret', 'SettingsContent.css .two-factor__code', 'SettingsContent.css .two-factor__codes',
-    'SettingsContent.css .set-version', 'SettingsContent.css .modal-count', 'SettingsContent.css .sessions-row__ip',
+    'SettingsContent.css .two-factor__key code', 'SettingsContent.css .two-factor__codes', 'SettingsContent.css .set-pad p code',
+    'SettingsContent.css .set-version',
     'UpdateModal.css .cmd code', 'UpdateModal.css .list code', 'WidgetConfigModal.css .host-version',
     'infra.css .mono', 'infra.css .tech', 'infra.css .ring b', 'infra.css .search kbd', 'infra.css .fchip .n',
     'infra.css .names code', 'infra.css .logbox', 'infra.css .mdl__n',

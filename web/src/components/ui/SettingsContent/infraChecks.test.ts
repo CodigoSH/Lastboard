@@ -1,9 +1,10 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { install, StandIns } from '../../../testing/standIns';
+import { splitPath } from './pagePath';
 
 // Opening the Proxmox or the Docker section asks the hosts how they are, and the answer can take as long as a
-// host that does not reply. It has to arrive without taking away the window somebody opened meanwhile, be on
-// screen once that window closes, and never be an answer to a question asked before the last save.
+// host that does not reply. It has to arrive without taking away what somebody is typing on a page opened
+// meanwhile, be on screen once they go back, and never be an answer to a question asked before the last save.
 
 /** An element of the section: what a form control and a dialog need, and no more. */
 function element() {
@@ -34,8 +35,21 @@ function element() {
 /** The section's shadow root: an element for each id of the markup last written, new ones with each writing. */
 class FakeHost {
     shadowRoot: any = null;
+    isConnected = false;
     section = '';
-    getAttribute(name: string) { return name === 'section' ? this.section : null; }
+    /** The page of the section that is open. */
+    page = '';
+    getAttribute(name: string) { return name === 'section' ? this.section : name === 'page' ? this.page : null; }
+    /** What the window around the section does when a row, or a save, leads to another page. */
+    dispatchEvent(e: { type: string; detail: string }) {
+        if (e.type !== 'settings-go') return true;
+        const { page } = splitPath(e.detail);
+        const before = this.page;
+        this.page = page;
+        this.isConnected = true;
+        (this as any).attributeChangedCallback('page', before, page);
+        return true;
+    }
     attachShadow() {
         let markup = '';
         const parts = new Map<string, ReturnType<typeof element>>();
@@ -54,7 +68,7 @@ class FakeHost {
     }
 }
 
-const NAMES = ['HTMLElement', 'customElements', 'requestAnimationFrame'] as const;
+const NAMES = ['HTMLElement', 'customElements', 'requestAnimationFrame', 'CSS'] as const;
 const before = NAMES.map(n => [n, Object.getOwnPropertyDescriptor(globalThis, n)] as const);
 
 let browser: StandIns;
@@ -68,6 +82,7 @@ beforeAll(async () => {
     const define = (name: string, value: unknown) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
     define('HTMLElement', FakeHost);
     define('customElements', { define: (tag: string, c: new () => any) => { tags.set(tag, c); }, get: (tag: string) => tags.get(tag) });
+    define('CSS', { escape: (v: string) => v });
     define('requestAnimationFrame', (fn: () => void) => { queueMicrotask(fn); return 1; });
     // The name is new each time: a module is evaluated once in a run, and its element has to be defined here.
     await import(`./SettingsContent.ts?checks-${Math.random()}`);
@@ -156,19 +171,18 @@ async function open(section: 'proxmox' | 'docker') {
         drawn: (): string => el.shadowRoot.innerHTML,
         /** How many rows carry this dot. The style sheet is in the markup too, hence both class names. */
         dots: (state: 'up' | 'bad'): number => el.shadowRoot.innerHTML.split(`set-dot set-dot--${state === 'up' ? 'ok' : 'bad'}"`).length - 1,
-        /** Opens the window to add a host and types a name in it. */
+        /** Opens the page to add a host and types a name in it. */
         async typing() {
-            if (section === 'proxmox') el.openAddProxmoxHost(); else el.fillDockerModal(-1);
+            el.go(`${section}/new`);
             await settle();
-            const dialog = part(`${section}-modal`);
+            const box = part(`${section}-name`);
             part(`${section}-name`).value = 'half writ';
             return {
                 stillThere() {
-                    expect(part(`${section}-modal`)).toBe(dialog);
-                    expect(dialog.open).toBe(true);
+                    expect(part(`${section}-name`)).toBe(box);
                     expect(part(`${section}-name`).value).toBe('half writ');
                 },
-                async cancel() { dialog.close(); await settle(); },
+                async cancel() { el.go(section); await settle(); },
             };
         },
     };
@@ -187,41 +201,41 @@ describe.each(['proxmox', 'docker'] as const)('the %s section while its hosts ar
         expect(page.dots('up')).toBe(1);
     });
 
-    test('leaves the window somebody is typing in when the answer arrives', async () => {
+    test('leaves the page somebody is typing in when the answer arrives', async () => {
         const s = server();
         s.state.hold = true;
         const page = await open(section);
-        const window = await page.typing();
+        const form = await page.typing();
         await s.answer();
-        window.stillThere();
+        form.stillThere();
     });
 
-    test('draws the answer once that window is closed', async () => {
+    test('draws the answer once they go back', async () => {
         const s = server();
         s.state.hold = true;
         const page = await open(section);
-        const window = await page.typing();
+        const form = await page.typing();
         await s.answer();
-        await window.cancel();
+        await form.cancel();
         expect(page.drawn()).not.toContain(testing);
         expect(page.dots('up')).toBe(1);
     });
 });
 
 describe('a check of the Docker hosts', () => {
-    test('that starts, or has no host to ask, leaves the window being typed in', async () => {
+    test('that starts, or has no host to ask, leaves the page being typed in', async () => {
         const s = server();
         const page = await open('docker');
-        const window = await page.typing();
+        const form = await page.typing();
         s.state.hold = true;
         void page.el.verifyDocker();
         await settle();
-        window.stillThere();
+        form.stillThere();
         await s.answer();
         page.el.docker = { admin: true, hosts: [] };
         await page.el.verifyDocker();
         await settle();
-        window.stillThere();
+        form.stillThere();
     });
 });
 
@@ -234,33 +248,33 @@ describe('a check of the hypervisors', () => {
         expect(page.drawn()).toContain(`is-bad">${key}<`);
     });
 
-    test('that starts or ends empty-handed leaves the window being typed in', async () => {
+    test('that starts or ends empty-handed leaves the page being typed in', async () => {
         const s = server();
         const page = await open('proxmox');
-        const window = await page.typing();
+        const form = await page.typing();
         // Starting one.
         s.state.hold = true;
         void page.el.verifyProxmox();
         await settle();
-        window.stillThere();
+        form.stillThere();
         // One that fails as a whole.
         await s.answer();
         s.state.refuses = true;
         await page.el.verifyProxmox();
         await settle();
-        window.stillThere();
+        form.stillThere();
         // And one with no hypervisor to ask.
         page.el.proxmox = { enabled: false, hosts: [] };
         await page.el.verifyProxmox();
         await settle();
-        window.stillThere();
+        form.stillThere();
     });
 
     test('asked after a save is not given the answer to a question asked before it', async () => {
         const s = server();
         s.state.hold = true;
         const page = await open('proxmox');
-        page.el.openAddProxmoxHost();
+        page.el.go('proxmox/new');
         await settle();
         page.part('proxmox-name').value = 'two';
         page.part('proxmox-url').value = 'https://two.lan';

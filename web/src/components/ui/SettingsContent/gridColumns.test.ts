@@ -13,7 +13,7 @@ beforeAll(async () => {
 });
 afterAll(() => browser.restore());
 
-const control = (grid_columns: unknown) => draw({ language: 'en', accent_color: 'blue', theme: 'dark', grid_columns } as any);
+const control = (grid_columns: unknown) => draw({ language: 'en', accent_color: 'blue', theme: 'dark', grid_columns } as any, 'grid');
 const disabled = (html: string) => [...html.matchAll(/data-step="(-?1)"[^>]*?\s(disabled)>/g)].map(m => m[1]);
 
 describe('the columns of the board', () => {

@@ -181,7 +181,7 @@ bootstrap(async () => {
         const target = { tab: asked.tab ?? undefined, sel: asked.sel ?? undefined };
         if (asked.view === 'settings') {
             // The section the address names, when this account has it; the first one otherwise.
-            if (asked.tab && drawer.hasSection(asked.tab)) drawer.selectSection(asked.tab);
+            if (asked.tab && drawer.hasSection(asked.tab)) drawer.selectSection(asked.tab, asked.sel ?? '');
             drawer.open();
         }
         else ((asked.view === 'monitor' ? monitorPage : asked.view === 'proxmox' ? proxmoxPage : dockerPage) as any).open(target);
@@ -412,14 +412,16 @@ window.addEventListener('widget-selected', async (e: Event) => {
 // The drawer is a place of the browser's history too: opening it is a step, and Back closes it.
 window.addEventListener('drawer-open', () => {
     surfaces.note('drawer', true);
-    drawerNav.open({ tab: drawer.section ?? '', sel: null });
+    drawerNav.open({ tab: drawer.section ?? '', sel: drawer.page || null });
     if (topbar) topbar.setState({ drawerOpen: true });
     // The board is blurred behind the window: Tab must not walk out of the settings and into it.
     document.querySelector('.main-content')?.toggleAttribute('inert', true);
 });
-// Another section of Preferences changes what the address says, and takes no step of its own.
+// Another section of Preferences changes what the address says and takes no step of its own; an inner page of one
+// is a step, so that the browser's Back, or the gesture of a phone, goes up one level.
 window.addEventListener('drawer-section', (e: Event) => {
-    drawerNav.replace({ tab: (e as CustomEvent).detail.section, sel: null });
+    const { section, page } = (e as CustomEvent).detail;
+    drawerNav.travel({ tab: section, sel: page || null });
 });
 window.addEventListener('drawer-close', () => {
     surfaces.note('drawer', false);
@@ -432,10 +434,9 @@ window.addEventListener('popstate', (e: PopStateEvent) => {
     if (effect.kind === 'ignore') return;
     if (effect.kind === 'leave') { drawer.close(); return; }
     // Forward onto the drawer's entry: it opens again, unless the board is being edited.
-    if (drawer.isOpen) return;
-    if (dashboardStore.getState().isEditing) { drawerNav.forget(); return; }
-    if (effect.state.tab && drawer.hasSection(effect.state.tab)) drawer.selectSection(effect.state.tab);
-    drawer.open();
+    if (!drawer.isOpen && dashboardStore.getState().isEditing) { drawerNav.forget(); return; }
+    if (effect.state.tab && drawer.hasSection(effect.state.tab)) drawer.selectSection(effect.state.tab, effect.state.sel ?? '');
+    if (!drawer.isOpen) drawer.open();
 });
 
 // A page with nothing set up yet leads to where it is set up.

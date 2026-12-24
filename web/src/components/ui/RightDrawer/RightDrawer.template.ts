@@ -5,7 +5,6 @@ import { roleOrLabel } from '../../../services/accountAccess';
 import { SECTION_ICONS } from '../SettingsContent/sectionIcons';
 
 interface User {
-    initials?: string;
     avatar_url?: string;
     username?: string;
     role?: string;
@@ -31,7 +30,7 @@ const current = (on: boolean) => (on ? ' aria-current="true"' : '');
  */
 export const panelInnerTemplate = ({ user, selectedSection, updateAvailable }: RightDrawerProps) => `
         <div class="right-drawer__header">
-            <app-avatar class="right-drawer__avatar" initials="${escapeHtml(user.initials)}" src="${safeImageSrc(user.avatar_url || '')}"></app-avatar>
+            <app-avatar class="right-drawer__avatar" src="${safeImageSrc(user.avatar_url || '')}"></app-avatar>
             <div class="right-drawer__user-info">
                 <span class="right-drawer__username">${escapeHtml(user.username)}</span>
                 <span class="right-drawer__role">${escapeHtml(roleOrLabel(user.label, i18n.t(user.role?.toLowerCase() === 'admin' ? 'settings.role_admin' : 'settings.role_user')))}</span>

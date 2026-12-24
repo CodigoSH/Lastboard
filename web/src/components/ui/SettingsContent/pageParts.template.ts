@@ -1,5 +1,6 @@
 import { escapeHtml as esc } from '../../../services/escape';
 import { cornersHtml, tilesHtml, type Focus } from '../brand/brandMark';
+import { rowIcon, type RowIcon } from './rowIcons';
 import { SECTION_ICONS, type Section } from './sectionIcons';
 
 /**
@@ -19,17 +20,25 @@ export interface Head {
     title: string;
     note?: string;
     tone?: Tone;
-    /** Stands inside the corners in place of the drawing of the section. */
+    /** An inner page shows the drawing of its row in place of the one of the section. */
+    icon?: RowIcon;
+    /** Stands inside the corners in place of the drawing. */
     figureHtml?: string;
     actHtml?: string;
+    /** An inner page has a way back, in one of the tiles behind the figure: this is what it says. */
+    back?: { label: string; to: string };
 }
+
+const backHtml = ({ label, to }: { label: string; to: string }): string =>
+    `<button type="button" class="set-back" data-action="page-back" aria-label="${esc(`${label}: ${to}`)}" title="${esc(label)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>`;
 
 export const headHtml = (h: Head): string => `
         <header class="set-head" data-tone="${h.tone ?? 'idle'}">
             ${TILES}
-            <div class="set-head__fig">${cornersHtml('set-head__frame')}${h.figureHtml ?? `<span class="set-head__icon" aria-hidden="true">${SECTION_ICONS[h.section]}</span>`}</div>
+            ${h.back ? backHtml(h.back) : ''}
+            <div class="set-head__fig">${cornersHtml('set-head__frame')}${h.figureHtml ?? `<span class="set-head__icon" aria-hidden="true">${h.icon ? rowIcon(h.icon) : SECTION_ICONS[h.section]}</span>`}</div>
             <div class="set-head__text">
-                <h2>${esc(h.title)}</h2>
+                <h2 tabindex="-1">${esc(h.title)}</h2>
                 ${h.note ? `<p><span id="set-head-note">${esc(h.note)}</span></p>` : ''}
             </div>
             ${h.actHtml ? `<div class="set-head__act">${h.actHtml}</div>` : ''}
@@ -52,42 +61,77 @@ export interface Row {
     more?: Array<{ text: string; tone?: 'bad' | 'ok'; cls?: string }>;
     /** Beside the title: a label, a version, an explanation. */
     afterTitleHtml?: string;
+    icon?: RowIcon;
+    /** In place of the drawing: a dot, a picture. */
     leadHtml?: string;
     ctlHtml?: string;
+    /** The page this row leads to, "account/user". With a control as well, both are there. */
+    to?: string;
     /** Turned off by its owner: its name steps back. */
     off?: boolean;
     attrs?: string;
-    noteId?: string;
-    fold?: Fold;
 }
 
-/** What a row opens under itself. */
-export interface Fold {
+const line = (text: string, tone?: string, cls = '') =>
+    `<span${tone || cls ? ` class="${[tone ? `is-${tone}` : '', cls].filter(Boolean).join(' ')}"` : ''}>${esc(text)}</span>`;
+
+const chevron = (to: string) => `<svg class="set-row__go" data-to="${esc(to)}" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+
+/** The one row of every page: what it is, how it stands, and either the way in, the control itself, or both. */
+export const rowHtml = (r: Row): string => {
+    const lead = r.icon ? `<span class="set-row__lead">${rowIcon(r.icon)}</span>` : r.leadHtml ? `<span class="set-row__lead">${r.leadHtml}</span>` : '';
+    const words = `${lead}
+                <span class="set-row__text"><b>${esc(r.title)}${r.afterTitleHtml ?? ''}</b>${r.note ? line(r.note, r.noteTone) : ''}${(r.more ?? []).map(m => line(m.text, m.tone, m.cls)).join('')}</span>`;
+    const ctl = r.ctlHtml ? `<div class="set-row__ctl">${r.ctlHtml}</div>` : '';
+    const attrs = r.attrs ? ` ${r.attrs}` : '';
+    const off = r.off ? ' is-off' : '';
+    if (r.to && !ctl) return `
+            <button type="button" class="set-row set-row--to${off}" data-to="${esc(r.to)}"${attrs}>${words}${chevron(r.to)}</button>`;
+    if (r.to) return `
+            <div class="set-row set-row--to set-row--both${off}"${attrs}><button type="button" class="set-row__in" data-to="${esc(r.to)}">${words}</button>${ctl}${chevron(r.to)}</div>`;
+    return `
+            <div class="set-row${off}"${attrs}>${words}${ctl}</div>`;
+};
+
+export interface Field {
     id: string;
-    open: boolean;
-    html: string;
+    label: string;
+    value?: string;
+    password?: boolean;
+    /** The button that shows what a password box holds. */
+    eyeHtml?: string;
+    placeholder?: string;
+    /** More attributes of the box, as markup. */
+    attrs?: string;
+    /** Beside the label: an explanation. */
+    tipHtml?: string;
+    /** Under the box. */
+    note?: string;
+    noteId?: string;
+    /** The id of the whole field, to hide it. */
+    boxId?: string;
 }
 
-const line = (text: string, tone?: string, cls = '', id = '') =>
-    `<span${id ? ` id="${id}"` : ''}${tone || cls ? ` class="${[tone ? `is-${tone}` : '', cls].filter(Boolean).join(' ')}"` : ''}>${esc(text)}</span>`;
+export const fieldHtml = (f: Field): string => {
+    const box = `<input type="${f.password ? 'password' : 'text'}" id="${f.id}" class="settings-content__input" value="${esc(f.value ?? '')}"${f.placeholder ? ` placeholder="${esc(f.placeholder)}"` : ''} spellcheck="false" ${f.attrs ?? 'autocomplete="off"'}>`;
+    return `
+                <div class="set-field"${f.boxId ? ` id="${f.boxId}"` : ''}>
+                    <div class="set-field__head"><label class="settings-content__label" for="${f.id}">${esc(f.label)}</label>${f.tipHtml ?? ''}</div>
+                    ${f.eyeHtml ? `<div class="pw-wrap">${box}${f.eyeHtml}</div>` : box}
+                    ${f.note !== undefined ? `<p class="set-field__note"${f.noteId ? ` id="${f.noteId}"` : ''}>${esc(f.note)}</p>` : ''}
+                </div>`;
+};
 
-export const rowHtml = (r: Row): string => `
-            <div class="set-row${r.off ? ' is-off' : ''}"${r.attrs ? ` ${r.attrs}` : ''}>
-                ${r.leadHtml ?? ''}
-                <div class="set-row__text"><b>${esc(r.title)}${r.afterTitleHtml ?? ''}</b>${r.note ? line(r.note, r.noteTone, '', r.noteId) : ''}${(r.more ?? []).map(m => line(m.text, m.tone, m.cls)).join('')}</div>
-                ${r.ctlHtml ? `<div class="set-row__ctl">${r.ctlHtml}</div>` : ''}
-            </div>${r.fold ? `
-            <div class="set-fold${r.fold.open ? ' is-open' : ''}" id="fold-${r.fold.id}"><div${r.fold.open ? '' : ' inert'}><div class="set-fold__in">${r.fold.html}</div></div></div>` : ''}`;
+/** Room around what is not a row: fields, a paragraph. */
+export const padHtml = (html: string): string => `<div class="set-pad">${html}</div>`;
+
+/** The end of a form: what saves it at the end of the line, what takes the thing away at the start. */
+export const footHtml = (endHtml: string, startHtml = ''): string =>
+    `<div class="set-foot">${startHtml || '<span></span>'}${endHtml}</div>`;
 
 export const dotHtml = (tone: 'ok' | 'bad' | 'warn' | 'off' | 'idle'): string => `<i class="set-dot set-dot--${tone}" aria-hidden="true"></i>`;
 
-/** Opens and closes a fold, and says which of the two it will do. `about` names the row for a screen reader. */
-export const foldButton = (id: string, open: boolean, words: { open: string; close: string; about: string }): string =>
-    `<app-button data-action="toggle-fold" data-fold="${id}" data-open="${esc(words.open)}" data-close="${esc(words.close)}" data-about="${esc(words.about)}"
-                    aria-expanded="${open}" aria-label="${esc(`${open ? words.close : words.open}: ${words.about}`)}">${esc(open ? words.close : words.open)}</app-button>`;
-
 const DRAW = {
-    edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/>',
     remove: '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
 };
 

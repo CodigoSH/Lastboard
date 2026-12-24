@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { escapeHtml as esc } from '../../../services/escape';
-import { EDIT_COMMAND, RESTART_COMMAND, SERVICE_FILE, attentionCardHtml, attentionDialogHtml, attentionInOrder, attentionListHtml, bytesText, heroButtonHtml, heroHtml, heroState, heroTextHtml, serverBoxHtml, serverDialogHtml, supportText, type AttentionItem, type Fmt, type T } from './aboutPanel.template';
+import { EDIT_COMMAND, RESTART_COMMAND, SERVICE_FILE, attentionInOrder, attentionListHtml, attentionRowHtml, bytesText, heroButtonHtml, heroHtml, heroState, heroTextHtml, serverInstallHtml, serverMachineHtml, serverRowHtml, supportText, type AttentionItem, type Fmt, type T } from './aboutPanel.template';
 
 const t: T = (key, params) => (params ? `[${key} ${JSON.stringify(params)}]` : `[${key}]`);
 const fmt: Fmt = { num: n => String(n), date: () => 'a date', duration: s => `${s}s`, span: s => `about ${s}s` };
@@ -17,25 +17,24 @@ describe('what needs the administrator', () => {
         expect(attentionInOrder(items).map(i => i.key)).toEqual(['disk', 'proxy', 'socket', 'https']);
     });
 
-    test('the card names the worst two with their reason, counts the rest, and every way in opens the dialog', () => {
-        const html = attentionCardHtml(items, t, fmt);
-        expect(html.indexOf('[attention.disk]')).toBeLessThan(html.indexOf('[attention.proxy]'));
-        expect(html).toContain('[attention.proxy_why]');
-        expect(html).not.toContain('[attention.socket]');
-        expect(html).toContain('[attention.more {&quot;count&quot;:&quot;2&quot;}]');
-        expect(html.match(/<button/g)).toHaveLength(3);
-        expect(html.match(/data-action="open-attention"/g)).toHaveLength(3);
-        expect(attentionCardHtml(items.slice(0, 2), t, fmt)).not.toContain('attention.more');
+    test('the row names the worst one, counts the rest and leads to them all', () => {
+        const html = attentionRowHtml(items, t, fmt);
+        expect(html).toContain('[attention.disk]');
+        expect(html).not.toContain('[attention.proxy]');
+        expect(html).toContain('[attention.more {&quot;count&quot;:&quot;3&quot;}]');
+        expect(html).toContain('<button type="button" class="set-row set-row--to" data-to="about/needs">');
+        expect(html).toContain('is-bad');
+        const one = attentionRowHtml(items.slice(1, 2), t, fmt);
+        expect(one).not.toContain('attention.more');
+        expect(one).not.toContain('is-bad');
     });
 
-    test('with nothing to say it says so and has nothing to press', () => {
-        const html = attentionCardHtml([], t, fmt);
-        expect(html).toContain('[attention.all_good]');
-        expect(html).not.toContain('data-action');
+    test('with nothing to say it says so', () => {
+        expect(attentionRowHtml([], t, fmt)).toContain('<span class="is-ok">[attention.all_good]</span>');
     });
 
     test('a kind this page does not know is left out', () => {
-        expect(attentionCardHtml([{ key: 'from-the-future', tone: 'bad' }], t, fmt)).toContain('[attention.all_good]');
+        expect(attentionRowHtml([{ key: 'from-the-future', tone: 'bad' }], t, fmt)).toContain('[attention.all_good]');
         expect(attentionListHtml([{ key: 'from-the-future', tone: 'bad' }], t, fmt)).toBe('');
     });
 
@@ -87,13 +86,9 @@ describe('what needs the administrator', () => {
     });
 
     test('a channel nobody gave a name is called what it is', () => {
-        const say = (params: AttentionItem['params']) => attentionCardHtml([{ key: 'channels', tone: 'warn', params }], t, fmt);
+        const say = (params: AttentionItem['params']) => attentionListHtml([{ key: 'channels', tone: 'warn', params }], t, fmt);
         expect(say({ count: 1, names: '', type: 'push', reason: 'timeout' })).toContain('settings.notify_push');
         expect(say({ count: 1, names: 'Phone', type: 'push', reason: 'timeout' })).not.toContain('settings.notify_push');
-    });
-
-    test('the dialog carries the count', () => {
-        expect(attentionDialogHtml(items, t, fmt)).toContain('id="attention-modal-count">4<');
     });
 });
 
@@ -104,18 +99,19 @@ describe('the server details', () => {
         config: { trust_proxy: true, proxy_hops: 2, auth_proxy: false, https: true },
     };
 
-    test('machine, installation and setup, and the copy for support', () => {
-        const html = serverDialogHtml(details, t, fmt);
-        for (const k of ['[server_info.machine]', '[server_info.install]', '[server_info.config]', 'data-action="copy-support"', 'id="support-text"']) {
+    test('installation and setup, and the copy for support', () => {
+        const html = serverInstallHtml(details, t, fmt);
+        for (const k of ['[server_info.install]', 'v1.11.0', 'linux/amd64 · go1.27.4', '[server_info.proxy_yes', 'id="support-text"']) {
             expect(html).toContain(k);
         }
+        expect(html).not.toMatch(/undefined|NaN/);
     });
 
     test('the temperature is a row only where the machine has a sensor', () => {
-        const without = serverDialogHtml(details, t, fmt);
+        const without = serverInstallHtml(details, t, fmt);
         expect(without).not.toContain('[server_info.temperature]');
         expect(without).not.toContain('°C');
-        expect(serverDialogHtml({ ...details, host: { ...details.host, temperature: 48.6 } }, t, fmt)).toContain('49 °C');
+        expect(serverInstallHtml({ ...details, host: { ...details.host, temperature: 48.6 } }, t, fmt)).toContain('49 °C');
     });
 
     test('the text for support carries version, platform, schema and setup', () => {
@@ -133,26 +129,32 @@ describe('the server at a glance', () => {
     const host = { cpu_percent: 12.4, cores: 4, mem_total_bytes: 8e9, mem_used_bytes: 3e9 };
     const full = { host, disk_free_bytes: 20e9, disk_total_bytes: 100e9, uptime_seconds: 90, started_at: 1 };
 
-    test('four figures, each with what it is made of, and the way to the rest', () => {
-        const html = serverBoxHtml(full, t, fmt);
+    test('four figures, each with what it is made of', () => {
+        const html = serverMachineHtml(full, t, fmt);
         expect(html.match(/<div class="about-kpi[ "]/g)).toHaveLength(4);
-        for (const said of ['12 <small>', '38 <small>', '3 / 8 GB', '80 <small>', '80 / 100 GB', 'about 90s', '[server_info.since', 'data-action="open-server"']) {
+        for (const said of ['12 <small>', '38 <small>', '3 / 8 GB', '80 <small>', '80 / 100 GB', 'about 90s', '[server_info.since']) {
             expect(html).toContain(said);
         }
     });
 
     test('only a share that runs high has a colour, and the time running has no bar', () => {
-        const html = (free: number) => serverBoxHtml({ disk_free_bytes: free, disk_total_bytes: 100 }, t, fmt);
+        const html = (free: number) => serverMachineHtml({ disk_free_bytes: free, disk_total_bytes: 100 }, t, fmt);
         expect(html(26)).not.toMatch(/about-kpi--/);
         expect(html(25)).toContain('about-kpi--warn');
         expect(html(10)).toContain('about-kpi--bad');
-        expect(serverBoxHtml({ uptime_seconds: 5 }, t, fmt)).not.toContain('<i style');
+        expect(serverMachineHtml({ uptime_seconds: 5 }, t, fmt)).not.toContain('<i style');
     });
 
-    test('before the answer, or without it, the box is there and invents no figure', () => {
-        const html = serverBoxHtml(null, t, fmt);
-        expect(html).toContain('[server_info.server]');
-        expect(html).not.toContain('class="about-kpi"');
+    test('the row of the main page says the three shares and leads to the page', () => {
+        const html = serverRowHtml(full, t, fmt);
+        expect(html).toContain('[server_info.cpu]: 12 % · [server_info.memory]: 38 % · [server_info.disk]: 80 %');
+        expect(html).toContain('data-to="about/server"');
+    });
+
+    test('before the answer, or without it, no figure is invented', () => {
+        expect(serverRowHtml(null, t, fmt)).toContain('<span>…</span>');
+        expect(serverRowHtml(null, t, fmt)).not.toContain('%');
+        expect(serverMachineHtml({}, t, fmt)).toBe('');
     });
 });
 
