@@ -115,6 +115,13 @@ const openSettings = (section: string) => `
   await sleep(700);
   ${DRAWER}.querySelector('.right-drawer__menu-item[data-section="${section}"]').click();
   await sleep(900);`;
+/** Goes to a page of the section that is open, by the row or the button that leads there. */
+const openRow = (path: string) => `
+  ${until('the way to ' + path, `return ${DRAWER}.querySelector('settings-content')?.shadowRoot?.querySelector('button[data-to="${path}"], app-button[data-to="${path}"]');`, 20000)}
+  ${DRAWER}.querySelector('settings-content').shadowRoot.querySelector('button[data-to="${path}"], app-button[data-to="${path}"]').click();
+  await sleep(700);`;
+/** The page of the settings that is open, without the menu. */
+const SETTINGS_PAGE = `${DRAWER}.querySelector('settings-content').shadowRoot.querySelector('.set-page')`;
 
 /**
  * Waits, inside the page, for a condition — and says which one never came. A
@@ -286,15 +293,10 @@ const SHOTS: Shot[] = [
     // ── Settings, one per section, all framed identically ───────────────
     ...SETTINGS_SECTIONS.map(([section, name]) => ({
         name, w: 1600, h: 940,
-        // The Proxmox card is the one place a screenshot would otherwise print
-        // an address that means something: the stand-in host runs on this
-        // machine, and a manual showing 127.0.0.1 there teaches the wrong
-        // thing. The field is dressed for the photograph in the address a
-        // reader actually has to type.
-        act: openSettings(section) + (section === 'proxmox' ? `
-            const px = ${DRAWER}.querySelector('settings-content').shadowRoot.getElementById('proxmox-url');
-            px.value = 'https://192.168.1.10:8006';
-            await sleep(200);` : section === 'docker' ? `
+        // The hosts here run on this machine, and a manual showing 127.0.0.1
+        // teaches the wrong thing: an address in a row is dressed for the
+        // photograph in the one a reader would have.
+        act: openSettings(section) + (section === 'docker' ? `
             const sheet = ${DRAWER}.querySelector('settings-content').shadowRoot;
             const walker = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
             for (let n = walker.nextNode(); n; n = walker.nextNode()) {
@@ -495,13 +497,12 @@ const SHOTS: Shot[] = [
               ${until('the service cards', `return ${PAGE('monitor-page')}.querySelectorAll('.unit--svcout').length > 4;`, 30000)}`,
     },
     {
-        // The dialog the profile's "active sessions" card opens.
+        // The page the "active sessions" row of the profile opens.
         name: 'p-sessions', w: 1500, h: 950, pad: 0, wait: 900,
         act: openSettings('account') + `
-              ${until('the sessions button', `return ${DRAWER}.querySelector('settings-content')?.shadowRoot?.querySelector('[data-action="open-sessions"]');`, 20000)}
-              ${DRAWER}.querySelector('settings-content').shadowRoot.querySelector('[data-action="open-sessions"]').click();
+              ${openRow('account/ses')}
               await sleep(1200);`,
-        clip: `${DRAWER}.querySelector('settings-content').shadowRoot.getElementById('sessions-modal')`,
+        clip: SETTINGS_PAGE,
     },
 
     // Taller than the rest: this tile sits on the seventh row, and a widget
@@ -633,35 +634,29 @@ const SHOTS: Shot[] = [
               const rows = [...sheet.querySelectorAll('[data-docker-host]')];
               const agent = rows.find((r) => r.textContent.includes('NAS'));
               if (!agent) throw new Error('the seeded agent host is not listed');
-              agent.querySelector('[data-action="edit-docker-host"]').click();
+              agent.click();
               await sleep(700);
               const box = sheet.getElementById('docker-token');
               if (!box || box.value === '') throw new Error('the token box is empty: the saved token was not seen');
               await sleep(300);`,
-        clip: `${DRAWER}.querySelector('settings-content').shadowRoot.getElementById('docker-modal')`,
+        clip: SETTINGS_PAGE,
     },
     {
-        // The one dialog that creates and edits an account: its profile chosen, the
-        // permissions unfolded, and the summary that says what it all comes to.
-        name: 'p-user-permissions', w: 1500, h: 2300, pad: 0, wait: 900,
+        // The permissions of a new account, from the Homelab profile with one of them changed.
+        name: 'p-user-permissions', w: 1500, h: 1100, pad: 0, wait: 900,
         act: openSettings('users') + `
               const sheet = ${DRAWER}.querySelector('settings-content').shadowRoot;
-              sheet.querySelector('[data-action="open-add-user"]').click();
-              await sleep(500);
-              const set = (id, v) => { const el = sheet.getElementById(id); if (!el) throw new Error('no #' + id); el.value = v; };
-              set('user-username', 'sam');
-              set('user-label', 'Lab');
+              ${openRow('users/new')}
               const card = sheet.querySelector('[data-action="user-profile"][data-profile="homelab"]');
-              if (!card) throw new Error('no Homelab card in the account dialog');
+              if (!card) throw new Error('no Homelab card on the page of an account');
               card.click();
               await sleep(300);
-              const details = sheet.getElementById('user-custom');
-              details.open = true;
+              ${openRow('users/new/perms')}
               // Docker down to "View", so the picture shows a profile that was touched.
               sheet.querySelector('[data-action="user-level"][data-perm="docker"][data-level="1"]').click();
               await sleep(500);
-              if (sheet.querySelector('.user-dialog__profile.is-selected')?.dataset.profile !== 'custom') throw new Error('touching a permission did not make the profile Custom');`,
-        clip: `${DRAWER}.querySelector('settings-content').shadowRoot.getElementById('user-modal')`,
+              if (sheet.querySelector('[data-perm="docker"][data-level="1"]')?.getAttribute('aria-checked') !== 'true') throw new Error('the permission did not change');`,
+        clip: SETTINGS_PAGE,
     },
     {
         // Server Health pointed at another server: the source, its address and the test.

@@ -78,7 +78,7 @@ The drop-in is the file `/etc/systemd/system/lastboard.service.d/override.conf`.
 Two things to know:
 
 - `PUID` and `PGID` are not needed here: the service already runs as the unprivileged `lastboard` user.
-- To check what the running service got, `systemctl show lastboard -p Environment` lists the variables, and **Settings → About → All the details, and copy for support** says whether the proxy settings took.
+- To check what the running service got, `systemctl show lastboard -p Environment` lists the variables, and **Settings → About → Server details** says whether the proxy settings took.
 
 On **Docker**, Podman or an **OCI image** the same variables are set where the container is defined (the `environment:` of the compose file, `-e` of `docker run`, or the container's environment variables on Proxmox VE), and the container is recreated to apply them.
 

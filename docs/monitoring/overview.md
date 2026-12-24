@@ -47,7 +47,7 @@ A check does not verify certificates, so a service with a certificate of its own
 - Once you have turned the certificate warning on (see below), your alert channels are told **once** when it comes within those days and **once** when it has expired. Each certificate is told apart by when it ends: a renewed one is warned about when its own time comes, also if it ends before the one it replaced. If one address answers with different certificates in turn, you are told about each one once, not every time they swap.
 - The warning follows the same rules as every alert (see [When an alert is sent](#when-an-alert-is-sent)): each channel gets it once it takes it, a channel that fails is tried again, and one turned on later still hears of it.
 
-**How many days before** is yours to set, and so is whether you are warned at all. In the **Alerts** card of **Settings → Notifications** (it appears once you have a channel), **Certificate warning (days)** has a switch, **off until you turn it on** (it is yours to choose, so an update does not turn it on for anyone), and a number you change with **+** and **−** (or type), from **1 to 90**; each change is saved at once. Each account has its own, and the status page follows the number. Until you set one, 14 applies. The number holds for every certificate, however long it lasts: one renewed every few hours or days is warned of as soon as it is within it, so such a service wants a low number. A certificate already warned of is not warned of again when you change the number. With the switch **off** your channels hear nothing about certificates, neither the warning nor the expiry; the status page still shows when each one ends and lists the ones near their end.
+**How many days before** is yours to set, and so is whether you are warned at all. In the **Alerts** card of **Settings → Notifications** (it appears once you have a channel), **Certificate about to expire** has a switch, **off until you turn it on** (it is yours to choose, so an update does not turn it on for anyone), and opening the row shows **Days ahead**, a number you change with **+** and **−** (or type), from **1 to 90**; each change is saved at once. Each account has its own, and the status page follows the number. Until you set one, 14 applies. The number holds for every certificate, however long it lasts: one renewed every few hours or days is warned of as soon as it is within it, so such a service wants a low number. A certificate already warned of is not warned of again when you change the number. With the switch **off** your channels hear nothing about certificates, neither the warning nor the expiry; the status page still shows when each one ends and lists the ones near their end.
 
 An expired certificate does **not** count as the service being down. The date is that of the address in the bookmark: if it redirects somewhere else, such as a sign-in page, the certificate of that other address is not the one noted.
 
@@ -125,7 +125,7 @@ To keep the same information on the dashboard itself, without opening the page, 
 
 ## Clearing History
 
-From a service's detail view (or **Settings → Monitoring → Clear data**) you can delete recorded history:
+From a service's detail view (or **Settings → Monitoring → Clear all data**) you can delete recorded history:
 
 - **This service's history** — clears only the selected service.
 - **History of every service** — clears every service's history.
@@ -140,7 +140,7 @@ When **24/7 monitoring** is on, Lastboard can send an alert when a service goes 
 
 An alert is sent to **every channel that is on**, each on its own, so one that is down does not stop the others. You can have several of the same kind (two ntfy topics, one for you and one for someone else) and up to **10** in all; push is the only one that can be there once, because its destination is your own browsers. There is no switch for alerts as a whole: they are on when any channel is on and carries them, and the section says when none does.
 
-Each channel is a row with its name (or its kind, if you gave it none), where it goes (the host, never the whole address, since the path of a topic or a webhook is what keeps strangers from sending to it), its own **switch**, and **Edit** and **Remove** (which asks first). Under the name, the row says how the **last alert** to that channel went: delivered, or failed with the reason in words — "the server answered HTTP 401", "no answer in time", "it could not be reached". **+ Add channel** opens a window:
+Each channel is a row with its name (or its kind, if you gave it none), where it goes (the host, never the whole address, since the path of a topic or a webhook is what keeps strangers from sending to it), and its own **switch**. Pressing the row opens the page of the channel, where it is changed and deleted (which asks first). Under the name, the row says how the **last alert** to that channel went: delivered, or failed with the reason in words — "the server answered HTTP 401", "no answer in time", "it could not be reached". **Add channel** opens the page of a new one:
 
 | Field | Description |
 | :--- | :--- |
@@ -148,18 +148,19 @@ Each channel is a row with its name (or its kind, if you gave it none), where it
 | **Name** | Optional, up to 40 characters, to tell channels apart ("My phone"). |
 | **URL** | The ntfy topic URL, the Gotify server URL, or your webhook endpoint. Not used by Push notifications. |
 | **Token** | Optional. Bearer token for ntfy/webhook, or the app token for Gotify. Once saved it is never shown: the field holds dots, so you can tell one is there, and has no reveal option. Type a new token to replace it; empty the field to remove it. Not used by Push notifications. It belongs to the server it was typed for: with the address on another server or port, both **Save** and the test ask for it again, or for the field to be emptied. |
-| **On** | Whether anything is sent to this channel. While it is off, nothing is. |
 | **Outages and recoveries** | Whether the alerts about your monitored services go to this channel. On by default, and on for every channel that existed before this switch. |
 | **New versions of Lastboard** | Whether this channel is told when a new version is out (see [New versions](#new-versions)). Off by default and off for every channel that existed before; it is offered only to the administrator, the only account that can update the server. |
 
-**Send test**, in the same window, fires a test notification to that channel as the window holds it — before you save it, if you like — and says what came of it right there. The result also shows on the channel's row.
+A new channel is on. The switch on its row turns it off, and while it is off nothing is sent to it.
+
+**Send test**, at the top of the page, fires a test notification to that channel as the page holds it — before you save it, if you like — and says what came of it right there. The result also shows on the channel's row.
 
 Below the list, in an **Alerts** card, are the settings every channel shares:
 
 | Setting | Description |
 | :--- | :--- |
 | **Failures before an alert** | How many **consecutive** failed checks trigger a down alert: **1, 2, 3, or 5**. A higher value avoids alerts on brief blips. |
-| **Alert messages** | The wording of the alerts (see [Language and wording](#language-and-wording-of-alerts)). The row says whether it is Lastboard's own or yours; **Change** opens it. |
+| **Alert messages** | The wording of the alerts (see [Language and wording](#language-and-wording-of-alerts)). The row says whether it is Lastboard's own or yours, and opens the four texts. |
 
 An account that had one method set up before channels existed finds it as the first entry of its list when it updates, on or off as its alerts switch was, with its address and token: nothing to do. A backup from before channels is restored the same way, and a channel from before the two kinds keeps carrying alerts and not new versions.
 
@@ -224,7 +225,7 @@ When you are working on a service you do not want to be told it is down. In the 
 
 Every method says the same thing, and says it in **the language of the account that owns the service** (the one it chose under **Personalization → Language**), in all twenty languages Lastboard speaks. An outage names what failed and why — "No response", or the HTTP status the check got back — and how many checks in a row failed; a recovery says how long the service was down.
 
-You can write the wording yourself. Under **Alert messages**, in the **Alerts** card of **Settings → Notifications**, **Change** opens a box for the title and the text of an outage and of a recovery. Each one that you leave empty keeps the translated default, which the box shows as its placeholder, and **Use the default texts** empties all four. What you write is used as you write it, in whatever language you choose, with these markers filled in:
+You can write the wording yourself. **Alert messages**, in the **Alerts** card of **Settings → Notifications**, opens a page with a box for the title and the text of an outage and of a recovery. Each one that you leave empty keeps the translated default, which the box shows as its placeholder, and **Use the default texts** empties all four. What you write is used as you write it, in whatever language you choose, with these markers filled in:
 
 | Marker | Replaced by |
 | :--- | :--- |
@@ -233,15 +234,15 @@ You can write the wording yourself. Under **Alert messages**, in the **Alerts** 
 | `{reason}` | "No response" or the HTTP status the check got back (outage). |
 | `{duration}` | How long the service was down (recovery). |
 
-A text is at most 200 characters, and a marker that is not in the table stays as you wrote it. **Send test** in a channel's window uses your wording, in your language, with the word "Test" in front so it cannot be taken for a real outage. Each account has its own, and they are part of a backup.
+A text is at most 200 characters, and a marker that is not in the table stays as you wrote it. **Send test** on a channel's page uses your wording, in your language, with the word "Test" in front so it cannot be taken for a real outage. Each account has its own, and they are part of a backup.
 
 ### Push notifications
 
 Push notifications reach a device while no Lastboard tab is open, which none of the other methods do on their own: ntfy and Gotify need their own app, and a webhook needs something on the other end. It is **off until you choose it**, and nothing is asked of your browser until you press the button.
 
-1. In **Settings → Monitoring**, turn on **24/7 monitoring**. In **Settings → Notifications**, press **+ Add channel**, choose **Push notifications** and save.
-2. On each device you want alerted, open Lastboard, go to **Settings → Notifications** and press **Enable** under **This device**. The browser asks permission to show notifications; allow it. This has to be done on the device itself, from a tap, because a browser will not let a page grant that for another.
-3. Open the push channel with **Edit** and press **Send test**. A notification should arrive on every device you enabled.
+1. In **Settings → Monitoring**, turn on **24/7 monitoring**. In **Settings → Notifications**, press **Add channel**, choose **Push notifications** and save: its page opens.
+2. On each device you want alerted, open Lastboard, go to **Settings → Notifications**, open the push channel and press **Enable** beside **This device**. The browser asks permission to show notifications; allow it. This has to be done on the device itself, from a tap, because a browser will not let a page grant that for another.
+3. On the same page, press **Send test**. A notification should arrive on every device you enabled.
 
 For the rule of [When an alert is sent](#when-an-alert-is-sent), push is one channel: an alert counts as given once **at least one** of your devices takes it, and a device that could not be reached then is not sent it again.
 

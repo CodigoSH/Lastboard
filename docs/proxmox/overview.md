@@ -67,7 +67,7 @@ Open **Settings → Proxmox**. The connections are **yours**: every account adds
 
 ![Proxmox settings](../assets/p-proxmox.png)
 
-Connected hypervisors are a list, one line each: a dot for what it is doing, its name, and what it last answered. **Add hypervisor** opens a dialog for a new one, the pencil opens the same dialog on an existing one, and the bin removes it. Four connections stay four lines rather than four screens of form.
+Connected hypervisors are a list, one line each: a dot for what it is doing, its name, and what it last answered. **Add hypervisor** opens the page of a new one, and pressing a line opens the same page on an existing one, with **Delete** at its foot. Four connections stay four lines rather than four screens of form.
 
 | Field | Notes |
 | :--- | :--- |
@@ -78,7 +78,7 @@ Connected hypervisors are a list, one line each: a dot for what it is doing, its
 | **Token secret** | Shown once by Proxmox. Stored here and never sent back to your browser. Change the address to another server or port and it is asked for again, not sent there (going from `http` to the same host's `https` on port 443 keeps it) |
 | **Accept a self-signed certificate** | On by default, because almost every home hypervisor has one |
 
-**Save** closes the dialog and then reads the host with what you gave it, so the line on its row tells you what *that* token can actually see. A mistyped token saves perfectly well — this is how you find out before you need it. One host failing says nothing about the others, so each row answers for itself.
+Saving returns to the list and then reads the host with what you gave it, so the line on its row tells you what *that* token can actually see. A mistyped token saves perfectly well — this is how you find out before you need it. One host failing says nothing about the others, so each row answers for itself.
 
 Reopening a host, the secret box is empty and says *Stored*. Leaving it that way keeps the secret saved for that host; you only type it again to replace it.
 

@@ -34,7 +34,7 @@ The same lockout that guards the sign-in page guards every place that asks for y
 
 ## I forgot my password
 
-- **A member** asks the administrator, who opens the account in **Settings → Users**, chooses **Edit** and types a new password. It ends the account's open sessions and removes its passkeys, which they can add again afterwards. Two-step sign-in stays as it was.
+- **A member** asks the administrator, who opens the account in **Settings → Users** and types a new password. It ends the account's open sessions and removes its passkeys, which they can add again afterwards. Two-step sign-in stays as it was.
 - **The administrator** — or anybody, if the administrator cannot help — runs a command on the machine Lastboard runs on, as the same user the server runs as, so the database keeps its owner. It asks for the new password on the terminal, twice, without showing it:
 
   ```bash
@@ -174,7 +174,7 @@ A restore replaces the database, but your browser may still hold cached assets o
 ## Notifications never arrive
 
 - Alerts require **24/7 monitoring** — there's no server to send them in tab mode.
-- Use **Send test** in the channel's window, in **Settings → Notifications**, to verify the endpoint and token; the channel's row says how its last alert went.
+- Use **Send test** on the channel's page, in **Settings → Notifications**, to verify the endpoint and token; the channel's row says how its last alert went.
 - Check that the notification server is reachable from the Lastboard host.
 
 See [Monitoring → Notifications](../monitoring/overview.md#notifications).
