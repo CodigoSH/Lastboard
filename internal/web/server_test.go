@@ -322,6 +322,42 @@ func TestPreAuthPagesDeclareTheThemeColour(t *testing.T) {
 	}
 }
 
+// A passkey button that nobody can use is a dead end, so the sign-in page has it
+// only once some account has a passkey, and loses it with the last one.
+func TestLoginPageOffersPasskeysOnlyWhenThereIsOne(t *testing.T) {
+	server := newTestServer(t, true)
+	offered := func() bool {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		server.Router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/login", nil))
+		body := rec.Body.String()
+		if rec.Code != http.StatusOK || !strings.Contains(body, `id="submitBtn"`) || !strings.Contains(body, "</html>") {
+			t.Fatalf("GET /login = %d, %d bytes: not the whole page", rec.Code, len(body))
+		}
+		if strings.Contains(body, `id="otherWays"`) != strings.Contains(body, `id="passkeyBtn"`) {
+			t.Fatal("the line and the button do not go together")
+		}
+		return strings.Contains(body, `id="passkeyBtn"`)
+	}
+
+	if offered() {
+		t.Error("offered with no passkey in the installation")
+	}
+	if _, err := server.DB.Exec(`INSERT INTO user_passkeys (user_id, credential_id, public_key, alg, created_at)
+		SELECT id, 'cred', x'00', -7, 1 FROM users LIMIT 1`); err != nil {
+		t.Fatal(err)
+	}
+	if !offered() {
+		t.Error("not offered although an account has a passkey")
+	}
+	if _, err := server.DB.Exec(`DELETE FROM user_passkeys`); err != nil {
+		t.Fatal(err)
+	}
+	if offered() {
+		t.Error("still offered after the last passkey was removed")
+	}
+}
+
 // The login page is where someone installs Lastboard from on a phone, because
 // that is the page they land on with no session. Without the manifest linked
 // there, the browser has nothing to install and falls back to a bookmark.

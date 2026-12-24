@@ -217,6 +217,7 @@ app-avatar img {
 
 /* 5. Buttons (Premium) */
 .premium-btn {
+    font-family: inherit;
     padding: 10px 20px;
     border-radius: var(--radius);
     font-size: 13px;

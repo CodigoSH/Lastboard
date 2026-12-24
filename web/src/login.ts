@@ -103,11 +103,11 @@ bootstrap(async () => {
         const rememberText = document.getElementById('rememberMeText');
         if (rememberText) rememberText.textContent = i18n.t('auth.remember_me');
         if (submitBtn) submitBtn.textContent = i18n.t('auth.sign_in');
-        const passkeyKey = document.getElementById('passkeyBtn');
-        if (passkeyKey) {
-            passkeyKey.setAttribute('aria-label', i18n.t('passkey.sign_in'));
-            passkeyKey.title = i18n.t('passkey.sign_in');
-        }
+        const otherWaysText = document.getElementById('otherWaysText');
+        if (otherWaysText) otherWaysText.textContent = i18n.t('auth.or_sign_in_with');
+        const passkeyText = document.getElementById('passkeyText');
+        if (passkeyText) passkeyText.textContent = i18n.t('passkey.name');
+        document.getElementById('passkeyBtn')?.setAttribute('title', i18n.t('passkey.sign_in'));
         document.querySelectorAll('.pw-toggle').forEach(btn => {
             btn.setAttribute('aria-label', i18n.t('auth.toggle_password'));
         });
@@ -188,16 +188,17 @@ bootstrap(async () => {
         }
     });
 
-    // Passkey sign-in: no password and no second step; the device proves who it is. Offered without a
-    // button of its own: a key at the end of the username field, and the account's passkeys among the
-    // field's suggestions where the browser can list them. Only where a passkey can work at all.
+    // Passkey sign-in: no password and no second step; the device proves who it is. Offered by its button,
+    // and among the username field's suggestions where the browser can list them. The server leaves the
+    // button out while no account has a passkey; here it shows only where a passkey can work at all.
+    const otherWays = document.getElementById('otherWays');
     const passkeyBtn = document.getElementById('passkeyBtn') as HTMLButtonElement | null;
     const usernameField = document.getElementById('username') as HTMLInputElement | null;
-    if (passkeyBtn && usernameField && passkeysSupported(window)) {
-        passkeyBtn.hidden = false;
+    if (otherWays && passkeyBtn && usernameField && passkeysSupported(window)) {
+        otherWays.hidden = false;
         let waiting: AbortController | null = null;
 
-        /** Asks the browser for a passkey and signs in with it: from the key, or from the field's suggestions. */
+        /** Asks the browser for a passkey and signs in with it: from the button, or from the field's suggestions. */
         const passkeySignIn = async (how: 'button' | 'conditional') => {
             waiting?.abort();
             const control = new AbortController();
@@ -210,7 +211,7 @@ bootstrap(async () => {
             });
             if (!begin.ok) {
                 const key = (await begin.text()).trim();
-                if (key === 'passkey.not_available') passkeyBtn.hidden = true;
+                if (key === 'passkey.not_available') otherWays.hidden = true;
                 if (how === 'button') notify(i18n.t(key) || i18n.t('auth.connection_error'), 'error');
                 return;
             }
@@ -246,7 +247,7 @@ bootstrap(async () => {
                 return;
             }
             const key = (await finish.text()).trim();
-            if (key === 'passkey.not_available') passkeyBtn.hidden = true;
+            if (key === 'passkey.not_available') otherWays.hidden = true;
             notify(i18n.t(key) || i18n.t('passkey.refused'), 'error');
             shake();
         };
@@ -261,7 +262,7 @@ bootstrap(async () => {
         });
 
         // The suggestions: the browser keeps this request open and answers it when a passkey is picked
-        // from the list under the field. A browser that cannot do it keeps the key alone.
+        // from the list under the field. A browser that cannot do it keeps the button alone.
         usernameField.autocomplete = 'username webauthn';
         const pkc = window.PublicKeyCredential as unknown as { isConditionalMediationAvailable?: () => Promise<boolean> };
         void pkc.isConditionalMediationAvailable?.().then(yes => {

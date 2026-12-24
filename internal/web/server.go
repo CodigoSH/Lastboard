@@ -628,8 +628,21 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.Router.ServeHTTP(w, r)
 }
 
+// anyPasskey reports whether some account has a passkey. The sign-in page does
+// not know who is in front of it, so this is about the installation and not the
+// person. When it cannot be read the button stays out: the password still works.
+func (s *Server) anyPasskey(r *http.Request) bool {
+	var found bool
+	if err := s.DB.QueryRowContext(r.Context(), `SELECT EXISTS(SELECT 1 FROM user_passkeys)`).Scan(&found); err != nil {
+		slog.Warn("login page: could not look for passkeys", "error", err)
+		return false
+	}
+	return found
+}
+
 // serveLoginPage renders login.html as a Go template, injecting server-side flags.
 // DemoOnly: when true, the "Try Demo" button is rendered; otherwise completely absent.
+// Passkeys: the same for the passkey button, which is of no use until an account has one.
 func (s *Server) serveLoginPage(w http.ResponseWriter, r *http.Request) {
 	tmpl, err := htmltemplate.ParseFS(s.assets, "login.html")
 	if err != nil {
@@ -641,12 +654,14 @@ func (s *Server) serveLoginPage(w http.ResponseWriter, r *http.Request) {
 	language := preferredLanguage(r.Header.Get("Accept-Language"), s.locales)
 	data := struct {
 		DemoOnly   bool
+		Passkeys   bool
 		Nonce      string
 		Language   string
 		Direction  string
 		ThemeColor string
 	}{
 		DemoOnly:   os.Getenv("DEMO_ONLY") == "true",
+		Passkeys:   s.anyPasskey(r),
 		Nonce:      cspNonce(r),
 		Language:   language,
 		Direction:  directionOf(language),
