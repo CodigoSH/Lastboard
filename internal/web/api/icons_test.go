@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -10,6 +11,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 // A one-pixel PNG, so the tests exercise real image bytes rather than a string
@@ -215,6 +217,35 @@ func TestServeRejectsBadHashes(t *testing.T) {
 	}
 }
 
+// ageIcons makes every stored icon one from two days ago, past the time an icon
+// is kept while it waits to be named.
+func ageIcons(t *testing.T, db *sql.DB) {
+	t.Helper()
+	if _, err := db.Exec(`UPDATE icons SET created_at = ?`, time.Now().UTC().Add(-48*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// An icon is stored before its bookmark is saved, and the sweep runs after
+// anybody's deletion: one just stored stays, also when the same picture was
+// stored long ago and nothing named it since.
+func TestPruneKeepsAnIconJustStored(t *testing.T) {
+	db, _ := setupTestDB(t)
+	png := onePixelPNG(t)
+	for _, when := range []string{"new", "stored again"} {
+		if _, err := storeIcon(db, "image/png", png); err != nil {
+			t.Fatal(err)
+		}
+		if removed, err := PruneOrphanIcons(db); err != nil || removed != 0 {
+			t.Fatalf("%s: removed %d icons (%v), want 0", when, removed, err)
+		}
+		ageIcons(t, db)
+	}
+	if removed, err := PruneOrphanIcons(db); err != nil || removed != 1 {
+		t.Fatalf("two days unnamed: removed %d icons (%v), want 1", removed, err)
+	}
+}
+
 func TestPruneOrphanIcons(t *testing.T) {
 	db, _ := setupTestDB(t)
 	png := onePixelPNG(t)
@@ -243,6 +274,7 @@ func TestPruneOrphanIcons(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	ageIcons(t, db)
 	removed, err := PruneOrphanIcons(db)
 	if err != nil {
 		t.Fatalf("prune failed: %v", err)
@@ -280,6 +312,7 @@ func TestPruneKeepsAnIconNamedOnlyByASetting(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	ageIcons(t, db)
 	removed, err := PruneOrphanIcons(db)
 	if err != nil {
 		t.Fatalf("prune failed: %v", err)
@@ -315,6 +348,7 @@ func TestPruneKeepsAnIconNamedOnlyByAnAccountSetting(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	ageIcons(t, db)
 	removed, err := PruneOrphanIcons(db)
 	if err != nil {
 		t.Fatalf("prune failed: %v", err)

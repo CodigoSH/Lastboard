@@ -561,7 +561,7 @@ func TestDeletingABoardSweepsItsOwnIconsOnly(t *testing.T) {
 	const goneHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 	const keptHash = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 	for _, h := range []string{goneHash, keptHash} {
-		if _, err := db.DB.Exec(`INSERT INTO icons (hash, mime, data, size) VALUES (?, 'image/webp', x'00', 1)`, h); err != nil {
+		if _, err := db.DB.Exec(`INSERT INTO icons (hash, mime, data, size, created_at) VALUES (?, 'image/webp', x'00', 1, datetime('now', '-2 days'))`, h); err != nil {
 			t.Fatal(err)
 		}
 	}

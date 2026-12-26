@@ -219,13 +219,15 @@ func (h *IconHandler) fetchIcon(ctx context.Context, src string) (mime string, d
 }
 
 // storeIcon writes the bytes under their own hash and returns it. Storing the
-// same icon twice is a no-op, which is what makes dedup free.
+// same icon twice keeps the one there is, which is what makes dedup free, and
+// counts as storing it now: see iconGrace.
 func storeIcon(db *sql.DB, mime string, data []byte) (string, error) {
 	sum := sha256.Sum256(data)
 	hash := hex.EncodeToString(sum[:])
 
 	_, err := db.Exec(
-		`INSERT OR IGNORE INTO icons (hash, mime, data, size, created_at) VALUES (?, ?, ?, ?, ?)`,
+		`INSERT INTO icons (hash, mime, data, size, created_at) VALUES (?, ?, ?, ?, ?)
+			ON CONFLICT (hash) DO UPDATE SET created_at = excluded.created_at`,
 		hash, mime, data, len(data), time.Now().UTC(),
 	)
 	if err != nil {
@@ -383,8 +385,16 @@ func (h *IconHandler) Serve(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// iconGrace is how long a stored icon is kept with nothing naming it, as SQLite
+// writes a span of time. An icon is stored before the bookmark that uses it is
+// saved — an import stores all of its icons first — and the sweep runs after
+// anybody's deletion, so one that is only waiting to be named must not go. What
+// is still unnamed after that goes with the next deletion.
+const iconGrace = "-1 day"
+
 // PruneOrphanIcons deletes icons no longer named by any item, avatar, logo,
-// server setting or account setting, and says how many it removed.
+// server setting or account setting, and stored longer ago than iconGrace, and
+// says how many it removed.
 //
 // The two settings tables are in that list for a reason: the icon someone picks
 // for a Proxmox machine is named there and nowhere else (in the account's own
@@ -398,11 +408,12 @@ func PruneOrphanIcons(db *sql.DB) (int, error) {
 	// one to this list, or the sweep will delete what lives there.
 	res, err := db.Exec(`
 		DELETE FROM icons
-		WHERE NOT EXISTS (SELECT 1 FROM items           WHERE content    LIKE '%' || icons.hash || '%')
+		WHERE COALESCE(substr(created_at, 1, 19), '') < datetime('now', ?)
+		  AND NOT EXISTS (SELECT 1 FROM items           WHERE content    LIKE '%' || icons.hash || '%')
 		  AND NOT EXISTS (SELECT 1 FROM users           WHERE avatar_url LIKE '%' || icons.hash || '%'
 		                                                   OR project_logo LIKE '%' || icons.hash || '%')
 		  AND NOT EXISTS (SELECT 1 FROM system_settings WHERE value      LIKE '%' || icons.hash || '%')
-		  AND NOT EXISTS (SELECT 1 FROM user_settings   WHERE value      LIKE '%' || icons.hash || '%')`)
+		  AND NOT EXISTS (SELECT 1 FROM user_settings   WHERE value      LIKE '%' || icons.hash || '%')`, iconGrace)
 	if err != nil {
 		return 0, err
 	}

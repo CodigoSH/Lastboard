@@ -69,7 +69,7 @@ This matters for three situations:
 - **Nothing is reported to anyone.** Without this, every dashboard load would tell a public CDN your address and, from the icons requested, which services you run.
 - **The remote file disappears or is internal.** An icon hosted only inside your network, or one that gets deleted upstream later, keeps working.
 
-Identical icons are stored once no matter how many bookmarks use them, and an icon stops being kept when nothing points at it any more. Your icons travel inside backups, so restoring on a machine with no internet gives you the board exactly as you left it.
+Identical icons are stored once no matter how many bookmarks use them, and an icon nothing points at any more is deleted the next time something is removed from a board, once a day has passed since it was stored. Your icons travel inside backups, so restoring on a machine with no internet gives you the board exactly as you left it.
 
 If the download fails, the bookmark is still saved and keeps the original URL — you never lose a bookmark over a picture.
 
