@@ -42,7 +42,8 @@ they would be on a public service.
   Changing a password ends every session of that account, and deleting an account ends its
   sessions with it. Restoring a backup gives every restored account a new generation, so it ends
   every session too — without touching the signing secret, so a session opened afterwards
-  survives a restart.
+  survives a restart. The live telemetry connection a page keeps open is held to the same: it is
+  checked every few seconds and closed once its session, its account or its permission is gone.
 - **Two-step sign-in** (optional, per account): after the password, a six-digit code from an
   authenticator app (TOTP, RFC 6238, the settings every app understands), or one of ten
   single-use **recovery codes**. The password alone earns only a **challenge** that lasts five
@@ -96,9 +97,10 @@ they would be on a public service.
   counts kept against accounts: the accounts it puts back start with none.
 - **One administrator per instance** — the account the Setup Wizard creates. Every account added
   afterwards is a Member and cannot be promoted, so there is no path from a Member session to
-  server-wide settings, user management, backups, updates or Docker control. A Member's monitoring
-  and Proxmox connections are their own: nobody sees or uses another account's hypervisors, tokens or
-  alert channel.
+  server-wide settings, user management, backups, updates or the server's own Docker. A Member's
+  monitoring, Proxmox and Docker connections are their own: nobody sees or uses another account's
+  hypervisors, hosts, tokens or alert channel. A Member given the permission reaches Docker only
+  through a [Lastboard Agent](../docker/overview.md) whose token they have.
 
 ## Authorization
 
@@ -109,7 +111,7 @@ application shell — which would then be served with no session. Here a route i
 it is declared, the SPA shell falls through to a **protected** handler, and a static asset is
 only served when it really exists in the embedded filesystem.
 
-**Each member account has its own permissions**, chosen by the administrator (see [Settings → Users](../using/preferences.md#users-administrator-only)). Every route checks the permission it needs on every request, reading it afresh, so a change applies from the account's next request. *Reaching the local network* is cut off on the server, in the dialer that makes the outbound connections, not in the browser: an account without it can only make the server reach the internet. There is one administrator, and what only the administrator may do — accounts, backups, restore, reset, updates and any Docker or Podman host reached through a socket on the server itself — is not a permission a member can be given.
+**Each member account has its own permissions**, chosen by the administrator (see [Settings → Users](../using/preferences.md#users-administrator-only)). Every route checks the permission it needs on every request, reading it afresh, so a change applies from the account's next request. *Reaching the local network* is cut off on the server, in the dialer that makes the outbound connections, not in the browser: an account without it can only make the server reach the internet. There is one administrator, and what only the administrator may do — accounts, backups, restore, reset, updates and any Docker or Podman host reached without an agent, through a socket on the server itself or a daemon listening on TCP, with or without TLS — is not a permission a member can be given.
 
 **What counts as the local network** is decided on the address being connected to, after any name has been resolved: this machine, the private ranges, link-local, the unique-local IPv6 range, carrier-grade NAT (what a tailnet uses), `0.0.0.0/8`, those same addresses written through NAT64 (`64:ff9b::/96`), and **every network one of the server's interfaces is on, whatever its numbers** — so the machines at home that have a public IPv6 address are local too, and so are the server's own public address and its neighbours on a hosted server (prefixes shorter than `/8` are ignored). If the interfaces cannot be read, such an account reaches nothing and the log says why.
 
@@ -117,15 +119,16 @@ Two networks cannot be told from the internet this way: one with public addresse
 
 ## CSRF and cross-site requests
 
-- Every state-changing method (`POST`, `PUT`, `PATCH`, `DELETE`) requires a matching
-  `csrf_token` cookie and `X-CSRF-Token` header. A mismatch is **`403 Forbidden`**, with no
+- Every state-changing request (`POST`, `PUT`, `PATCH`, `DELETE`) from a signed-in browser
+  requires a matching `csrf_token` cookie and `X-CSRF-Token` header. A mismatch is **`403 Forbidden`**, with no
   partial work done first.
 - On top of that, **`Sec-Fetch-Site`** is checked. The browser writes that header from the real
   origins and a page cannot forge it, so a write started from another site is rejected before
   the token is even looked at. When the header is absent — an old browser, or `curl` — the
   `Origin` header decides: a write whose `Origin` names another host is rejected the same way,
   and one with no `Origin` at all (`curl`, a script) falls back to the token check alone. That
-  covers the login and the first-run setup too, the two writes that have no token yet.
+  covers the writes that have no token yet too, because nobody is signed in: the first-run setup
+  and the sign-in, with its two-step code and its passkey.
 
 ## Headers
 
@@ -181,7 +184,8 @@ See [Headers](headers.md) for HSTS in detail.
   stale buckets swept automatically so the table cannot be grown by minting addresses.
 - **Answers from outside are read up to a ceiling**: what a Docker host or the release server sends is
   capped, so a misbehaving endpoint cannot fill the server's memory.
-- **Every request body is capped at 16 MiB** by a middleware that applies to every route, and
+- **Every request body is capped at 16 MiB** by a middleware that applies to every route except
+  the two that take a file — 32 MiB for an import, 64 MiB for restoring a backup — and
   individual handlers declare their own, much tighter, ceilings on top — the smaller of the two
   wins. Without the global cap, a handler that forgets would read whatever a caller cares to
   keep sending.
