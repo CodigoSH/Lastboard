@@ -144,6 +144,17 @@ func (h *DashboardHandler) userOwnsItem(userID, itemID int) bool {
 	return h.DB.QueryRow("SELECT 1 FROM items WHERE id=? AND user_id=?", itemID, userID).Scan(&one) == nil
 }
 
+// insideItem reports whether itemID is outerID or sits inside it, at any depth.
+func (h *DashboardHandler) insideItem(userID, outerID, itemID int) bool {
+	var one int
+	return h.DB.QueryRow(`WITH RECURSIVE sub(id) AS (
+			SELECT ?
+			UNION
+			SELECT i.id FROM items i JOIN sub ON i.parent_id = sub.id WHERE i.user_id = ?
+		)
+		SELECT 1 FROM sub WHERE id = ?`, outerID, userID, itemID).Scan(&one) == nil
+}
+
 func (h *DashboardHandler) CreateItem(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 512*1024)
 	var item dashboard.Item
@@ -329,6 +340,12 @@ func (h *DashboardHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "error.not_found", http.StatusNotFound)
 			return
 		}
+		// Nor may it be the item itself or something inside it: neither would
+		// hang from the board any more, and nothing would draw them.
+		if h.insideItem(userID, id, *input.ParentID) {
+			http.Error(w, "general.invalid_input", http.StatusBadRequest)
+			return
+		}
 		sets = append(sets, "parent_id=?")
 		args = append(args, *input.ParentID)
 	} else if input.ClearParent {
@@ -504,7 +521,7 @@ func (h *DashboardHandler) MoveItem(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
 		return
 	}
-	if input.X < 1 || input.Y < 1 {
+	if !gridInputValid(&input.X, &input.Y) {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
 		return
 	}

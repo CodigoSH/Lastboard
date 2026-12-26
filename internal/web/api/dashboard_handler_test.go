@@ -411,6 +411,54 @@ func TestMoveItem_RejectsForeignDashboard(t *testing.T) {
 	}
 }
 
+// An item is never placed off the board, nor made to hang from itself or from
+// something inside it.
+func TestAnItemStaysOnTheBoard(t *testing.T) {
+	server, db, cleanup := setupDashServer(t)
+	defer cleanup()
+	createUser(t, db.DB, "alice", "password", "user")
+	var alice int
+	db.DB.QueryRow("SELECT id FROM users WHERE username='alice'").Scan(&alice)
+	add := func(kind string, parent any) int64 {
+		res, err := db.DB.Exec(`INSERT INTO items (user_id, type, parent_id, x, y, w, h, content) VALUES (?, ?, ?, 1, 1, 2, 2, '{}')`, alice, kind, parent)
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, _ := res.LastInsertId()
+		return id
+	}
+	outer := add("section", nil)
+	inner := add("section", outer)
+	other := add("section", nil)
+	res, _ := db.DB.Exec(`INSERT INTO dashboards (user_id, name, position, is_default) VALUES (?, 'Media', 1, 0)`, alice)
+	board, _ := res.LastInsertId()
+
+	s := doLogin(t, server.URL, "alice", "password")
+	for _, c := range []struct {
+		name, path, body string
+		want             int
+	}{
+		{"moved past the last row", fmt.Sprintf("%d/move", outer), fmt.Sprintf(`{"dashboard_id":%d,"x":1,"y":101}`, board), 400},
+		{"moved past the last column", fmt.Sprintf("%d/move", outer), fmt.Sprintf(`{"dashboard_id":%d,"x":101,"y":1}`, board), 400},
+		{"moved to the last row", fmt.Sprintf("%d/move", other), fmt.Sprintf(`{"dashboard_id":%d,"x":1,"y":100}`, board), 200},
+		{"inside itself", fmt.Sprint(outer), fmt.Sprintf(`{"parent_id":%d}`, outer), 400},
+		{"inside its own child", fmt.Sprint(outer), fmt.Sprintf(`{"parent_id":%d}`, inner), 400},
+		{"inside another section", fmt.Sprint(inner), fmt.Sprintf(`{"parent_id":%d}`, other), 200},
+	} {
+		req, _ := http.NewRequest("PATCH", server.URL+"/api/dashboard/item/"+c.path, strings.NewReader(c.body))
+		req.Header.Set("Content-Type", "application/json")
+		s.attach(req)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != c.want {
+			t.Errorf("%s = %d, want %d", c.name, resp.StatusCode, c.want)
+		}
+	}
+}
+
 // ── DeleteItem ────────────────────────────────────────────────────────────────
 
 func TestDeleteItem_Success(t *testing.T) {
