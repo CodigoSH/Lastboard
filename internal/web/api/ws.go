@@ -43,6 +43,13 @@ type Hub struct {
 	register   chan *websocket.Conn
 	unregister chan *websocket.Conn
 	mu         sync.Mutex
+
+	// StillAllowed says whether the request a socket was opened with would still be let in. A socket outlives
+	// the request that opened it, so signing out, closing the session, deleting the account or taking the
+	// permission away would otherwise leave it receiving. Nil asks nobody.
+	StillAllowed func(*http.Request) bool
+	// Recheck is how often that is asked, and so the longest a socket outlives what let it in.
+	Recheck time.Duration
 }
 
 func NewHub() *Hub {
@@ -53,6 +60,7 @@ func NewHub() *Hub {
 		register:   make(chan *websocket.Conn, 16),
 		unregister: make(chan *websocket.Conn, 16),
 		clients:    make(map[*websocket.Conn]bool),
+		Recheck:    5 * time.Second,
 	}
 }
 
@@ -251,6 +259,12 @@ func (h *Hub) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 		h.register <- ws
 		defer func() { h.unregister <- ws }()
 
+		if h.StillAllowed != nil {
+			done := make(chan struct{})
+			defer close(done)
+			go h.closeWhenRefused(ws, r, done)
+		}
+
 		// Keep connection alive
 		buf := make([]byte, 1024)
 		for {
@@ -262,4 +276,22 @@ func (h *Hub) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 	}
 
 	websocket.Handler(handler).ServeHTTP(w, r)
+}
+
+// closeWhenRefused closes the socket once its request would no longer be let in. The page then asks again, and is
+// answered as any other request is.
+func (h *Hub) closeWhenRefused(ws *websocket.Conn, r *http.Request, done <-chan struct{}) {
+	ticker := time.NewTicker(h.Recheck)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-done:
+			return
+		case <-ticker.C:
+			if !h.StillAllowed(r) {
+				_ = ws.Close()
+				return
+			}
+		}
+	}
 }

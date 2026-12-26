@@ -547,6 +547,7 @@ func (s *Server) routes() {
 	s.Router.Handle("GET /api/monitor/incidents", middleware.GzipJSON(protect(need(access.WatchMonitor, monitorHandler.GetIncidents))))
 
 	// WebSocket Endpoint
+	s.WSHub.StillAllowed = func(r *http.Request) bool { return api.StillMay(s.DB, access.ServerTelemetry, r) }
 	s.Router.Handle("/ws", protect(need(access.ServerTelemetry, s.WSHub.HandleWebSocket)))
 }
 

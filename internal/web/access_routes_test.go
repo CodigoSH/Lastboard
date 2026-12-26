@@ -2,7 +2,9 @@ package web
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -12,7 +14,9 @@ import (
 
 	"git.codigosh.com/CodigoSH/Lastboard/internal/core/access"
 	"git.codigosh.com/CodigoSH/Lastboard/internal/platform/password"
+	"git.codigosh.com/CodigoSH/Lastboard/internal/web/middleware"
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/util"
+	"golang.org/x/net/websocket"
 )
 
 // asMember adds a member with these grants and returns a function that sends a
@@ -372,5 +376,59 @@ func TestAnotherAccountsChecksAreNotReadable(t *testing.T) {
 	}
 	if w := owner(http.MethodGet, fmt.Sprintf("/api/monitor/checks?item_id=%d&before=nonsense", id), ""); w.Code != http.StatusBadRequest {
 		t.Errorf("a cursor that is not one = %d, want 400", w.Code)
+	}
+}
+
+// A telemetry socket ends with what let it in: signing out, a deleted account or a permission taken away
+// closes it, and one whose session goes on stays open.
+func TestAnOpenTelemetrySocketEndsWithItsSession(t *testing.T) {
+	for name, end := range map[string]string{
+		"session closed":  `UPDATE sessions SET revoked = 1 WHERE user_id = ?`,
+		"account deleted": `DELETE FROM users WHERE id = ?`,
+		"password reset":  `UPDATE users SET password_version = password_version + 1 WHERE id = ?`,
+		"permission gone": `UPDATE user_access SET grants = '` + access.Encode(access.Grants{}) + `' WHERE user_id = ?`,
+		"nothing":         ``,
+	} {
+		t.Run(name, func(t *testing.T) {
+			srv := newTestServer(t, true)
+			srv.WSHub.Recheck = 20 * time.Millisecond
+			go srv.WSHub.Run(t.Context())
+			asMember(t, srv, "wall", access.Viewer())
+			var id int
+			if err := srv.DB.QueryRow("SELECT id FROM users WHERE username = 'wall'").Scan(&id); err != nil {
+				t.Fatal(err)
+			}
+			opened := httptest.NewRequest(http.MethodPost, "/api/login", nil)
+			cookie, _, err := middleware.CreateSession(t.Context(), srv.DB, srv.sessionSecret, opened,
+				middleware.NewSession{UserID: id, Expiry: time.Now().Add(time.Hour)})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			web := httptest.NewServer(srv)
+			defer web.Close()
+			cfg, err := websocket.NewConfig("ws"+strings.TrimPrefix(web.URL, "http")+"/ws", web.URL)
+			if err != nil {
+				t.Fatal(err)
+			}
+			cfg.Header.Set("Cookie", "session_token="+cookie)
+			conn, err := websocket.DialConfig(cfg)
+			if err != nil {
+				t.Fatalf("the socket was not opened: %v", err)
+			}
+			defer conn.Close()
+
+			wait := 3 * time.Second
+			if end == "" {
+				wait = 300 * time.Millisecond
+			} else if _, err := srv.DB.Exec(end, id); err != nil {
+				t.Fatal(err)
+			}
+			_ = conn.SetReadDeadline(time.Now().Add(wait))
+			_, err = conn.Read(make([]byte, 1))
+			if closed := errors.Is(err, io.EOF); closed != (end != "") {
+				t.Errorf("socket closed = %v (%v)", closed, err)
+			}
+		})
 	}
 }

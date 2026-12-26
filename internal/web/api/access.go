@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 	"unicode"
@@ -108,6 +109,25 @@ func Need(db *sql.DB, c access.Cap, next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, withAccount(r, a))
 	})
+}
+
+// StillMay says whether the request a connection was opened with would still be let in: its session open and its
+// account allowed c. A database that does not answer is no reason to cut a connection off; the next look decides.
+func StillMay(db *sql.DB, c access.Cap, r *http.Request) bool {
+	open, err := middleware.SessionOpen(db, r)
+	if err != nil {
+		slog.Warn("Could not check the session of an open connection", "error", err)
+		return true
+	}
+	if !open {
+		return false
+	}
+	a, err := LoadAccount(r.Context(), db, middleware.GetUserIDFromContext(r))
+	if err != nil {
+		slog.Warn("Could not check the account of an open connection", "error", err)
+		return true
+	}
+	return a.Allows(c)
 }
 
 // AnyAccount is a route every signed-in account may use: its own profile, its

@@ -253,6 +253,21 @@ func ListSessions(ctx context.Context, db *sql.DB, userID int) ([]StoredSession,
 	return out, rows.Err()
 }
 
+// SessionOpen says whether the session a request came in on is still open: not closed, not run out, its account
+// still there and its password unchanged. It is for a connection that outlives its request; a request is
+// checked by AuthRequired. The session is found by its row and not by the cookie, because a request can come in
+// on a cookie that was replaced while it was answered.
+func SessionOpen(db *sql.DB, r *http.Request) (bool, error) {
+	var one int
+	err := db.QueryRow(`SELECT 1 FROM sessions s JOIN users u ON u.id = s.user_id
+		WHERE s.id = ? AND s.user_id = ? AND s.revoked = 0 AND s.expires_at > ? AND s.generation = u.password_version`,
+		GetSessionIDFromContext(r), GetUserIDFromContext(r), time.Now().Unix()).Scan(&one)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 // ErrSessionNotFound: the account has no open session with that id.
 var ErrSessionNotFound = errors.New("session not found")
 
