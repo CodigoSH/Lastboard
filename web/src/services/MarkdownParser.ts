@@ -1,4 +1,4 @@
-import { escapeHtml } from './escape';
+import { escapeHtml, urlScheme } from './escape';
 export class MarkdownParser {
     /**
      * Allow only http/https/mailto (and relative) URLs in generated links and
@@ -8,10 +8,9 @@ export class MarkdownParser {
      * parse(), so quotes cannot break out of the attribute here.
      */
     private static safeLinkUrl(url: string): string {
-        const lower = url.trim().toLowerCase();
-        const scheme = lower.match(/^([a-z][a-z0-9+.-]*):/);
+        const scheme = urlScheme(url);
         if (!scheme) return url; // relative path or anchor
-        if (scheme[1] === 'http' || scheme[1] === 'https' || scheme[1] === 'mailto') return url;
+        if (scheme === 'http' || scheme === 'https' || scheme === 'mailto') return url;
         return '#';
     }
 

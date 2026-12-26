@@ -29,6 +29,13 @@ describe('isSafeSanitizerUrl', () => {
         expect(isSafeSanitizerUrl('vbscript:msgbox(1)', SCHEMES)).toBe(false);
     });
 
+    it('reads the scheme as the browser does, whatever is hidden in it', () => {
+        for (const url of ['java\tscript:alert(1)', 'java\nscript:alert(1)', 'java\r\nscript:alert(1)', '\u0001javascript:alert(1)', 'javascript\t:alert(1)', '\u0000 \tvbscript:x'])
+            expect(isSafeSanitizerUrl(url, SCHEMES)).toBe(false);
+        expect(isSafeSanitizerUrl('htt\nps://x.com', SCHEMES)).toBe(true);
+        expect(isSafeSanitizerUrl('notes/12:30\tplan', SCHEMES)).toBe(true);
+    });
+
     it('allows data: only for images', () => {
         expect(isSafeSanitizerUrl('data:image/png;base64,AAAA', SCHEMES)).toBe(true);
         expect(isSafeSanitizerUrl('data:image/svg+xml,<svg/>', SCHEMES)).toBe(true);

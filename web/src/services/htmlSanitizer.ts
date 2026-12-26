@@ -5,6 +5,8 @@
  * Uses browser's native DOMParser and whitelist approach.
  */
 
+import { urlScheme } from './escape';
+
 export interface SanitizerConfig {
     allowedTags: string[];
     allowedAttrs: { [tag: string]: string[] };
@@ -56,16 +58,10 @@ export const DEFAULT_CONFIG: SanitizerConfig = {
  * This replaces the previous naive `data:` + substring-'script' heuristic.
  */
 export function isSafeSanitizerUrl(url: string, allowedSchemes: string[]): boolean {
-    const lower = url.toLowerCase().trim();
-    const schemeMatch = lower.match(/^([a-z][a-z0-9+.-]*):/);
-    if (!schemeMatch) {
-        // No scheme → relative path or in-page anchor, safe.
-        return true;
-    }
-    const scheme = schemeMatch[1];
-    if (scheme === 'data') {
-        return lower.startsWith('data:image/');
-    }
+    const scheme = urlScheme(url);
+    // No scheme → relative path or in-page anchor, safe.
+    if (!scheme) return true;
+    if (scheme === 'data') return /^\s*data:image\//i.test(url);
     return allowedSchemes.includes(scheme);
 }
 

@@ -17,6 +17,14 @@ export const escapeHtml = (value: unknown): string =>
         .replace(/'/g, '&#039;');
 
 /**
+ * The scheme a browser would find in this address, in lower case, or null where it has none and is read as a
+ * path of this site. A browser drops tabs and line breaks anywhere in an address and control characters at its
+ * start, so `java<tab>script:` is `javascript:` to it and has to be here.
+ */
+export const urlScheme = (url: string): string | null =>
+    /^([a-z][a-z0-9+.-]*):/i.exec(url.replace(/[\u0000-\u0020]/g, ''))?.[1]!.toLowerCase() ?? null;
+
+/**
  * Sanitizes a URL destined for navigation (href). Only absolute http(s) links
  * or the in-page anchor '#' are allowed; anything else (javascript:, data:, …)
  * collapses to '#'. The result is HTML-escaped so it is safe inside an attribute.

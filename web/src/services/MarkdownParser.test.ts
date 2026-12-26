@@ -107,6 +107,11 @@ describe('MarkdownParser', () => {
                 .toBe('<img src="https://example.com/i.png" alt="alt" style="max-width:100%"/>');
         });
 
+        it('collapses a javascript: link with something hidden in it', () => {
+            for (const url of ['java\tscript:x', '\u0001javascript:x', 'javascript\t:x'])
+                expect(MarkdownParser.parse(`[a](${url}) ![b](${url})`)).not.toContain('script');
+        });
+
         it('collapses a javascript: link to # (XSS-10)', () => {
             expect(MarkdownParser.parse('[x](javascript:alert`1`)'))
                 .toBe('<a href="#" target="_blank">x</a>');
