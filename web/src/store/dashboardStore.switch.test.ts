@@ -57,7 +57,8 @@ async function onBoardA() {
     };
     dashboardStore.setUserId(9);
     const state = (dashboardStore as unknown as { state: State }).state;
-    state.currentDashboardId = A;
+    // The store is one for the whole run: a save another file left failing late says "offline" here too.
+    Object.assign(state, { isOffline: false, loading: false, currentDashboardId: A });
     const cached = (board: number) => JSON.parse(browser.memory.get(`lastboard-items-9-${board}`) ?? '[]') as Item[];
     return { dashboardStore, service, state, asked, cached };
 }

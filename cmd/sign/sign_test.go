@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/ed25519"
 	"encoding/base64"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -21,9 +22,16 @@ import (
 // installer runs, including the DER prefix trick that lets openssl read a key
 // shipped as plain base64.
 func TestTheInstallerCanVerifyWhatWeSign(t *testing.T) {
+	// A machine that cannot check says so. CI has to be one that can, or a
+	// broken signature would go out with this test quietly skipped.
+	cannot := t.Skipf
+	if os.Getenv("CI") != "" {
+		cannot = t.Fatalf
+	}
+
 	openssl, err := exec.LookPath("openssl")
 	if err != nil {
-		t.Skip("openssl is not on this machine; the installer needs it and this cannot check without it")
+		cannot("openssl is not on this machine; the installer needs it and this cannot check without it")
 	}
 
 	// Verifying an ed25519 signature over raw data needs `pkeyutl -rawin`,
@@ -31,8 +39,10 @@ func TestTheInstallerCanVerifyWhatWeSign(t *testing.T) {
 	// all. On such a machine this can prove nothing, so it says so rather than
 	// failing as though the signing code were wrong.
 	version, _ := exec.Command(openssl, "version").Output()
-	if !strings.HasPrefix(strings.TrimSpace(string(version)), "OpenSSL 3") {
-		t.Skipf("this machine has %s; verifying ed25519 from the command line needs "+
+	var major int
+	_, _ = fmt.Sscanf(string(version), "OpenSSL %d", &major)
+	if major < 3 {
+		cannot("this machine has %s; verifying ed25519 from the command line needs "+
 			"OpenSSL 3.0, and install.sh refuses on anything older",
 			strings.TrimSpace(string(version)))
 	}
