@@ -135,7 +135,7 @@ A missing value renders as `—`.
 
 Change the address to your service's, put your credential in **API Key**, and copy the rest.
 
-> **Some services have a widget of their own.** AdGuard Home, MySpeed and Proxmox Backup Server are added as a [Service widget](service.md), which reads more of them and can control them from the board. Proxmox VE has the [Proxmox widget](proxmox.md) and [its page](../proxmox/overview.md).
+> **Some services have a widget of their own.** AdGuard Home, Jellyfin, MySpeed and Proxmox Backup Server are added as a [Service widget](service.md), which reads more of them and can control them from the board. Proxmox VE has the [Proxmox widget](proxmox.md) and [its page](../proxmox/overview.md).
 
 ### Bazarr
 
@@ -185,11 +185,15 @@ Fields   Photos = images | number
 
 ### Jellyfin
 
+The [Service widget](service.md) reads much more of it: see [Jellyfin](../services/jellyfin.md). For the totals alone:
+
+Jellyfin 12 no longer accepts the `X-Emby-Token` header this recipe used to have. If your widget stopped working after updating it, change the header to this one.
+
 Key: an API key.
 
 ```
 URL      http://10.0.0.7:8096/Items/Counts
-Header   X-Emby-Token = {{key}}
+Header   Authorization = MediaBrowser Token="{{key}}"
 Fields   Movies = MovieCount | number
          Series = SeriesCount | number
 ```
