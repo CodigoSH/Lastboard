@@ -2,7 +2,6 @@ package api
 
 import (
 	"database/sql"
-	"net/http/httptest"
 	"path/filepath"
 	"testing"
 
@@ -22,14 +21,15 @@ func TestAFailedNameCheckIsAnErrorNotAFreeName(t *testing.T) {
 	if _, err := db.Exec(`INSERT INTO dashboards (user_id, name) VALUES (1, 'Servers')`); err != nil {
 		t.Fatal(err)
 	}
-	h := NewMultiDashboardHandler(db)
-	r := httptest.NewRequest("POST", "/api/dashboards", nil)
-
-	if taken, err := h.nameTaken(r, 1, "servers", 0); err != nil || !taken {
+	tx, err := db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if taken, err := nameTaken(t.Context(), tx, 1, "servers", 0); err != nil || !taken {
 		t.Fatalf("a name in use: taken=%v err=%v, want true and no error", taken, err)
 	}
-	db.Close()
-	if taken, err := h.nameTaken(r, 1, "Servers", 0); err == nil || taken {
-		t.Errorf("a closed database: taken=%v err=%v, want an error", taken, err)
+	tx.Rollback()
+	if taken, err := nameTaken(t.Context(), tx, 1, "Servers", 0); err == nil || taken {
+		t.Errorf("a finished transaction: taken=%v err=%v, want an error", taken, err)
 	}
 }

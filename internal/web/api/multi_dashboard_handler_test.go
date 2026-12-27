@@ -684,3 +684,22 @@ func TestReorderingWithARepeatedBoardIsRefused(t *testing.T) {
 		t.Errorf("a list naming a board twice answered %d, want 400", resp.StatusCode)
 	}
 }
+
+func TestBoardsCreatedTogetherDoNotShareAName(t *testing.T) {
+	server, db, cleanup := setupBoardsServer(t)
+	defer cleanup()
+	createUser(t, db.DB, "alice", "password", "admin")
+	s := doLogin(t, server.URL, "alice", "password")
+
+	for round := range 8 {
+		name := fmt.Sprintf("Servers %d", round)
+		got := together(t, s, server.URL+"/api/dashboards", 20, `{"name":"`+name+`"}`)
+		var n int
+		if err := db.QueryRow("SELECT COUNT(*) FROM dashboards WHERE name = ?", name).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		if n != 1 || got[http.StatusConflict] != 19 {
+			t.Fatalf("%d boards called %q; answers %v", n, name, got)
+		}
+	}
+}

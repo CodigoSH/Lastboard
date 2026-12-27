@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"git.codigosh.com/CodigoSH/Lastboard/internal/core/alerttext"
@@ -104,17 +105,20 @@ func (h *MultiDashboardHandler) GetDashboards(w http.ResponseWriter, r *http.Req
 // delete. `except` is the board being renamed, which may keep its own name — and
 // so may a board whose name an older version let be shared: renaming it to what
 // it already is changes nothing, so it is not refused.
-func (h *MultiDashboardHandler) nameTaken(r *http.Request, userID int, name string, except int) (bool, error) {
+//
+// It is asked in the transaction that then writes the name: asked before, two
+// requests that arrive together are both told it is free.
+func nameTaken(ctx context.Context, tx *sql.Tx, userID int, name string, except int) (bool, error) {
 	if except > 0 {
 		var own string
-		err := h.DB.QueryRowContext(r.Context(),
+		err := tx.QueryRowContext(ctx,
 			`SELECT name FROM dashboards WHERE id = ? AND user_id = ?`, except, userID).Scan(&own)
 		if err == nil && strings.EqualFold(own, name) {
 			return false, nil
 		}
 	}
 	var n int
-	if err := h.DB.QueryRowContext(r.Context(),
+	if err := tx.QueryRowContext(ctx,
 		`SELECT COUNT(*) FROM dashboards WHERE user_id = ? AND name = ? COLLATE NOCASE AND id <> ?`,
 		userID, name, except).Scan(&n); err != nil {
 		return false, err
@@ -145,7 +149,14 @@ func (h *MultiDashboardHandler) CreateDashboard(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	taken, err := h.nameTaken(r, userID, name, 0)
+	tx, err := h.DB.BeginTx(r.Context(), nil)
+	if err != nil {
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	}
+	defer tx.Rollback()
+
+	taken, err := nameTaken(r.Context(), tx, userID, name, 0)
 	if err != nil {
 		slog.Error("Failed to check a board name", "error", err)
 		http.Error(w, "general.db_error", http.StatusInternalServerError)
@@ -159,7 +170,7 @@ func (h *MultiDashboardHandler) CreateDashboard(w http.ResponseWriter, r *http.R
 	// The position comes from the same statement as the insert: after the last
 	// board, whatever deleted boards have left behind. Counting the boards put a
 	// new one on top of an existing position once an earlier one was gone.
-	res, err := h.DB.ExecContext(r.Context(),
+	res, err := tx.ExecContext(r.Context(),
 		`INSERT INTO dashboards (user_id, name, position, is_default)
 		 VALUES (?, ?, (SELECT COALESCE(MAX(position), -1) + 1 FROM dashboards WHERE user_id = ?), 0)`,
 		userID, name, userID,
@@ -179,7 +190,11 @@ func (h *MultiDashboardHandler) CreateDashboard(w http.ResponseWriter, r *http.R
 	// The row as it was stored, so the answer carries the date the list will show
 	// (it used to say year 1).
 	created := dashboard.Dashboard{ID: int(id), Name: name}
-	if err := h.DB.QueryRowContext(r.Context(), "SELECT position, created_at FROM dashboards WHERE id = ?", id).Scan(&created.Position, &created.CreatedAt); err != nil {
+	if err := tx.QueryRowContext(r.Context(), "SELECT position, created_at FROM dashboards WHERE id = ?", id).Scan(&created.Position, &created.CreatedAt); err != nil {
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	}
+	if err := tx.Commit(); err != nil {
 		http.Error(w, "general.db_error", http.StatusInternalServerError)
 		return
 	}
@@ -312,7 +327,14 @@ func (h *MultiDashboardHandler) RenameDashboard(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	taken, err := h.nameTaken(r, userID, name, dashID)
+	tx, err := h.DB.BeginTx(r.Context(), nil)
+	if err != nil {
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	}
+	defer tx.Rollback()
+
+	taken, err := nameTaken(r.Context(), tx, userID, name, dashID)
 	if err != nil {
 		slog.Error("Failed to check a board name", "error", err)
 		http.Error(w, "general.db_error", http.StatusInternalServerError)
@@ -323,7 +345,7 @@ func (h *MultiDashboardHandler) RenameDashboard(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	res, err := h.DB.ExecContext(r.Context(),
+	res, err := tx.ExecContext(r.Context(),
 		"UPDATE dashboards SET name = ? WHERE id = ? AND user_id = ?",
 		name, dashID, userID,
 	)
@@ -333,6 +355,11 @@ func (h *MultiDashboardHandler) RenameDashboard(w http.ResponseWriter, r *http.R
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
 		http.Error(w, "error.not_found", http.StatusNotFound)
+		return
+	}
+
+	if err := tx.Commit(); err != nil {
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
 		return
 	}
 

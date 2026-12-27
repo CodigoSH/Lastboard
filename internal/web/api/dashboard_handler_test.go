@@ -705,3 +705,97 @@ func TestAnItemRefusedForItsContentAnswersWithATranslationKey(t *testing.T) {
 		}
 	}
 }
+
+// together sends n requests at the same moment and counts the answers.
+func together(t *testing.T, s *userSession, url string, n int, body string) map[int]int {
+	t.Helper()
+	start, codes := make(chan struct{}), make(chan int, n)
+	for range n {
+		go func() {
+			req, _ := http.NewRequest("POST", url, strings.NewReader(body))
+			req.Header.Set("Content-Type", "application/json")
+			s.attach(req)
+			<-start
+			resp, err := http.DefaultClient.Do(req)
+			if err != nil {
+				codes <- 0
+				return
+			}
+			resp.Body.Close()
+			codes <- resp.StatusCode
+		}()
+	}
+	close(start)
+	got := map[int]int{}
+	for range n {
+		got[<-codes]++
+	}
+	return got
+}
+
+func TestItemsCreatedTogetherDoNotPassTheLimit(t *testing.T) {
+	t.Setenv("MAX_ITEMS_PER_USER", "3")
+	server, db, cleanup := setupDashServer(t)
+	defer cleanup()
+	createUser(t, db.DB, "alice", "password", "user")
+	s := doLogin(t, server.URL, "alice", "password")
+
+	for round := range 6 {
+		if _, err := db.Exec("DELETE FROM items"); err != nil {
+			t.Fatal(err)
+		}
+		got := together(t, s, server.URL+"/api/dashboard/item", 30, `{"type":"bookmark","x":1,"y":1,"w":1,"h":1,"content":"{\"label\":\"a\"}"}`)
+		var items int
+		if err := db.QueryRow("SELECT COUNT(*) FROM items").Scan(&items); err != nil {
+			t.Fatal(err)
+		}
+		if items != 3 {
+			t.Fatalf("round %d: %d items with a limit of 3; answers %v", round, items, got)
+		}
+	}
+}
+
+// An item stored on no board counts towards the limit and is drawn by no page.
+func TestAnItemThatNamesNoBoardGoesOnOne(t *testing.T) {
+	server, db, cleanup := setupDashServer(t)
+	defer cleanup()
+	createUser(t, db.DB, "alice", "password", "user")
+	s := doLogin(t, server.URL, "alice", "password")
+	owner := userID(t, db.DB, "alice")
+	addBoard(t, db.DB, owner, "Second", 1)
+	var second, main int
+	if err := db.QueryRow("SELECT id FROM dashboards WHERE user_id = ? AND name = 'Second'", owner).Scan(&second); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec("UPDATE dashboards SET is_default = 0 WHERE user_id = ?", owner); err != nil {
+		t.Fatal(err)
+	}
+	res, err := db.Exec("INSERT INTO dashboards (user_id, name, position, is_default) VALUES (?, 'Main', 0, 1)", owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := res.LastInsertId()
+	main = int(id)
+	res, err = db.Exec(`INSERT INTO items (user_id, dashboard_id, type, x, y, w, h, content) VALUES (?, ?, 'section', 1, 1, 6, 4, '{}')`, owner, second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	section, _ := res.LastInsertId()
+
+	for name, tc := range map[string]struct {
+		extra string
+		want  int
+	}{
+		"on its own":   {``, main},
+		"in a section": {fmt.Sprintf(`,"parent_id":%d`, section), second},
+	} {
+		if got := together(t, s, server.URL+"/api/dashboard/item", 1,
+			`{"type":"bookmark","x":1,"y":1,"w":1,"h":1,"content":"{\"label\":\"a\"}"`+tc.extra+`}`); got[200]+got[201] != 1 {
+			t.Fatalf("%s: answered %v", name, got)
+		}
+		var on sql.NullInt64
+		if err := db.QueryRow("SELECT dashboard_id FROM items ORDER BY id DESC LIMIT 1").Scan(&on); err != nil || int(on.Int64) != tc.want {
+			t.Errorf("%s: on board %v (%v), want %d", name, on, err, tc.want)
+		}
+	}
+}

@@ -182,21 +182,12 @@ func (h *DashboardHandler) CreateItem(w http.ResponseWriter, r *http.Request) {
 
 	userID := middleware.GetUserIDFromContext(r)
 
-	// Enforce per-user item limit
+	// The per-user item limit
 	maxItems := 500
 	if envMax := os.Getenv("MAX_ITEMS_PER_USER"); envMax != "" {
 		if parsed, err := strconv.Atoi(envMax); err == nil && parsed > 0 {
 			maxItems = parsed
 		}
-	}
-	var itemCount int
-	if err := h.DB.QueryRowContext(r.Context(), "SELECT COUNT(*) FROM items WHERE user_id = ?", userID).Scan(&itemCount); err != nil {
-		http.Error(w, "general.db_error", http.StatusInternalServerError)
-		return
-	}
-	if itemCount >= maxItems {
-		http.Error(w, "error.item_limit_reached", http.StatusTooManyRequests)
-		return
 	}
 
 	// Ownership checks: a client-supplied dashboard_id / parent_id must belong to
@@ -227,6 +218,31 @@ func (h *DashboardHandler) CreateItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback()
+
+	// Counted where it is inserted: counted before, requests that arrive
+	// together all read the same number and all pass.
+	var itemCount int
+	if err := tx.QueryRowContext(r.Context(), "SELECT COUNT(*) FROM items WHERE user_id = ?", userID).Scan(&itemCount); err != nil {
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	}
+	if itemCount >= maxItems {
+		http.Error(w, "error.item_limit_reached", http.StatusTooManyRequests)
+		return
+	}
+
+	// An item that names no board goes on its section's, or on the default one.
+	// Stored without a board it counted towards the limit and no page drew it.
+	// An account with no board yet keeps it so until it is given its first.
+	if item.DashboardID == nil {
+		if err := tx.QueryRowContext(r.Context(), `SELECT COALESCE(
+				(SELECT dashboard_id FROM items WHERE id = ? AND user_id = ?),
+				(SELECT id FROM dashboards WHERE user_id = ? AND is_default = 1))`,
+			item.ParentID, userID, userID).Scan(&item.DashboardID); err != nil {
+			http.Error(w, "general.db_error", http.StatusInternalServerError)
+			return
+		}
+	}
 
 	res, err := tx.Exec(
 		"INSERT INTO items (user_id, parent_id, dashboard_id, type, x, y, w, h, content, url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
