@@ -191,8 +191,8 @@ export function supportText(d: ServerDetails): string {
     ].filter(Boolean).join('\n');
 }
 
-/** How the server stands, in a line. */
-export function serverRowHtml(d: ServerDetails | null, t: T, fmt: Fmt): string {
+/** How the server stands, in a line, or that this time it could not be read. */
+export function serverRowHtml(d: ServerDetails | null, t: T, fmt: Fmt, failed = false): string {
     const share = (label: string, used: number, total: number) => (total > 0 ? `${label}: ${fmt.num(Math.round((used / total) * 100))} %` : '');
     const h = d?.host;
     return rowHtml({
@@ -202,7 +202,7 @@ export function serverRowHtml(d: ServerDetails | null, t: T, fmt: Fmt): string {
             h ? share(t('server_info.memory'), h.mem_used_bytes, h.mem_total_bytes) : '',
             d.disk_free_bytes !== undefined && d.disk_total_bytes !== undefined
                 ? share(t('server_info.disk'), d.disk_total_bytes - d.disk_free_bytes, d.disk_total_bytes) : '',
-        ].filter(Boolean).join(' · ') : '…',
+        ].filter(Boolean).join(' · ') : failed ? t(NOTHING_LISTED.failed) : '…',
         icon: 'server',
         to: 'about/server',
     });

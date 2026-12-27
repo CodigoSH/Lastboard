@@ -941,7 +941,7 @@ const ABOUT_LINKS = [
 ] as const;
 
 export const aboutTemplate = (version: string, updateInfo: HeroInfo | null, isAdmin: boolean, betaUpdates: boolean, isCheckingUpdates: boolean,
-    attention: AttentionItem[] = [], details: ServerDetails | null = null, page = '', attentionState: ListState = 'read') => {
+    attention: AttentionItem[] = [], details: ServerDetails | null = null, page = '', attentionState: ListState = 'read', detailsFailed = false) => {
     const needs = beyondUpdate(attention, updateInfo);
     if (page === 'needs') {
         const list = attentionListHtml(needs, aboutT, aboutFmt);
@@ -954,7 +954,7 @@ export const aboutTemplate = (version: string, updateInfo: HeroInfo | null, isAd
     if (page) {
         return innerPage('about', {
             icon: 'server', title: t('server_info.title'),
-            note: details?.started_at !== undefined ? i18n.t('server_info.running_since', { date: aboutFmt.date(details.started_at) }) : t('general.loading'),
+            note: details?.started_at !== undefined ? i18n.t('server_info.running_since', { date: aboutFmt.date(details.started_at) }) : t(detailsFailed ? NOTHING_LISTED.failed : 'general.loading'),
             tone: details ? 'ok' : 'idle',
             actHtml: details ? `<app-button data-action="copy-support"><span>${esc(t('server_info.copy'))}</span></app-button>` : '',
         }, details ? serverMachineHtml(details, aboutT, aboutFmt) + serverInstallHtml(details, aboutT, aboutFmt) : '');
@@ -963,7 +963,7 @@ export const aboutTemplate = (version: string, updateInfo: HeroInfo | null, isAd
     <div class="set-page">
         ${heroHtml(heroState(updateInfo, isAdmin, isCheckingUpdates), version, updateInfo, aboutT)}
         ${isAdmin ? box(t('server_info.this'), `<div class="set-host" id="attention-host">${attentionRowHtml(needs, aboutT, aboutFmt, attentionState)}</div>
-        <div class="set-host" id="server-host">${serverRowHtml(details, aboutT, aboutFmt)}</div>${rowHtml({
+        <div class="set-host" id="server-host">${serverRowHtml(details, aboutT, aboutFmt, detailsFailed)}</div>${rowHtml({
         title: t('settings.beta_tester'), note: t('settings.beta_updates_desc'), icon: 'beta',
         ctlHtml: switchHtml('beta-toggle', betaUpdates, t('settings.beta_tester'), 'id="beta-updates-toggle-badge"'),
     })}`) : ''}

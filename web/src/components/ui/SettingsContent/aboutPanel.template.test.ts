@@ -154,6 +154,8 @@ describe('the server at a glance', () => {
     test('before the answer, or without it, no figure is invented', () => {
         expect(serverRowHtml(null, t, fmt)).toContain('<span>…</span>');
         expect(serverRowHtml(null, t, fmt)).not.toContain('%');
+        expect(serverRowHtml(null, t, fmt, true)).toContain('<span>[attention.unknown]</span>');
+        expect(serverRowHtml(full, t, fmt, true)).toContain('12 %');
         expect(serverMachineHtml({}, t, fmt)).toBe('');
     });
 });

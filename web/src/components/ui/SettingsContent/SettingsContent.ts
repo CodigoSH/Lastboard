@@ -990,6 +990,7 @@ class SettingsContent extends HTMLElement {
     private attention: AttentionItem[] = [];
     private attentionState: ListState = 'loading';
     private details: ServerDetails | null = null;
+    private detailsFailed = false;
 
     async fetchAbout() {
         if (!this.isAdministrator()) return;
@@ -1000,7 +1001,8 @@ class SettingsContent extends HTMLElement {
         // What was read before stays when this time it could not be.
         if (attention) this.attention = attention;
         this.attentionState = attention ? 'read' : 'failed';
-        this.details = details;
+        if (details) this.details = details;
+        this.detailsFailed = !details;
         if (this.getAttribute('section') === 'about') this.paintAbout();
     }
 
@@ -1022,7 +1024,7 @@ class SettingsContent extends HTMLElement {
         const items = beyondUpdate(this.attentionNow(), this.updateInfo);
         const held = selectorOf(root.activeElement as HTMLElement | null);
         needs.innerHTML = attentionRowHtml(items, aboutT, aboutFmt, this.attentionState);
-        server.innerHTML = serverRowHtml(this.details, aboutT, aboutFmt);
+        server.innerHTML = serverRowHtml(this.details, aboutT, aboutFmt, this.detailsFailed);
         if (held && !root.activeElement) root.querySelector<HTMLElement>(held)?.focus({ preventScroll: true });
     }
 
@@ -2219,7 +2221,7 @@ class SettingsContent extends HTMLElement {
                 return usersTemplate(this.users, user, this.usersStatus, this.userForm());
 
             case 'about':
-                return aboutTemplate(this.version, this.updateInfo, this.isAdministrator(), user.preferences?.beta_updates || false, this.isCheckingUpdates, this.attentionNow(), this.details, page, this.attentionState);
+                return aboutTemplate(this.version, this.updateInfo, this.isAdministrator(), user.preferences?.beta_updates || false, this.isCheckingUpdates, this.attentionNow(), this.details, page, this.attentionState, this.detailsFailed);
 
             default:
                 return `<div class="bento-card"><h3>${section}</h3><p class="settings-content__text-dim">${i18n.t('settings.default_module_desc')}</p></div>`;
