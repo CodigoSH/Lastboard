@@ -234,6 +234,7 @@ func (h *MonitorHandler) GetSettings(w http.ResponseWriter, r *http.Request) {
 	if interval <= 0 {
 		interval = monitorDefaultIntervalSec
 	}
+	interval = min(interval, monitorMaxIntervalSec)
 	threshold, _ := strconv.Atoi(h.getSetting(uid, keyMonThreshold))
 	if threshold < 1 {
 		threshold = 1
@@ -284,6 +285,7 @@ func (h *MonitorHandler) UpdateSettings(w http.ResponseWriter, r *http.Request) 
 	if s.IntervalSec < monitorMinIntervalSec {
 		s.IntervalSec = monitorMinIntervalSec
 	}
+	s.IntervalSec = min(s.IntervalSec, monitorMaxIntervalSec)
 	if s.FailThreshold < 1 {
 		s.FailThreshold = 1
 	}

@@ -13,10 +13,11 @@ import (
 )
 
 const (
-	monitorRetentionDays      = 30  // history window; older rows pruned daily
-	monitorMinIntervalSec     = 30  // floor to keep probing cheap
-	monitorDefaultIntervalSec = 300 // 5 min, matches the tab-mode frontend cadence
-	monitorMaxConcurrency     = 8   // parallel probes per cycle
+	monitorRetentionDays      = 30           // history window; older rows pruned daily
+	monitorMinIntervalSec     = 30           // floor to keep probing cheap
+	monitorMaxIntervalSec     = 24 * 60 * 60 // a day: further apart it says nothing, and a huge one overflowed
+	monitorDefaultIntervalSec = 300          // 5 min, matches the tab-mode frontend cadence
+	monitorMaxConcurrency     = 8            // parallel probes per cycle
 )
 
 // MonitorScheduler runs the always-on backend monitoring loop. For each account
@@ -420,7 +421,7 @@ func (m *MonitorScheduler) intervalSec(userID int) int {
 	if n < monitorMinIntervalSec {
 		return monitorMinIntervalSec
 	}
-	return n
+	return min(n, monitorMaxIntervalSec)
 }
 
 func (m *MonitorScheduler) setting(userID int, key string) string {
