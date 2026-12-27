@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"git.codigosh.com/CodigoSH/Lastboard/internal/core/alerttext"
 	"html"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -207,7 +208,13 @@ func writeJSON(w http.ResponseWriter, v any) { writeJSONStatus(w, http.StatusOK,
 // writeJSONStatus answers with a status and v as JSON. The content type is set
 // before the status is written: a header set after WriteHeader is never sent.
 func writeJSONStatus(w http.ResponseWriter, status int, v any) {
+	body, err := json.Marshal(v)
+	if err != nil {
+		slog.Error("An answer could not be written", "error", err)
+		http.Error(w, "general.internal_error", http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(v)
+	w.Write(append(body, '\n'))
 }

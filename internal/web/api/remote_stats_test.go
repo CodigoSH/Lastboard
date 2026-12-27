@@ -1,6 +1,10 @@
 package api
 
 import (
+	"context"
+	"math"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
@@ -87,5 +91,41 @@ func TestNetdataBothMajorVersions(t *testing.T) {
 func TestNetdataNotNetdata(t *testing.T) {
 	if _, ok := parseNetdataAllmetrics([]byte(`{"foo": {}}`), remoteWant{}); ok {
 		t.Fatal("a JSON without the system charts read as Netdata")
+	}
+}
+
+func TestAReadingCutShortIsNotKept(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"load": 12}`))
+	}))
+	defer srv.Close()
+	c := remoteConfig{Source: remoteNetdata, URL: srv.URL}
+	gone, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := readRemote(gone, c, "", remoteWant{}); err == nil {
+		t.Fatal("a reading nobody waited for was made")
+	}
+	if _, _, ok := remoteCache.Get(askOf(context.Background(), c, "", remoteWant{})); ok {
+		t.Error("the next page is given the reading that was cut short")
+	}
+}
+
+func TestAnAbsurdFigureIsNotAnInfinity(t *testing.T) {
+	for _, f := range []float64{1e307, math.Inf(1), math.NaN(), -1} {
+		if got := percent(f); got != 0 {
+			t.Errorf("percent(%v) = %v, want 0", f, got)
+		}
+	}
+	if got := percent(0.5); got != 50 {
+		t.Errorf("percent(0.5) = %v", got)
+	}
+}
+
+// What cannot be written as JSON was answered as a success with nothing in it.
+func TestAnAnswerThatCannotBeWrittenIsAnError(t *testing.T) {
+	w := httptest.NewRecorder()
+	writeJSON(w, math.Inf(1))
+	if w.Code != http.StatusInternalServerError {
+		t.Errorf("answered %d", w.Code)
 	}
 }

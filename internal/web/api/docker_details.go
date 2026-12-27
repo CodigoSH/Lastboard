@@ -2,6 +2,7 @@ package api
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/binary"
 	"errors"
@@ -375,17 +376,18 @@ func parseDockerLogs(r io.Reader, after time.Time) (DockerLogs, error) {
 			buf.Reset()
 			break
 		}
-		buf.Write(payload[:n])
-		text := buf.String()
-		buf.Reset()
-		for {
-			i := strings.IndexByte(text, '\n')
+		// Only the new part is looked through: a line that comes in thousands of
+		// pieces, looked through whole each time, took minutes.
+		for payload = payload[:n]; ; {
+			i := bytes.IndexByte(payload, '\n')
 			if i < 0 {
-				buf.WriteString(text)
+				buf.Write(payload)
 				break
 			}
-			add(stream, text[:i])
-			text = text[i+1:]
+			buf.Write(payload[:i])
+			add(stream, buf.String())
+			buf.Reset()
+			payload = payload[i+1:]
 		}
 	}
 	// A last line Docker wrote without its newline is still a line.

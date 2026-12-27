@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"math"
 	"net/http"
@@ -306,6 +307,27 @@ func TestNoInterfacesIsNotZeroTraffic(t *testing.T) {
 	for id, s := range got {
 		if s.HasNet || s.NetRx != 0 || s.NetTx != 0 {
 			t.Fatalf("%s: network %+v from an answer with no interfaces, want unknown", id, s)
+		}
+	}
+}
+
+// The figures "docker stats" gives for the same answers.
+func TestTheMemoryLeavesOutTheFilesKeptAtHand(t *testing.T) {
+	for name, c := range map[string]struct {
+		stats string
+		want  uint64
+	}{
+		"cgroup v2":                {`{"usage":900,"limit":1000,"stats":{"inactive_file":850}}`, 50},
+		"cgroup v1":                {`{"usage":900,"limit":1000,"stats":{"total_inactive_file":800,"inactive_file":10}}`, 100},
+		"nothing said":             {`{"usage":900,"limit":1000}`, 900},
+		"more than what is in use": {`{"usage":900,"limit":1000,"stats":{"inactive_file":950}}`, 900},
+	} {
+		var a dockerAPIStats
+		if err := json.Unmarshal([]byte(`{"memory_stats":`+c.stats+`}`), &a); err != nil {
+			t.Fatal(err)
+		}
+		if got := memoryUsed(a); got != c.want {
+			t.Errorf("%s: %d in use, want %d", name, got, c.want)
 		}
 	}
 }

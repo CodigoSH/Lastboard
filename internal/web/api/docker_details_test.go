@@ -285,3 +285,24 @@ func TestAnOldAgentHasNoHostSize(t *testing.T) {
 		t.Errorf("err = %v, want errAgentTooOld", err)
 	}
 }
+
+// An agent that answers with one endless line in tiny pieces took seconds of
+// processor for each megabyte.
+func TestALineInManyPiecesIsReadInOnePass(t *testing.T) {
+	var b bytes.Buffer
+	b.Write(frame(1, "2026-10-26T17:00:01Z "))
+	for range 200_000 {
+		b.Write(frame(1, "x"))
+	}
+	b.Write(frame(1, "\n"))
+	done := make(chan DockerLogs, 1)
+	go func() { logs, _ := parseDockerLogs(&b, time.Time{}); done <- logs }()
+	select {
+	case logs := <-done:
+		if len(logs.Lines) != 1 {
+			t.Errorf("%d lines, want 1", len(logs.Lines))
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("still reading after two seconds")
+	}
+}

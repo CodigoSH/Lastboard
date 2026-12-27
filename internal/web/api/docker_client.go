@@ -600,6 +600,12 @@ type dockerAPIStats struct {
 	MemoryStats struct {
 		Usage uint64 `json:"usage"`
 		Limit uint64 `json:"limit"`
+		// What of the usage is files the kernel keeps at hand and gives back
+		// when asked: the first name under cgroup v1, the second under v2.
+		Stats struct {
+			TotalInactiveFile uint64 `json:"total_inactive_file"`
+			InactiveFile      uint64 `json:"inactive_file"`
+		} `json:"stats"`
 	} `json:"memory_stats"`
 
 	// Networks is one entry per interface, keyed by its name.

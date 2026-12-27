@@ -118,6 +118,8 @@ export class TaskList {
     private logErr = '';
     private logText = '';
     private logSeq = 0;
+    /** The logSeq of the reading under way, or 0. */
+    private logLoading = 0;
     private logTimer: ReturnType<typeof setInterval> | null = null;
 
     constructor(private readonly feed: TaskFeed, private readonly o: TaskListOptions, private readonly t: T, private readonly fmt: Fmt) {
@@ -213,7 +215,9 @@ export class TaskList {
     private async loadLog(first = false) {
         const task = this.open;
         if (!task) return;
-        const seq = ++this.logSeq;
+        // One that takes longer than the timer is waited for: asked again each time, it never arrived.
+        if (this.logLoading === this.logSeq && this.logLoading) return;
+        const seq = this.logLoading = ++this.logSeq;
         const wasRunning = this.log?.running ?? false;
         try {
             const log = await fetchTaskLog(task.scope, task.upid);
@@ -224,6 +228,7 @@ export class TaskList {
             if (seq !== this.logSeq) return;
             this.logErr = taskErrorKey(err);
         }
+        this.logLoading = 0;
         this.paintLog(first);
         this.syncLogTimer();
         // The task has just finished: the list should say so too.

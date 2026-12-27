@@ -103,7 +103,11 @@ func readRemote(ctx context.Context, c remoteConfig, secret string, want remoteW
 		err = errRemoteUnsupported
 	}
 
-	remoteCache.Put(key, stats, err)
+	// A page closed in the middle of the reading says nothing of the server:
+	// kept, the next page was told it could not be reached.
+	if ctx.Err() == nil {
+		remoteCache.Put(key, stats, err)
+	}
 	return stats, err
 }
 

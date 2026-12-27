@@ -290,7 +290,9 @@ func downsample(in []float64, want int) []float64 {
 // percent turns the fraction Proxmox reports into the number a person reads,
 // rounded to one decimal so a container idling at 0.05% does not read as 0.
 func percent(fraction float64) float64 {
-	if fraction <= 0 || math.IsNaN(fraction) {
+	// Nothing uses ten thousand times its processors: a figure like that is not
+	// one, and as an infinity it kept the whole answer from being written.
+	if fraction <= 0 || fraction > 10_000 || math.IsNaN(fraction) {
 		return 0
 	}
 	return math.Round(fraction*1000) / 10

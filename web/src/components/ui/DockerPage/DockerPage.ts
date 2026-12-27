@@ -158,6 +158,8 @@ class DockerPage extends HTMLElement {
     private polling = false;
     private detailSeq = 0;
     private logSeq = 0;
+    /** The logSeq of the first reading of a log under way, or 0. */
+    private logLoading = 0;
     private listTimer: ReturnType<typeof setInterval> | null = null;
     private logTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -847,7 +849,7 @@ class DockerPage extends HTMLElement {
     private async loadLogs(tail: number) {
         const cur = this.current();
         if (!cur) return;
-        const seq = ++this.logSeq;
+        const seq = this.logLoading = ++this.logSeq;
         try {
             const b = await fetchLogs(cur.host, cur.container.ID, { tail });
             if (seq !== this.logSeq) return;
@@ -872,7 +874,11 @@ class DockerPage extends HTMLElement {
         if (this.logsErr === 'docker.agent_too_old' || this.logsErr === 'docker.not_found') return;
         const cur = this.current();
         if (!cur) return;
-        if (!this.logsLoaded) { void this.loadLogs(this.loadedTail); return; }
+        if (!this.logsLoaded) {
+            // One that takes longer than the timer is waited for: asked again each time, it never arrived.
+            if (this.logLoading !== this.logSeq) void this.loadLogs(this.loadedTail);
+            return;
+        }
         this.polling = true;
         const seq = this.logSeq;
         const after = this.lines.length ? this.lines[this.lines.length - 1].t : undefined;

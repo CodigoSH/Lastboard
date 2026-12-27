@@ -147,6 +147,21 @@ func netTotals(a dockerAPIStats) (rx, tx uint64, ok bool) {
 	return rx, tx, ok
 }
 
+// memoryUsed is the memory a container uses the way "docker stats" counts it:
+// without the files the kernel only keeps in case they are read again. Counted
+// with them, a container that has read a large file looks close to its limit.
+func memoryUsed(a dockerAPIStats) uint64 {
+	m := a.MemoryStats
+	cached := m.Stats.TotalInactiveFile
+	if cached == 0 {
+		cached = m.Stats.InactiveFile
+	}
+	if cached >= m.Usage {
+		return m.Usage
+	}
+	return m.Usage - cached
+}
+
 // GetContainersStats reads several containers from one host in one go.
 //
 // Containers that fail are left out of the map rather than failing the batch: one
@@ -208,10 +223,11 @@ func GetContainersStats(ctx context.Context, hostURL string, ids []string) (map[
 	done := time.Now()
 	for id, r := range final {
 		var mem float64
+		used := memoryUsed(r.api)
 		if r.api.MemoryStats.Limit > 0 {
-			mem = float64(r.api.MemoryStats.Usage) / float64(r.api.MemoryStats.Limit) * 100.0
+			mem = float64(used) / float64(r.api.MemoryStats.Limit) * 100.0
 		}
-		s := DockerStats{CPUPercent: result[id], MemPercent: mem, MemUsed: r.api.MemoryStats.Usage, MemLimit: r.api.MemoryStats.Limit}
+		s := DockerStats{CPUPercent: result[id], MemPercent: mem, MemUsed: used, MemLimit: r.api.MemoryStats.Limit}
 		s.NetRx, s.NetTx, s.HasNet = netTotals(r.api)
 		out[id] = s
 		hs.out[id], hs.outAt[id] = s, done
