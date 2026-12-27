@@ -53,6 +53,40 @@ func TestReturningCallerKeepsItsBucket(t *testing.T) {
 	}
 }
 
+// A board of covers opens whole, and what the rest of the page asks for is not
+// refused because of them; they are still limited.
+func TestPicturesHaveABudgetOfTheirOwn(t *testing.T) {
+	resetLimiterState()
+	defer resetLimiterState()
+
+	ok := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
+	ask := func(h http.Handler) int {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/", nil))
+		return w.Code
+	}
+	pictures, rest := RateLimitPictures(ok), RateLimit(ok)
+	// The page itself is asked for first, and gives the address its usual budget.
+	if code := ask(rest); code != http.StatusOK {
+		t.Fatalf("the page was refused: %d", code)
+	}
+	for i := range 300 {
+		if code := ask(pictures); code != http.StatusOK {
+			t.Fatalf("picture %d of a board was refused: %d", i+1, code)
+		}
+	}
+	if code := ask(rest); code != http.StatusOK {
+		t.Errorf("the pictures spent the budget of the rest: %d", code)
+	}
+	refused := false
+	for range 1000 {
+		refused = refused || ask(pictures) == http.StatusTooManyRequests
+	}
+	if !refused {
+		t.Error("pictures are not limited at all")
+	}
+}
+
 func resetLimiterState() {
 	mu.Lock()
 	defer mu.Unlock()

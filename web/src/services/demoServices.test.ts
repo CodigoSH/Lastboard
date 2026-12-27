@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { demoAct, demoRead, demoSchemas, resetDemoServices, shift, trim } from './demoServices';
 import adguardCases from './demoServices/adguard.cases.json';
+import jellyfinCases from './demoServices/jellyfin.cases.json';
 import myspeedCases from './demoServices/myspeed.cases.json';
 import pbsCases from './demoServices/pbs.cases.json';
 import type { View } from '../widgets/service/serviceTypes';
@@ -23,6 +24,7 @@ function timeless(x: unknown): unknown {
 
 const SERVICES: [string, string, Case[]][] = [
     ['adguard', 'http://192.168.1.2:3000', adguardCases as unknown as Case[]],
+    ['jellyfin', 'http://192.168.1.7:8096', jellyfinCases as unknown as Case[]],
     ['myspeed', 'http://192.168.1.2:5216', myspeedCases as unknown as Case[]],
     ['pbs', 'https://192.168.1.5:8007', pbsCases as unknown as Case[]],
 ];
@@ -54,6 +56,7 @@ describe('the demo trims a reading as the adapter does', () => {
             kpis: [{ key: 'a', label: '', value: noon, kind: 'since' }, { key: 'b', label: '', value: 5, kind: 'span' }],
             rows: [{ tone: 'bad', note: { title: '', value: noon, kind: 'since' } }, { tone: 'ok', values: [{ title: '', value: noon, kind: 'until' }, { title: '', value: 7 }] }],
             charts: [{ key: 'x', kind: 'bars', title: '', times: [noon - DAY, noon], series: [] }],
+            posters: [{ title: 'a', at: noon }, { title: 'b' }],
         };
         const later = noon + 3 * DAY + 11 * 3_600_000;
         shift(v, noon, later);
@@ -61,10 +64,11 @@ describe('the demo trims a reading as the adapter does', () => {
         expect(v.rows![0].note!.value).toBe(later);
         expect(v.rows![1].values!.map(x => x.value)).toEqual([later, 7]);
         expect(v.charts![0].times).toEqual([noon + 2 * DAY, noon + 3 * DAY]);
+        expect(v.posters!.map(p => p.at)).toEqual([later, undefined]);
     });
 
     test('the settings are the services the demo has', () => {
-        expect(demoSchemas().map(s => s.id).sort()).toEqual(['adguard', 'myspeed', 'pbs']);
+        expect(demoSchemas().map(s => s.id).sort()).toEqual(['adguard', 'jellyfin', 'myspeed', 'pbs']);
     });
 });
 

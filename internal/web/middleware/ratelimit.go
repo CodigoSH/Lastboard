@@ -54,6 +54,12 @@ func cleanupClients() {
 }
 
 func getLimiter(ip string) *rate.Limiter {
+	// Allow 20 requests per second with a burst of 50
+	// This is relaxed to support StatusService health checks + normal UI interactions
+	return limiterOf(ip, 20, 50)
+}
+
+func limiterOf(ip string, perSecond rate.Limit, burst int) *rate.Limiter {
 	mu.Lock()
 	defer mu.Unlock()
 
@@ -73,18 +79,26 @@ func getLimiter(ip string) *rate.Limiter {
 		}
 	}
 
-	// Allow 20 requests per second with a burst of 50
-	// This is relaxed to support StatusService health checks + normal UI interactions
-	limiter := rate.NewLimiter(20, 50)
+	limiter := rate.NewLimiter(perSecond, burst)
 	clients[ip] = &client{limiter: limiter, lastSeen: time.Now(), entry: recent.PushFront(ip)}
 	return limiter
 }
 
 // RateLimit middleware limits requests based on IP
 func RateLimit(next http.Handler) http.Handler {
+	return limited(next, getLimiter)
+}
+
+// RateLimitPictures is RateLimit for what a page asks for by the dozen: a board
+// with a wall of covers wants them all as it opens. They have a budget of their
+// own, wide enough for that, and spend nothing of the rest of the page's.
+func RateLimitPictures(next http.Handler) http.Handler {
+	return limited(next, func(ip string) *rate.Limiter { return limiterOf("pictures "+ip, 100, 400) })
+}
+
+func limited(next http.Handler, of func(ip string) *rate.Limiter) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		limiter := getLimiter(util.ClientIP(r))
-		if !limiter.Allow() {
+		if !of(util.ClientIP(r)).Allow() {
 			http.Error(w, "error.rate_limited", http.StatusTooManyRequests)
 			return
 		}

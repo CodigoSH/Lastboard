@@ -274,9 +274,11 @@ widget(4, 4, 3, 3, 2, {
     viewMode: 'metric', refreshSec: 300,
     mappings: [{ label: 'Movies', path: 'movies' }, { label: 'Series', path: 'series' }, { label: 'Episodes', path: 'episodes' }],
 });
-widget(4, 7, 3, 3, 2, apiList('Recently added', 'http://10.0.0.8:8096/api/recent', 'recentlyAdded',
-    [{ label: 'Title', path: 'title' }, { label: 'Kind', path: 'kind' }]));
-widget(4, 10, 3, 3, 2, {
+// The media server of those bookmarks: its latest covers, who is watching, and how much there is.
+widget(4, 7, 3, 6, 2, { widgetId: 'service', service: 'jellyfin', title: 'Recently added', icon: 'jellyfin', url: 'http://192.168.1.7:8096', values: { view: 'recent' }, show: {} });
+widget(4, 1, 5, 6, 2, { widgetId: 'service', service: 'jellyfin', title: 'Now playing', icon: 'jellyfin', url: 'http://192.168.1.7:8096', values: { view: 'playing' }, show: {} });
+widget(4, 7, 5, 3, 2, { widgetId: 'service', service: 'jellyfin', title: 'Jellyfin', icon: 'jellyfin', url: 'http://192.168.1.7:8096', values: {}, show: {} });
+widget(4, 10, 5, 3, 2, {
     widgetId: 'clock', title: 'New Year', timezone: 'Europe/Madrid', city: 'Madrid', hour12: false,
     countdown: { at: '2026-01-01T00:00', yearly: true }, look: { view: 'countdown' },
 });

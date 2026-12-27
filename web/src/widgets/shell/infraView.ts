@@ -88,7 +88,10 @@ export interface InfraRow {
     note?: string;
     actions: InfraAction[];
     /** What it uses of its memory, for a row drawn with a bar. */
-    bar?: { pct: number; title: string };
+    bar?: { pct: number; title: string;
+        /** How far along it is, and not how much it takes: always drawn, and never a warning. */
+        along?: boolean;
+    };
 }
 
 export interface InfraNode { name: string; text: string; pct: number; bad?: boolean }
@@ -171,11 +174,11 @@ function cellHtml(r: InfraRow): string {
 const valueCount = (w: number): number => (w <= 1 ? 0 : w === 2 ? 1 : w <= 4 ? 2 : 3);
 
 function rowHtml(r: InfraRow, f: InfraFrame, acts: boolean, cols: number[], bars: boolean): string {
-    const barred = bars && viewOf(f) === 'bars' && f.w >= 3;
+    const barred = f.w >= 3 && (!!r.bar?.along || (bars && viewOf(f) === 'bars'));
     // The bar takes the room of one reading.
     const room = Math.max(0, valueCount(f.w) - (barred ? 1 : 0));
     const bar = !barred ? '' : r.bar
-        ? `<span class="rb" title="${e(r.bar.title)}"><i style="width:${clampPct(r.bar.pct).toFixed(1)}%;--c:${barColour(r.bar.pct)}"></i></span>`
+        ? `<span class="rb" title="${e(r.bar.title)}"><i style="width:${clampPct(r.bar.pct).toFixed(1)}%;--c:${r.bar.along ? 'var(--accent)' : barColour(r.bar.pct)}"></i></span>`
         : '<span class="rb"></span>';
     const shown = bar + (r.note !== undefined
         ? (room ? `<span class="v note" title="${e(r.note)}">${e(r.note)}</span>` : '')

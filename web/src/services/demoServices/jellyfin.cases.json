@@ -1,0 +1,5102 @@
+[
+ {
+  "state": "on",
+  "values": {
+   "view": "summary"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    },
+    {
+     "key": "movies",
+     "label": "widget.service.jellyfin.movies",
+     "value": 506,
+     "full": true
+    },
+    {
+     "key": "series",
+     "label": "widget.service.jellyfin.series",
+     "value": 68,
+     "full": true
+    },
+    {
+     "key": "songs",
+     "label": "widget.service.jellyfin.songs",
+     "value": 3108,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "plays",
+     "kind": "bars",
+     "title": "widget.service.pbs.days_14",
+     "times": [
+      1797206400000,
+      1797292800000,
+      1797379200000,
+      1797465600000,
+      1797552000000,
+      1797638400000,
+      1797724800000,
+      1797811200000,
+      1797897600000,
+      1797984000000,
+      1798070400000,
+      1798156800000,
+      1798243200000,
+      1798329600000
+     ],
+     "series": [
+      {
+       "label": "widget.service.jellyfin.plays",
+       "tone": "accent",
+       "points": [
+        15,
+        13,
+        8,
+        4,
+        9,
+        6,
+        7,
+        16,
+        14,
+        5,
+        8,
+        6,
+        12,
+        9
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_library",
+     "title": "widget.service.jellyfin.by_library",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 412
+      },
+      {
+       "label": "Music",
+       "value": 231
+      },
+      {
+       "label": "Documentaries",
+       "value": 94
+      },
+      {
+       "label": "Shows",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "key": "by_user",
+     "title": "widget.service.jellyfin.by_user",
+     "items": [
+      {
+       "label": "sofia",
+       "value": 67
+      },
+      {
+       "label": "leo",
+       "value": 44
+      },
+      {
+       "label": "guest",
+       "value": 21
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "playing": false
+  },
+  "values": {
+   "view": "summary"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    },
+    {
+     "key": "movies",
+     "label": "widget.service.jellyfin.movies",
+     "value": 506,
+     "full": true
+    },
+    {
+     "key": "series",
+     "label": "widget.service.jellyfin.series",
+     "value": 68,
+     "full": true
+    },
+    {
+     "key": "songs",
+     "label": "widget.service.jellyfin.songs",
+     "value": 3108,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "plays",
+     "kind": "bars",
+     "title": "widget.service.pbs.days_14",
+     "times": [
+      1797206400000,
+      1797292800000,
+      1797379200000,
+      1797465600000,
+      1797552000000,
+      1797638400000,
+      1797724800000,
+      1797811200000,
+      1797897600000,
+      1797984000000,
+      1798070400000,
+      1798156800000,
+      1798243200000,
+      1798329600000
+     ],
+     "series": [
+      {
+       "label": "widget.service.jellyfin.plays",
+       "tone": "accent",
+       "points": [
+        15,
+        13,
+        8,
+        4,
+        9,
+        6,
+        7,
+        16,
+        14,
+        5,
+        8,
+        6,
+        12,
+        9
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_library",
+     "title": "widget.service.jellyfin.by_library",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 412
+      },
+      {
+       "label": "Music",
+       "value": 231
+      },
+      {
+       "label": "Documentaries",
+       "value": 94
+      },
+      {
+       "label": "Shows",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "key": "by_user",
+     "title": "widget.service.jellyfin.by_user",
+     "items": [
+      {
+       "label": "sofia",
+       "value": 67
+      },
+      {
+       "label": "leo",
+       "value": 44
+      },
+      {
+       "label": "guest",
+       "value": 21
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "converting": false
+  },
+  "values": {
+   "view": "summary"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    },
+    {
+     "key": "movies",
+     "label": "widget.service.jellyfin.movies",
+     "value": 506,
+     "full": true
+    },
+    {
+     "key": "series",
+     "label": "widget.service.jellyfin.series",
+     "value": 68,
+     "full": true
+    },
+    {
+     "key": "songs",
+     "label": "widget.service.jellyfin.songs",
+     "value": 3108,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "plays",
+     "kind": "bars",
+     "title": "widget.service.pbs.days_14",
+     "times": [
+      1797206400000,
+      1797292800000,
+      1797379200000,
+      1797465600000,
+      1797552000000,
+      1797638400000,
+      1797724800000,
+      1797811200000,
+      1797897600000,
+      1797984000000,
+      1798070400000,
+      1798156800000,
+      1798243200000,
+      1798329600000
+     ],
+     "series": [
+      {
+       "label": "widget.service.jellyfin.plays",
+       "tone": "accent",
+       "points": [
+        15,
+        13,
+        8,
+        4,
+        9,
+        6,
+        7,
+        16,
+        14,
+        5,
+        8,
+        6,
+        12,
+        9
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_library",
+     "title": "widget.service.jellyfin.by_library",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 412
+      },
+      {
+       "label": "Music",
+       "value": 231
+      },
+      {
+       "label": "Documentaries",
+       "value": 94
+      },
+      {
+       "label": "Shows",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "key": "by_user",
+     "title": "widget.service.jellyfin.by_user",
+     "items": [
+      {
+       "label": "sofia",
+       "value": 67
+      },
+      {
+       "label": "leo",
+       "value": 44
+      },
+      {
+       "label": "guest",
+       "value": 21
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "rate": false
+  },
+  "values": {
+   "view": "summary"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "movies",
+     "label": "widget.service.jellyfin.movies",
+     "value": 506,
+     "full": true
+    },
+    {
+     "key": "series",
+     "label": "widget.service.jellyfin.series",
+     "value": 68,
+     "full": true
+    },
+    {
+     "key": "songs",
+     "label": "widget.service.jellyfin.songs",
+     "value": 3108,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "plays",
+     "kind": "bars",
+     "title": "widget.service.pbs.days_14",
+     "times": [
+      1797206400000,
+      1797292800000,
+      1797379200000,
+      1797465600000,
+      1797552000000,
+      1797638400000,
+      1797724800000,
+      1797811200000,
+      1797897600000,
+      1797984000000,
+      1798070400000,
+      1798156800000,
+      1798243200000,
+      1798329600000
+     ],
+     "series": [
+      {
+       "label": "widget.service.jellyfin.plays",
+       "tone": "accent",
+       "points": [
+        15,
+        13,
+        8,
+        4,
+        9,
+        6,
+        7,
+        16,
+        14,
+        5,
+        8,
+        6,
+        12,
+        9
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_library",
+     "title": "widget.service.jellyfin.by_library",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 412
+      },
+      {
+       "label": "Music",
+       "value": 231
+      },
+      {
+       "label": "Documentaries",
+       "value": 94
+      },
+      {
+       "label": "Shows",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "key": "by_user",
+     "title": "widget.service.jellyfin.by_user",
+     "items": [
+      {
+       "label": "sofia",
+       "value": 67
+      },
+      {
+       "label": "leo",
+       "value": 44
+      },
+      {
+       "label": "guest",
+       "value": 21
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "movies": false
+  },
+  "values": {
+   "view": "summary"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    },
+    {
+     "key": "series",
+     "label": "widget.service.jellyfin.series",
+     "value": 68,
+     "full": true
+    },
+    {
+     "key": "songs",
+     "label": "widget.service.jellyfin.songs",
+     "value": 3108,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "plays",
+     "kind": "bars",
+     "title": "widget.service.pbs.days_14",
+     "times": [
+      1797206400000,
+      1797292800000,
+      1797379200000,
+      1797465600000,
+      1797552000000,
+      1797638400000,
+      1797724800000,
+      1797811200000,
+      1797897600000,
+      1797984000000,
+      1798070400000,
+      1798156800000,
+      1798243200000,
+      1798329600000
+     ],
+     "series": [
+      {
+       "label": "widget.service.jellyfin.plays",
+       "tone": "accent",
+       "points": [
+        15,
+        13,
+        8,
+        4,
+        9,
+        6,
+        7,
+        16,
+        14,
+        5,
+        8,
+        6,
+        12,
+        9
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_library",
+     "title": "widget.service.jellyfin.by_library",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 412
+      },
+      {
+       "label": "Music",
+       "value": 231
+      },
+      {
+       "label": "Documentaries",
+       "value": 94
+      },
+      {
+       "label": "Shows",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "key": "by_user",
+     "title": "widget.service.jellyfin.by_user",
+     "items": [
+      {
+       "label": "sofia",
+       "value": 67
+      },
+      {
+       "label": "leo",
+       "value": 44
+      },
+      {
+       "label": "guest",
+       "value": 21
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "series": false
+  },
+  "values": {
+   "view": "summary"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    },
+    {
+     "key": "movies",
+     "label": "widget.service.jellyfin.movies",
+     "value": 506,
+     "full": true
+    },
+    {
+     "key": "songs",
+     "label": "widget.service.jellyfin.songs",
+     "value": 3108,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "plays",
+     "kind": "bars",
+     "title": "widget.service.pbs.days_14",
+     "times": [
+      1797206400000,
+      1797292800000,
+      1797379200000,
+      1797465600000,
+      1797552000000,
+      1797638400000,
+      1797724800000,
+      1797811200000,
+      1797897600000,
+      1797984000000,
+      1798070400000,
+      1798156800000,
+      1798243200000,
+      1798329600000
+     ],
+     "series": [
+      {
+       "label": "widget.service.jellyfin.plays",
+       "tone": "accent",
+       "points": [
+        15,
+        13,
+        8,
+        4,
+        9,
+        6,
+        7,
+        16,
+        14,
+        5,
+        8,
+        6,
+        12,
+        9
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_library",
+     "title": "widget.service.jellyfin.by_library",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 412
+      },
+      {
+       "label": "Music",
+       "value": 231
+      },
+      {
+       "label": "Documentaries",
+       "value": 94
+      },
+      {
+       "label": "Shows",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "key": "by_user",
+     "title": "widget.service.jellyfin.by_user",
+     "items": [
+      {
+       "label": "sofia",
+       "value": 67
+      },
+      {
+       "label": "leo",
+       "value": 44
+      },
+      {
+       "label": "guest",
+       "value": 21
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "songs": false
+  },
+  "values": {
+   "view": "summary"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    },
+    {
+     "key": "movies",
+     "label": "widget.service.jellyfin.movies",
+     "value": 506,
+     "full": true
+    },
+    {
+     "key": "series",
+     "label": "widget.service.jellyfin.series",
+     "value": 68,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "plays",
+     "kind": "bars",
+     "title": "widget.service.pbs.days_14",
+     "times": [
+      1797206400000,
+      1797292800000,
+      1797379200000,
+      1797465600000,
+      1797552000000,
+      1797638400000,
+      1797724800000,
+      1797811200000,
+      1797897600000,
+      1797984000000,
+      1798070400000,
+      1798156800000,
+      1798243200000,
+      1798329600000
+     ],
+     "series": [
+      {
+       "label": "widget.service.jellyfin.plays",
+       "tone": "accent",
+       "points": [
+        15,
+        13,
+        8,
+        4,
+        9,
+        6,
+        7,
+        16,
+        14,
+        5,
+        8,
+        6,
+        12,
+        9
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_library",
+     "title": "widget.service.jellyfin.by_library",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 412
+      },
+      {
+       "label": "Music",
+       "value": 231
+      },
+      {
+       "label": "Documentaries",
+       "value": 94
+      },
+      {
+       "label": "Shows",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "key": "by_user",
+     "title": "widget.service.jellyfin.by_user",
+     "items": [
+      {
+       "label": "sofia",
+       "value": 67
+      },
+      {
+       "label": "leo",
+       "value": 44
+      },
+      {
+       "label": "guest",
+       "value": 21
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "plays": false
+  },
+  "values": {
+   "view": "summary"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    },
+    {
+     "key": "movies",
+     "label": "widget.service.jellyfin.movies",
+     "value": 506,
+     "full": true
+    },
+    {
+     "key": "series",
+     "label": "widget.service.jellyfin.series",
+     "value": 68,
+     "full": true
+    },
+    {
+     "key": "songs",
+     "label": "widget.service.jellyfin.songs",
+     "value": 3108,
+     "full": true
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_library",
+     "title": "widget.service.jellyfin.by_library",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 412
+      },
+      {
+       "label": "Music",
+       "value": 231
+      },
+      {
+       "label": "Documentaries",
+       "value": 94
+      },
+      {
+       "label": "Shows",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "key": "by_user",
+     "title": "widget.service.jellyfin.by_user",
+     "items": [
+      {
+       "label": "sofia",
+       "value": 67
+      },
+      {
+       "label": "leo",
+       "value": 44
+      },
+      {
+       "label": "guest",
+       "value": 21
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "by_library": false
+  },
+  "values": {
+   "view": "summary"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    },
+    {
+     "key": "movies",
+     "label": "widget.service.jellyfin.movies",
+     "value": 506,
+     "full": true
+    },
+    {
+     "key": "series",
+     "label": "widget.service.jellyfin.series",
+     "value": 68,
+     "full": true
+    },
+    {
+     "key": "songs",
+     "label": "widget.service.jellyfin.songs",
+     "value": 3108,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "plays",
+     "kind": "bars",
+     "title": "widget.service.pbs.days_14",
+     "times": [
+      1797206400000,
+      1797292800000,
+      1797379200000,
+      1797465600000,
+      1797552000000,
+      1797638400000,
+      1797724800000,
+      1797811200000,
+      1797897600000,
+      1797984000000,
+      1798070400000,
+      1798156800000,
+      1798243200000,
+      1798329600000
+     ],
+     "series": [
+      {
+       "label": "widget.service.jellyfin.plays",
+       "tone": "accent",
+       "points": [
+        15,
+        13,
+        8,
+        4,
+        9,
+        6,
+        7,
+        16,
+        14,
+        5,
+        8,
+        6,
+        12,
+        9
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_user",
+     "title": "widget.service.jellyfin.by_user",
+     "items": [
+      {
+       "label": "sofia",
+       "value": 67
+      },
+      {
+       "label": "leo",
+       "value": 44
+      },
+      {
+       "label": "guest",
+       "value": 21
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "by_user": false
+  },
+  "values": {
+   "view": "summary"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    },
+    {
+     "key": "movies",
+     "label": "widget.service.jellyfin.movies",
+     "value": 506,
+     "full": true
+    },
+    {
+     "key": "series",
+     "label": "widget.service.jellyfin.series",
+     "value": 68,
+     "full": true
+    },
+    {
+     "key": "songs",
+     "label": "widget.service.jellyfin.songs",
+     "value": 3108,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "plays",
+     "kind": "bars",
+     "title": "widget.service.pbs.days_14",
+     "times": [
+      1797206400000,
+      1797292800000,
+      1797379200000,
+      1797465600000,
+      1797552000000,
+      1797638400000,
+      1797724800000,
+      1797811200000,
+      1797897600000,
+      1797984000000,
+      1798070400000,
+      1798156800000,
+      1798243200000,
+      1798329600000
+     ],
+     "series": [
+      {
+       "label": "widget.service.jellyfin.plays",
+       "tone": "accent",
+       "points": [
+        15,
+        13,
+        8,
+        4,
+        9,
+        6,
+        7,
+        16,
+        14,
+        5,
+        8,
+        6,
+        12,
+        9
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_library",
+     "title": "widget.service.jellyfin.by_library",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 412
+      },
+      {
+       "label": "Music",
+       "value": 231
+      },
+      {
+       "label": "Documentaries",
+       "value": 94
+      },
+      {
+       "label": "Shows",
+       "value": 68
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "users": false
+  },
+  "values": {
+   "view": "summary"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    },
+    {
+     "key": "movies",
+     "label": "widget.service.jellyfin.movies",
+     "value": 506,
+     "full": true
+    },
+    {
+     "key": "series",
+     "label": "widget.service.jellyfin.series",
+     "value": 68,
+     "full": true
+    },
+    {
+     "key": "songs",
+     "label": "widget.service.jellyfin.songs",
+     "value": 3108,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "plays",
+     "kind": "bars",
+     "title": "widget.service.pbs.days_14",
+     "times": [
+      1797206400000,
+      1797292800000,
+      1797379200000,
+      1797465600000,
+      1797552000000,
+      1797638400000,
+      1797724800000,
+      1797811200000,
+      1797897600000,
+      1797984000000,
+      1798070400000,
+      1798156800000,
+      1798243200000,
+      1798329600000
+     ],
+     "series": [
+      {
+       "label": "widget.service.jellyfin.plays",
+       "tone": "accent",
+       "points": [
+        15,
+        13,
+        8,
+        4,
+        9,
+        6,
+        7,
+        16,
+        14,
+        5,
+        8,
+        6,
+        12,
+        9
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_library",
+     "title": "widget.service.jellyfin.by_library",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 412
+      },
+      {
+       "label": "Music",
+       "value": 231
+      },
+      {
+       "label": "Documentaries",
+       "value": 94
+      },
+      {
+       "label": "Shows",
+       "value": 68
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "status": false
+  },
+  "values": {
+   "view": "summary"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    },
+    {
+     "key": "movies",
+     "label": "widget.service.jellyfin.movies",
+     "value": 506,
+     "full": true
+    },
+    {
+     "key": "series",
+     "label": "widget.service.jellyfin.series",
+     "value": 68,
+     "full": true
+    },
+    {
+     "key": "songs",
+     "label": "widget.service.jellyfin.songs",
+     "value": 3108,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "plays",
+     "kind": "bars",
+     "title": "widget.service.pbs.days_14",
+     "times": [
+      1797206400000,
+      1797292800000,
+      1797379200000,
+      1797465600000,
+      1797552000000,
+      1797638400000,
+      1797724800000,
+      1797811200000,
+      1797897600000,
+      1797984000000,
+      1798070400000,
+      1798156800000,
+      1798243200000,
+      1798329600000
+     ],
+     "series": [
+      {
+       "label": "widget.service.jellyfin.plays",
+       "tone": "accent",
+       "points": [
+        15,
+        13,
+        8,
+        4,
+        9,
+        6,
+        7,
+        16,
+        14,
+        5,
+        8,
+        6,
+        12,
+        9
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_library",
+     "title": "widget.service.jellyfin.by_library",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 412
+      },
+      {
+       "label": "Music",
+       "value": 231
+      },
+      {
+       "label": "Documentaries",
+       "value": 94
+      },
+      {
+       "label": "Shows",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "key": "by_user",
+     "title": "widget.service.jellyfin.by_user",
+     "items": [
+      {
+       "label": "sofia",
+       "value": 67
+      },
+      {
+       "label": "leo",
+       "value": 44
+      },
+      {
+       "label": "guest",
+       "value": 21
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": ""
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "version": false
+  },
+  "values": {
+   "view": "summary"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    },
+    {
+     "key": "movies",
+     "label": "widget.service.jellyfin.movies",
+     "value": 506,
+     "full": true
+    },
+    {
+     "key": "series",
+     "label": "widget.service.jellyfin.series",
+     "value": 68,
+     "full": true
+    },
+    {
+     "key": "songs",
+     "label": "widget.service.jellyfin.songs",
+     "value": 3108,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "plays",
+     "kind": "bars",
+     "title": "widget.service.pbs.days_14",
+     "times": [
+      1797206400000,
+      1797292800000,
+      1797379200000,
+      1797465600000,
+      1797552000000,
+      1797638400000,
+      1797724800000,
+      1797811200000,
+      1797897600000,
+      1797984000000,
+      1798070400000,
+      1798156800000,
+      1798243200000,
+      1798329600000
+     ],
+     "series": [
+      {
+       "label": "widget.service.jellyfin.plays",
+       "tone": "accent",
+       "points": [
+        15,
+        13,
+        8,
+        4,
+        9,
+        6,
+        7,
+        16,
+        14,
+        5,
+        8,
+        6,
+        12,
+        9
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_library",
+     "title": "widget.service.jellyfin.by_library",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 412
+      },
+      {
+       "label": "Music",
+       "value": 231
+      },
+      {
+       "label": "Documentaries",
+       "value": 94
+      },
+      {
+       "label": "Shows",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "key": "by_user",
+     "title": "widget.service.jellyfin.by_user",
+     "items": [
+      {
+       "label": "sofia",
+       "value": 67
+      },
+      {
+       "label": "leo",
+       "value": 44
+      },
+      {
+       "label": "guest",
+       "value": 21
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "link": false
+  },
+  "values": {
+   "view": "summary"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    },
+    {
+     "key": "movies",
+     "label": "widget.service.jellyfin.movies",
+     "value": 506,
+     "full": true
+    },
+    {
+     "key": "series",
+     "label": "widget.service.jellyfin.series",
+     "value": 68,
+     "full": true
+    },
+    {
+     "key": "songs",
+     "label": "widget.service.jellyfin.songs",
+     "value": 3108,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "plays",
+     "kind": "bars",
+     "title": "widget.service.pbs.days_14",
+     "times": [
+      1797206400000,
+      1797292800000,
+      1797379200000,
+      1797465600000,
+      1797552000000,
+      1797638400000,
+      1797724800000,
+      1797811200000,
+      1797897600000,
+      1797984000000,
+      1798070400000,
+      1798156800000,
+      1798243200000,
+      1798329600000
+     ],
+     "series": [
+      {
+       "label": "widget.service.jellyfin.plays",
+       "tone": "accent",
+       "points": [
+        15,
+        13,
+        8,
+        4,
+        9,
+        6,
+        7,
+        16,
+        14,
+        5,
+        8,
+        6,
+        12,
+        9
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_library",
+     "title": "widget.service.jellyfin.by_library",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 412
+      },
+      {
+       "label": "Music",
+       "value": 231
+      },
+      {
+       "label": "Documentaries",
+       "value": 94
+      },
+      {
+       "label": "Shows",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "key": "by_user",
+     "title": "widget.service.jellyfin.by_user",
+     "items": [
+      {
+       "label": "sofia",
+       "value": 67
+      },
+      {
+       "label": "leo",
+       "value": 44
+      },
+      {
+       "label": "guest",
+       "value": 21
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "act_scan": true
+  },
+  "values": {
+   "view": "summary"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    },
+    {
+     "key": "movies",
+     "label": "widget.service.jellyfin.movies",
+     "value": 506,
+     "full": true
+    },
+    {
+     "key": "series",
+     "label": "widget.service.jellyfin.series",
+     "value": 68,
+     "full": true
+    },
+    {
+     "key": "songs",
+     "label": "widget.service.jellyfin.songs",
+     "value": 3108,
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "plays",
+     "kind": "bars",
+     "title": "widget.service.pbs.days_14",
+     "times": [
+      1797206400000,
+      1797292800000,
+      1797379200000,
+      1797465600000,
+      1797552000000,
+      1797638400000,
+      1797724800000,
+      1797811200000,
+      1797897600000,
+      1797984000000,
+      1798070400000,
+      1798156800000,
+      1798243200000,
+      1798329600000
+     ],
+     "series": [
+      {
+       "label": "widget.service.jellyfin.plays",
+       "tone": "accent",
+       "points": [
+        15,
+        13,
+        8,
+        4,
+        9,
+        6,
+        7,
+        16,
+        14,
+        5,
+        8,
+        6,
+        12,
+        9
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_library",
+     "title": "widget.service.jellyfin.by_library",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 412
+      },
+      {
+       "label": "Music",
+       "value": 231
+      },
+      {
+       "label": "Documentaries",
+       "value": 94
+      },
+      {
+       "label": "Shows",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "key": "by_user",
+     "title": "widget.service.jellyfin.by_user",
+     "items": [
+      {
+       "label": "sofia",
+       "value": 67
+      },
+      {
+       "label": "leo",
+       "value": 44
+      },
+      {
+       "label": "guest",
+       "value": 21
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "actions": [
+    "scan"
+   ],
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "values": {
+   "view": "playing"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    }
+   ],
+   "rows": [
+    {
+     "name": "Inside the Reef",
+     "after": "leo · Phone",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPklOU0lERSBUSEU8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlJFRUY8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "ok",
+     "progress": 8,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.why_subtitles",
+       "text": "widget.service.jellyfin.converted"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 600,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Tidewater · S3 E4",
+     "after": "sofia · Living room TV",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRJREVXQVRFUjwvdGV4dD48L2c+PC9zdmc+",
+     "tone": "ok",
+     "progress": 36,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 2820,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Midnight Allotment",
+     "after": "sofia · Tablet",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+TUlETklHSFQ8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkFMTE9UTUVOVDwvdGV4dD48L2c+PC9zdmc+",
+     "tone": "ok",
+     "progress": 79,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 5100,
+       "of": 6480,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Track 2",
+     "after": "guest · Kitchen",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRSQUNLIDI8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "off",
+     "progress": 25,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "docker.state_paused"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 60,
+       "of": 240,
+       "kind": "minutes"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "playing": false
+  },
+  "values": {
+   "view": "playing"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    }
+   ],
+   "rows": [
+    {
+     "name": "Inside the Reef",
+     "after": "leo · Phone",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPklOU0lERSBUSEU8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlJFRUY8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "ok",
+     "progress": 8,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.why_subtitles",
+       "text": "widget.service.jellyfin.converted"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 600,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Tidewater · S3 E4",
+     "after": "sofia · Living room TV",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRJREVXQVRFUjwvdGV4dD48L2c+PC9zdmc+",
+     "tone": "ok",
+     "progress": 36,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 2820,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Midnight Allotment",
+     "after": "sofia · Tablet",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+TUlETklHSFQ8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkFMTE9UTUVOVDwvdGV4dD48L2c+PC9zdmc+",
+     "tone": "ok",
+     "progress": 79,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 5100,
+       "of": 6480,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Track 2",
+     "after": "guest · Kitchen",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRSQUNLIDI8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "off",
+     "progress": 25,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "docker.state_paused"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 60,
+       "of": 240,
+       "kind": "minutes"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "converting": false
+  },
+  "values": {
+   "view": "playing"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    }
+   ],
+   "rows": [
+    {
+     "name": "Inside the Reef",
+     "after": "leo · Phone",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPklOU0lERSBUSEU8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlJFRUY8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "ok",
+     "progress": 8,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.why_subtitles",
+       "text": "widget.service.jellyfin.converted"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 600,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Tidewater · S3 E4",
+     "after": "sofia · Living room TV",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRJREVXQVRFUjwvdGV4dD48L2c+PC9zdmc+",
+     "tone": "ok",
+     "progress": 36,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 2820,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Midnight Allotment",
+     "after": "sofia · Tablet",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+TUlETklHSFQ8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkFMTE9UTUVOVDwvdGV4dD48L2c+PC9zdmc+",
+     "tone": "ok",
+     "progress": 79,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 5100,
+       "of": 6480,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Track 2",
+     "after": "guest · Kitchen",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRSQUNLIDI8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "off",
+     "progress": 25,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "docker.state_paused"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 60,
+       "of": 240,
+       "kind": "minutes"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "rate": false
+  },
+  "values": {
+   "view": "playing"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    }
+   ],
+   "rows": [
+    {
+     "name": "Inside the Reef",
+     "after": "leo · Phone",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPklOU0lERSBUSEU8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlJFRUY8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "ok",
+     "progress": 8,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.why_subtitles",
+       "text": "widget.service.jellyfin.converted"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 600,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Tidewater · S3 E4",
+     "after": "sofia · Living room TV",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRJREVXQVRFUjwvdGV4dD48L2c+PC9zdmc+",
+     "tone": "ok",
+     "progress": 36,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 2820,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Midnight Allotment",
+     "after": "sofia · Tablet",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+TUlETklHSFQ8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkFMTE9UTUVOVDwvdGV4dD48L2c+PC9zdmc+",
+     "tone": "ok",
+     "progress": 79,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 5100,
+       "of": 6480,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Track 2",
+     "after": "guest · Kitchen",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRSQUNLIDI8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "off",
+     "progress": 25,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "docker.state_paused"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 60,
+       "of": 240,
+       "kind": "minutes"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "progress": false
+  },
+  "values": {
+   "view": "playing"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    }
+   ],
+   "rows": [
+    {
+     "name": "Inside the Reef",
+     "after": "leo · Phone",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPklOU0lERSBUSEU8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlJFRUY8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.jellyfin.why_subtitles",
+       "text": "widget.service.jellyfin.converted"
+      }
+     ]
+    },
+    {
+     "name": "Tidewater · S3 E4",
+     "after": "sofia · Living room TV",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRJREVXQVRFUjwvdGV4dD48L2c+PC9zdmc+",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      }
+     ]
+    },
+    {
+     "name": "Midnight Allotment",
+     "after": "sofia · Tablet",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+TUlETklHSFQ8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkFMTE9UTUVOVDwvdGV4dD48L2c+PC9zdmc+",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      }
+     ]
+    },
+    {
+     "name": "Track 2",
+     "after": "guest · Kitchen",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRSQUNLIDI8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "docker.state_paused"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "method": false
+  },
+  "values": {
+   "view": "playing"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    }
+   ],
+   "rows": [
+    {
+     "name": "Inside the Reef",
+     "after": "leo · Phone",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPklOU0lERSBUSEU8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlJFRUY8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "ok",
+     "progress": 8,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 600,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Tidewater · S3 E4",
+     "after": "sofia · Living room TV",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRJREVXQVRFUjwvdGV4dD48L2c+PC9zdmc+",
+     "tone": "ok",
+     "progress": 36,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 2820,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Midnight Allotment",
+     "after": "sofia · Tablet",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+TUlETklHSFQ8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkFMTE9UTUVOVDwvdGV4dD48L2c+PC9zdmc+",
+     "tone": "ok",
+     "progress": 79,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 5100,
+       "of": 6480,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Track 2",
+     "after": "guest · Kitchen",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRSQUNLIDI8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "off",
+     "progress": 25,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "docker.state_paused"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 60,
+       "of": 240,
+       "kind": "minutes"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "last": false
+  },
+  "values": {
+   "view": "playing"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    }
+   ],
+   "rows": [
+    {
+     "name": "Inside the Reef",
+     "after": "leo · Phone",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPklOU0lERSBUSEU8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlJFRUY8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "ok",
+     "progress": 8,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.why_subtitles",
+       "text": "widget.service.jellyfin.converted"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 600,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Tidewater · S3 E4",
+     "after": "sofia · Living room TV",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRJREVXQVRFUjwvdGV4dD48L2c+PC9zdmc+",
+     "tone": "ok",
+     "progress": 36,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 2820,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Midnight Allotment",
+     "after": "sofia · Tablet",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+TUlETklHSFQ8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkFMTE9UTUVOVDwvdGV4dD48L2c+PC9zdmc+",
+     "tone": "ok",
+     "progress": 79,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 5100,
+       "of": 6480,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Track 2",
+     "after": "guest · Kitchen",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRSQUNLIDI8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "off",
+     "progress": 25,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "docker.state_paused"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 60,
+       "of": 240,
+       "kind": "minutes"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "titles": false
+  },
+  "values": {
+   "view": "playing"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    }
+   ],
+   "rows": [
+    {
+     "label": "widget.service.jellyfin.kind_movie",
+     "after": "leo · Phone",
+     "tone": "ok",
+     "progress": 8,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.why_subtitles",
+       "text": "widget.service.jellyfin.converted"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 600,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "label": "widget.service.jellyfin.kind_episode",
+     "after": "sofia · Living room TV",
+     "tone": "ok",
+     "progress": 36,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 2820,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "label": "widget.service.jellyfin.kind_movie",
+     "after": "sofia · Tablet",
+     "tone": "ok",
+     "progress": 79,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 5100,
+       "of": 6480,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "label": "widget.service.jellyfin.kind_music",
+     "after": "guest · Kitchen",
+     "tone": "off",
+     "progress": 25,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "docker.state_paused"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 60,
+       "of": 240,
+       "kind": "minutes"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "users": false
+  },
+  "values": {
+   "view": "playing"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    }
+   ],
+   "rows": [
+    {
+     "name": "Inside the Reef",
+     "after": "Phone",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPklOU0lERSBUSEU8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlJFRUY8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "ok",
+     "progress": 8,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.why_subtitles",
+       "text": "widget.service.jellyfin.converted"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 600,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Tidewater · S3 E4",
+     "after": "Living room TV",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRJREVXQVRFUjwvdGV4dD48L2c+PC9zdmc+",
+     "tone": "ok",
+     "progress": 36,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 2820,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Midnight Allotment",
+     "after": "Tablet",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+TUlETklHSFQ8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkFMTE9UTUVOVDwvdGV4dD48L2c+PC9zdmc+",
+     "tone": "ok",
+     "progress": 79,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 5100,
+       "of": 6480,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Track 2",
+     "after": "Kitchen",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRSQUNLIDI8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "off",
+     "progress": 25,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "docker.state_paused"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 60,
+       "of": 240,
+       "kind": "minutes"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "devices": false
+  },
+  "values": {
+   "view": "playing"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    }
+   ],
+   "rows": [
+    {
+     "name": "Inside the Reef",
+     "after": "leo",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPklOU0lERSBUSEU8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlJFRUY8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "ok",
+     "progress": 8,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.why_subtitles",
+       "text": "widget.service.jellyfin.converted"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 600,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Tidewater · S3 E4",
+     "after": "sofia",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRJREVXQVRFUjwvdGV4dD48L2c+PC9zdmc+",
+     "tone": "ok",
+     "progress": 36,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 2820,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Midnight Allotment",
+     "after": "sofia",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+TUlETklHSFQ8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkFMTE9UTUVOVDwvdGV4dD48L2c+PC9zdmc+",
+     "tone": "ok",
+     "progress": 79,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 5100,
+       "of": 6480,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Track 2",
+     "after": "guest",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRSQUNLIDI8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "off",
+     "progress": 25,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "docker.state_paused"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 60,
+       "of": 240,
+       "kind": "minutes"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "values": {
+   "view": "recent"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "week",
+     "label": "widget.service.jellyfin.week",
+     "value": 11
+    },
+    {
+     "key": "newest",
+     "label": "widget.service.jellyfin.newest",
+     "value": 1798362000000,
+     "kind": "since"
+    }
+   ],
+   "posters": [
+    {
+     "title": "Tidewater · S3 E4",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRJREVXQVRFUjwvdGV4dD48L2c+PC9zdmc+",
+     "caption": "Tidewater",
+     "at": 1798362000000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=s0\u0026serverId=srv"
+    },
+    {
+     "title": "Inside the Reef · 2024",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPklOU0lERSBUSEU8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlJFRUY8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "Inside the Reef",
+     "at": 1798354800000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=d0\u0026serverId=srv"
+    },
+    {
+     "title": "Slow Thunder · 2026",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlNMT1c8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRIVU5ERVI8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "Slow Thunder",
+     "at": 1798300800000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=f0\u0026serverId=srv"
+    },
+    {
+     "title": "Harbour of Glass · 2020",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+SEFSQk9VUiBPRjwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+R0xBU1M8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "Harbour of Glass",
+     "at": 1798286400000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=m0\u0026serverId=srv"
+    },
+    {
+     "title": "North Pier",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNkZGExNWUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM2YjNlMTIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI3MCI+Tk9SVEggUElFUjwvdGV4dD48L2c+PC9zdmc+",
+     "caption": "North Pier",
+     "at": 1798200000000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=s1\u0026serverId=srv"
+    },
+    {
+     "title": "Paper Satellites · 2025",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlBBUEVSPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5TQVRFTExJVEVTPC90ZXh0PjwvZz48L3N2Zz4=",
+     "caption": "Paper Satellites",
+     "at": 1798196400000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=f1\u0026serverId=srv"
+    },
+    {
+     "title": "The Glass Garden · 2024",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlRIRSBHTEFTUzwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+R0FSREVOPC90ZXh0PjwvZz48L3N2Zz4=",
+     "caption": "The Glass Garden",
+     "at": 1798092000000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=f2\u0026serverId=srv"
+    },
+    {
+     "title": "Midnight Allotment · 2023",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+TUlETklHSFQ8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkFMTE9UTUVOVDwvdGV4dD48L2c+PC9zdmc+",
+     "caption": "Midnight Allotment",
+     "at": 1797987600000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=f3\u0026serverId=srv"
+    },
+    {
+     "title": "The Ninth Orchard · 2021",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM1MmI3ODgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODFjMTUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlRIRSBOSU5USDwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+T1JDSEFSRDwvdGV4dD48L2c+PC9zdmc+",
+     "caption": "The Ninth Orchard",
+     "at": 1797940800000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=m1\u0026serverId=srv"
+    },
+    {
+     "title": "Northern Static · 2022",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNjMTEyMWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyYjAzMDYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPk5PUlRIRVJOPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5TVEFUSUM8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "Northern Static",
+     "at": 1797883200000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=f4\u0026serverId=srv"
+    },
+    {
+     "title": "The Last Ferry · 2021",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM0NTdiOWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYjJiM2EiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+VEhFIExBU1Q8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkZFUlJZPC90ZXh0PjwvZz48L3N2Zz4=",
+     "caption": "The Last Ferry",
+     "at": 1797778800000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=f5\u0026serverId=srv"
+    },
+    {
+     "title": "Seventeen Lanterns · 2020",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM0NTdiOWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYjJiM2EiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+U0VWRU5URUVOPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5MQU5URVJOUzwvdGV4dD48L2c+PC9zdmc+",
+     "caption": "Seventeen Lanterns",
+     "at": 1797674400000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=f6\u0026serverId=srv"
+    },
+    {
+     "title": "Low Tide · 2022",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM1MmI3ODgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODFjMTUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI3MCI+TE9XIFRJREU8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "Low Tide",
+     "at": 1797595200000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=m2\u0026serverId=srv"
+    },
+    {
+     "title": "Field Notes · Mara Lindqvist",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNjMTEyMWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyYjAzMDYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkZJRUxEIE5PVEVTPC90ZXh0PjwvZz48L3N2Zz4=",
+     "caption": "Field Notes",
+     "at": 1797595200000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=a0\u0026serverId=srv"
+    },
+    {
+     "title": "A Map of Rain · 2019",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM1MmI3ODgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODFjMTUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjEwNSIgcj0iNTIiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjgiLz48cGF0aCBkPSJNMCAxOTBMNjAgMTMwTDExMCAxODBMMTYwIDEyMEwyMDAgMTY1VjMwMEgwWiIgZmlsbC1vcGFjaXR5PSIuNDUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPkEgTUFQIE9GPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5SQUlOPC90ZXh0PjwvZz48L3N2Zz4=",
+     "caption": "A Map of Rain",
+     "at": 1797570000000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=f7\u0026serverId=srv"
+    },
+    {
+     "title": "Copper Sky · 2018",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM1MmI3ODgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODFjMTUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkNPUFBFUiBTS1k8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "Copper Sky",
+     "at": 1797465600000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=f8\u0026serverId=srv"
+    },
+    {
+     "title": "The Quiet Harbour · 2026",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+VEhFIFFVSUVUPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5IQVJCT1VSPC90ZXh0PjwvZz48L3N2Zz4=",
+     "caption": "The Quiet Harbour",
+     "at": 1797361200000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=f9\u0026serverId=srv"
+    },
+    {
+     "title": "Signal Hill · 2025",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlNJR05BTCBISUxMPC90ZXh0PjwvZz48L3N2Zz4=",
+     "caption": "Signal Hill",
+     "at": 1797256800000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=f10\u0026serverId=srv"
+    },
+    {
+     "title": "Paper Lanterns · 2023",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNkZGExNWUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM2YjNlMTIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjEwNSIgcj0iNTIiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjgiLz48cGF0aCBkPSJNMCAxOTBMNjAgMTMwTDExMCAxODBMMTYwIDEyMEwyMDAgMTY1VjMwMEgwWiIgZmlsbC1vcGFjaXR5PSIuNDUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlBBUEVSPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5MQU5URVJOUzwvdGV4dD48L2c+PC9zdmc+",
+     "caption": "Paper Lanterns",
+     "at": 1797249600000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=m3\u0026serverId=srv"
+    },
+    {
+     "title": "The Lighthouse Cat · 2024",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM0NTdiOWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYjJiM2EiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjIyMCI+VEhFPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjQ1Ij5MSUdIVEhPVVNFPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5DQVQ8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "The Lighthouse Cat",
+     "at": 1797152400000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=f11\u0026serverId=srv"
+    },
+    {
+     "title": "Second Draft · 2023",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjEwNSIgcj0iNTIiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjgiLz48cGF0aCBkPSJNMCAxOTBMNjAgMTMwTDExMCAxODBMMTYwIDEyMEwyMDAgMTY1VjMwMEgwWiIgZmlsbC1vcGFjaXR5PSIuNDUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlNFQ09ORDwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+RFJBRlQ8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "Second Draft",
+     "at": 1797048000000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=f12\u0026serverId=srv"
+    },
+    {
+     "title": "The Mountain · 2022",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM1MmI3ODgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODFjMTUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlRIRTwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+TU9VTlRBSU48L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "The Mountain",
+     "at": 1796943600000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=f13\u0026serverId=srv"
+    },
+    {
+     "title": "First Snow · 2021",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNjMTEyMWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyYjAzMDYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkZJUlNUIFNOT1c8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "First Snow",
+     "at": 1796839200000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=f14\u0026serverId=srv"
+    },
+    {
+     "title": "Red Thread · 2020",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMwMDc3YjYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwMzA0NWUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlJFRCBUSFJFQUQ8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "Red Thread",
+     "at": 1796734800000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=f15\u0026serverId=srv"
+    },
+    {
+     "title": "The Green Hours · 2019",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNkZGExNWUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM2YjNlMTIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlRIRSBHUkVFTjwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+SE9VUlM8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "The Green Hours",
+     "at": 1796630400000,
+     "link": "http://192.168.1.7:8096/web/#/details?id=f16\u0026serverId=srv"
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.week",
+      "value": 11
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "caption": false
+  },
+  "values": {
+   "view": "recent"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "week",
+     "label": "widget.service.jellyfin.week",
+     "value": 11
+    },
+    {
+     "key": "newest",
+     "label": "widget.service.jellyfin.newest",
+     "value": 1798362000000,
+     "kind": "since"
+    }
+   ],
+   "posters": [
+    {
+     "title": "Tidewater · S3 E4",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRJREVXQVRFUjwvdGV4dD48L2c+PC9zdmc+",
+     "link": "http://192.168.1.7:8096/web/#/details?id=s0\u0026serverId=srv"
+    },
+    {
+     "title": "Inside the Reef · 2024",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPklOU0lERSBUSEU8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlJFRUY8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "link": "http://192.168.1.7:8096/web/#/details?id=d0\u0026serverId=srv"
+    },
+    {
+     "title": "Slow Thunder · 2026",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlNMT1c8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRIVU5ERVI8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "link": "http://192.168.1.7:8096/web/#/details?id=f0\u0026serverId=srv"
+    },
+    {
+     "title": "Harbour of Glass · 2020",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+SEFSQk9VUiBPRjwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+R0xBU1M8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "link": "http://192.168.1.7:8096/web/#/details?id=m0\u0026serverId=srv"
+    },
+    {
+     "title": "North Pier",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNkZGExNWUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM2YjNlMTIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI3MCI+Tk9SVEggUElFUjwvdGV4dD48L2c+PC9zdmc+",
+     "link": "http://192.168.1.7:8096/web/#/details?id=s1\u0026serverId=srv"
+    },
+    {
+     "title": "Paper Satellites · 2025",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlBBUEVSPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5TQVRFTExJVEVTPC90ZXh0PjwvZz48L3N2Zz4=",
+     "link": "http://192.168.1.7:8096/web/#/details?id=f1\u0026serverId=srv"
+    },
+    {
+     "title": "The Glass Garden · 2024",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlRIRSBHTEFTUzwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+R0FSREVOPC90ZXh0PjwvZz48L3N2Zz4=",
+     "link": "http://192.168.1.7:8096/web/#/details?id=f2\u0026serverId=srv"
+    },
+    {
+     "title": "Midnight Allotment · 2023",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+TUlETklHSFQ8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkFMTE9UTUVOVDwvdGV4dD48L2c+PC9zdmc+",
+     "link": "http://192.168.1.7:8096/web/#/details?id=f3\u0026serverId=srv"
+    },
+    {
+     "title": "The Ninth Orchard · 2021",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM1MmI3ODgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODFjMTUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlRIRSBOSU5USDwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+T1JDSEFSRDwvdGV4dD48L2c+PC9zdmc+",
+     "link": "http://192.168.1.7:8096/web/#/details?id=m1\u0026serverId=srv"
+    },
+    {
+     "title": "Northern Static · 2022",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNjMTEyMWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyYjAzMDYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPk5PUlRIRVJOPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5TVEFUSUM8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "link": "http://192.168.1.7:8096/web/#/details?id=f4\u0026serverId=srv"
+    },
+    {
+     "title": "The Last Ferry · 2021",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM0NTdiOWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYjJiM2EiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+VEhFIExBU1Q8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkZFUlJZPC90ZXh0PjwvZz48L3N2Zz4=",
+     "link": "http://192.168.1.7:8096/web/#/details?id=f5\u0026serverId=srv"
+    },
+    {
+     "title": "Seventeen Lanterns · 2020",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM0NTdiOWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYjJiM2EiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+U0VWRU5URUVOPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5MQU5URVJOUzwvdGV4dD48L2c+PC9zdmc+",
+     "link": "http://192.168.1.7:8096/web/#/details?id=f6\u0026serverId=srv"
+    },
+    {
+     "title": "Low Tide · 2022",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM1MmI3ODgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODFjMTUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI3MCI+TE9XIFRJREU8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "link": "http://192.168.1.7:8096/web/#/details?id=m2\u0026serverId=srv"
+    },
+    {
+     "title": "Field Notes · Mara Lindqvist",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNjMTEyMWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyYjAzMDYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkZJRUxEIE5PVEVTPC90ZXh0PjwvZz48L3N2Zz4=",
+     "link": "http://192.168.1.7:8096/web/#/details?id=a0\u0026serverId=srv"
+    },
+    {
+     "title": "A Map of Rain · 2019",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM1MmI3ODgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODFjMTUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjEwNSIgcj0iNTIiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjgiLz48cGF0aCBkPSJNMCAxOTBMNjAgMTMwTDExMCAxODBMMTYwIDEyMEwyMDAgMTY1VjMwMEgwWiIgZmlsbC1vcGFjaXR5PSIuNDUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPkEgTUFQIE9GPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5SQUlOPC90ZXh0PjwvZz48L3N2Zz4=",
+     "link": "http://192.168.1.7:8096/web/#/details?id=f7\u0026serverId=srv"
+    },
+    {
+     "title": "Copper Sky · 2018",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM1MmI3ODgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODFjMTUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkNPUFBFUiBTS1k8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "link": "http://192.168.1.7:8096/web/#/details?id=f8\u0026serverId=srv"
+    },
+    {
+     "title": "The Quiet Harbour · 2026",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+VEhFIFFVSUVUPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5IQVJCT1VSPC90ZXh0PjwvZz48L3N2Zz4=",
+     "link": "http://192.168.1.7:8096/web/#/details?id=f9\u0026serverId=srv"
+    },
+    {
+     "title": "Signal Hill · 2025",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlNJR05BTCBISUxMPC90ZXh0PjwvZz48L3N2Zz4=",
+     "link": "http://192.168.1.7:8096/web/#/details?id=f10\u0026serverId=srv"
+    },
+    {
+     "title": "Paper Lanterns · 2023",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNkZGExNWUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM2YjNlMTIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjEwNSIgcj0iNTIiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjgiLz48cGF0aCBkPSJNMCAxOTBMNjAgMTMwTDExMCAxODBMMTYwIDEyMEwyMDAgMTY1VjMwMEgwWiIgZmlsbC1vcGFjaXR5PSIuNDUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlBBUEVSPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5MQU5URVJOUzwvdGV4dD48L2c+PC9zdmc+",
+     "link": "http://192.168.1.7:8096/web/#/details?id=m3\u0026serverId=srv"
+    },
+    {
+     "title": "The Lighthouse Cat · 2024",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM0NTdiOWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYjJiM2EiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjIyMCI+VEhFPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjQ1Ij5MSUdIVEhPVVNFPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5DQVQ8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "link": "http://192.168.1.7:8096/web/#/details?id=f11\u0026serverId=srv"
+    },
+    {
+     "title": "Second Draft · 2023",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjEwNSIgcj0iNTIiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjgiLz48cGF0aCBkPSJNMCAxOTBMNjAgMTMwTDExMCAxODBMMTYwIDEyMEwyMDAgMTY1VjMwMEgwWiIgZmlsbC1vcGFjaXR5PSIuNDUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlNFQ09ORDwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+RFJBRlQ8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "link": "http://192.168.1.7:8096/web/#/details?id=f12\u0026serverId=srv"
+    },
+    {
+     "title": "The Mountain · 2022",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM1MmI3ODgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODFjMTUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlRIRTwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+TU9VTlRBSU48L3RleHQ+PC9nPjwvc3ZnPg==",
+     "link": "http://192.168.1.7:8096/web/#/details?id=f13\u0026serverId=srv"
+    },
+    {
+     "title": "First Snow · 2021",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNjMTEyMWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyYjAzMDYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkZJUlNUIFNOT1c8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "link": "http://192.168.1.7:8096/web/#/details?id=f14\u0026serverId=srv"
+    },
+    {
+     "title": "Red Thread · 2020",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMwMDc3YjYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwMzA0NWUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlJFRCBUSFJFQUQ8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "link": "http://192.168.1.7:8096/web/#/details?id=f15\u0026serverId=srv"
+    },
+    {
+     "title": "The Green Hours · 2019",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNkZGExNWUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM2YjNlMTIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlRIRSBHUkVFTjwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+SE9VUlM8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "link": "http://192.168.1.7:8096/web/#/details?id=f16\u0026serverId=srv"
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.week",
+      "value": 11
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "links": false
+  },
+  "values": {
+   "view": "recent"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "week",
+     "label": "widget.service.jellyfin.week",
+     "value": 11
+    },
+    {
+     "key": "newest",
+     "label": "widget.service.jellyfin.newest",
+     "value": 1798362000000,
+     "kind": "since"
+    }
+   ],
+   "posters": [
+    {
+     "title": "Tidewater · S3 E4",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRJREVXQVRFUjwvdGV4dD48L2c+PC9zdmc+",
+     "caption": "Tidewater",
+     "at": 1798362000000
+    },
+    {
+     "title": "Inside the Reef · 2024",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPklOU0lERSBUSEU8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlJFRUY8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "Inside the Reef",
+     "at": 1798354800000
+    },
+    {
+     "title": "Slow Thunder · 2026",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlNMT1c8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRIVU5ERVI8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "Slow Thunder",
+     "at": 1798300800000
+    },
+    {
+     "title": "Harbour of Glass · 2020",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+SEFSQk9VUiBPRjwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+R0xBU1M8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "Harbour of Glass",
+     "at": 1798286400000
+    },
+    {
+     "title": "North Pier",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNkZGExNWUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM2YjNlMTIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI3MCI+Tk9SVEggUElFUjwvdGV4dD48L2c+PC9zdmc+",
+     "caption": "North Pier",
+     "at": 1798200000000
+    },
+    {
+     "title": "Paper Satellites · 2025",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlBBUEVSPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5TQVRFTExJVEVTPC90ZXh0PjwvZz48L3N2Zz4=",
+     "caption": "Paper Satellites",
+     "at": 1798196400000
+    },
+    {
+     "title": "The Glass Garden · 2024",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlRIRSBHTEFTUzwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+R0FSREVOPC90ZXh0PjwvZz48L3N2Zz4=",
+     "caption": "The Glass Garden",
+     "at": 1798092000000
+    },
+    {
+     "title": "Midnight Allotment · 2023",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+TUlETklHSFQ8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkFMTE9UTUVOVDwvdGV4dD48L2c+PC9zdmc+",
+     "caption": "Midnight Allotment",
+     "at": 1797987600000
+    },
+    {
+     "title": "The Ninth Orchard · 2021",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM1MmI3ODgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODFjMTUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlRIRSBOSU5USDwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+T1JDSEFSRDwvdGV4dD48L2c+PC9zdmc+",
+     "caption": "The Ninth Orchard",
+     "at": 1797940800000
+    },
+    {
+     "title": "Northern Static · 2022",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNjMTEyMWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyYjAzMDYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPk5PUlRIRVJOPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5TVEFUSUM8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "Northern Static",
+     "at": 1797883200000
+    },
+    {
+     "title": "The Last Ferry · 2021",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM0NTdiOWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYjJiM2EiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+VEhFIExBU1Q8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkZFUlJZPC90ZXh0PjwvZz48L3N2Zz4=",
+     "caption": "The Last Ferry",
+     "at": 1797778800000
+    },
+    {
+     "title": "Seventeen Lanterns · 2020",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM0NTdiOWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYjJiM2EiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+U0VWRU5URUVOPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5MQU5URVJOUzwvdGV4dD48L2c+PC9zdmc+",
+     "caption": "Seventeen Lanterns",
+     "at": 1797674400000
+    },
+    {
+     "title": "Low Tide · 2022",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM1MmI3ODgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODFjMTUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI3MCI+TE9XIFRJREU8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "Low Tide",
+     "at": 1797595200000
+    },
+    {
+     "title": "Field Notes · Mara Lindqvist",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNjMTEyMWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyYjAzMDYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkZJRUxEIE5PVEVTPC90ZXh0PjwvZz48L3N2Zz4=",
+     "caption": "Field Notes",
+     "at": 1797595200000
+    },
+    {
+     "title": "A Map of Rain · 2019",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM1MmI3ODgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODFjMTUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjEwNSIgcj0iNTIiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjgiLz48cGF0aCBkPSJNMCAxOTBMNjAgMTMwTDExMCAxODBMMTYwIDEyMEwyMDAgMTY1VjMwMEgwWiIgZmlsbC1vcGFjaXR5PSIuNDUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPkEgTUFQIE9GPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5SQUlOPC90ZXh0PjwvZz48L3N2Zz4=",
+     "caption": "A Map of Rain",
+     "at": 1797570000000
+    },
+    {
+     "title": "Copper Sky · 2018",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM1MmI3ODgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODFjMTUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkNPUFBFUiBTS1k8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "Copper Sky",
+     "at": 1797465600000
+    },
+    {
+     "title": "The Quiet Harbour · 2026",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+VEhFIFFVSUVUPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5IQVJCT1VSPC90ZXh0PjwvZz48L3N2Zz4=",
+     "caption": "The Quiet Harbour",
+     "at": 1797361200000
+    },
+    {
+     "title": "Signal Hill · 2025",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlNJR05BTCBISUxMPC90ZXh0PjwvZz48L3N2Zz4=",
+     "caption": "Signal Hill",
+     "at": 1797256800000
+    },
+    {
+     "title": "Paper Lanterns · 2023",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNkZGExNWUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM2YjNlMTIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjEwNSIgcj0iNTIiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjgiLz48cGF0aCBkPSJNMCAxOTBMNjAgMTMwTDExMCAxODBMMTYwIDEyMEwyMDAgMTY1VjMwMEgwWiIgZmlsbC1vcGFjaXR5PSIuNDUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlBBUEVSPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5MQU5URVJOUzwvdGV4dD48L2c+PC9zdmc+",
+     "caption": "Paper Lanterns",
+     "at": 1797249600000
+    },
+    {
+     "title": "The Lighthouse Cat · 2024",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM0NTdiOWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYjJiM2EiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjIyMCI+VEhFPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjQ1Ij5MSUdIVEhPVVNFPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5DQVQ8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "The Lighthouse Cat",
+     "at": 1797152400000
+    },
+    {
+     "title": "Second Draft · 2023",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjEwNSIgcj0iNTIiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjgiLz48cGF0aCBkPSJNMCAxOTBMNjAgMTMwTDExMCAxODBMMTYwIDEyMEwyMDAgMTY1VjMwMEgwWiIgZmlsbC1vcGFjaXR5PSIuNDUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlNFQ09ORDwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+RFJBRlQ8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "Second Draft",
+     "at": 1797048000000
+    },
+    {
+     "title": "The Mountain · 2022",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM1MmI3ODgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODFjMTUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlRIRTwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+TU9VTlRBSU48L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "The Mountain",
+     "at": 1796943600000
+    },
+    {
+     "title": "First Snow · 2021",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNjMTEyMWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyYjAzMDYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkZJUlNUIFNOT1c8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "First Snow",
+     "at": 1796839200000
+    },
+    {
+     "title": "Red Thread · 2020",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMwMDc3YjYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwMzA0NWUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlJFRCBUSFJFQUQ8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "Red Thread",
+     "at": 1796734800000
+    },
+    {
+     "title": "The Green Hours · 2019",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNkZGExNWUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM2YjNlMTIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlRIRSBHUkVFTjwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+SE9VUlM8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "The Green Hours",
+     "at": 1796630400000
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.week",
+      "value": 11
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "values": {
+   "view": "library"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "movies",
+     "label": "widget.service.jellyfin.movies",
+     "value": 506
+    },
+    {
+     "key": "series",
+     "label": "widget.service.jellyfin.series",
+     "value": 68
+    },
+    {
+     "key": "episodes",
+     "label": "widget.service.jellyfin.episodes",
+     "value": 2844
+    },
+    {
+     "key": "songs",
+     "label": "widget.service.jellyfin.songs",
+     "value": 3108
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_library",
+     "title": "widget.service.jellyfin.by_library",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 412
+      },
+      {
+       "label": "Music",
+       "value": 231
+      },
+      {
+       "label": "Documentaries",
+       "value": 94
+      },
+      {
+       "label": "Shows",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "key": "space",
+     "title": "widget.service.jellyfin.space",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 71
+      },
+      {
+       "label": "Shows",
+       "value": 54
+      }
+     ],
+     "max": 100
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.jellyfin.last_scan",
+    "at": 1798362000000
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "movies": false
+  },
+  "values": {
+   "view": "library"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "series",
+     "label": "widget.service.jellyfin.series",
+     "value": 68
+    },
+    {
+     "key": "episodes",
+     "label": "widget.service.jellyfin.episodes",
+     "value": 2844
+    },
+    {
+     "key": "songs",
+     "label": "widget.service.jellyfin.songs",
+     "value": 3108
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_library",
+     "title": "widget.service.jellyfin.by_library",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 412
+      },
+      {
+       "label": "Music",
+       "value": 231
+      },
+      {
+       "label": "Documentaries",
+       "value": 94
+      },
+      {
+       "label": "Shows",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "key": "space",
+     "title": "widget.service.jellyfin.space",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 71
+      },
+      {
+       "label": "Shows",
+       "value": 54
+      }
+     ],
+     "max": 100
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.jellyfin.last_scan",
+    "at": 1798362000000
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "series": false
+  },
+  "values": {
+   "view": "library"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "movies",
+     "label": "widget.service.jellyfin.movies",
+     "value": 506
+    },
+    {
+     "key": "episodes",
+     "label": "widget.service.jellyfin.episodes",
+     "value": 2844
+    },
+    {
+     "key": "songs",
+     "label": "widget.service.jellyfin.songs",
+     "value": 3108
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_library",
+     "title": "widget.service.jellyfin.by_library",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 412
+      },
+      {
+       "label": "Music",
+       "value": 231
+      },
+      {
+       "label": "Documentaries",
+       "value": 94
+      },
+      {
+       "label": "Shows",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "key": "space",
+     "title": "widget.service.jellyfin.space",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 71
+      },
+      {
+       "label": "Shows",
+       "value": 54
+      }
+     ],
+     "max": 100
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.jellyfin.last_scan",
+    "at": 1798362000000
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "episodes": false
+  },
+  "values": {
+   "view": "library"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "movies",
+     "label": "widget.service.jellyfin.movies",
+     "value": 506
+    },
+    {
+     "key": "series",
+     "label": "widget.service.jellyfin.series",
+     "value": 68
+    },
+    {
+     "key": "songs",
+     "label": "widget.service.jellyfin.songs",
+     "value": 3108
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_library",
+     "title": "widget.service.jellyfin.by_library",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 412
+      },
+      {
+       "label": "Music",
+       "value": 231
+      },
+      {
+       "label": "Documentaries",
+       "value": 94
+      },
+      {
+       "label": "Shows",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "key": "space",
+     "title": "widget.service.jellyfin.space",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 71
+      },
+      {
+       "label": "Shows",
+       "value": 54
+      }
+     ],
+     "max": 100
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.jellyfin.last_scan",
+    "at": 1798362000000
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "songs": false
+  },
+  "values": {
+   "view": "library"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "movies",
+     "label": "widget.service.jellyfin.movies",
+     "value": 506
+    },
+    {
+     "key": "series",
+     "label": "widget.service.jellyfin.series",
+     "value": 68
+    },
+    {
+     "key": "episodes",
+     "label": "widget.service.jellyfin.episodes",
+     "value": 2844
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_library",
+     "title": "widget.service.jellyfin.by_library",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 412
+      },
+      {
+       "label": "Music",
+       "value": 231
+      },
+      {
+       "label": "Documentaries",
+       "value": 94
+      },
+      {
+       "label": "Shows",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "key": "space",
+     "title": "widget.service.jellyfin.space",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 71
+      },
+      {
+       "label": "Shows",
+       "value": 54
+      }
+     ],
+     "max": 100
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.jellyfin.last_scan",
+    "at": 1798362000000
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "by_library": false
+  },
+  "values": {
+   "view": "library"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "movies",
+     "label": "widget.service.jellyfin.movies",
+     "value": 506
+    },
+    {
+     "key": "series",
+     "label": "widget.service.jellyfin.series",
+     "value": 68
+    },
+    {
+     "key": "episodes",
+     "label": "widget.service.jellyfin.episodes",
+     "value": 2844
+    },
+    {
+     "key": "songs",
+     "label": "widget.service.jellyfin.songs",
+     "value": 3108
+    }
+   ],
+   "lists": [
+    {
+     "key": "space",
+     "title": "widget.service.jellyfin.space",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 71
+      },
+      {
+       "label": "Shows",
+       "value": 54
+      }
+     ],
+     "max": 100
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.jellyfin.last_scan",
+    "at": 1798362000000
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "space": false
+  },
+  "values": {
+   "view": "library"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "movies",
+     "label": "widget.service.jellyfin.movies",
+     "value": 506
+    },
+    {
+     "key": "series",
+     "label": "widget.service.jellyfin.series",
+     "value": 68
+    },
+    {
+     "key": "episodes",
+     "label": "widget.service.jellyfin.episodes",
+     "value": 2844
+    },
+    {
+     "key": "songs",
+     "label": "widget.service.jellyfin.songs",
+     "value": 3108
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_library",
+     "title": "widget.service.jellyfin.by_library",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 412
+      },
+      {
+       "label": "Music",
+       "value": 231
+      },
+      {
+       "label": "Documentaries",
+       "value": 94
+      },
+      {
+       "label": "Shows",
+       "value": 68
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.jellyfin.last_scan",
+    "at": 1798362000000
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "values": {
+   "view": "server"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "tasks_failed",
+     "label": "widget.service.jellyfin.tasks_failed",
+     "value": 1,
+     "tone": "accent"
+    },
+    {
+     "key": "disk",
+     "label": "widget.proxmox.disk",
+     "value": 71,
+     "unit": "%",
+     "share": 0.71
+    },
+    {
+     "key": "today",
+     "label": "widget.service.jellyfin.users_today",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Download subtitles",
+     "tone": "bad",
+     "note": {
+      "title": "widget.service.pbs.when",
+      "text": "widget.service.pbs.failed_when",
+      "value": 1798344000000,
+      "kind": "since"
+     }
+    },
+    {
+     "name": "Extract images",
+     "tone": "ok",
+     "progress": 64.2,
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "text": "docker.state_running"
+      }
+     ]
+    },
+    {
+     "name": "Update plugins",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.duration",
+       "value": 1,
+       "kind": "span"
+      },
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1798369200000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Scan Media Library",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.pbs.duration",
+       "value": 240,
+       "kind": "span"
+      },
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1798362000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Clean Cache",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.pbs.duration",
+       "value": 2,
+       "kind": "span"
+      },
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1798340400000,
+       "kind": "since"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.tasks_failed",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "tasks_failed": false
+  },
+  "values": {
+   "view": "server"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "disk",
+     "label": "widget.proxmox.disk",
+     "value": 71,
+     "unit": "%",
+     "share": 0.71
+    },
+    {
+     "key": "today",
+     "label": "widget.service.jellyfin.users_today",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Download subtitles",
+     "tone": "bad",
+     "note": {
+      "title": "widget.service.pbs.when",
+      "text": "widget.service.pbs.failed_when",
+      "value": 1798344000000,
+      "kind": "since"
+     }
+    },
+    {
+     "name": "Extract images",
+     "tone": "ok",
+     "progress": 64.2,
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "text": "docker.state_running"
+      }
+     ]
+    },
+    {
+     "name": "Update plugins",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.duration",
+       "value": 1,
+       "kind": "span"
+      },
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1798369200000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Scan Media Library",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.pbs.duration",
+       "value": 240,
+       "kind": "span"
+      },
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1798362000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Clean Cache",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.pbs.duration",
+       "value": 2,
+       "kind": "span"
+      },
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1798340400000,
+       "kind": "since"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.tasks_failed",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "disk": false
+  },
+  "values": {
+   "view": "server"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "tasks_failed",
+     "label": "widget.service.jellyfin.tasks_failed",
+     "value": 1,
+     "tone": "accent"
+    },
+    {
+     "key": "today",
+     "label": "widget.service.jellyfin.users_today",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Download subtitles",
+     "tone": "bad",
+     "note": {
+      "title": "widget.service.pbs.when",
+      "text": "widget.service.pbs.failed_when",
+      "value": 1798344000000,
+      "kind": "since"
+     }
+    },
+    {
+     "name": "Extract images",
+     "tone": "ok",
+     "progress": 64.2,
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "text": "docker.state_running"
+      }
+     ]
+    },
+    {
+     "name": "Update plugins",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.duration",
+       "value": 1,
+       "kind": "span"
+      },
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1798369200000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Scan Media Library",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.pbs.duration",
+       "value": 240,
+       "kind": "span"
+      },
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1798362000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Clean Cache",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.pbs.duration",
+       "value": 2,
+       "kind": "span"
+      },
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1798340400000,
+       "kind": "since"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.tasks_failed",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "today": false
+  },
+  "values": {
+   "view": "server"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "tasks_failed",
+     "label": "widget.service.jellyfin.tasks_failed",
+     "value": 1,
+     "tone": "accent"
+    },
+    {
+     "key": "disk",
+     "label": "widget.proxmox.disk",
+     "value": 71,
+     "unit": "%",
+     "share": 0.71
+    }
+   ],
+   "rows": [
+    {
+     "name": "Download subtitles",
+     "tone": "bad",
+     "note": {
+      "title": "widget.service.pbs.when",
+      "text": "widget.service.pbs.failed_when",
+      "value": 1798344000000,
+      "kind": "since"
+     }
+    },
+    {
+     "name": "Extract images",
+     "tone": "ok",
+     "progress": 64.2,
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "text": "docker.state_running"
+      }
+     ]
+    },
+    {
+     "name": "Update plugins",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.duration",
+       "value": 1,
+       "kind": "span"
+      },
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1798369200000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Scan Media Library",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.pbs.duration",
+       "value": 240,
+       "kind": "span"
+      },
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1798362000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Clean Cache",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.pbs.duration",
+       "value": 2,
+       "kind": "span"
+      },
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1798340400000,
+       "kind": "since"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.tasks_failed",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "devices": false,
+   "users": false
+  },
+  "values": {
+   "view": "playing"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    }
+   ],
+   "rows": [
+    {
+     "name": "Inside the Reef",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPklOU0lERSBUSEU8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlJFRUY8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "ok",
+     "progress": 8,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.why_subtitles",
+       "text": "widget.service.jellyfin.converted"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 600,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Tidewater · S3 E4",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM2MDZjMzgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyODM2MTgiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRJREVXQVRFUjwvdGV4dD48L2c+PC9zdmc+",
+     "tone": "ok",
+     "progress": 36,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 2820,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Midnight Allotment",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+TUlETklHSFQ8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkFMTE9UTUVOVDwvdGV4dD48L2c+PC9zdmc+",
+     "tone": "ok",
+     "progress": 79,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 5100,
+       "of": 6480,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "name": "Track 2",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRSQUNLIDI8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "off",
+     "progress": 25,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "docker.state_paused"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 60,
+       "of": 240,
+       "kind": "minutes"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "titles": false,
+   "users": false
+  },
+  "values": {
+   "view": "playing"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "playing",
+     "label": "widget.service.jellyfin.playing",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "converting",
+     "label": "widget.service.jellyfin.converting",
+     "value": 1
+    },
+    {
+     "key": "rate",
+     "label": "widget.service.jellyfin.rate",
+     "value": 26.4,
+     "unit": "Mb/s"
+    }
+   ],
+   "rows": [
+    {
+     "label": "widget.service.jellyfin.kind_movie",
+     "after": "Phone",
+     "tone": "ok",
+     "progress": 8,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.why_subtitles",
+       "text": "widget.service.jellyfin.converted"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 600,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "label": "widget.service.jellyfin.kind_episode",
+     "after": "Living room TV",
+     "tone": "ok",
+     "progress": 36,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 2820,
+       "of": 7860,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "label": "widget.service.jellyfin.kind_movie",
+     "after": "Tablet",
+     "tone": "ok",
+     "progress": 79,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "widget.service.jellyfin.direct"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 5100,
+       "of": 6480,
+       "kind": "minutes"
+      }
+     ]
+    },
+    {
+     "label": "widget.service.jellyfin.kind_music",
+     "after": "Kitchen",
+     "tone": "off",
+     "progress": 25,
+     "values": [
+      {
+       "title": "widget.service.jellyfin.how",
+       "text": "docker.state_paused"
+      },
+      {
+       "title": "widget.service.jellyfin.progress",
+       "value": 60,
+       "of": 240,
+       "kind": "minutes"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.jellyfin.playing",
+      "value": 3
+     },
+     {
+      "label": "dockerpage.why_paused",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "status": false
+  },
+  "values": {
+   "view": "library"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "movies",
+     "label": "widget.service.jellyfin.movies",
+     "value": 506
+    },
+    {
+     "key": "series",
+     "label": "widget.service.jellyfin.series",
+     "value": 68
+    },
+    {
+     "key": "episodes",
+     "label": "widget.service.jellyfin.episodes",
+     "value": 2844
+    },
+    {
+     "key": "songs",
+     "label": "widget.service.jellyfin.songs",
+     "value": 3108
+    }
+   ],
+   "lists": [
+    {
+     "key": "by_library",
+     "title": "widget.service.jellyfin.by_library",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 412
+      },
+      {
+       "label": "Music",
+       "value": 231
+      },
+      {
+       "label": "Documentaries",
+       "value": 94
+      },
+      {
+       "label": "Shows",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "key": "space",
+     "title": "widget.service.jellyfin.space",
+     "items": [
+      {
+       "label": "Movies",
+       "value": 71
+      },
+      {
+       "label": "Shows",
+       "value": 54
+      }
+     ],
+     "max": 100
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": ""
+   },
+   "note": "v12.4.0",
+   "link": "http://192.168.1.7:8096"
+  }
+ }
+]

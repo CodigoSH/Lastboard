@@ -36,6 +36,17 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .cell.o { background: none; } .cell.o i { background: var(--text-dim); opacity: .5; } .cell.o span { color: var(--text-dim); }
 button.cell:hover { border-color: rgba(var(--accent-rgb), .55); }
 .cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Pictures, as many as there is room for: whole ones, never one cut in half. Their height gives their width. */
+.posters { flex: 1; min-height: 0; container-type: size; margin: 12px 14px 8px; overflow: hidden; }
+.posters > div { --ph: calc((100cqh - (var(--lines) - 1) * 10px) / var(--lines) - var(--cap)); display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--ph) * .55), 1fr)); grid-template-rows: repeat(var(--lines), auto); grid-auto-rows: 0; gap: 10px; }
+.po { display: block; min-width: 0; overflow: hidden; color: inherit; text-decoration: none; }
+.po .pic { display: grid; place-items: center; width: 100%; aspect-ratio: 2 / 3; max-height: var(--ph); overflow: hidden; box-sizing: border-box; border: 1px solid var(--border); border-radius: var(--radius-detail); background: var(--track); }
+.po .pic img { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+.po .pic span { padding: 6px; font-size: calc(11px * var(--fs, 1)); line-height: 1.25; text-align: center; overflow-wrap: anywhere; color: var(--text-dim); }
+a.po:hover .pic { border-color: rgba(var(--accent-rgb), .7); }
+a.po:focus-visible { outline: none; } a.po:focus-visible .pic { outline: 2px solid var(--accent); outline-offset: -2px; }
+.po b, .po small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 calc(11px * var(--fs, 1))/calc(15px * var(--fs, 1)) var(--font-sans); }
+.po b { margin-top: 5px; } .po bdi { display: block; overflow: hidden; text-overflow: ellipsis; } .po small { color: var(--text-dim); font-weight: 400; }
 /* A reading of each row drawn as a bar. */
 .row .rb { flex: 1 1 0; min-width: 24px; height: 5px; border-radius: 3px; background: var(--track); overflow: hidden; }
 .row .rb i { display: block; height: 100%; border-radius: 3px; background: var(--c, var(--accent)); }

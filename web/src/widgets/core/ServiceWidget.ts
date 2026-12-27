@@ -7,7 +7,7 @@ import { eventBus, EVENTS } from '../../services/EventBus';
 import { actOnService, readService, serviceSchema, shortSpan, testService } from '../../services/serviceWidgets';
 import type { Action, Schema, ServiceContent, ServiceReply, View } from '../service/serviceTypes';
 import {
-    bodyHtml, FOOT, Frame, needsConfirm, MORE, reasonKey, shaped, stateFor, stateHtml, visibleActions, Words,
+    bodyHtml, FOOT, Frame, needsConfirm, MORE, pictureMissing, reasonKey, shaped, stateFor, stateHtml, visibleActions, Words,
 } from '../service/serviceView.template';
 import { INFRA_CSS } from '../shell/infraView';
 import { ROWS_CSS } from '../shell/rows';
@@ -103,6 +103,8 @@ class ServiceWidget extends HTMLElement {
     connectedCallback() {
         arrive(this);
         this.shadowRoot!.addEventListener('click', this.onClick);
+        // A picture that fails says so to nobody but itself: it is heard on the way down.
+        this.shadowRoot!.addEventListener('error', this.onPictureError, true);
         this.shadowRoot!.addEventListener('pointermove', this.onChartMove as EventListener);
         this.shadowRoot!.addEventListener('pointerdown', this.onChartMove as EventListener);
         this.shadowRoot!.addEventListener('pointerout', this.onChartLeave);
@@ -135,6 +137,7 @@ class ServiceWidget extends HTMLElement {
         this._unkeys?.();
         this._unkeys = undefined;
         this.shadowRoot!.removeEventListener('click', this.onClick);
+        this.shadowRoot!.removeEventListener('error', this.onPictureError, true);
         this.shadowRoot!.removeEventListener('pointermove', this.onChartMove as EventListener);
         this.shadowRoot!.removeEventListener('pointerdown', this.onChartMove as EventListener);
         this.shadowRoot!.removeEventListener('pointerout', this.onChartLeave);
@@ -149,6 +152,8 @@ class ServiceWidget extends HTMLElement {
         this._retry = undefined;
         raiseTile(this, false);
     }
+
+    private onPictureError = (ev: Event) => { if (ev.target instanceof HTMLImageElement) pictureMissing(ev.target); };
 
     /* ------------------------------------------------------------ settings */
 

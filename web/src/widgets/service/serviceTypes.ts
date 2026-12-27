@@ -101,14 +101,17 @@ export interface Chart { key: string; kind: 'bars' | 'lines' | string; title: st
     limit?: Pair;
 }
 /** What a value is, to be written in the reader's language: a moment in Unix ms, seconds, bytes, a share of 100, times over. */
-export type Kind = 'since' | 'until' | 'span' | 'bytes' | 'percent' | 'times';
+export type Kind = 'since' | 'until' | 'span' | 'minutes' | 'bytes' | 'percent' | 'times';
 export interface ListItem { label: string; value: number }
 export interface List { key: string; title: string; tone?: string; items: ListItem[];
     /** What a whole bar is, when it is not the highest of the list. */
     max?: number;
 }
 /** One thing said of a row: a text, a value, or a text with the value in its {time}. */
-export interface RowValue { title: string; text?: string; value?: number; kind?: Kind; bad?: boolean }
+export interface RowValue { title: string; text?: string; value?: number; kind?: Kind; bad?: boolean;
+    /** The whole the value is a part of. */
+    of?: number;
+}
 export interface Row {
     /** A translation key, or the thing's own name. */
     label?: string;
@@ -116,10 +119,16 @@ export interface Row {
     before?: string;
     after?: string;
     tone: 'ok' | 'warn' | 'bad' | 'off' | string;
+    /** A small picture of it. */
+    face?: string;
+    /** How far along it is, 0 to 100. */
+    progress?: number;
     values?: RowValue[];
     /** Said in place of the values. */
     note?: RowValue;
 }
+/** One thing shown by its picture; without one, by its title. */
+export interface Poster { title: string; image?: string; caption?: string; at?: number; link?: string }
 export interface TableRow { label: string; unit?: string; decimals?: number; values: (number | null)[] }
 export interface Table { key: string; columns: string[]; kinds?: Kind[]; rows: TableRow[] }
 export interface Runs { title: string; total: number; failed: number; marks: boolean[] }
@@ -134,6 +143,8 @@ export interface View {
     runs?: Runs;
     /** Things one under another, each with how it stands. */
     rows?: Row[];
+    /** Things shown by their picture, as many as fit. */
+    posters?: Poster[];
     status: Status;
     note?: string;
     actions?: string[];

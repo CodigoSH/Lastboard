@@ -11,6 +11,7 @@
  */
 import type { Schema, ServiceContent, ServiceReply, View } from '../widgets/service/serviceTypes';
 import adguard from './demoServices/adguard.json';
+import jellyfin from './demoServices/jellyfin.json';
 import myspeed from './demoServices/myspeed.json';
 import pbs from './demoServices/pbs.json';
 
@@ -18,6 +19,7 @@ export interface DemoFile { anchor: number; schema: Schema; states: Record<strin
 
 const FILES: Record<string, DemoFile> = {
     adguard: adguard as unknown as DemoFile,
+    jellyfin: jellyfin as unknown as DemoFile,
     myspeed: myspeed as unknown as DemoFile,
     pbs: pbs as unknown as DemoFile,
 };
@@ -85,6 +87,8 @@ export function trim(service: string, state: string, show: Record<string, boolea
         if (!on('when')) delete v.status.at;
     } else if (service === 'pbs') {
         v = trimBackups(file, values, on);
+    } else if (service === 'jellyfin') {
+        v = trimMedia(file, values, on);
     } else {
         v = structuredClone(file.states[state]);
         const rows = parseInt(valueOf(s, values, 'rows'), 10) || 5;
@@ -132,6 +136,34 @@ function trimBackups(file: DemoFile, values: Record<string, string> | undefined,
     return v;
 }
 
+/** A media server's reading, which is another in each of its views. */
+function trimMedia(file: DemoFile, values: Record<string, string> | undefined, on: (key: string) => boolean): View {
+    const view = valueOf(file.schema, values, 'view');
+    const name = view === 'playing' && !on('titles') ? 'playing/untitled' : view;
+    const v: View = structuredClone(file.states[name] ?? file.states.summary!);
+    const known = new Set((file.schema.options || []).map(o => o.key));
+    v.kpis = v.kpis?.filter(k => !known.has(k.key) || on(k.key));
+    v.charts = v.charts?.filter(c => on(c.key));
+    v.lists = v.lists?.filter(l => on(l.key) && (l.key !== 'by_user' || on('users')));
+    if (view === 'playing') {
+        v.rows = v.rows?.map(r => {
+            const [user, device] = (r.after ?? '').split(' · ');
+            const after = [on('users') && user, on('devices') && device].filter(Boolean).join(' · ');
+            // How it is sent comes first, and a pause is said in any case; then how far along it is.
+            const out = { ...r, after, values: r.values?.filter((_, i) => (i ? on('progress') : on('method') || r.tone === 'off')) };
+            if (!after) delete (out as Partial<typeof out>).after;
+            if (!on('progress')) delete out.progress;
+            if (!out.values?.length) delete out.values;
+            return out;
+        });
+    }
+    v.posters = v.posters?.map(({ caption, at, link, ...p }) => ({ ...p, ...(on('caption') ? { caption, at } : {}), ...(on('links') ? { link } : {}) }));
+    if (!v.posters) delete v.posters;
+    if (!on('status')) { v.status.text = ''; delete v.status.facts; delete v.status.at; }
+    if (!on('act_scan')) v.actions = undefined;
+    return v;
+}
+
 /** Moves a reading made at anchor to now, in whole hours so the bars keep their hours. */
 export function shift(v: View, anchor: number, now: number): View {
     const delta = Math.round((now - anchor) / HOUR) * HOUR;
@@ -140,6 +172,7 @@ export function shift(v: View, anchor: number, now: number): View {
     v.charts = v.charts?.map(c => ({ ...c, times: c.times.map(t => t + (c.times[1]! - c.times[0]! >= DAY ? days : delta)) }));
     if (!v.charts) delete v.charts;
     if (v.status.at) v.status.at += delta;
+    for (const p of v.posters ?? []) if (p.at) p.at += delta;
     for (const x of [...(v.kpis ?? []), ...(v.rows ?? []).flatMap(r => [...(r.values ?? []), ...(r.note ? [r.note] : [])])]) {
         if ((x.kind === 'since' || x.kind === 'until') && typeof x.value === 'number') x.value += delta;
     }

@@ -260,8 +260,11 @@ type View struct {
 	Runs   *Runs   `json:"runs,omitempty"`
 	// Rows: things one under another, each with how it stands. Not nil and empty
 	// is a list with nothing in it.
-	Rows   []Row  `json:"rows,omitzero"`
-	Status Status `json:"status"`
+	Rows []Row `json:"rows,omitzero"`
+	// Posters: things shown by their picture, the first ones as many as fit. Not
+	// nil and empty is none yet.
+	Posters []Poster `json:"posters,omitzero"`
+	Status  Status   `json:"status"`
 	// What the footer says beside the status, as it comes (a version number).
 	Note string `json:"note,omitempty"`
 	// The actions that make sense now: "resume" while paused, not "pause".
@@ -311,6 +314,7 @@ const (
 	KindSince   Kind = "since"   // a moment that was, in Unix ms: said as how long ago
 	KindUntil   Kind = "until"   // a moment to come, in Unix ms: said as how long until
 	KindSpan    Kind = "span"    // seconds
+	KindMinutes Kind = "minutes" // seconds, said in whole minutes however many
 	KindBytes   Kind = "bytes"   // bytes
 	KindPercent Kind = "percent" // 0 to 100
 	KindTimes   Kind = "times"   // so many times over
@@ -324,11 +328,26 @@ type Row struct {
 	// Before and After are said small beside the name.
 	Before string `json:"before,omitempty"`
 	After  string `json:"after,omitempty"`
+	// Face is a small picture of it (see Picture).
+	Face string `json:"face,omitempty"`
 	// Tone: "ok", "warn", "bad", or "off" for what is neither.
-	Tone   string     `json:"tone"`
-	Values []RowValue `json:"values,omitempty"`
+	Tone string `json:"tone"`
+	// Progress is how far along it is, 0 to 100, drawn as a bar.
+	Progress *float64   `json:"progress,omitempty"`
+	Values   []RowValue `json:"values,omitempty"`
 	// Note is said in place of the values.
 	Note *RowValue `json:"note,omitempty"`
+}
+
+// Poster is one thing shown by its picture: a film, an album.
+type Poster struct {
+	Title string `json:"title"`
+	// Image is its picture (see Picture); without one its title is written in its place.
+	Image string `json:"image,omitempty"`
+	// Caption is said under it, with how long ago At was.
+	Caption string `json:"caption,omitempty"`
+	At      int64  `json:"at,omitempty"`
+	Link    string `json:"link,omitempty"`
 }
 
 // RowValue is one thing said of a row: a text, a value, or a text with the
@@ -337,8 +356,10 @@ type RowValue struct {
 	Title string   `json:"title"`
 	Text  string   `json:"text,omitempty"`
 	Value *float64 `json:"value,omitempty"`
-	Kind  Kind     `json:"kind,omitempty"`
-	Bad   bool     `json:"bad,omitempty"`
+	// Of: the whole the value is a part of ("47 / 131 min").
+	Of   *float64 `json:"of,omitempty"`
+	Kind Kind     `json:"kind,omitempty"`
+	Bad  bool     `json:"bad,omitempty"`
 }
 
 // Series is one line or set of bars, one point per time.
@@ -419,7 +440,9 @@ func Num(v float64) *float64 { return &v }
  * ------------------------------------------------------------------------ */
 
 var (
-	ErrUnreachable  = errors.New("unreachable")
+	ErrUnreachable = errors.New("unreachable")
+	// The service is there and says it is not ready yet.
+	ErrStarting     = errors.New("starting")
 	ErrAuthRequired = errors.New("auth_required")
 	ErrAuthRejected = errors.New("auth_rejected")
 	ErrUnsupported  = errors.New("unsupported")

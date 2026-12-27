@@ -27,8 +27,10 @@ import (
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/middleware"
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/util"
 
+	"git.codigosh.com/CodigoSH/Lastboard/internal/web/services"
 	// The services a service widget can read and control: each registers itself.
 	_ "git.codigosh.com/CodigoSH/Lastboard/internal/web/services/adguard"
+	_ "git.codigosh.com/CodigoSH/Lastboard/internal/web/services/jellyfin"
 	_ "git.codigosh.com/CodigoSH/Lastboard/internal/web/services/myspeed"
 	_ "git.codigosh.com/CodigoSH/Lastboard/internal/web/services/pbs"
 )
@@ -179,6 +181,10 @@ func (s *Server) routes() {
 
 	protect := func(h http.Handler) http.Handler {
 		return middleware.RateLimit(setupCheck(authCheck(h)))
+	}
+	// The same, for the pictures a board asks for all at once.
+	protectPicture := func(h http.Handler) http.Handler {
+		return middleware.RateLimitPictures(setupCheck(authCheck(h)))
 	}
 
 	// File Server for static assets with gzip compression and cache headers.
@@ -378,6 +384,8 @@ func (s *Server) routes() {
 	s.Router.Handle("GET /api/widget/{id}/service", protect(need(access.WidgetAPI, serviceHandler.Get)))
 	s.Router.Handle("POST /api/widget/service/test", protect(need(access.WidgetAPI, serviceHandler.Test)))
 	s.Router.Handle("POST /api/widget/service/choices", protect(need(access.WidgetAPI, serviceHandler.Choices)))
+	// A code only a reading gives, to who may have that reading: a guest of a shared board too.
+	s.Router.Handle("GET "+services.PicturePath+"{code}", protectPicture(anyAccount(serviceHandler.Picture)))
 	s.Router.Handle("POST /api/widget/{id}/service/action", protect(need(access.ServiceControl, serviceHandler.Action)))
 	// An API widget made with a service's preset becomes that service's widget (board_edit checked inside).
 	s.Router.Handle("POST /api/widget/{id}/service/convert", protect(need(access.WidgetAPI, serviceHandler.Convert)))

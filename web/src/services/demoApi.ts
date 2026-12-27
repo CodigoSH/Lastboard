@@ -43,13 +43,6 @@ const LISTS: Record<string, unknown[]> = {
         { title: 'Formula 1 — Round 12', status: 'queued' },
         { title: 'Planet Earth III — S01E05', status: 'queued' },
     ],
-    recentlyAdded: [
-        { title: 'Big Buck Bunny', kind: 'movie' },
-        { title: 'Sintel', kind: 'movie' },
-        { title: 'Pioneer One — S01E06', kind: 'episode' },
-        { title: 'Tears of Steel', kind: 'movie' },
-        { title: 'Caminandes', kind: 'movie' },
-    ],
 };
 
 /** Minutes elapsed in the current day — the clock the counters run on. */

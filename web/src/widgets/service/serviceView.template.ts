@@ -1,8 +1,9 @@
 import { escapeHtml as e, safeUrl } from '../../services/escape';
 import { splitUnit } from '../../services/dockerWidget';
 import { byteParts } from '../shell/bytes';
+import { FALLBACK_ICON } from '../shell/rows';
 import { infraHtml, type InfraRow, type InfraValue } from '../shell/infraView';
-import type { Action, Chart, Kind, KPI, List, Row, RowValue, Runs, Schema, Series, Status, Table, View } from './serviceTypes';
+import type { Action, Chart, Kind, KPI, List, Poster, Row, RowValue, Runs, Schema, Series, Status, Table, View } from './serviceTypes';
 import { figureHtml, fitted, H, said, segments, W, type Shape } from '../shell/figure';
 import { falling } from '../shell/limits';
 import { curve } from '../shell/lines';
@@ -87,6 +88,7 @@ export function measured(v: number | null | undefined, kind: Kind | undefined, w
         case 'since': return span((now - v) / 1000);
         case 'until': return span((v - now) / 1000);
         case 'span': return span(v);
+        case 'minutes': return { text: words.num(Math.floor(v / 60)), unit: splitUnit(words.span(60))[1] ?? '' };
         case 'bytes': return byteParts(v, words.num);
         case 'percent': return { text: words.num(v, decimals), unit: '%' };
         case 'times': return { text: words.num(v, 1), unit: '×' };
@@ -494,7 +496,7 @@ const ROW_TONES: Record<string, InfraRow['tone']> = { ok: 'g', warn: 'w', bad: '
 /** What one value of a row says. A column is laid out for figures, left to right: words keep their own way in it. */
 function rowText(v: RowValue, words: Words, now: number): string {
     const own = (text: string) => `\u2068${text}\u2069`;
-    const said = typeof v.value !== 'number' ? '' : v.kind === 'since' ? agoText(v.value, words, now) : inOne(v.value, v.kind, words, now);
+    const said = typeof v.value !== 'number' ? '' : typeof v.of === 'number' ? `${measured(v.value, v.kind, words, now).text} / ${inOne(v.kind === 'minutes' ? Math.max(60, v.of) : v.of, v.kind, words, now)}` : v.kind === 'since' ? agoText(v.value, words, now) : inOne(v.value, v.kind, words, now);
     if (!v.text) return !said ? '—' : v.kind === 'since' ? own(said) : said;
     return own(words.t(v.text, said ? { time: said } : undefined));
 }
@@ -505,7 +507,9 @@ function rowsHtml(view: View, schema: Schema, frame: Frame, words: Words): strin
         const values: InfraValue[] = (r.values ?? []).map(v => ({ text: rowText(v, words, frame.now), title: words.t(v.title), bad: v.bad }));
         const note = r.note && rowText(r.note, words, frame.now);
         return {
-            sel: '', face: '', actions: [], name: r.label ? words.t(r.label) : r.name ?? '', before: r.before, after: r.after,
+            sel: '', face: pictureSrc(r.face), actions: [],
+            bar: typeof r.progress === 'number' ? { pct: r.progress, title: inOne(Math.round(r.progress), 'percent', words, frame.now), along: true } : undefined,
+            name: r.label ? words.t(r.label) : r.name ?? '', before: r.before, after: r.after,
             tone: ROW_TONES[r.tone] ?? 'o', said: note ?? values[0]?.text ?? '', values, note,
         };
     };
@@ -526,8 +530,36 @@ function listColumns(w: number): number {
     return w >= 6 ? 2 : 1;
 }
 
+/** Where a picture is, for its src: this server's own route, or one the demo carries inside it. Nothing else is drawn. */
+export function pictureSrc(image: string | undefined): string {
+    return image && (image.startsWith('/api/service/picture/') || image.startsWith('data:image/')) ? e(image) : '';
+}
+
+/** A picture that did not come: its title in its place on a wall, the arrow of the ones without in a row. */
+export function pictureMissing(img: HTMLElement): void {
+    const wall = img.closest('.pic');
+    if (wall) wall.innerHTML = `<span>${e(img.getAttribute('alt') || '')}</span>`;
+    else if (img.closest('.ic')) img.outerHTML = FALLBACK_ICON;
+}
+
+/** Things shown by their picture: one line of them in a tile of two rows, and one more for each two after. */
+function postersHtml(posters: Poster[], view: View, schema: Schema, frame: Frame, words: Words): string {
+    const said = posters.some(p => p.caption);
+    const one = (p: Poster) => {
+        const inner = `<span class="pic">${pictureSrc(p.image) ? `<img src="${pictureSrc(p.image)}" alt="${e(p.title)}" loading="lazy">` : `<span>${e(p.title)}</span>`}</span>`
+            + (p.caption ? `<b><bdi>${e(p.caption)}</bdi></b><small>${p.at ? e(agoText(p.at, words, frame.now)) : ''}</small>` : '');
+        return p.link ? `<a class="po" href="${safeUrl(p.link)}" target="_blank" rel="noopener noreferrer" title="${e(p.title)}">${inner}</a>`
+            : `<div class="po" title="${e(p.title)}">${inner}</div>`;
+    };
+    const lines = Math.max(1, Math.floor((frame.h + 1) / 2));
+    const cap = said ? `calc(5px + 30px * var(--fs, 1))` : '0px';
+    const foot = frame.shows(FOOT) ? footHtml(view, schema, frame, words) : '';
+    return `<div class="w"><div class="posters" style="--lines:${lines};--cap:${cap}"><div>${posters.map(one).join('')}</div></div>${foot}</div>${menuHtml(view, schema, frame, words)}`;
+}
+
 export function bodyHtml(view: View, schema: Schema, frame: Frame, words: Words): string {
     if (view.rows) return rowsHtml(view, schema, frame, words);
+    if (view.posters && tierOf(frame.w, frame.h) !== 'mini') return postersHtml(view.posters, view, schema, frame, words);
     const tier = tierOf(frame.w, frame.h);
     const fit = (view.kpis ?? []).filter(k => !k.full || tierOf(frame.w, frame.h) === 'full');
     const kpis = fit.slice(0, kpiCount(frame, fit.length));
@@ -574,6 +606,7 @@ export function stateFor(error: string, words: Words, ctx: { service: string; la
         case 'setup': return { title: t('widget.service.setup_title'), text: t('widget.service.setup_text'), error: false };
         case 'loading': return { title: '', text: t('general.loading'), error: false };
         case 'local_network': return { title: t('widget.service.local_title'), text: t('widget.service.local_text'), error: false };
+        case 'starting': return { title: t('widget.service.starting_title'), text: t('widget.service.down_retry'), error: false };
         case 'auth_rejected': return { title: t('widget.service.auth_rejected_title'), text: t('widget.service.settings_text'), error: true };
         case 'auth_required': return { title: t('widget.service.auth_required_title'), text: t('widget.service.settings_text'), error: true };
         case 'secret_again': return { title: t('widget.service.auth_required_title'), text: t('error.secret_again'), error: true };
@@ -599,7 +632,7 @@ export function reasonKey(error: string | undefined): string {
         case 'read_only': return 'widget.service.reason_read_only';
         case 'auth_rejected': case 'auth_required': case 'secret_again': return 'widget.service.reason_auth';
         case 'local_network': return 'widget.service.reason_local';
-        case 'unreachable': return 'widget.service.reason_down';
+        case 'unreachable': case 'starting': return 'widget.service.reason_down';
         default: return 'widget.service.reason_unknown';
     }
 }

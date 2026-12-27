@@ -285,6 +285,11 @@ func (h *SharedWidgetHandler) service(ctx context.Context, item dashboard.Item) 
 	}
 	if reply.View != nil {
 		reply.View.Actions, reply.View.Toggles, reply.View.Link = nil, nil, ""
+		// A copy: the reading is kept, and its owner's next one still has its links.
+		reply.View.Posters = slices.Clone(reply.View.Posters)
+		for i := range reply.View.Posters {
+			reply.View.Posters[i].Link = ""
+		}
 	}
 	// The page needs the names of what it draws, and nothing to press or fill in.
 	schema := a.Schema()

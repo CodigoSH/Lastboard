@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import {
     needsConfirm, shaped, chartHtml, chartPointAt, chartTipHtml, chartWhen,
     axisLabels, bodyHtml, footHtml, kpiCount, menuHtml, MORE, placeMenu, reasonKey, stateFor, statusText, tierOf,
-    measured, tableHtml, visibleActions, type Frame, type Words,
+    measured, pictureMissing, pictureSrc, tableHtml, visibleActions, type Frame, type Words,
 } from './serviceView.template';
 import type { Kind, Schema, View } from './serviceTypes';
 import { chartStep } from '../shell/chartPointer';
@@ -547,9 +547,78 @@ describe('a reading made of rows', () => {
         // A row has no bar, so there is nothing to choose between.
         expect(html).toContain('data-views="grid"');
     });
+    test('a row says how far along it is, whichever way the tile is drawn, and shows its picture', () => {
+        const html = bodyHtml(rows({ rows: [{ name: 'Low Tide', tone: 'ok', progress: 91, face: '/api/service/picture/abc', values: [{ title: 'Progress', value: 2850, of: 7860, kind: 'minutes' }] }] }),
+            schema, frame({ w: 6, h: 3 }), words);
+        // Nearly over is not nearly full: never the colour of a warning.
+        expect(html).toContain('<i style="width:91.0%;--c:var(--accent)">');
+        expect(html).toContain('src="/api/service/picture/abc"');
+        expect(html).toContain('47 / 131');
+        // A song of half a minute is one, not "0 / 0 min".
+        expect(bodyHtml(rows({ rows: [{ name: 'Song', tone: 'ok', values: [{ title: 'Progress', value: 12, of: 30, kind: 'minutes' }] }] }), schema, frame({ w: 6, h: 3 }), words)).toContain('0 / 1');
+        expect(html).toContain('data-views="grid"');
+    });
     test('no rows is a reading too, not the chart and lists of another view', () => {
         const html = bodyHtml(rows({ rows: [] }), schema, frame({ w: 6, h: 3 }), words);
         expect(html).toContain('12/14');
         expect(html).toContain('Late');
+    });
+});
+
+describe('a reading made of pictures', () => {
+    const wall = (over: Partial<View> = {}): View => ({
+        kpis: [{ key: 'week', label: 'This week', value: 8 }],
+        posters: [
+            { title: 'Low "Tide" · 2026', image: '/api/service/picture/abc', caption: 'Low <Tide>', at: 1_000_000 - 7200_000, link: 'http://media.lan/web/#/details?id=1' },
+            { title: 'No cover', image: '' },
+        ],
+        status: { tone: 'ok', text: 'New' }, link: 'http://media.lan/', ...over,
+    });
+    test('each one with its picture, what is said under it and its link; the title in the place of one that is missing', () => {
+        const html = bodyHtml(wall(), schema, frame({ w: 6, h: 2 }), words);
+        expect(html).toContain('<a class="po" href="http://media.lan/web/#/details?id=1" target="_blank" rel="noopener noreferrer" title="Low &quot;Tide&quot; · 2026">');
+        expect(html).toContain('<b><bdi>Low &lt;Tide&gt;</bdi></b><small>widget.service.ago');
+        expect(html).toContain('<div class="po" title="No cover"><span class="pic"><span>No cover</span></span></div>');
+        expect(html.match(/class="foot"/g)?.length).toBe(1);
+        expect(bodyHtml(wall({ posters: [{ title: 'a', link: 'javascript:alert(1)' }] }), schema, frame({ w: 6, h: 2 }), words)).not.toContain('javascript:');
+    });
+    test('has one line of them in two rows, more in a taller tile, and none where only figures fit', () => {
+        const lines = (h: number) => bodyHtml(wall(), schema, frame({ w: 6, h }), words).match(/--lines:(\d)/)?.[1];
+        expect([1, 2, 3, 4, 5].map(lines)).toEqual([undefined, '1', '2', '2', '3']);
+        expect(bodyHtml(wall({ posters: [{ title: 'a' }] }), schema, frame({ w: 6, h: 2 }), words)).toContain('--cap:0px');
+    });
+    test('only from this server, or from inside the page', () => {
+        expect(pictureSrc('/api/service/picture/a"b')).toBe('/api/service/picture/a&quot;b');
+        expect(pictureSrc('data:image/svg+xml;base64,AA')).toBe('data:image/svg+xml;base64,AA');
+        for (const bad of [undefined, '', 'http://media.lan/x.jpg', '//media.lan/x', 'javascript:alert(1)', 'data:text/html,x', '/api/users']) expect(pictureSrc(bad)).toBe('');
+    });
+});
+
+test('a service that is starting is not one that is down', () => {
+    expect(stateFor('starting', words, { service: 'X', now: 0 })).toEqual({ title: 'widget.service.starting_title', text: 'widget.service.down_retry', error: false });
+    expect(measured(59 * 60 + 59, 'minutes', words, 0)).toEqual({ text: '59', unit: '' });
+});
+
+describe('a picture that did not come', () => {
+    const picture = (inside: string, alt: string | null) => {
+        const wall = { innerHTML: '<img>' };
+        const img = { outerHTML: '<img>', getAttribute: () => alt, closest: (sel: string) => (sel === inside ? wall : null) };
+        pictureMissing(img as unknown as HTMLElement);
+        return { wall: wall.innerHTML, img: img.outerHTML };
+    };
+
+    test('on a wall its title takes its place, as text', () => {
+        expect(picture('.pic', 'Low <Tide>').wall).toBe('<span>Low &lt;Tide&gt;</span>');
+        expect(picture('.pic', null).wall).toBe('<span></span>');
+    });
+
+    test('in a row it is the arrow of the ones that have none', () => {
+        const row = picture('.ic', '');
+        expect(row.img).toStartWith('<svg');
+        expect(row.wall).toBe('<img>');
+    });
+
+    test('anywhere else it is left alone', () => {
+        expect(picture('.other', 'x')).toEqual({ wall: '<img>', img: '<img>' });
     });
 });

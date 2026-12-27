@@ -83,7 +83,7 @@ func writeServiceReply(w http.ResponseWriter, out serviceReply) {
 // services' own reasons is a service that cannot be read.
 func failure(err error) string {
 	for _, known := range []error{
-		services.ErrUnreachable, services.ErrAuthRequired, services.ErrAuthRejected,
+		services.ErrUnreachable, services.ErrStarting, services.ErrAuthRequired, services.ErrAuthRejected,
 		services.ErrUnsupported, services.ErrBadURL, services.ErrRefused, services.ErrReadOnly,
 		services.ErrLocalNetwork,
 	} {
@@ -192,6 +192,20 @@ func (h *ServiceWidgetHandler) read(ctx context.Context, id int, c serviceConten
 		return serviceReply{Error: failure(err)}, nil
 	}
 	return serviceReply{OK: true, View: &view}, nil
+}
+
+// GET /api/service/picture/{code} — a picture a reading named (see services.Picture).
+func (h *ServiceWidgetHandler) Picture(w http.ResponseWriter, r *http.Request) {
+	data, mime, ok := services.FetchPicture(r.Context(), r.PathValue("code"))
+	if !ok {
+		http.Error(w, "error.not_found", http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", mime)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	// The code changes with the picture, and it is only for who was given it.
+	w.Header().Set("Cache-Control", "private, max-age=86400")
+	_, _ = w.Write(data)
 }
 
 // tried reads what is in the settings, which may not be saved yet, and answers

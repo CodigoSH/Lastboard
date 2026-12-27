@@ -2,6 +2,7 @@ package services
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/tls"
 	"errors"
@@ -56,6 +57,8 @@ type Request struct {
 	Body []byte
 	// User and Password, for Basic authentication.
 	User, Password string
+	// Max is how much this call may answer, where maxBody is known to fall short.
+	Max int
 }
 
 // Reply is what the service answered.
@@ -124,13 +127,14 @@ func Call(ctx context.Context, base string, r Request) (Reply, error) {
 		return Reply{}, ErrUnreachable
 	}
 	defer resp.Body.Close()
-	b, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
+	limit := cmp.Or(r.Max, maxBody)
+	b, err := io.ReadAll(io.LimitReader(resp.Body, int64(limit)+1))
 	if err != nil {
 		return Reply{}, ErrUnreachable
 	}
 	// A reply cut at the limit is not a reply: it is said, not left to fail as
 	// a document that does not parse.
-	if len(b) > maxBody {
+	if len(b) > limit {
 		return Reply{}, ErrUnsupported
 	}
 	return Reply{Status: resp.StatusCode, Body: b}, nil
