@@ -523,3 +523,61 @@ func TestTheHourlyCountsAreBackfilledOnceFromTheChecks(t *testing.T) {
 		}
 	}
 }
+
+func permsOf(t *testing.T, path string) os.FileMode {
+	t.Helper()
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return info.Mode().Perm()
+}
+
+func TestTheDatabaseIsNotReadableByEverybody(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "new.db")
+	db, err := InitDB(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, suffix := range []string{"", "-wal", "-shm"} {
+		if got := permsOf(t, path+suffix); got != 0o600 {
+			t.Errorf("a new database%s is %o, want 600", suffix, got)
+		}
+	}
+
+	// One from an earlier version, as a server that was killed leaves it: its
+	// files are copied while it is open, so the -wal still has something in it.
+	if _, err := db.Exec("INSERT INTO users (username, password) VALUES ('kept', 'x')"); err != nil {
+		t.Fatal(err)
+	}
+	for was, want := range map[os.FileMode]os.FileMode{0o644: 0o640, 0o640: 0o640, 0o600: 0o600} {
+		old := filepath.Join(t.TempDir(), "old.db")
+		for _, suffix := range []string{"", "-wal", "-shm"} {
+			data, err := os.ReadFile(path + suffix)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(old+suffix, data, was); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Chmod(old+suffix, was); err != nil {
+				t.Fatal(err)
+			}
+		}
+		again, err := InitDB(old)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, suffix := range []string{"", "-wal", "-shm"} {
+			if got := permsOf(t, old+suffix); got != want {
+				t.Errorf("a database%s that was %o is %o, want %o", suffix, was, got, want)
+			}
+		}
+		var kept int
+		if err := again.QueryRow("SELECT COUNT(*) FROM users WHERE username = 'kept'").Scan(&kept); err != nil || kept != 1 {
+			t.Errorf("the account in the -wal: %d, %v", kept, err)
+		}
+		again.Close()
+	}
+}

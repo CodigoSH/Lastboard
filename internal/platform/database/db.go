@@ -64,6 +64,31 @@ func checkSchemaVersion(db *sql.DB) error {
 	return nil
 }
 
+// closeToOthers keeps the database from the other accounts of the machine: it
+// holds the password hashes, the stored credentials and the key that signs
+// sessions, and SQLite creates it readable by everybody.
+//
+// A new one is made for its owner alone, and SQLite gives the -wal and -shm files
+// the permissions of the database. From one that exists only what everybody was
+// given is taken away: a group somebody chose, for a backup, keeps its access.
+func closeToOthers(path string) {
+	if path == ":memory:" || strings.HasPrefix(path, "file:") || strings.Contains(path, "?") {
+		return
+	}
+	if f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600); err == nil {
+		f.Close()
+	}
+	for _, name := range []string{path, path + "-wal", path + "-shm"} {
+		info, err := os.Stat(name)
+		if err != nil || info.Mode().Perm()&0o007 == 0 {
+			continue
+		}
+		if err := os.Chmod(name, info.Mode().Perm()&^0o007); err != nil {
+			slog.Warn("The database can be read by every account of this machine", "file", name, "error", err)
+		}
+	}
+}
+
 func InitDB(dsn string) (*DB, error) {
 	// 1. Ensure the directory for the database exists
 	dir := filepath.Dir(dsn)
@@ -80,6 +105,8 @@ func InitDB(dsn string) (*DB, error) {
 		f.Close()
 		os.Remove(testFile)
 	}
+
+	closeToOthers(dsn)
 
 	// Embed per-connection pragmas into the DSN using SQLite URI format so they
 	// are applied to every connection the pool creates, not just the first one.
