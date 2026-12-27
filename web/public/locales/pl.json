@@ -1241,7 +1241,7 @@
   "backup.restore_account_message": "Podaj hasło, aby przywrócić kopię zapasową.",
   "backup.download_account_message": "Podaj hasło, aby pobrać kopię zapasową.",
   "users.new_password_hint": "Nowe hasło wylogowuje konto i usuwa jego passkeys.",
-  "users.admin_password_message": "Podaj hasło, aby dodać użytkownika lub zmienić hasło użytkownika.",
+  "users.admin_password_message": "Podaj hasło, aby zapisać tę zmianę.",
   "widget.service.name": "Usługa",
   "widget.service.description": "Dane na żywo i przyciski dla aplikacji hostowanych samodzielnie, jak AdGuard Home czy MySpeed. Aplikację wybierasz w ustawieniach.",
   "widget.service.now": "teraz",
@@ -1821,5 +1821,6 @@
   "monitorpage.longest_outage": "Najdłuższa awaria",
   "monitorpage.still_down": "Nadal nie działa",
   "monitorpage.by_hour": "O której godzinie",
-  "monitorpage.back_to_summary": "Wróć do podsumowania"
+  "monitorpage.back_to_summary": "Wróć do podsumowania",
+  "auth.account_changed": "W tej przeglądarce zalogowało się inne konto."
 }

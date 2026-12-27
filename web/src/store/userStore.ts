@@ -1,6 +1,8 @@
 import { userService } from '../services/userService';
 import { demoService } from '../services/demoService';
 import { i18n } from '../services/i18n';
+import { failureKey, wantsPassword } from '../services/failureKey';
+import { forgetAccountHere, forgetOtherAccountsHere, setAccountHere } from '../services/accountHere';
 import { User, UserPreferences } from '../types';
 
 type Listener = (user: User | null) => void;
@@ -230,16 +232,16 @@ class UserStore {
             FLAT_PREFERENCES.filter(key => key in values).map(key => [key, values[key]])));
     }
 
-    /** True when the server took the change (or the session ended because of it); false when it was refused, after telling the user. */
-    async updateProfile(data: Partial<User>): Promise<boolean> {
+    /** Throws only when the server wants the password. True when the server took the change (or the session ended because of it); false when it was refused, after telling the user. */
+    async updateProfile(data: Partial<User>, password?: string): Promise<boolean> {
         if (!this.user) return false;
         try {
-            const response = await userService.updateProfile(data);
+            const response = await userService.updateProfile(password ? { ...data, current_password: password } : data);
 
             // Check if session was invalidated (username changed)
             if (response && response.session_invalidated) {
                 // Clear local storage
-                localStorage.removeItem('lastboard_user_cache');
+                forgetAccountHere();
 
                 // Show notification and redirect to login
                 if (window.notifier) window.notifier.show(i18n.t('notifier.username_changed_relogin'));
@@ -255,8 +257,9 @@ class UserStore {
             this.notify();
             return true;
         } catch (e) {
+            if (wantsPassword(e)) throw e;
             console.error('[UserStore] Update profile failed', e);
-            if (window.notifier) window.notifier.show(i18n.t('notifier.profile_error'), 'error');
+            if (window.notifier) window.notifier.show(i18n.t(failureKey(e, 'notifier.profile_error')), 'error');
             return false;
         }
     }
@@ -290,6 +293,10 @@ class UserStore {
 
         try {
             const user = await userService.getCurrentUser();
+            if (user.id) {
+                setAccountHere(user.id);
+                forgetOtherAccountsHere(user.id);
+            }
             this.setUser(user);
         } catch (error) {
             console.error('[UserStore] Error fetching user', error);

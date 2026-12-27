@@ -1241,7 +1241,7 @@
   "backup.restore_account_message": "Yedeği geri yüklemek için parolanızı girin.",
   "backup.download_account_message": "Yedeği indirmek için parolanızı girin.",
   "users.new_password_hint": "Yeni parola hesabın oturumlarını kapatır ve Passkey'lerini kaldırır.",
-  "users.admin_password_message": "Kullanıcı eklemek veya bir kullanıcının parolasını değiştirmek için parolanızı girin.",
+  "users.admin_password_message": "Bu değişikliği kaydetmek için parolanızı girin.",
   "widget.service.name": "Hizmet",
   "widget.service.description": "AdGuard Home veya MySpeed gibi kendi sunucunuzda çalışan uygulamalar için canlı değerler ve düğmeler. Uygulamayı ayarlardan seçersiniz.",
   "widget.service.now": "şimdi",
@@ -1821,5 +1821,6 @@
   "monitorpage.longest_outage": "En uzun kesinti",
   "monitorpage.still_down": "Hâlâ kapalı",
   "monitorpage.by_hour": "Hangi saatte",
-  "monitorpage.back_to_summary": "Özete dön"
+  "monitorpage.back_to_summary": "Özete dön",
+  "auth.account_changed": "Bu tarayıcıda başka bir hesap oturum açtı."
 }

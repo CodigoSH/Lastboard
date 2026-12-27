@@ -1241,7 +1241,7 @@
   "backup.restore_account_message": "Εισαγάγετε τον κωδικό πρόσβασής σας για να επαναφέρετε το αντίγραφο ασφαλείας.",
   "backup.download_account_message": "Εισαγάγετε τον κωδικό πρόσβασής σας για να κατεβάσετε το αντίγραφο ασφαλείας.",
   "users.new_password_hint": "Ένας νέος κωδικός αποσυνδέει τον λογαριασμό και αφαιρεί τα κλειδιά πρόσβασής του.",
-  "users.admin_password_message": "Εισαγάγετε τον κωδικό πρόσβασής σας για να προσθέσετε χρήστη ή να αλλάξετε τον κωδικό ενός χρήστη.",
+  "users.admin_password_message": "Εισαγάγετε τον κωδικό πρόσβασής σας για να αποθηκεύσετε αυτή την αλλαγή.",
   "widget.service.name": "Υπηρεσία",
   "widget.service.description": "Ζωντανά στοιχεία και κουμπιά για εφαρμογές αυτοφιλοξενίας, όπως το AdGuard Home ή το MySpeed. Διαλέγεις την εφαρμογή στις ρυθμίσεις.",
   "widget.service.now": "τώρα",
@@ -1821,5 +1821,6 @@
   "monitorpage.longest_outage": "Η μεγαλύτερη διακοπή",
   "monitorpage.still_down": "Ακόμη εκτός λειτουργίας",
   "monitorpage.by_hour": "Τι ώρα",
-  "monitorpage.back_to_summary": "Πίσω στη σύνοψη"
+  "monitorpage.back_to_summary": "Πίσω στη σύνοψη",
+  "auth.account_changed": "Ένας άλλος λογαριασμός συνδέθηκε σε αυτό το πρόγραμμα περιήγησης."
 }

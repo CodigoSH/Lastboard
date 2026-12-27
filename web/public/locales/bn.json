@@ -1241,7 +1241,7 @@
   "backup.restore_account_message": "ব্যাকআপ পুনরুদ্ধার করতে আপনার পাসওয়ার্ড লিখুন।",
   "backup.download_account_message": "ব্যাকআপ ডাউনলোড করতে আপনার পাসওয়ার্ড লিখুন।",
   "users.new_password_hint": "নতুন পাসওয়ার্ড অ্যাকাউন্টটিকে সাইন আউট করে এবং এর পাসকিগুলো সরিয়ে দেয়।",
-  "users.admin_password_message": "ব্যবহারকারী যোগ করতে বা কোনো ব্যবহারকারীর পাসওয়ার্ড বদলাতে আপনার পাসওয়ার্ড লিখুন।",
+  "users.admin_password_message": "এই পরিবর্তন সংরক্ষণ করতে আপনার পাসওয়ার্ড লিখুন।",
   "widget.service.name": "সার্ভিস",
   "widget.service.description": "AdGuard Home বা MySpeed-এর মতো নিজে হোস্ট করা অ্যাপের লাইভ সংখ্যা ও বোতাম। অ্যাপটি এর সেটিংসে বেছে নিন।",
   "widget.service.now": "এখন",
@@ -1821,5 +1821,6 @@
   "monitorpage.longest_outage": "দীর্ঘতম বিভ্রাট",
   "monitorpage.still_down": "এখনও বন্ধ",
   "monitorpage.by_hour": "কোন সময়ে",
-  "monitorpage.back_to_summary": "সারাংশে ফিরুন"
+  "monitorpage.back_to_summary": "সারাংশে ফিরুন",
+  "auth.account_changed": "এই ব্রাউজারে অন্য একটি অ্যাকাউন্ট সাইন ইন করেছে।"
 }

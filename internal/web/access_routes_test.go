@@ -300,7 +300,7 @@ func TestTheAdministratorChoosesWhatAnAccountMayDo(t *testing.T) {
 	if w := screen(http.MethodGet, "/api/proxmox/settings", ""); w.Code != http.StatusForbidden {
 		t.Fatalf("a viewer reading Proxmox = %d, want 403", w.Code)
 	}
-	upd := fmt.Sprintf(`{"id":%d,"username":"screen","profile":"homelab"}`, idOf(t, srv, "screen"))
+	upd := fmt.Sprintf(`{"id":%d,"username":"screen","profile":"homelab","admin_password":"Probe-Owner-1234"}`, idOf(t, srv, "screen"))
 	if w := admin(http.MethodPut, "/api/users", upd); w.Code != http.StatusOK {
 		t.Fatalf("changing the profile = %d %s", w.Code, w.Body.String())
 	}

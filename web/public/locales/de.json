@@ -1241,7 +1241,7 @@
   "backup.restore_account_message": "Gib dein Passwort ein, um die Sicherung wiederherzustellen.",
   "backup.download_account_message": "Gib dein Passwort ein, um die Sicherung herunterzuladen.",
   "users.new_password_hint": "Ein neues Passwort meldet das Konto überall ab und entfernt seine Passkeys.",
-  "users.admin_password_message": "Gib dein Passwort ein, um einen Benutzer hinzuzufügen oder das Passwort eines Benutzers zu ändern.",
+  "users.admin_password_message": "Gib dein Passwort ein, um diese Änderung zu speichern.",
   "widget.service.name": "Dienst",
   "widget.service.description": "Live-Zahlen und Schaltflächen für selbst gehostete Apps wie AdGuard Home oder MySpeed. Die App wählst du in den Einstellungen.",
   "widget.service.now": "jetzt",
@@ -1821,5 +1821,6 @@
   "monitorpage.longest_outage": "Längster Ausfall",
   "monitorpage.still_down": "Noch ausgefallen",
   "monitorpage.by_hour": "Uhrzeit",
-  "monitorpage.back_to_summary": "Zurück zur Übersicht"
+  "monitorpage.back_to_summary": "Zurück zur Übersicht",
+  "auth.account_changed": "In diesem Browser hat sich ein anderes Konto angemeldet."
 }

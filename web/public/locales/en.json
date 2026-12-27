@@ -1241,7 +1241,7 @@
   "backup.restore_account_message": "Enter your password to restore the backup.",
   "backup.download_account_message": "Enter your password to download the backup.",
   "users.new_password_hint": "A new password signs the account out and removes its passkeys.",
-  "users.admin_password_message": "Enter your password to add a user or set a user's password.",
+  "users.admin_password_message": "Enter your password to save this change.",
   "widget.service.name": "Service",
   "widget.service.description": "Live figures and buttons for self-hosted apps such as AdGuard Home or MySpeed. You pick the app in its settings.",
   "widget.service.now": "now",
@@ -1821,5 +1821,6 @@
   "monitorpage.longest_outage": "Longest outage",
   "monitorpage.still_down": "Still down",
   "monitorpage.by_hour": "At what time",
-  "monitorpage.back_to_summary": "Back to the summary"
+  "monitorpage.back_to_summary": "Back to the summary",
+  "auth.account_changed": "Another account signed in on this browser."
 }

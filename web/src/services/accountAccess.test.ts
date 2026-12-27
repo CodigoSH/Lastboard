@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import {
     PERM_GROUPS, PROFILES, PROFILE_IDS, createBody, effective, grantsFrom, isBlocked, normalize,
-    needsAdminPassword, ownLabelBody, profileOf, roleOrLabel, setBool, setLevel, summary, updateBody,
+    ownLabelBody, profileOf, roleOrLabel, setBool, setLevel, summary, updateBody,
     type AccountForm, type Grants,
 } from './accountAccess';
 
@@ -75,13 +75,9 @@ describe('request bodies', () => {
         const b = createBody(form(), 'admin-pass');
         expect(b).toEqual({ username: 'ana', password: 'secret-pass', admin_password: 'admin-pass', label: 'Dad', profile: 'standard' });
     });
-    test('the administrator password goes only with a new password', () => {
-        expect(needsAdminPassword(false, form({ password: '' }))).toBe(true);
-        expect(needsAdminPassword(true, form({ password: '' }))).toBe(false);
-        expect(needsAdminPassword(true, form({ password: 'new-one-42' }))).toBe(true);
-        expect(updateBody(7, form({ password: 'new-one-42' }), 'admin-pass').admin_password).toBe('admin-pass');
-        // An edit that keeps the password never carries the administrator's, even if one is at hand.
-        expect(JSON.stringify(updateBody(7, form({ password: '' }), 'admin-pass'))).not.toContain('admin-pass');
+    test('the administrator password goes when it was asked for', () => {
+        expect(updateBody(7, form({ password: '' }), 'admin-pass').admin_password).toBe('admin-pass');
+        expect(updateBody(7, form({ password: '' })).admin_password).toBeUndefined();
     });
     test('custom permissions are sent one by one and normalised', () => {
         const g: Grants = { ...PROFILES.viewer, board_multiple: true, docker: 1 };

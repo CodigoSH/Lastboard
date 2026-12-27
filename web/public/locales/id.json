@@ -1241,7 +1241,7 @@
   "backup.restore_account_message": "Masukkan kata sandi Anda untuk memulihkan cadangan.",
   "backup.download_account_message": "Masukkan kata sandi Anda untuk mengunduh cadangan.",
   "users.new_password_hint": "Kata sandi baru mengeluarkan akun dari semua sesi dan menghapus passkey-nya.",
-  "users.admin_password_message": "Masukkan kata sandi Anda untuk menambah pengguna atau mengubah kata sandi pengguna.",
+  "users.admin_password_message": "Masukkan kata sandi Anda untuk menyimpan perubahan ini.",
   "widget.service.name": "Layanan",
   "widget.service.description": "Angka langsung dan tombol untuk aplikasi self-hosted seperti AdGuard Home atau MySpeed. Pilih aplikasinya di pengaturan.",
   "widget.service.now": "sekarang",
@@ -1821,5 +1821,6 @@
   "monitorpage.longest_outage": "Gangguan terlama",
   "monitorpage.still_down": "Masih mati",
   "monitorpage.by_hour": "Pukul berapa",
-  "monitorpage.back_to_summary": "Kembali ke ringkasan"
+  "monitorpage.back_to_summary": "Kembali ke ringkasan",
+  "auth.account_changed": "Akun lain telah masuk di browser ini."
 }

@@ -1241,7 +1241,7 @@
   "backup.restore_account_message": "برای بازگردانی نسخهٔ پشتیبان گذرواژهٔ خود را وارد کنید.",
   "backup.download_account_message": "برای بارگیری نسخهٔ پشتیبان گذرواژهٔ خود را وارد کنید.",
   "users.new_password_hint": "رمز عبور جدید، حساب را از نشست‌ها خارج می‌کند و گذرکلیدهای آن را حذف می‌کند.",
-  "users.admin_password_message": "برای افزودن کاربر یا تغییر گذرواژهٔ یک کاربر، گذرواژهٔ خود را وارد کنید.",
+  "users.admin_password_message": "برای ذخیرهٔ این تغییر، گذرواژهٔ خود را وارد کنید.",
   "widget.service.name": "سرویس",
   "widget.service.description": "اعداد زنده و دکمه‌ها برای برنامه‌های خودمیزبان مانند AdGuard Home یا MySpeed. برنامه را در تنظیمات ابزارک انتخاب می‌کنید.",
   "widget.service.now": "اکنون",
@@ -1821,5 +1821,6 @@
   "monitorpage.longest_outage": "طولانی‌ترین قطعی",
   "monitorpage.still_down": "هنوز قطع است",
   "monitorpage.by_hour": "در چه ساعتی",
-  "monitorpage.back_to_summary": "بازگشت به خلاصه"
+  "monitorpage.back_to_summary": "بازگشت به خلاصه",
+  "auth.account_changed": "حساب دیگری در این مرورگر وارد شده است."
 }

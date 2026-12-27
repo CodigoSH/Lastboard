@@ -352,7 +352,12 @@ func TestTheWaysBackWhenThePhoneIsLost(t *testing.T) {
 
 	var anaID int
 	db.DB.QueryRow(`SELECT id FROM users WHERE username = 'ana'`).Scan(&anaID)
-	if code, _ := send(t, admin, "POST", server.URL+"/api/users/2fa/remove", fmt.Sprintf(`{"id":%d}`, anaID)); code != http.StatusNoContent {
+	for given, want := range map[string]int{"": http.StatusBadRequest, "not it": http.StatusUnauthorized} {
+		if code, _ := send(t, admin, "POST", server.URL+"/api/users/2fa/remove", fmt.Sprintf(`{"id":%d,"admin_password":%q}`, anaID, given)); code != want {
+			t.Errorf("removing ana's second step with administrator password %q = %d, want %d", given, code, want)
+		}
+	}
+	if code, _ := send(t, admin, "POST", server.URL+"/api/users/2fa/remove", fmt.Sprintf(`{"id":%d,"admin_password":"bosspass123"}`, anaID)); code != http.StatusNoContent {
 		t.Fatalf("the administrator removing ana's second step = %d", code)
 	}
 	doLogin(t, server.URL, "ana", "anapass123")

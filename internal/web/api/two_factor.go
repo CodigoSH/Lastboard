@@ -577,15 +577,14 @@ func (h *TwoFactorHandler) RecoveryCodes(w http.ResponseWriter, r *http.Request)
 func (h *TwoFactorHandler) RemoveForUser(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 4*1024)
 	var input struct {
-		ID int `json:"id"`
+		ID            int    `json:"id"`
+		AdminPassword string `json:"admin_password"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.ID <= 0 {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
 		return
 	}
-	// The administrator's own second step comes off from their profile, which
-	// asks for the password. This route never asks, so it must not be a way
-	// round that question for whoever holds the session.
+	// The administrator's own second step comes off from their profile.
 	if input.ID == middleware.GetUserIDFromContext(r) {
 		http.Error(w, "error.forbidden", http.StatusForbidden)
 		return
@@ -593,6 +592,9 @@ func (h *TwoFactorHandler) RemoveForUser(w http.ResponseWriter, r *http.Request)
 	var exists int
 	if err := h.DB.QueryRowContext(r.Context(), `SELECT 1 FROM users WHERE id = ?`, input.ID).Scan(&exists); err != nil {
 		http.Error(w, "error.not_found", http.StatusNotFound)
+		return
+	}
+	if !(&UserHandler{DB: h.DB}).requireAdminPassword(w, r, input.AdminPassword) {
 		return
 	}
 	if err := removeTwoFactor(r.Context(), h.DB, input.ID); err != nil {

@@ -1241,7 +1241,7 @@
   "backup.restore_account_message": "Voer je wachtwoord in om de back-up terug te zetten.",
   "backup.download_account_message": "Voer je wachtwoord in om de back-up te downloaden.",
   "users.new_password_hint": "Een nieuw wachtwoord meldt het account af en verwijdert de passkeys ervan.",
-  "users.admin_password_message": "Voer je wachtwoord in om een gebruiker toe te voegen of het wachtwoord van een gebruiker te wijzigen.",
+  "users.admin_password_message": "Voer je wachtwoord in om deze wijziging op te slaan.",
   "widget.service.name": "Dienst",
   "widget.service.description": "Live cijfers en knoppen voor zelfgehoste apps zoals AdGuard Home of MySpeed. De app kies je in de instellingen.",
   "widget.service.now": "nu",
@@ -1821,5 +1821,6 @@
   "monitorpage.longest_outage": "Langste storing",
   "monitorpage.still_down": "Nog onbereikbaar",
   "monitorpage.by_hour": "Hoe laat",
-  "monitorpage.back_to_summary": "Terug naar het overzicht"
+  "monitorpage.back_to_summary": "Terug naar het overzicht",
+  "auth.account_changed": "Een ander account is ingelogd in deze browser."
 }

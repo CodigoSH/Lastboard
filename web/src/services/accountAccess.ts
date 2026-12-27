@@ -201,30 +201,20 @@ function accessPart(f: AccountForm): { profile: ProfileId } | { grants: Grants }
     return f.profile === 'custom' ? { grants: normalize(f.grants) } : { profile: f.profile };
 }
 
-/**
- * Whether saving this form asks for the administrator's own password: creating
- * an account or giving one a new password lets whoever does it sign in as it,
- * so the server wants it for those and nothing else.
- */
-export function needsAdminPassword(editing: boolean, f: AccountForm): boolean {
-    return !editing || f.password !== '';
-}
-
 /** POST /api/users */
 export function createBody(f: AccountForm, adminPassword: string) {
     return { username: f.username, password: f.password, admin_password: adminPassword, label: f.label.trim(), ...accessPart(f) };
 }
 
 /**
- * PUT /api/users. A blank password is left out: it means "keep the one it has",
- * and then there is no administrator password to send either.
+ * PUT /api/users. A blank password is left out: it means "keep the one it has".
  */
 export function updateBody(id: number, f: AccountForm, adminPassword = '') {
     return {
         id,
         username: f.username,
         password: f.password || undefined,
-        admin_password: f.password ? adminPassword : undefined,
+        admin_password: adminPassword || undefined,
         label: f.label.trim(),
         ...accessPart(f),
     };

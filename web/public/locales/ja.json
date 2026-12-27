@@ -1241,7 +1241,7 @@
   "backup.restore_account_message": "バックアップを復元するには、パスワードを入力してください。",
   "backup.download_account_message": "バックアップをダウンロードするには、パスワードを入力してください。",
   "users.new_password_hint": "新しいパスワードを設定すると、このアカウントはログアウトされ、パスキーは削除されます。",
-  "users.admin_password_message": "ユーザーを追加する、またはユーザーのパスワードを変更するには、パスワードを入力してください。",
+  "users.admin_password_message": "この変更を保存するには、パスワードを入力してください。",
   "widget.service.name": "サービス",
   "widget.service.description": "AdGuard Home や MySpeed などのセルフホストアプリの数値をリアルタイムで表示し、ボタンで操作できます。アプリは設定で選びます。",
   "widget.service.now": "現在",
@@ -1821,5 +1821,6 @@
   "monitorpage.longest_outage": "最長の障害",
   "monitorpage.still_down": "まだ停止中",
   "monitorpage.by_hour": "時間帯",
-  "monitorpage.back_to_summary": "概要に戻る"
+  "monitorpage.back_to_summary": "概要に戻る",
+  "auth.account_changed": "このブラウザーで別のアカウントがログインしました。"
 }

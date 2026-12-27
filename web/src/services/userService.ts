@@ -11,7 +11,7 @@ export const userService = {
         return apiService.get<User>('/api/me');
     },
 
-    async updateProfile(data: Partial<User>): Promise<MessageResponse> {
+    async updateProfile(data: Partial<User> & { current_password?: string }): Promise<MessageResponse> {
         return apiService.post<MessageResponse>('/api/user/update-profile', data);
     },
 

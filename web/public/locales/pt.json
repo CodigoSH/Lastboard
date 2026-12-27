@@ -1241,7 +1241,7 @@
   "backup.restore_account_message": "Digite sua senha para restaurar o backup.",
   "backup.download_account_message": "Digite sua senha para baixar o backup.",
   "users.new_password_hint": "Uma nova senha encerra as sessões da conta e remove suas passkeys.",
-  "users.admin_password_message": "Digite sua senha para adicionar um usuário ou mudar a senha de um usuário.",
+  "users.admin_password_message": "Digite sua senha para salvar esta alteração.",
   "widget.service.name": "Serviço",
   "widget.service.description": "Números em tempo real e botões para apps auto-hospedadas como AdGuard Home ou MySpeed. A app escolhe-se nas definições.",
   "widget.service.now": "agora",
@@ -1821,5 +1821,6 @@
   "monitorpage.longest_outage": "A interrupção mais longa",
   "monitorpage.still_down": "Continua em baixo",
   "monitorpage.by_hour": "A que horas",
-  "monitorpage.back_to_summary": "Voltar ao resumo"
+  "monitorpage.back_to_summary": "Voltar ao resumo",
+  "auth.account_changed": "Outra conta entrou neste navegador."
 }

@@ -1241,7 +1241,7 @@
   "backup.restore_account_message": "Введите пароль, чтобы восстановить резервную копию.",
   "backup.download_account_message": "Введите пароль, чтобы скачать резервную копию.",
   "users.new_password_hint": "Новый пароль завершает сеансы учётной записи и удаляет её ключи доступа.",
-  "users.admin_password_message": "Введите пароль, чтобы добавить пользователя или сменить пароль пользователя.",
+  "users.admin_password_message": "Введите пароль, чтобы сохранить это изменение.",
   "widget.service.name": "Сервис",
   "widget.service.description": "Данные в реальном времени и кнопки для self-hosted приложений, например AdGuard Home или MySpeed. Приложение выбирается в настройках.",
   "widget.service.now": "сейчас",
@@ -1821,5 +1821,6 @@
   "monitorpage.longest_outage": "Самый долгий сбой",
   "monitorpage.still_down": "Всё ещё недоступен",
   "monitorpage.by_hour": "В какое время",
-  "monitorpage.back_to_summary": "Назад к сводке"
+  "monitorpage.back_to_summary": "Назад к сводке",
+  "auth.account_changed": "В этом браузере выполнен вход в другую учётную запись."
 }

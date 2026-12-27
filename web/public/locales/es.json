@@ -1241,7 +1241,7 @@
   "backup.restore_account_message": "Introduce tu contraseña para restaurar la copia de seguridad.",
   "backup.download_account_message": "Introduce tu contraseña para descargar la copia de seguridad.",
   "users.new_password_hint": "Una contraseña nueva cierra las sesiones de la cuenta y quita sus passkeys.",
-  "users.admin_password_message": "Introduce tu contraseña para añadir un usuario o cambiar la contraseña de un usuario.",
+  "users.admin_password_message": "Introduce tu contraseña para guardar este cambio.",
   "widget.service.name": "Servicio",
   "widget.service.description": "Cifras en directo y botones para apps autoalojadas como AdGuard Home o MySpeed. La app se elige en sus ajustes.",
   "widget.service.now": "ahora",
@@ -1821,5 +1821,6 @@
   "monitorpage.longest_outage": "La caída más larga",
   "monitorpage.still_down": "Sigue caído",
   "monitorpage.by_hour": "A qué hora",
-  "monitorpage.back_to_summary": "Volver al resumen"
+  "monitorpage.back_to_summary": "Volver al resumen",
+  "auth.account_changed": "Otra cuenta ha iniciado sesión en este navegador."
 }

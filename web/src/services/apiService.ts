@@ -1,4 +1,5 @@
 import { csrfToken } from './csrf';
+import { ACCOUNT_CHANGED, accountHeaders } from './accountHere';
 import { isForbidden } from './access';
 import { retryOnRateLimit } from './retryOnRateLimit';
 
@@ -32,6 +33,8 @@ class ApiService {
         if (!response.ok) {
             let message = text.trim();
             try { message = JSON.parse(text).error || message; } catch { }
+            // Another account signed in at another tab: this page is the old one's, so it is drawn again.
+            if (message === ACCOUNT_CHANGED) window.location.reload();
             throw new ApiError(message || `HTTP ${response.status}: ${response.statusText}`, response.status);
         }
         return text ? JSON.parse(text) : {} as T;
@@ -52,6 +55,7 @@ class ApiService {
             'Cache-Control': 'no-cache, no-store, must-revalidate',
             'Pragma': 'no-cache',
             'Expires': '0',
+            ...accountHeaders(),
             ...(options.headers as Record<string, string>),
         };
 
@@ -117,7 +121,7 @@ class ApiService {
      */
     async postForFile(url: string, data: unknown): Promise<{ blob: Blob; filename: string }> {
         const token = this.getCsrfToken();
-        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        const headers: Record<string, string> = { 'Content-Type': 'application/json', ...accountHeaders() };
         if (token) headers['X-CSRF-Token'] = token;
         const response = await fetch(`${this.baseUrl}${url}`, { method: 'POST', headers, body: JSON.stringify(data) });
         if (!response.ok) {
@@ -130,7 +134,7 @@ class ApiService {
     async postForm<T>(url: string, data: FormData): Promise<T> {
         const fullUrl = `${this.baseUrl}${url}`;
         const token = this.getCsrfToken();
-        const headers: Record<string, string> = {};
+        const headers: Record<string, string> = accountHeaders();
         if (token) headers['X-CSRF-Token'] = token;
         // Do NOT set Content-Type — the browser sets it with the correct multipart boundary
         try {

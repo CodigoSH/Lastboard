@@ -145,7 +145,7 @@ func AnyAccount(db *sql.DB, next http.Handler) http.Handler {
 }
 
 // storeAccess writes an account's permissions and label, replacing any it had.
-func storeAccess(ctx context.Context, db *sql.DB, userID int, g access.Grants, label string) error {
+func storeAccess(ctx context.Context, db ctxExecer, userID int, g access.Grants, label string) error {
 	_, err := db.ExecContext(ctx, `INSERT INTO user_access (user_id, grants, label) VALUES (?, ?, ?)
 		ON CONFLICT (user_id) DO UPDATE SET grants = excluded.grants, label = excluded.label`,
 		userID, access.Encode(g), label)

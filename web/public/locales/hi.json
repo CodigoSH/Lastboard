@@ -1241,7 +1241,7 @@
   "backup.restore_account_message": "बैकअप पुनर्स्थापित करने के लिए अपना पासवर्ड दर्ज करें।",
   "backup.download_account_message": "बैकअप डाउनलोड करने के लिए अपना पासवर्ड दर्ज करें।",
   "users.new_password_hint": "नया पासवर्ड खाते को साइन आउट कर देता है और उसकी पासकी हटा देता है।",
-  "users.admin_password_message": "उपयोगकर्ता जोड़ने या किसी उपयोगकर्ता का पासवर्ड बदलने के लिए अपना पासवर्ड दर्ज करें।",
+  "users.admin_password_message": "यह बदलाव सहेजने के लिए अपना पासवर्ड दर्ज करें।",
   "widget.service.name": "सेवा",
   "widget.service.description": "AdGuard Home या MySpeed जैसे स्वयं-होस्ट किए ऐप के लाइव आँकड़े और बटन। ऐप को इसकी सेटिंग में चुनें।",
   "widget.service.now": "अभी",
@@ -1821,5 +1821,6 @@
   "monitorpage.longest_outage": "सबसे लंबा आउटेज",
   "monitorpage.still_down": "अब भी बंद",
   "monitorpage.by_hour": "किस समय",
-  "monitorpage.back_to_summary": "सारांश पर वापस"
+  "monitorpage.back_to_summary": "सारांश पर वापस",
+  "auth.account_changed": "इस ब्राउज़र में किसी दूसरे खाते ने साइन इन किया है।"
 }

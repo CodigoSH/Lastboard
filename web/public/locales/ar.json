@@ -1241,7 +1241,7 @@
   "backup.restore_account_message": "أدخل كلمة المرور لاستعادة النسخة الاحتياطية.",
   "backup.download_account_message": "أدخل كلمة المرور لتنزيل النسخة الاحتياطية.",
   "users.new_password_hint": "تؤدي كلمة المرور الجديدة إلى تسجيل خروج الحساب وإزالة مفاتيح المرور الخاصة به.",
-  "users.admin_password_message": "أدخل كلمة المرور لإضافة مستخدم أو تغيير كلمة مرور مستخدم.",
+  "users.admin_password_message": "أدخل كلمة المرور لحفظ هذا التغيير.",
   "widget.service.name": "خدمة",
   "widget.service.description": "أرقام مباشرة وأزرار للتطبيقات المستضافة ذاتيًا مثل AdGuard Home أو MySpeed. تختار التطبيق من إعدادات الودجت.",
   "widget.service.now": "الآن",
@@ -1821,5 +1821,6 @@
   "monitorpage.longest_outage": "أطول عطل",
   "monitorpage.still_down": "ما زالت متوقفة",
   "monitorpage.by_hour": "في أي ساعة",
-  "monitorpage.back_to_summary": "العودة إلى الملخص"
+  "monitorpage.back_to_summary": "العودة إلى الملخص",
+  "auth.account_changed": "سجّل حساب آخر الدخول في هذا المتصفح."
 }

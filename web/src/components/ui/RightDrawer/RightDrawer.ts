@@ -1,4 +1,6 @@
 import { csrfToken as readCsrfToken } from '../../../services/csrf';
+import { forgetAccountHere } from '../../../services/accountHere';
+import { leavePush } from '../../../services/pushClient';
 import { logoutDestination } from '../../../services/logoutDestination';
 import { userStore } from '../../../store/userStore';
 import { adoptSharedStyles } from '../../../services/sharedStyles';
@@ -224,12 +226,15 @@ class RightDrawer extends HTMLElement {
     }
 
     async performLogout() {
+        // First, while the session can still do it. Not waited for longer than it should take: signing out goes on.
+        await Promise.race([leavePush().catch(() => { }), new Promise(done => setTimeout(done, 3000))]);
         const token = readCsrfToken();
         let destination = '/login';
         try {
             const res = await fetch('/logout', { method: 'POST', headers: { 'X-CSRF-Token': token } });
             destination = logoutDestination(await res.text());
         } catch (e) { /* ignore */ }
+        forgetAccountHere();
         document.body.style.opacity = '0';
         window.location.href = destination;
     }

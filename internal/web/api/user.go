@@ -255,6 +255,9 @@ func (h *UserHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		Username  string `json:"username"`
 		AvatarUrl string `json:"avatar_url"`
+		// Asked for only with a new name: it is what the account signs in with,
+		// so an open session is not enough to change it.
+		CurrentPassword string `json:"current_password"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
@@ -290,6 +293,16 @@ func (h *UserHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 	if key := avatarProblem(input.AvatarUrl); key != "" {
 		http.Error(w, key, http.StatusBadRequest)
 		return
+	}
+
+	if usernameChanged {
+		if input.CurrentPassword == "" {
+			http.Error(w, "notifier.password_required", http.StatusBadRequest)
+			return
+		}
+		if !confirmOwnPassword(w, r, h.DB, input.CurrentPassword, wrongCurrentPassword) {
+			return
+		}
 	}
 
 	_, err := h.DB.Exec("UPDATE users SET username=?, avatar_url=? WHERE username=?", input.Username, input.AvatarUrl, username)
@@ -377,8 +390,8 @@ func (h *UserHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 // Admin Endpoints
 
 // requireAdminPassword holds back what lets whoever does it into an account
-// that is not their own: deleting one, creating one, or giving one a new
-// password. An open session is not enough for those, so a stolen one cannot
+// that is not their own: deleting or creating one, or changing its name, its
+// password, its permissions or its second step. An open session is not enough for those, so a stolen one cannot
 // make itself a way back in. It writes the refusal and reports whether to go on.
 func (h *UserHandler) requireAdminPassword(w http.ResponseWriter, r *http.Request, plain string) bool {
 	if plain == "" {
@@ -544,8 +557,8 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 			if err := SeedDefaultItems(tx, int(newUserID), grants.BoardEdit, nil, "en"); err != nil {
 				slog.Warn("CreateUser: failed to seed default items", "user_id", newUserID, "error", err)
 				tx.Rollback()
-			} else {
-				tx.Commit()
+			} else if err := tx.Commit(); err != nil {
+				slog.Warn("CreateUser: failed to seed default items", "user_id", newUserID, "error", err)
 			}
 		}
 	}
@@ -555,31 +568,47 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]string{"message": "User created"})
 }
 
-// setPasswordByAdmin gives another account the name and password the
-// administrator typed. The generation goes up, which ends its sessions, and its
+// accountChange is what the administrator saves about another account.
+type accountChange struct {
+	username string
+	hash     string // empty keeps the password it has
+	grants   access.Grants
+	label    string
+}
+
+// saveAccount writes all of a change or none of it.
+//
+// With a new password the generation goes up, which ends its sessions, and its
 // passkeys go too, those being added included: a passkey signs in with no
-// password, so whoever had got in and added one would go on getting in. All of
-// it or none of it. The second step stays, and has its own button.
-func setPasswordByAdmin(ctx context.Context, db *sql.DB, userID int, username, hash string) (sql.Result, error) {
+// password, so whoever had got in and added one would go on getting in. The
+// second step stays, and has its own button.
+func saveAccount(ctx context.Context, db *sql.DB, userID int, c accountChange) error {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer tx.Rollback()
-	res, err := tx.ExecContext(ctx, `UPDATE users SET username = ?, password = ?, password_version = password_version + 1 WHERE id = ?`,
-		username, hash, userID)
-	if err != nil {
-		return nil, err
+	if _, err := tx.ExecContext(ctx, `UPDATE users SET username = ? WHERE id = ?`, c.username, userID); err != nil {
+		return err
 	}
-	for _, q := range []string{
-		`DELETE FROM user_passkeys WHERE user_id = ?`,
-		`DELETE FROM passkey_challenges WHERE user_id = ?`,
-	} {
-		if _, err := tx.ExecContext(ctx, q, userID); err != nil {
-			return nil, err
+	if c.hash != "" {
+		if _, err := tx.ExecContext(ctx, `UPDATE users SET password = ?, password_version = password_version + 1 WHERE id = ?`,
+			c.hash, userID); err != nil {
+			return err
+		}
+		for _, q := range []string{
+			`DELETE FROM user_passkeys WHERE user_id = ?`,
+			`DELETE FROM passkey_challenges WHERE user_id = ?`,
+		} {
+			if _, err := tx.ExecContext(ctx, q, userID); err != nil {
+				return err
+			}
 		}
 	}
-	return res, tx.Commit()
+	if err := storeAccess(ctx, tx, userID, c.grants, c.label); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
@@ -593,7 +622,7 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		ID       int    `json:"id"`
 		Username string `json:"username"`
 		Password string `json:"password"` // Optional: if empty, don't change
-		// Asked for only with a new password (see requireAdminPassword).
+		// Asked for when anything but the label changes (see requireAdminPassword).
 		AdminPassword string `json:"admin_password"`
 		// Optional too: permissions and label change only when they are sent.
 		accessInput
@@ -620,10 +649,41 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if input.Password != "" {
+		if err := validatePassword(input.Password); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+	}
+
+	// Everything is checked before anything is written.
+	var currentName string
+	if err := h.DB.QueryRowContext(r.Context(), "SELECT username FROM users WHERE id = ?", input.ID).Scan(&currentName); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			http.Error(w, "error.not_found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	}
+	current, err := LoadAccount(r.Context(), h.DB, input.ID)
+	if err != nil {
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	}
+	change := accountChange{username: input.Username, label: current.Label}
+	var ok bool
+	if change.grants, ok = input.grantsOr(current.Grants); !ok {
+		http.Error(w, "general.invalid_input", http.StatusBadRequest)
+		return
+	}
+	if input.Label != nil {
+		change.label = cleanLabel(*input.Label)
+	}
+
 	// Only a changed name is judged: an account whose name already shares its
 	// letters with another one (an older version allowed it) can still be saved.
-	var current string
-	if err := h.DB.QueryRowContext(r.Context(), "SELECT username FROM users WHERE id = ?", input.ID).Scan(&current); err == nil && current != input.Username {
+	if currentName != input.Username {
 		taken, err := usernameInUse(r.Context(), h.DB, input.Username, input.ID)
 		if err != nil {
 			slog.Error("Failed to check a username", "error", err)
@@ -636,27 +696,21 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	var res sql.Result
-	var err error
-	if input.Password != "" {
-		if err := validatePassword(input.Password); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
-			return
-		}
+	if currentName != input.Username || input.Password != "" || change.grants != current.Grants {
 		if !h.requireAdminPassword(w, r, input.AdminPassword) {
 			return
 		}
-		hashedPassword, hashErr := password.Hash(input.Password)
-		if hashErr != nil {
+	}
+	if input.Password != "" {
+		if change.hash, err = password.Hash(input.Password); err != nil {
 			http.Error(w, "general.internal_error", http.StatusInternalServerError)
 			return
 		}
-		res, err = setPasswordByAdmin(r.Context(), h.DB, input.ID, input.Username, string(hashedPassword))
-	} else {
-		res, err = h.DB.ExecContext(r.Context(), "UPDATE users SET username=? WHERE id=?", input.Username, input.ID)
 	}
 
-	if err != nil {
+	// Permissions take effect on the account's next request: every route reads
+	// them afresh, so nobody has to sign in again.
+	if err := saveAccount(r.Context(), h.DB, input.ID, change); err != nil {
 		if strings.Contains(err.Error(), "UNIQUE constraint failed") {
 			http.Error(w, "error.username_taken", http.StatusConflict)
 			return
@@ -664,33 +718,6 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		slog.Error("Failed to update user", "error", err)
 		http.Error(w, "general.db_error", http.StatusInternalServerError)
 		return
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		http.Error(w, "error.not_found", http.StatusNotFound)
-		return
-	}
-
-	if input.Profile != "" || input.Grants != nil || input.Label != nil {
-		current, err := LoadAccount(r.Context(), h.DB, input.ID)
-		if err != nil {
-			http.Error(w, "general.db_error", http.StatusInternalServerError)
-			return
-		}
-		grants, ok := input.grantsOr(current.Grants)
-		if !ok {
-			http.Error(w, "general.invalid_input", http.StatusBadRequest)
-			return
-		}
-		label := current.Label
-		if input.Label != nil {
-			label = cleanLabel(*input.Label)
-		}
-		// Takes effect on the account's next request: every route reads the
-		// permissions afresh, so nobody has to sign in again.
-		if err := storeAccess(r.Context(), h.DB, input.ID, grants, label); err != nil {
-			http.Error(w, "general.db_error", http.StatusInternalServerError)
-			return
-		}
 	}
 
 	w.Header().Set("Content-Type", "application/json")

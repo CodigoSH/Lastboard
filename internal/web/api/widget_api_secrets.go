@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
@@ -215,6 +216,11 @@ func migrateWidgetContent(content string) (next string, secrets map[string]strin
 }
 
 // execer is what a database and a transaction have in common.
+// ctxExecer is a database or a transaction, for a write that ends with its request.
+type ctxExecer interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+}
+
 type execer interface {
 	Exec(query string, args ...any) (sql.Result, error)
 }

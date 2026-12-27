@@ -1241,7 +1241,7 @@
   "backup.restore_account_message": "输入你的密码以恢复备份。",
   "backup.download_account_message": "输入你的密码以下载备份。",
   "users.new_password_hint": "设置新密码会使该账户退出登录，并移除其通行密钥。",
-  "users.admin_password_message": "输入你的密码以添加用户或更改用户的密码。",
+  "users.admin_password_message": "输入你的密码以保存此更改。",
   "widget.service.name": "服务",
   "widget.service.description": "为 AdGuard Home、MySpeed 等自托管应用显示实时数据并提供控制按钮。应用在设置中选择。",
   "widget.service.now": "现在",
@@ -1821,5 +1821,6 @@
   "monitorpage.longest_outage": "最长的故障",
   "monitorpage.still_down": "仍在中断",
   "monitorpage.by_hour": "发生时段",
-  "monitorpage.back_to_summary": "返回摘要"
+  "monitorpage.back_to_summary": "返回摘要",
+  "auth.account_changed": "另一个账户已在此浏览器中登录。"
 }

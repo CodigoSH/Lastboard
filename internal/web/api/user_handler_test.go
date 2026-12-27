@@ -608,8 +608,8 @@ func TestChangingThePasswordSendsOneInstructionAboutTheSession(t *testing.T) {
 
 // Creating an account, or giving one a new password, lets whoever does it sign
 // in as that account. An open session is not enough for either: a stolen one
-// could make itself a way back in. Renaming an account or changing what it may
-// do gives nobody a password, so those still go through without one.
+// could make itself a way back in. Nor for renaming it, which leaves its owner
+// unable to sign in, or for changing what it may do. The label is only a tag.
 func TestAWayIntoAnotherAccountAsksForTheAdministratorsPassword(t *testing.T) {
 	server, db, cleanup := setupFullServer(t)
 	defer cleanup()
@@ -643,10 +643,104 @@ func TestAWayIntoAnotherAccountAsksForTheAdministratorsPassword(t *testing.T) {
 	}
 	loginAndGetCookie(t, server, "ana", "anas own pass") // her password is still hers
 
-	if code, body := secretReq(t, "PUT", server.URL+"/api/users", cookie, fmt.Sprintf(`{"id":%d,"username":"ana-renamed"}`, ana)); code != http.StatusOK {
-		t.Errorf("renaming without the administrator password = %d %s, want 200", code, body)
+	edit := func(change, admin string) (int, string) {
+		return secretReq(t, "PUT", server.URL+"/api/users", cookie, fmt.Sprintf(`{"id":%d,%s,"admin_password":%q}`, ana, change, admin))
+	}
+	for name, change := range map[string]string{
+		"renaming":    `"username":"ana-renamed"`,
+		"permissions": `"username":"ana","profile":"homelab"`,
+	} {
+		if code, body := edit(change, ""); code != http.StatusBadRequest || !strings.Contains(body, "error.admin_password_required") {
+			t.Errorf("%s without the administrator password = %d %s, want 400", name, code, body)
+		}
+	}
+	if code, body := edit(`"username":"ana","label":"Sister"`, ""); code != http.StatusOK {
+		t.Errorf("a label without the administrator password = %d %s, want 200", code, body)
+	}
+	if code, body := edit(`"username":"ana-renamed","profile":"homelab"`, "correcthorse"); code != http.StatusOK {
+		t.Errorf("renaming with the administrator password = %d %s, want 200", code, body)
 	}
 	if got := create("correcthorse"); got != http.StatusCreated {
 		t.Errorf("creating with the administrator password = %d, want 201", got)
+	}
+}
+
+// A change that is refused leaves the account as it was: its name and password
+// used to be saved before its permissions were looked at.
+func TestARefusedEditChangesNothingOfTheAccount(t *testing.T) {
+	server, db, cleanup := setupFullServer(t)
+	defer cleanup()
+	createUser(t, db.DB, "boss", "correcthorse", "admin")
+	createUser(t, db.DB, "ana", "anas own pass", "user")
+	cookie := loginAndGetCookie(t, server, "boss", "correcthorse")
+	ana := userID(t, db.DB, "ana")
+	code, body := secretReq(t, "PUT", server.URL+"/api/users", cookie, fmt.Sprintf(
+		`{"id":%d,"username":"other","password":"another long one 42","profile":"no-such","admin_password":"correcthorse"}`, ana))
+	if code != http.StatusBadRequest {
+		t.Fatalf("a profile that does not exist = %d %s, want 400", code, body)
+	}
+	loginAndGetCookie(t, server, "ana", "anas own pass")
+}
+
+// The name is half of a sign-in: whoever only holds an open session cannot
+// change it and leave the account's owner outside.
+func TestRenamingYourselfAsksForYourPassword(t *testing.T) {
+	server, db, cleanup := setupFullServer(t)
+	defer cleanup()
+	createUser(t, db.DB, "boss", "correcthorse", "admin")
+	cookie := loginAndGetCookie(t, server, "boss", "correcthorse")
+	rename := func(extra string) int {
+		code, _ := secretReq(t, "POST", server.URL+"/api/user/update-profile", cookie, `{"username":"chief","avatar_url":""`+extra+`}`)
+		return code
+	}
+	if code := rename(""); code != http.StatusBadRequest {
+		t.Errorf("without the password = %d, want 400", code)
+	}
+	if code := rename(`,"current_password":"not it"`); code != http.StatusUnauthorized {
+		t.Errorf("with a wrong password = %d, want 401", code)
+	}
+	if code, body := secretReq(t, "POST", server.URL+"/api/user/update-profile", cookie, `{"username":"boss","avatar_url":""}`); code != http.StatusOK {
+		t.Errorf("a new picture with the same name = %d %s, want 200", code, body)
+	}
+	if code := rename(`,"current_password":"correcthorse"`); code != http.StatusOK {
+		t.Errorf("with the password = %d, want 200", code)
+	}
+	loginAndGetCookie(t, server, "chief", "correcthorse")
+}
+
+// The tabs of a browser share one session. A tab drawn for the account that was
+// here before must not save what is done in it to the one that is here now.
+func TestAPageDrawnForAnotherAccountIsRefused(t *testing.T) {
+	server, db, cleanup := setupFullServer(t)
+	defer cleanup()
+	createUser(t, db.DB, "boss", "correcthorse", "admin")
+	createUser(t, db.DB, "ana", "anas own pass", "user")
+	s := doLogin(t, server.URL, "ana", "anas own pass")
+	save := func(page string) int {
+		req, _ := http.NewRequest("POST", server.URL+"/api/user/preferences", strings.NewReader(`{"project_name":"Changed"}`))
+		req.Header.Set("Content-Type", "application/json")
+		if page != "" {
+			req.Header.Set("X-Lastboard-Account", page)
+		}
+		s.attach(req)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	if code := save(fmt.Sprint(userID(t, db.DB, "boss"))); code != http.StatusConflict {
+		t.Errorf("a page of boss's saving with ana's session = %d, want 409", code)
+	}
+	var name string
+	db.DB.QueryRow(`SELECT COALESCE(project_name, '') FROM users WHERE username = 'ana'`).Scan(&name)
+	if name == "Changed" {
+		t.Error("the refused change was saved")
+	}
+	for _, page := range []string{fmt.Sprint(userID(t, db.DB, "ana")), ""} {
+		if code := save(page); code != http.StatusOK {
+			t.Errorf("ana's own page (%q) = %d, want 200", page, code)
+		}
 	}
 }

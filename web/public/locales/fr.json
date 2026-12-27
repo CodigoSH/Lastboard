@@ -1241,7 +1241,7 @@
   "backup.restore_account_message": "Saisissez votre mot de passe pour restaurer la sauvegarde.",
   "backup.download_account_message": "Saisissez votre mot de passe pour télécharger la sauvegarde.",
   "users.new_password_hint": "Un nouveau mot de passe déconnecte le compte et supprime ses passkeys.",
-  "users.admin_password_message": "Saisissez votre mot de passe pour ajouter un utilisateur ou changer le mot de passe d'un utilisateur.",
+  "users.admin_password_message": "Saisissez votre mot de passe pour enregistrer cette modification.",
   "widget.service.name": "Service",
   "widget.service.description": "Chiffres en direct et boutons pour des applications auto-hébergées comme AdGuard Home ou MySpeed. Vous choisissez l'application dans ses réglages.",
   "widget.service.now": "maintenant",
@@ -1821,5 +1821,6 @@
   "monitorpage.longest_outage": "La panne la plus longue",
   "monitorpage.still_down": "Toujours en panne",
   "monitorpage.by_hour": "À quelle heure",
-  "monitorpage.back_to_summary": "Retour au résumé"
+  "monitorpage.back_to_summary": "Retour au résumé",
+  "auth.account_changed": "Un autre compte s'est connecté dans ce navigateur."
 }

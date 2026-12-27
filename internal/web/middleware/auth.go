@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -20,6 +21,10 @@ const (
 	// sessionIDContextKey holds the stored session the request came in on.
 	sessionIDContextKey contextKey = "session_id"
 )
+
+// accountHeader is the account the page that asks was drawn for, in its id. The
+// page's own requests carry it; without it nothing is compared.
+const accountHeader = "X-Lastboard-Account"
 
 // Why a cookie did not become an account.
 var (
@@ -215,6 +220,12 @@ func AuthRequired(db *sql.DB, secret []byte) func(http.Handler) http.Handler {
 			// not one they signed in to: it is what the last person left behind.
 			if !named && !followsProxy(proxy, r, session) {
 				deny("auth.unauthorized")
+				return
+			}
+			// A page drawn for another account: the tabs of a browser share one
+			// session, and what is done in the old tab must not reach the new one's.
+			if page := r.Header.Get(accountHeader); page != "" && page != strconv.Itoa(session.ID) {
+				http.Error(w, "auth.account_changed", http.StatusConflict)
 				return
 			}
 			if session.legacy {

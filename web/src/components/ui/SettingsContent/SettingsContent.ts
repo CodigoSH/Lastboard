@@ -25,6 +25,8 @@ import '../ColorPicker/ColorPicker';
 import '../IconSelectionModal/IconSelectionModal';
 import { SECRET_AGAIN, secretChange } from '../../../services/secretField';
 import { ALERT_TEXT_KEYS } from './alertTexts';
+import { failureKey, wantsPassword } from '../../../services/failureKey';
+import { forgetAccountHere } from '../../../services/accountHere';
 import { loadPush, enablePush, disablePush, removePushDevice, pushIdle, type PushView } from '../../../services/pushClient';
 import {
     fetchChannels, saveChannels, testChannel, addableTypes, failureText, hasPush, isChannelType, takesAddress,
@@ -33,7 +35,7 @@ import {
 import { channelTitle, typeLabel } from './notifyChannels.template';
 import { newProxmoxHostIds, proxmoxPayload } from './proxmoxPayload';
 import {
-    DEFAULT_PROFILE, PROFILES, createBody, grantsFrom, needsAdminPassword, profileOf, setBool, setLevel, updateBody,
+    DEFAULT_PROFILE, PROFILES, createBody, grantsFrom, profileOf, setBool, setLevel, updateBody,
     type BoolKey, type Grants, type LevelKey, type ProfileName,
 } from '../../../services/accountAccess';
 import { profileNote, userPermsTemplate, userProfilesTemplate, type UserDraft } from './userPage.template';
@@ -789,9 +791,8 @@ class SettingsContent extends HTMLElement {
     }
 
     /** The text of a failed request when it is a translation key, else the generic failure. */
-    private failureText(e: unknown): string {
-        const key = (e as { message?: string } | null)?.message || '';
-        return /^[a-z_]+(\.[a-z_]+)+$/.test(key) ? i18n.t(key) : i18n.t('settings.save_error');
+    private failureText(e: unknown, otherwise = 'settings.save_error'): string {
+        return i18n.t(failureKey(e, otherwise));
     }
 
     /** Says something with the drawing of the page it happened on. */
@@ -800,8 +801,25 @@ class SettingsContent extends HTMLElement {
         window.notifier?.show({ message, type, iconHtml: section ? SECTION_ICONS[section] : undefined });
     }
 
-    private toastError(e: unknown) {
-        this.tell(this.failureText(e), 'error');
+    private toastError(e: unknown, otherwise?: string) {
+        this.tell(this.failureText(e, otherwise), 'error');
+    }
+
+    /**
+     * Makes a change, and asks for the account's password when the server answers that this one needs it.
+     * Which changes do is the server's to know. False when the person closed the question.
+     */
+    private async withPassword(title: string, message: string, change: (password?: string) => Promise<unknown>): Promise<boolean> {
+        try {
+            await change();
+            return true;
+        } catch (e) {
+            if (!wantsPassword(e)) throw e;
+        }
+        const password = await this.askPassword(title, message);
+        if (!password) return false;
+        await change(password);
+        return true;
     }
 
     private async copyText(text: string, doneKey: string) {
@@ -916,22 +934,17 @@ class SettingsContent extends HTMLElement {
         const id = Number(this.page);
         const user = this.users.find(u => u.id === id);
         if (!user) return;
-        const { eventBus, EVENTS } = await import('../../../services/EventBus');
-        eventBus.emit(EVENTS.SHOW_CONFIRMATION, {
-            title: i18n.t('two_factor.admin_remove'),
-            message: i18n.t('two_factor.admin_remove_confirm', { name: user.username }),
-            onConfirm: async () => {
-                try {
-                    await apiService.post('/api/users/2fa/remove', { id });
-                    this.tell(i18n.t('two_factor.admin_removed'));
-                    // Drawn again without that row; what was typed is in the draft.
-                    this.drawnForm = '';
-                } catch (e) {
-                    this.toastError(e);
-                }
-                this.fetchUsers();
-            },
-        });
+        const password = await this.askPassword(i18n.t('two_factor.admin_remove'), i18n.t('two_factor.admin_remove_confirm', { name: user.username }), true);
+        if (!password) return;
+        try {
+            await apiService.post('/api/users/2fa/remove', { id, admin_password: password });
+            this.tell(i18n.t('two_factor.admin_removed'));
+            // Drawn again without that row; what was typed is in the draft.
+            this.drawnForm = '';
+        } catch (e) {
+            this.toastError(e);
+        }
+        this.fetchUsers();
     }
 
     async closeOtherSessions() {
@@ -1876,10 +1889,14 @@ class SettingsContent extends HTMLElement {
             this.tell(i18n.t('notifier.username_required'), 'error');
             return;
         }
-        const saved = await userStore.updateProfile({
-            username: newUsername,
-            avatar_url: this.prefs.avatar_url || u.avatar_url
+        let saved = false;
+        const asked = await this.withPassword(i18n.t('general.save'), i18n.t('users.admin_password_message'), async password => {
+            saved = await userStore.updateProfile({
+                username: newUsername,
+                avatar_url: this.prefs.avatar_url || u.avatar_url
+            }, password);
         });
+        if (!asked) return;
         // Said only when the server took it; otherwise the page stays, with what was typed, to try again.
         if (!saved) return;
         this.go('account');
@@ -1923,12 +1940,12 @@ class SettingsContent extends HTMLElement {
             // Session was invalidated by backend, redirect to login
             setTimeout(() => {
                 // Clear local storage
-                localStorage.removeItem('lastboard_user_cache');
+                forgetAccountHere();
                 document.body.style.opacity = '0';
                 window.location.href = '/login';
             }, 2000);
         } catch (e) {
-            this.tell(i18n.t('notifier.password_incorrect'), 'error');
+            this.toastError(e);
         }
     }
 
@@ -2077,30 +2094,18 @@ class SettingsContent extends HTMLElement {
             return;
         }
 
-        // Creating an account or giving one a new password asks for the
-        // administrator's own: whoever does either can sign in as that account.
-        let adminPassword = '';
-        if (needsAdminPassword(id !== null, form)) {
-            const typed = await this.askPassword(i18n.t(id === null ? 'action.add_user' : 'general.save'), i18n.t('users.admin_password_message'));
-            if (!typed) return;
-            adminPassword = typed;
-        }
-
         try {
-            if (id === null) {
-                await userService.createUser(createBody(form, adminPassword));
-                this.tell(i18n.t('notifier.user_created'));
-            } else {
-                await userService.adminUpdateUser(updateBody(id, form, adminPassword));
-                this.tell(i18n.t('notifier.user_updated'));
-            }
+            const saved = await this.withPassword(i18n.t(id === null ? 'action.add_user' : 'general.save'), i18n.t('users.admin_password_message'),
+                password => id === null
+                    ? userService.createUser(createBody(form, password ?? ''))
+                    : userService.adminUpdateUser(updateBody(id, form, password)));
+            if (!saved) return;
+            this.tell(i18n.t(id === null ? 'notifier.user_created' : 'notifier.user_updated'));
             this.go('users');
             this.fetchUsers();
         } catch (e) {
-            // A refused password says so; the form stays open to try again.
-            const reason = (e as Error | null)?.message || '';
-            const named = ['error.admin_password_invalid', 'error.admin_password_required', 'auth.too_many_attempts'].includes(reason);
-            this.tell(i18n.t(named ? reason : (id === null ? 'notifier.user_create_error' : 'notifier.user_update_error')), 'error');
+            // The form stays open, with what was typed, to try again.
+            this.toastError(e, id === null ? 'notifier.user_create_error' : 'notifier.user_update_error');
         }
     }
 
@@ -2148,13 +2153,8 @@ class SettingsContent extends HTMLElement {
                 this.fetchUsers();
             } catch (e: any) {
                 this.fetchUsers();
-                let msg = i18n.t('notifier.user_delete_error');
-                if (e.message && e.message.includes('error.cannot_delete_superadmin')) {
-                    msg = i18n.t('notifier.user_delete_superadmin');
-                } else if (e.status === 401) {
-                    msg = i18n.t('notifier.password_incorrect');
-                }
-                this.tell(msg, 'error');
+                if (e.message === 'error.cannot_delete_superadmin') this.tell(i18n.t('notifier.user_delete_superadmin'), 'error');
+                else this.toastError(e, 'notifier.user_delete_error');
             }
         }
     }

@@ -1241,7 +1241,7 @@
   "backup.restore_account_message": "بیک اپ بحال کرنے کے لیے اپنا پاس ورڈ درج کریں۔",
   "backup.download_account_message": "بیک اپ ڈاؤن لوڈ کرنے کے لیے اپنا پاس ورڈ درج کریں۔",
   "users.new_password_hint": "نیا پاس ورڈ اکاؤنٹ کو سائن آؤٹ کر دیتا ہے اور اس کی پاس کیز ہٹا دیتا ہے۔",
-  "users.admin_password_message": "صارف شامل کرنے یا کسی صارف کا پاس ورڈ بدلنے کے لیے اپنا پاس ورڈ درج کریں۔",
+  "users.admin_password_message": "یہ تبدیلی محفوظ کرنے کے لیے اپنا پاس ورڈ درج کریں۔",
   "widget.service.name": "سروس",
   "widget.service.description": "AdGuard Home یا MySpeed جیسی خود میزبان ایپس کے لائیو اعداد اور بٹن۔ ایپ کو اس کی سیٹنگز میں منتخب کریں۔",
   "widget.service.now": "ابھی",
@@ -1821,5 +1821,6 @@
   "monitorpage.longest_outage": "سب سے طویل آؤٹیج",
   "monitorpage.still_down": "اب بھی بند",
   "monitorpage.by_hour": "کس وقت",
-  "monitorpage.back_to_summary": "خلاصے پر واپس"
+  "monitorpage.back_to_summary": "خلاصے پر واپس",
+  "auth.account_changed": "اس براؤزر میں کسی اور اکاؤنٹ نے سائن اِن کیا ہے۔"
 }

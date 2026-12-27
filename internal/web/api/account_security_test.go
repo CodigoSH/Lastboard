@@ -304,7 +304,7 @@ func TestRenamingYourselfWithTheDefaultAvatar(t *testing.T) {
 	db.DB.Exec(`UPDATE users SET avatar_url = '/images/default-avatar.svg' WHERE username = 'bob'`)
 	s := doLogin(t, server.URL, "bob", "password123")
 
-	if code := updateProfileAs(t, s, server.URL, `{"username":"robert","avatar_url":"/images/default-avatar.svg"}`); code != http.StatusOK {
+	if code := updateProfileAs(t, s, server.URL, `{"username":"robert","avatar_url":"/images/default-avatar.svg","current_password":"password123"}`); code != http.StatusOK {
 		t.Errorf("renaming with the default avatar answered %d, want 200", code)
 	}
 	var n int

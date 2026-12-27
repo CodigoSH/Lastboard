@@ -1241,7 +1241,7 @@
   "backup.restore_account_message": "백업을 복원하려면 비밀번호를 입력하세요.",
   "backup.download_account_message": "백업을 다운로드하려면 비밀번호를 입력하세요.",
   "users.new_password_hint": "새 비밀번호를 설정하면 이 계정은 로그아웃되고 패스키가 삭제됩니다.",
-  "users.admin_password_message": "사용자를 추가하거나 사용자의 비밀번호를 바꾸려면 비밀번호를 입력하세요.",
+  "users.admin_password_message": "이 변경 사항을 저장하려면 비밀번호를 입력하세요.",
   "widget.service.name": "서비스",
   "widget.service.description": "AdGuard Home나 MySpeed 같은 자체 호스팅 앱의 실시간 수치와 버튼을 보여 줍니다. 앱은 설정에서 고릅니다.",
   "widget.service.now": "지금",
@@ -1821,5 +1821,6 @@
   "monitorpage.longest_outage": "가장 긴 장애",
   "monitorpage.still_down": "아직 중단됨",
   "monitorpage.by_hour": "발생 시각",
-  "monitorpage.back_to_summary": "요약으로 돌아가기"
+  "monitorpage.back_to_summary": "요약으로 돌아가기",
+  "auth.account_changed": "이 브라우저에서 다른 계정이 로그인했습니다."
 }

@@ -36,7 +36,7 @@ func TestUsernamesThatDifferOnlyByCaseAreRefused(t *testing.T) {
 	t.Run("an administrator renaming another account", func(t *testing.T) {
 		id := userID(t, db.DB, "ana")
 		put := func(name string) int {
-			code, _ := secretReq(t, "PUT", server.URL+"/api/users", cookie, fmt.Sprintf(`{"id":%d,"username":%q}`, id, name))
+			code, _ := secretReq(t, "PUT", server.URL+"/api/users", cookie, fmt.Sprintf(`{"id":%d,"username":%q,"admin_password":"correcthorse"}`, id, name))
 			return code
 		}
 		if got := put("BOSS"); got != http.StatusConflict {
