@@ -192,3 +192,33 @@ func TestAnAccountHasOnlySoManySockets(t *testing.T) {
 		time.Sleep(5 * time.Millisecond)
 	}
 }
+
+// A browser that stops reading must not hold up the others: the messages used to
+// be sent one after another, five seconds each for whoever did not read.
+func TestAClientThatDoesNotReadDelaysNobodyElse(t *testing.T) {
+	h := NewHub()
+	go h.Run(t.Context())
+	srv := httptest.NewServer(http.HandlerFunc(h.HandleWebSocket))
+	defer srv.Close()
+	for range 3 {
+		defer dialWS(t, srv).Close() // never read from
+	}
+	reader := dialWS(t, srv)
+	defer reader.Close()
+	waitForClients(t, h, 4)
+
+	// Large enough that the ones not reading fill what the system holds for them.
+	big := WSMessage{Type: "stats", Payload: strings.Repeat("x", 4<<20)}
+	for i := range 6 {
+		start := time.Now()
+		h.broadcast <- big
+		var msg WSMessage
+		reader.SetReadDeadline(time.Now().Add(4 * time.Second))
+		if err := websocket.JSON.Receive(reader, &msg); err != nil {
+			t.Fatalf("message %d did not arrive: %v", i, err)
+		}
+		if took := time.Since(start); took > 3*time.Second {
+			t.Fatalf("message %d took %v", i, took)
+		}
+	}
+}

@@ -40,7 +40,7 @@ type WSMessage struct {
 
 // Hub maintains the set of active clients and broadcasts messages to the clients.
 type Hub struct {
-	clients    map[*websocket.Conn]bool
+	clients    map[*websocket.Conn]*wsClient
 	broadcast  chan WSMessage
 	register   chan *websocket.Conn
 	unregister chan *websocket.Conn
@@ -56,14 +56,20 @@ type Hub struct {
 	Recheck time.Duration
 }
 
+// wsClient is what the hub keeps about one socket.
+type wsClient struct {
+	// sending is set while a message is on its way to it. A browser that does not
+	// read misses the messages of that time and holds up nobody else.
+	sending atomic.Bool
+}
+
 func NewHub() *Hub {
 	return &Hub{
 		broadcast: make(chan WSMessage, 10),
-		// Buffered so a (dis)connection does not block on Run() while it is busy
-		// sending to a slow client. Pairs with the per-send write deadline below.
+		// Buffered so a (dis)connection does not wait for Run().
 		register:   make(chan *websocket.Conn, 16),
 		unregister: make(chan *websocket.Conn, 16),
-		clients:    make(map[*websocket.Conn]bool),
+		clients:    make(map[*websocket.Conn]*wsClient),
 		open:       make(map[int]int),
 		Recheck:    5 * time.Second,
 	}
@@ -80,9 +86,8 @@ func (h *Hub) CloseAll() {
 	}
 }
 
-// wsWriteTimeout bounds how long a single slow client can stall the broadcast
-// loop. Past it the send fails and the client is dropped, so one stuck peer
-// cannot block telemetry for everyone.
+// wsWriteTimeout bounds how long a client may take to read one message. Past it
+// the send fails and the client is dropped.
 const wsWriteTimeout = 5 * time.Second
 
 func (h *Hub) Run(ctx context.Context) {
@@ -101,7 +106,7 @@ func (h *Hub) Run(ctx context.Context) {
 
 		case client := <-h.register:
 			h.mu.Lock()
-			h.clients[client] = true
+			h.clients[client] = &wsClient{}
 			h.mu.Unlock()
 			slog.Info("WebSocket client registered")
 
@@ -115,27 +120,28 @@ func (h *Hub) Run(ctx context.Context) {
 			h.mu.Unlock()
 
 		case message := <-h.broadcast:
-			// Snapshot clients under lock, then release before sending
 			h.mu.Lock()
-			snapshot := make([]*websocket.Conn, 0, len(h.clients))
-			for client := range h.clients {
-				snapshot = append(snapshot, client)
-			}
-			h.mu.Unlock()
-
-			// Send without holding the lock so a slow client doesn't block others.
-			// The write deadline caps the stall a single slow client can cause.
-			for _, client := range snapshot {
-				_ = client.SetWriteDeadline(time.Now().Add(wsWriteTimeout))
-				if err := websocket.JSON.Send(client, message); err != nil {
-					slog.Warn("WebSocket send error", "error", err)
-					client.Close()
-					h.mu.Lock()
-					delete(h.clients, client)
-					h.mu.Unlock()
+			for client, state := range h.clients {
+				if state.sending.CompareAndSwap(false, true) {
+					go h.send(client, state, message)
 				}
 			}
+			h.mu.Unlock()
 		}
+	}
+}
+
+// send writes one message to one client, on its own so that a client that does
+// not read delays only itself, and drops the client when it cannot be written to.
+func (h *Hub) send(client *websocket.Conn, state *wsClient, message WSMessage) {
+	defer state.sending.Store(false)
+	_ = client.SetWriteDeadline(time.Now().Add(wsWriteTimeout))
+	if err := websocket.JSON.Send(client, message); err != nil {
+		slog.Warn("WebSocket send error", "error", err)
+		client.Close()
+		h.mu.Lock()
+		delete(h.clients, client)
+		h.mu.Unlock()
 	}
 }
 
