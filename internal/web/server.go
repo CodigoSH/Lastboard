@@ -578,6 +578,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// style attributes and per-component <style> injected into shadow roots.
 	// form-action is named because default-src does not cover it: a form drawn by
 	// injected markup must not be able to send what is typed into it elsewhere.
+	// Nor does it cover base-uri: a <base> of its own would move every relative
+	// address of the page to another server.
 	nonceBytes := make([]byte, 16)
 	_, _ = rand.Read(nonceBytes)
 	nonce := base64.StdEncoding.EncodeToString(nonceBytes)
@@ -597,6 +599,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			"connect-src 'self' wss: ws: https://cdn.jsdelivr.net https://api.github.com https://git.codigosh.com https://*.open-meteo.com; "+
 			"font-src 'self'; "+
 			"object-src 'none'; "+
+			"base-uri 'self'; "+
 			"form-action 'self'; "+
 			"frame-ancestors 'self'")
 

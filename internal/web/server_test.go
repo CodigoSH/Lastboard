@@ -648,7 +648,8 @@ func TestThePagesOpenedWithoutASessionSayNoindexInThePageToo(t *testing.T) {
 }
 
 // default-src does not cover where a form may be sent, so without this directive markup that got into a page
-// could carry off whatever was typed into a form of its own.
+// could carry off whatever was typed into a form of its own. Nor does it cover
+// where a <base> may point the addresses of the page.
 func TestAFormCanOnlyBeSentToTheInstanceItself(t *testing.T) {
 	for _, tc := range []struct {
 		path     string
@@ -660,14 +661,16 @@ func TestAFormCanOnlyBeSentToTheInstanceItself(t *testing.T) {
 			// Through the server itself: the headers are put on by it, ahead of the router.
 			server.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.path, nil))
 			policy := rec.Header().Get("Content-Security-Policy")
-			var found []string
-			for _, directive := range strings.Split(policy, ";") {
-				if fields := strings.Fields(directive); len(fields) > 0 && fields[0] == "form-action" {
-					found = append(found, strings.Join(fields[1:], " "))
+			for _, name := range []string{"form-action", "base-uri"} {
+				var found []string
+				for _, directive := range strings.Split(policy, ";") {
+					if fields := strings.Fields(directive); len(fields) > 0 && fields[0] == name {
+						found = append(found, strings.Join(fields[1:], " "))
+					}
 				}
-			}
-			if !slices.Equal(found, []string{"'self'"}) {
-				t.Errorf("GET %s: form-action = %q, want only 'self'; policy: %s", tc.path, found, policy)
+				if !slices.Equal(found, []string{"'self'"}) {
+					t.Errorf("GET %s: %s = %q, want only 'self'; policy: %s", tc.path, name, found, policy)
+				}
 			}
 		})
 	}
