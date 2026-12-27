@@ -28,7 +28,7 @@ const name = (r: Rule): string => `${r.file} ${r.selector}`;
 /** Drawn things, not boxes: strips, switches and scrollbars, plus the house tick and the names whose shape the user picks. */
 const OWN_CORNER = [
     /track|about-meter|scrollbar-thumb|::after$|::before$/,
-    /\.head__bar|\.bar$|\.beats i|\.legend i|\.slider$|\.toggle-slider|__switch input|\.modal-switch input/,
+    /\.head__bar|\.bar$|\.beats i|\.legend i|\.slider$|__switch input|\.modal-switch input/,
     /\.look-pre i|\.look-cell/,
     /\.csec|\.ztr|\.lgw i|\.cdbar|\.hb i|\.pb( i)?$|\.rb( i)?$|\.lbar( i)?$|\.rng > u|\.runs i|\.tip \.k|\.cell i$|ServiceWidget\.ts \.sw$/,
     /\.bookmark-grid__label$|\.widget-title$|^BookmarkGrid\.css \.section-title$/,

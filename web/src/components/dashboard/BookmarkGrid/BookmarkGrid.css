@@ -594,49 +594,6 @@
     background-color: var(--warning-color);
 }
 
-/* Action Buttons (Edit Mode) */
-.bookmark-actions {
-    position: absolute;
-    top: 4px;
-    inset-inline-end: 4px;
-    display: flex;
-    gap: 4px;
-    z-index: 999;
-    /* Above everything else in the card */
-    pointer-events: auto;
-}
-
-.action-btn {
-    background: var(--surface-solid);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    width: 28px;
-    height: 28px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    color: var(--text-dim);
-    transition: all 0.2s var(--ease-standard);
-    padding: 0;
-    pointer-events: auto;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.action-btn:hover {
-    background: var(--surface-solid);
-    color: var(--accent);
-    border-color: rgba(var(--accent-rgb), 0.5);
-    transform: scale(1.1);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-}
-
-.action-btn svg {
-    width: 14px;
-    height: 14px;
-    stroke-width: 2.5px;
-}
-
 /* Edit Mode Styles */
 :host(.edit-mode) .bookmark-grid__card,
 :host(.edit-mode) .bookmark-grid__section {

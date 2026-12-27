@@ -165,18 +165,6 @@
     background: rgba(var(--accent-rgb), 0.15);
 }
 
-.icon-picker__badge {
-    position: absolute;
-    top: -4px;
-    inset-inline-end: -4px;
-    font-size: 7px;
-    font-weight: 700;
-    padding: 1px 3px;
-    border-radius: var(--radius-pill);
-    color: #fff;
-    z-index: 2;
-}
-
 .icon-picker__item img {
     filter: var(--icon-halo);
     width: 100%;

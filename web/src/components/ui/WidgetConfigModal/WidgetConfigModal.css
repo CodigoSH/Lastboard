@@ -493,57 +493,6 @@ dialog[open] {
     }
 }
 
-/* Toggle switch pill */
-.toggle-switch {
-    position: relative;
-    display: inline-block;
-    width: 40px;
-    height: 22px;
-    flex-shrink: 0;
-    cursor: pointer;
-}
-
-.toggle-switch input {
-    opacity: 0;
-    width: 0;
-    height: 0;
-    position: absolute;
-}
-
-.toggle-slider {
-    position: absolute;
-    inset: 0;
-    background: var(--input-border);
-    border-radius: 99px;
-    transition: background 0.25s ease;
-}
-
-.toggle-slider::before {
-    content: '';
-    position: absolute;
-    inset-inline-start: 3px;
-    top: 3px;
-    width: 16px;
-    height: 16px;
-    background: white;
-    border-radius: 50%;
-    transition: transform 0.25s var(--ease-standard);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
-}
-
-.toggle-switch input:checked+.toggle-slider {
-    background: var(--accent);
-}
-
-.toggle-switch input:checked+.toggle-slider::before {
-    transform: translateX(calc(var(--rtl-flip, 1) * 18px));
-}
-
-.toggle-switch input:disabled+.toggle-slider {
-    opacity: 0.45;
-    cursor: not-allowed;
-}
-
 /* --- Docker Host Management --- */
 
 /* Hosts stack up like anything else in this dialog: past a few, the list

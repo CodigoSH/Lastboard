@@ -97,8 +97,6 @@ export class MarkdownWidget extends HTMLElement {
                     flex-direction: column;
                     height: 100%;
                     width: 100%;
-                    background: var(--lb-bg-card);
-                    color: var(--lb-text-main);
                     border-radius: var(--radius);
                     overflow: hidden;
                     position: relative;

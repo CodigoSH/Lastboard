@@ -15,19 +15,6 @@ export interface NotepadWidgetContent extends BaseWidgetContent {
     text: string;
 }
 
-export interface ClockWidgetContent extends BaseWidgetContent {
-    widgetId: 'clock';
-    timezone?: string;
-    use12h?: boolean;
-    showDate?: boolean;
-    showSeconds?: boolean;
-}
-
-export interface TelemetryWidgetContent extends BaseWidgetContent {
-    widgetId: 'telemetry';
-    updateInterval?: number;
-}
-
 export interface MarkdownWidgetContent extends BaseWidgetContent {
     widgetId: 'markdown';
     text: string;

@@ -15,8 +15,6 @@ import { i18n } from '../../../services/i18n';
 
 export type ItemKind = 'bookmark' | 'section';
 
-export const isItemKind = (value: unknown): value is ItemKind => value === 'bookmark' || value === 'section';
-
 /** The height of the strip under a section for what leaves it, without its margin. */
 const STRIP = 56;
 

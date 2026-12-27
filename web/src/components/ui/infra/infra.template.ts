@@ -197,9 +197,6 @@ export const kvHtml = (rows: [string, string][]): string => rows.map(([k, v]) =>
 /** A technical word — an address, an image, an id — in its own face, and always left to right. */
 export const techHtml = (v: string): string => `<span class="tech" dir="ltr">${e(v)}</span>`;
 
-export const emptyHtml = (title: string, hint = ''): string =>
-    `<div class="empty"><b>${e(title)}</b>${hint ? e(hint) : ''}</div>`;
-
 export const errorHtml = (message: string): string =>
     `<div class="err" role="alert">${icon('alert', 18)}<span>${e(message)}</span></div>`;
 

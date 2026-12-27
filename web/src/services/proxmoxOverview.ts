@@ -99,8 +99,6 @@ export function fleetTotals(hosts: PxHost[], linkOf: LinkOf): FleetTotals {
 
 // ── Attention ──────────────────────────────────────────────────────────────
 
-/** How hot a machine's CPU, a node's memory or a store's fill may get before it is listed. */
-export const CPU_ATTENTION = 90;
 /** A node's memory is worth a look from here, and is red from RED_ATTENTION: the point where its bar turns red. */
 export const MEM_ATTENTION = 85;
 export const RED_ATTENTION = 90;
