@@ -54,7 +54,8 @@ they would be on a public service.
   remembered far longer than a password mistyped at the sign-in page. The authenticator secret
   is kept in the database like every other secret (and travels in the backup); recovery codes are
   kept only as hashes. A member who loses the phone and the codes is helped by the administrator;
-  the administrator's own way back is `lastboard 2fa reset <username>` on the machine itself. A forgotten password has the same way
+  the administrator's own way back is `lastboard 2fa reset <username>` on the machine itself.
+  Turning it on closes the account's other sessions. A forgotten password has the same way
   back, `lastboard password reset <username>`, which asks for the new password on the terminal and ends the account's sessions.
 - **Passkeys** (optional, per account) sign in without a password: the device asks for its
   fingerprint, face or screen lock and signs a one-time challenge (WebAuthn; ES256 and Ed25519
@@ -154,6 +155,7 @@ connect-src 'self' wss: ws: https://cdn.jsdelivr.net
             https://*.open-meteo.com;
 font-src    'self';
 object-src  'none';
+base-uri    'self';
 form-action 'self';
 frame-ancestors 'self'
 ```
@@ -163,7 +165,8 @@ Three details worth knowing:
 - **`script-src` carries a fresh nonce on every request** and does *not* allow
   `'unsafe-inline'`. Markup injected into the page cannot execute as script.
 - **`form-action` is named because `default-src` does not cover it.** A form can only be
-  sent to the instance itself.
+  sent to the instance itself. `base-uri` is named for the same reason: markup injected into the
+  page cannot point its relative addresses at another server.
 - **`style-src` keeps `'unsafe-inline'` on purpose, and that is measured, not assumed.** The
   interface sets inline `style` attributes for everything it computes at runtime — a tooltip's
   position, a bar's width, a tile being dragged. Removing it on a real instance produced **922
@@ -192,18 +195,28 @@ See [Headers](headers.md) for HSTS in detail.
 - **Waiting has a ceiling too**: a client has 5 seconds to send the headers of a request and
   2 minutes to send the whole of its body, with or without a session, and a connection nobody is
   using is closed after 3 minutes. Restoring a backup and importing a file get 15 minutes for the
-  upload, once the server knows who is asking. The telemetry WebSocket stays open, and an answer
-  that takes long, such as an update reporting its steps, is not cut.
+  upload, once the server knows who is asking. A client that asks for something and stops reading
+  the answer is cut off after 30 seconds without taking any more of it; one that reads slowly gets
+  it whole. The telemetry WebSocket stays open, and an answer that takes long, such as an update
+  reporting its steps, is not cut.
+- **What one account can pile up is bounded**: 500 items on its boards unless `MAX_ITEMS_PER_USER`
+  says otherwise, 128 MiB of new icons a day, and 50 telemetry connections at once, one for each
+  page it has open.
 - **`TRUST_PROXY`**: Lastboard ignores `X-Forwarded-For` unless you say a proxy is in front. A
   proxy *appends* to that header rather than replacing it, so Lastboard reads the entry **your**
   proxy added — the rightmost — and not the one the caller sent. Reading the left-hand entry
   would let anyone pick their own identity and shake off the login lockout with a rotating
   header. With more than one proxy in the chain, set `TRUST_PROXY_HOPS`; if the count is higher
   than the real chain, Lastboard falls back to the connecting address, which is the safe
-  failure.
+  failure. With it on, **Lastboard's port must be reachable only through the proxy**: whoever
+  connects to it directly writes the header themselves. See
+  [Configuration](../getting-started/configuration.md#trust_proxy).
 
 ## Data at rest and in flight
 
+- **The database is not readable by the other accounts of the machine.** A new one is created for
+  the user Lastboard runs as and nobody else. On one from an earlier version, access for everybody
+  is taken away when the server starts, and a group you gave access to keeps it.
 - **Everything lives in one SQLite file.** Foreign keys and a busy timeout are set in the
   connection string itself rather than with a one-off statement, so they apply to every
   connection in the pool and cascading deletes really cascade.
@@ -302,13 +315,15 @@ See [Configuration](../getting-started/configuration.md#puid--pgid-running-unpri
 
 `DEMO_ONLY=true` turns the instance into a frontend-only demo: no authentication and no
 persistence. It is not a way to run a read-only instance for real data — there is no data.
+The server answers with the demo page, its files and `/api/health`, and with nothing else: there
+is no setup page and no API, so nobody can create an account on it.
 
 ## Update Delivery
 
 The web installer and in-app update mechanism communicate directly with our self-hosted Forgejo instance (`git.codigosh.com`). There are no intermediaries or third-party services involved in the update path.
 
 - **No Tracking:** An update check carries no account, user identifier or telemetry — it asks the release list and nothing more. The forge sees the request the way any web server does, and nothing about your Lastboard is sent with it.
-- **No Modification:** Release metadata and binaries are fetched directly from the official `CodigoSH/Lastboard` repository. Nothing is modified in transit.
+- **No Modification:** Release metadata and binaries are fetched directly from the official `CodigoSH/Lastboard` repository. Nothing is modified in transit. The download is only made over `https`, and a redirect off it is refused.
 - **Checksum Verification:** Every binary is verified against the line of the `checksums.txt` published with each release that **names that archive**, so one platform's archive cannot pass for another's. Mismatches abort the installation immediately. A download over the size limit is refused rather than cut short, each update works in a directory of its own, and only one runs at a time.
 - **Signature Verification:** When release signing is enabled, `checksums.txt` is signed with an Ed25519 key whose public half is embedded in the binary. A missing or invalid signature aborts the update — a tampered mirror cannot strip the signature to fall back to a weaker check. See [Release Signing](release-signing.md).
 

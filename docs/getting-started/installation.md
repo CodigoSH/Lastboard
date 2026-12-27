@@ -168,7 +168,7 @@ server the same way the browser tab does.
 
 ## Reverse Proxy Setup
 
-If people reach Lastboard through a reverse proxy **or a tunnel** — Nginx, Nginx Proxy Manager, Caddy, Traefik, Pangolin, Cloudflare Tunnel — set `TRUST_PROXY=true`, and `TRUST_PROXY_HOPS` if a request passes through more than one. A tunnel counts: what reaches Lastboard is its connector, not the visitor. Without it every visitor gets the proxy's address, in the list of sessions and in the sign-in limits, and **Settings → About** says so to the administrator. The native installer asks this question; see [Configuration → TRUST_PROXY](configuration.md#trust_proxy).
+If people reach Lastboard through a reverse proxy **or a tunnel** — Nginx, Nginx Proxy Manager, Caddy, Traefik, Pangolin, Cloudflare Tunnel — set `TRUST_PROXY=true`, and `TRUST_PROXY_HOPS` if a request passes through more than one. A tunnel counts: what reaches Lastboard is its connector, not the visitor. Without it every visitor gets the proxy's address, in the list of sessions and in the sign-in limits, and **Settings → About** says so to the administrator. With it on, let nothing but the proxy reach the port of Lastboard. The native installer asks this question; see [Configuration → TRUST_PROXY](configuration.md#trust_proxy).
 
 The proxy also has to pass **WebSocket** upgrades: the telemetry widget and the live status updates use one.
 

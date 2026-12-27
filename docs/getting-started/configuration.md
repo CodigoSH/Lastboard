@@ -106,6 +106,8 @@ TRUST_PROXY=true
 
 > **Warning:** Without this flag enabled behind a proxy, all users will share the same IP for rate limiting and login lockout purposes, which may cause false 429 errors, and every session in **My Profile → Active sessions** shows the proxy's address. **Do not enable this flag** if Lastboard is exposed directly to the internet.
 
+> **With the flag on, let only the proxy reach Lastboard's port.** Whoever connects to the port without going through the proxy can write any address in the header, a different one each time, and so is never locked out for guessing passwords. If the proxy is on the same machine, publish the port on that machine only (`127.0.0.1:8080:8080` in the compose file); if both are containers, put them on one network and publish no port; otherwise, allow the port only from the proxy's address in the firewall.
+
 The native installer asks about it in plain words — *Behind a reverse proxy or a tunnel?* — and then how many a request passes through; running it again to update keeps what you answered before.
 
 **Changing it on a native installation** takes one line in the service file and a restart: see [Changing a setting on a native installation](#changing-a-setting-on-a-native-installation). On Docker, Podman or an OCI image it is an environment variable of the container, which is recreated to apply it.
