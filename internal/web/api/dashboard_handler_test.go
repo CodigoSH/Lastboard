@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"git.codigosh.com/CodigoSH/Lastboard/internal/platform/database"
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/api"
@@ -797,5 +798,77 @@ func TestAnItemThatNamesNoBoardGoesOnOne(t *testing.T) {
 		if err := db.QueryRow("SELECT dashboard_id FROM items ORDER BY id DESC LIMIT 1").Scan(&on); err != nil || int(on.Int64) != tc.want {
 			t.Errorf("%s: on board %v (%v), want %d", name, on, err, tc.want)
 		}
+	}
+}
+
+// Another tab may have moved a section to another board. What is put in it goes
+// where the section is, and a section takes what is in it wherever it is sent:
+// left on the other board nothing drew it, and deleting that board deleted it.
+func TestWhatIsInASectionIsOnTheSectionsBoard(t *testing.T) {
+	server, db, cleanup := setupDashServer(t)
+	defer cleanup()
+	createUser(t, db.DB, "ana", "correcthorse", "admin")
+	cookie := loginAndGetCookie(t, server, "ana", "correcthorse")
+	if _, err := db.Exec(`INSERT INTO dashboards (id, user_id, name, position) VALUES (11, 1, 'a', 0), (12, 1, 'b', 1);
+		INSERT INTO items (id, user_id, dashboard_id, type, x, y, w, h, content) VALUES
+			(1, 1, 12, 'section', 1, 1, 4, 4, '{}'), (2, 1, 11, 'bookmark', 1, 1, 1, 1, '{}')`); err != nil {
+		t.Fatal(err)
+	}
+	send := func(method, path, body string) {
+		t.Helper()
+		req, _ := http.NewRequest(method, server.URL+path, strings.NewReader(body))
+		req.AddCookie(cookie)
+		req.AddCookie(&http.Cookie{Name: "csrf_token", Value: "test-csrf-token"})
+		req.Header.Set("X-CSRF-Token", "test-csrf-token")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("%s %s: %d", method, path, resp.StatusCode)
+		}
+	}
+	same := func(when string, board int) {
+		t.Helper()
+		var in, there int
+		if err := db.QueryRow(`SELECT COUNT(*), COALESCE(SUM(dashboard_id = ?), 0) FROM items WHERE id = 1 OR parent_id = 1`, board).Scan(&in, &there); err != nil {
+			t.Fatal(err)
+		}
+		if in < 2 || in != there {
+			t.Errorf("%s: %d of %d on board %d", when, there, in, board)
+		}
+	}
+	send("PATCH", "/api/dashboard/item/2", `{"parent_id":1,"x":1,"y":1}`)
+	same("put in the section", 12)
+	send("POST", "/api/dashboard/item", `{"type":"bookmark","x":2,"y":1,"w":1,"h":1,"parent_id":1,"dashboard_id":11,"url":"https://example.com","content":"{\"label\":\"T\"}"}`)
+	same("made in the section", 12)
+	send("PATCH", "/api/dashboard/item/1", `{"dashboard_id":11}`)
+	same("the section sent to another board", 11)
+	send("PATCH", "/api/dashboard/item/2", `{"dashboard_id":12,"clear_parent":true}`)
+	var board int
+	if err := db.QueryRow(`SELECT dashboard_id FROM items WHERE id = 2`).Scan(&board); err != nil || board != 12 {
+		t.Errorf("taken out of the section it is on board %d (%v), want 12", board, err)
+	}
+}
+
+func TestANewItemAnswersWithTheDateItWasMade(t *testing.T) {
+	server, db, cleanup := setupDashServer(t)
+	defer cleanup()
+	createUser(t, db.DB, "ana", "correcthorse", "admin")
+	req, _ := http.NewRequest("POST", server.URL+"/api/dashboard/item", strings.NewReader(`{"type":"bookmark","x":2,"y":1,"w":1,"h":1,"url":"https://example.com","content":"{\"label\":\"T\"}"}`))
+	req.AddCookie(loginAndGetCookie(t, server, "ana", "correcthorse"))
+	req.AddCookie(&http.Cookie{Name: "csrf_token", Value: "test-csrf-token"})
+	req.Header.Set("X-CSRF-Token", "test-csrf-token")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var got struct {
+		CreatedAt time.Time `json:"created_at"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&got); err != nil || time.Since(got.CreatedAt).Abs() > time.Minute {
+		t.Errorf("made at %v (%v), want now", got.CreatedAt, err)
 	}
 }

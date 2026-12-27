@@ -231,14 +231,16 @@ func (h *DashboardHandler) CreateItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// An item that names no board goes on its section's, or on the default one.
-	// Stored without a board it counted towards the limit and no page drew it.
-	// An account with no board yet keeps it so until it is given its first.
-	if item.DashboardID == nil {
+	// An item in a section goes on the section's board, whatever board it names:
+	// another tab may have moved the section since this one drew it. One that
+	// names no board goes on the default one. Stored without a board it counted
+	// towards the limit and no page drew it. An account with no board yet keeps
+	// it so until it is given its first.
+	if item.DashboardID == nil || item.ParentID != nil {
 		if err := tx.QueryRowContext(r.Context(), `SELECT COALESCE(
-				(SELECT dashboard_id FROM items WHERE id = ? AND user_id = ?),
+				(SELECT dashboard_id FROM items WHERE id = ? AND user_id = ?), ?,
 				(SELECT id FROM dashboards WHERE user_id = ? AND is_default = 1))`,
-			item.ParentID, userID, userID).Scan(&item.DashboardID); err != nil {
+			item.ParentID, userID, item.DashboardID, userID).Scan(&item.DashboardID); err != nil {
 			http.Error(w, "general.db_error", http.StatusInternalServerError)
 			return
 		}
@@ -448,6 +450,13 @@ func (h *DashboardHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if rows > 0 {
+		if input.ParentID != nil || input.DashboardID != nil {
+			if err := keepSectionTogether(tx, id, userID); err != nil {
+				slog.Error("UpdateItem: keeping a section on one board failed", "error", err)
+				http.Error(w, "general.db_error", http.StatusInternalServerError)
+				return
+			}
+		}
 		if err := storeMovedSecrets(tx, id, moved, movedFrom); err != nil {
 			slog.Error("Moving widget credentials failed in UpdateItem", "error", err)
 			http.Error(w, "general.db_error", http.StatusInternalServerError)
@@ -513,6 +522,26 @@ func contentGuard(expected map[string]*string) (string, []interface{}, error) {
 	return clause.String(), args, nil
 }
 
+// keepSectionTogether puts an item on the board of the section it is in, if it is
+// in one, and everything inside it (any depth) on its own. What is on another
+// board than its section is drawn on neither, and goes when that board is deleted.
+func keepSectionTogether(tx *sql.Tx, id, userID int) error {
+	if _, err := tx.Exec(`UPDATE items SET dashboard_id = p.dashboard_id FROM items p
+		WHERE items.id = ? AND items.user_id = ? AND p.id = items.parent_id`, id, userID); err != nil {
+		return err
+	}
+	_, err := tx.Exec(
+		`WITH RECURSIVE sub(id) AS (
+			SELECT id FROM items WHERE parent_id=? AND user_id=?
+			UNION
+			SELECT i.id FROM items i JOIN sub ON i.parent_id = sub.id WHERE i.user_id=?
+		)
+		UPDATE items SET dashboard_id=(SELECT dashboard_id FROM items WHERE id=?)
+		 WHERE id IN (SELECT id FROM sub) AND user_id=?`,
+		id, userID, userID, id, userID)
+	return err
+}
+
 // MoveItem relocates an item to another dashboard, taking its whole subtree
 // with it (so a moved section carries its children). Everything happens in one
 // transaction: the item gets the new dashboard_id + auto-placed x/y and is
@@ -576,16 +605,7 @@ func (h *DashboardHandler) MoveItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Reassign the whole subtree (any depth) to the target dashboard.
-	if _, err := tx.Exec(
-		`WITH RECURSIVE sub(id) AS (
-			SELECT id FROM items WHERE parent_id=? AND user_id=?
-			UNION
-			SELECT i.id FROM items i JOIN sub ON i.parent_id = sub.id WHERE i.user_id=?
-		)
-		UPDATE items SET dashboard_id=? WHERE id IN (SELECT id FROM sub) AND user_id=?`,
-		id, userID, userID, input.DashboardID, userID,
-	); err != nil {
+	if err := keepSectionTogether(tx, id, userID); err != nil {
 		slog.Error("MoveItem: reassign subtree failed", "error", err)
 		http.Error(w, "general.db_error", http.StatusInternalServerError)
 		return
