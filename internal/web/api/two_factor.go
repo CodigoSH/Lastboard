@@ -461,6 +461,12 @@ func (h *TwoFactorHandler) Enable(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "general.db_error", http.StatusInternalServerError)
 		return
 	}
+	// Whoever was already in with the password alone does not stay in. The second
+	// step is on either way, and its codes are shown only now, so a failure here
+	// is not one of the request.
+	if err := middleware.RevokeOtherSessions(r.Context(), h.DB, userID, middleware.GetSessionIDFromContext(r)); err != nil {
+		slog.Error("Two-step sign-in is on, but the other sessions could not be closed", "user_id", userID, "error", err)
+	}
 	writeJSON(w, map[string]any{"recovery_codes": codes})
 }
 

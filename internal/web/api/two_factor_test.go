@@ -408,3 +408,19 @@ func TestTheSecondStepTravelsInTheBackup(t *testing.T) {
 		t.Errorf("the app's code after restoring = %d, want a session", code)
 	}
 }
+
+// Somebody already in with a stolen password alone does not stay in once the
+// owner asks for a second step.
+func TestTurningTwoStepOnClosesTheOtherSessions(t *testing.T) {
+	server, db := setupTwoFactorServer(t)
+	createUser(t, db.DB, "ana", "anapass123", "user")
+	other := doLogin(t, server.URL, "ana", "anapass123")
+	own := doLogin(t, server.URL, "ana", "anapass123")
+	turnOn(t, own, server.URL)
+	if code, _ := send(t, other, "GET", server.URL+"/api/me", ""); code != http.StatusUnauthorized {
+		t.Errorf("the other session = %d, want 401", code)
+	}
+	if code, body := send(t, own, "GET", server.URL+"/api/me", ""); code != http.StatusOK {
+		t.Errorf("the session that turned it on = %d %s, want it still open", code, body)
+	}
+}
