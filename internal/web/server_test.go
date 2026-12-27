@@ -173,6 +173,42 @@ func TestDemoPageRendersCompletely(t *testing.T) {
 	}
 }
 
+// A demo has no account, and whoever asks for the first one becomes the
+// administrator of the server it runs on. So it serves its page and nothing else.
+func TestADemoCannotBeSetUpNorItsAPICalled(t *testing.T) {
+	t.Setenv("DEMO_ONLY", "true")
+	server := newTestServer(t, false)
+	call := func(method, path, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		server.ServeHTTP(rec, req)
+		return rec
+	}
+
+	for _, route := range []string{"POST /api/setup", "POST /api/login", "GET /api/users", "GET /api/dashboard",
+		"POST /api/system/restore", "GET /api/auth/methods", "GET /api/no-such-thing"} {
+		method, path, _ := strings.Cut(route, " ")
+		if rec := call(method, path, `{"username":"mallory","password":"a-long-password"}`); rec.Code != http.StatusNotFound {
+			t.Errorf("%s in a demo = %d, want 404", route, rec.Code)
+		}
+	}
+	for _, page := range []string{"/", "/setup", "/login"} {
+		if rec := call(http.MethodGet, page, ""); rec.Code != http.StatusFound || rec.Header().Get("Location") != "/demo" {
+			t.Errorf("GET %s in a demo = %d to %q, want it sent to /demo", page, rec.Code, rec.Header().Get("Location"))
+		}
+	}
+	for _, path := range []string{"/demo", "/api/health", "/manifest.json"} {
+		if rec := call(http.MethodGet, path, ""); rec.Code != http.StatusOK {
+			t.Errorf("GET %s in a demo = %d, want 200", path, rec.Code)
+		}
+	}
+	var accounts int
+	if err := server.DB.QueryRow("SELECT COUNT(*) FROM users").Scan(&accounts); err != nil || accounts != 0 {
+		t.Errorf("the demo has %d accounts (%v), want none", accounts, err)
+	}
+}
+
 // Every field index.html asks for has to exist on the value it is rendered
 // with, in both of its shapes. Adding a `{{.Whatever}}` to the template without
 // a field to match it takes the page down at request time and at no other

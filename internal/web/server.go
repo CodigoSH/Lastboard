@@ -208,6 +208,10 @@ func (s *Server) routes() {
 					return
 				}
 			}
+			if strings.HasPrefix(path, "/api/") {
+				http.Error(w, "error.not_found", http.StatusNotFound)
+				return
+			}
 			http.Redirect(w, r, "/demo", http.StatusFound)
 			return
 		}
@@ -259,6 +263,24 @@ func (s *Server) routes() {
 		w.Write([]byte(`{"status":"ok"}`))
 	})
 
+	// Demo Route — only available when DEMO_ONLY=true.
+	// In normal production installs this returns 404 so the route is invisible.
+	s.Router.HandleFunc("/demo", func(w http.ResponseWriter, r *http.Request) {
+		if os.Getenv("DEMO_ONLY") != "true" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
+		s.serveIndexDemo(w, r)
+	})
+
+	// A demo is the page and nothing behind it, so nothing below is there to be
+	// called. The first-run setup above all: a demo has no account, so whoever
+	// asked for one first became the administrator of the server it runs on.
+	if os.Getenv("DEMO_ONLY") == "true" {
+		return
+	}
+
 	// Public Routes requiring explicit handlers to bypass 'protect' wrapper if needed?
 	// The previous logic used specific handlers.
 	// We need to keep the explicit handlers from strict server.go but updated for FS.
@@ -269,12 +291,6 @@ func (s *Server) routes() {
 		w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 		w.Header().Set("Pragma", "no-cache")
 		w.Header().Set("Expires", "0")
-
-		// Demo-Only mode: skip login entirely
-		if os.Getenv("DEMO_ONLY") == "true" {
-			http.Redirect(w, r, "/demo", http.StatusFound)
-			return
-		}
 
 		// Check if setup is needed (Clean Install)
 		var exists bool
@@ -444,17 +460,6 @@ func (s *Server) routes() {
 	s.Router.Handle("POST /api/users", protect(need(access.Admin, userHandler.CreateUser)))
 	s.Router.Handle("PUT /api/users", protect(need(access.Admin, userHandler.UpdateUser)))
 	s.Router.Handle("POST /api/users/delete", protect(need(access.Admin, userHandler.DeleteUser)))
-
-	// Demo Route — only available when DEMO_ONLY=true.
-	// In normal production installs this returns 404 so the route is invisible.
-	s.Router.HandleFunc("/demo", func(w http.ResponseWriter, r *http.Request) {
-		if os.Getenv("DEMO_ONLY") != "true" {
-			http.NotFound(w, r)
-			return
-		}
-		w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-		s.serveIndexDemo(w, r)
-	})
 
 	// Setup Page (Secured)
 	s.Router.HandleFunc("/setup", func(w http.ResponseWriter, r *http.Request) {
