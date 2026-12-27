@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"git.codigosh.com/CodigoSH/Lastboard/internal/core/access"
 	"net/http"
 	"net/http/httptest"
@@ -490,5 +491,58 @@ func TestStoppingWaitsForTheAlertsOnTheirWay(t *testing.T) {
 	sched.Run(ctx)
 	if !done.Load() {
 		t.Error("Run returned while an alert was still on its way")
+	}
+}
+
+// Stopping the server in the middle of a round wrote down every service still
+// being checked as down, and told of it.
+func TestStoppingInTheMiddleOfARoundRecordsNoOutage(t *testing.T) {
+	db, _ := setupTestDB(t)
+	m := NewMonitorScheduler(db)
+	owner := ownerOf(t, m.store, seedItem(t, m.store))
+	var asked atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked.Add(1)
+		select {
+		case <-r.Context().Done():
+		case <-time.After(5 * time.Second):
+		}
+	}))
+	defer srv.Close()
+	var items []MonitoredItem
+	for i := range 12 {
+		id := monitored(t, m.store, owner, fmt.Sprintf("s%d", i))
+		items = append(items, MonitoredItem{ID: id, UserID: owner, URL: srv.URL})
+	}
+	ctx, stop := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { m.probe(ctx, items, true); close(done) }()
+	for end := time.Now().Add(4 * time.Second); asked.Load() < monitorMaxConcurrency; time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("the round did not begin")
+		}
+	}
+	stop()
+	select {
+	case <-done:
+	case <-time.After(4 * time.Second):
+		t.Fatal("the round went on after the server stopped")
+	}
+	var n int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM monitor_checks`).Scan(&n); err != nil || n != 0 {
+		t.Errorf("%d checks written down (%v), want none", n, err)
+	}
+}
+
+// The interval an account may ask for has a maximum.
+func TestTheIntervalHasAMaximum(t *testing.T) {
+	db, _ := setupTestDB(t)
+	m := NewMonitorScheduler(db)
+	owner := ownerOf(t, m.store, seedItem(t, m.store))
+	if err := NewUserSettings(db).Set(owner, keyMonInterval, "99999999"); err != nil {
+		t.Fatal(err)
+	}
+	if got := m.intervalSec(owner); got != monitorMaxIntervalSec {
+		t.Errorf("interval = %d, want %d", got, monitorMaxIntervalSec)
 	}
 }

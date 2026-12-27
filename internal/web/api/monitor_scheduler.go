@@ -274,13 +274,23 @@ func (m *MonitorScheduler) probe(ctx context.Context, items []MonitoredItem, ale
 	}
 	var wg sync.WaitGroup
 	for _, it := range items {
+		select {
+		case sem <- struct{}{}:
+		case <-ctx.Done():
+			wg.Wait()
+			return
+		}
 		wg.Add(1)
-		sem <- struct{}{}
 		go func(it MonitoredItem) {
 			defer wg.Done()
 			defer func() { <-sem }()
 			var cert seenCert
 			up, latency, code, failure := probeCheck(ctx, it.URL, it.Check, &cert)
+			// A check cut short because the server is stopping says nothing of
+			// the service: it is not an outage to write down or to tell of.
+			if ctx.Err() != nil {
+				return
+			}
 			if err := m.store.Record(it.ID, up, latency, code, failure); err != nil {
 				slog.Error("monitor: recording check failed", "item", it.ID, "error", err)
 			}
