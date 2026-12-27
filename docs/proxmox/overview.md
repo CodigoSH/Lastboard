@@ -184,7 +184,7 @@ The **System log** tab, and a node's panel, show the last 200 lines of the node'
 
 ## Starting and stopping
 
-Lastboard offers exactly two actions, on machines only: **start** and **shut down** (the graceful one — the same thing the Proxmox console's *Shutdown* does). Both ask for confirmation first.
+Lastboard offers exactly three actions, on machines only: **start**, **shut down** and, from the widget, **restart** (both the graceful ones — what the Proxmox console calls *Shutdown* and *Reboot*). All three ask for confirmation first.
 
 **Nodes cannot be powered off or rebooted from Lastboard, deliberately.** A stopped container is one service; a stopped node is all of them, and that decision belongs at the console, not on a dashboard.
 

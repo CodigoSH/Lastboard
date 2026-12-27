@@ -39,7 +39,7 @@ Alternatively, run the frontend and backend watchers manually in two terminals:
 bun run build
 
 # Terminal 2: Run Go server
-go run ./cmd/lastboard/main.go
+go run ./cmd/lastboard
 ```
 The application will be available at `http://localhost:8080`.
 
@@ -111,7 +111,7 @@ The title is the summary the changelog is built from. Pass it as an argument, or
 ./scripts/release.sh beta "Summary" --dry-run
 ```
 
-Before anything is written, the script requires a clean tree on `main` that is level with the remote, and runs `gofmt`, `go vet`, `go test`, `bun test` and `bun run build`. If any of them fails it stops, so a broken tree can never reach a published tag. `--skip-checks` bypasses the preflight and is meant for emergencies.
+Before anything is written, the script requires a clean tree on `main` that is level with the remote, and runs `gofmt`, `go mod tidy -diff`, `go vet`, `staticcheck`, `go test` with the race detector (which needs a C compiler), `bun test`, `bun run build`, `govulncheck` and the type check. If any of them fails it stops, so a broken tree can never reach a published tag. `--skip-checks` bypasses the preflight and is meant for emergencies.
 
 If you write `RELEASE_NOTES_<tag>.md` before running the script, those notes are used as the release body instead of the generated list of commit subjects. The file is removed from the branch afterwards but lives on in the tag.
 

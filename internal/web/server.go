@@ -618,7 +618,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	// HSTS (HTTP Strict Transport Security)
 	// Only send over HTTPS to prevent MITM attacks
-	// max-age=31536000 (1 year), includeSubDomains, preload
+	// max-age=31536000 is one year, for this host alone: the others of the domain are not ours to decide for
 	if util.IsSecureRequest(r) {
 		w.Header().Set("Strict-Transport-Security", "max-age=31536000")
 	}

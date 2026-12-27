@@ -11,6 +11,23 @@ Lastboard can't write its SQLite file. This usually happens when running unprivi
 
 See [Configuration → PUID / PGID](../getting-started/configuration.md#puid--pgid-running-unprivileged).
 
+## Nobody can sign in, or it does not start: the disk is full
+
+Signing in writes to the database, so with no space left it fails with a general error for everybody, and Lastboard does not start again if it is restarted. The log says `database or disk is full`.
+
+Free some space on the disk that holds the data directory (`/var/lib/lastboard`, or the volume you mounted there) and restart. Nothing has to be repaired. Do not delete `lastboard.db-wal`: the latest changes may still be only there.
+
+## It does not start: "database disk image is malformed" or "file is not a database"
+
+The database file is damaged, usually by a disk that is failing or by a copy made while the server was running. Lastboard leaves the file as it found it.
+
+1. Stop Lastboard, and move `lastboard.db`, `lastboard.db-wal` and `lastboard.db-shm` out of the data directory to a folder of their own. Keep them.
+2. Put something good in their place:
+   - **A copy the installer made.** Native installations keep the three most recent ones beside the database, as `lastboard.db.backup-…`. [How to restore one](../getting-started/configuration.md#environment-variables).
+   - **A full backup.** Start Lastboard with no database, create an account, and restore the file in **Settings → Data**. See [Import, Export & Backup](../using/import-export.md#full-backup).
+
+With neither, the `sqlite3` program can often save most of a damaged file: `sqlite3 damaged.db .recover | sqlite3 lastboard.db`. The new file has to belong to the user Lastboard runs as.
+
 ## Too many "429 Too Many Requests" / login lockouts
 
 Behind a reverse proxy without `TRUST_PROXY`, every visitor appears to come from the proxy's IP, so they share one rate-limit and lockout bucket.
