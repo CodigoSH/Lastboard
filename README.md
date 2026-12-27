@@ -67,6 +67,7 @@ It is **one static Go binary** and **one SQLite file**. No database server, no R
 - **Bookmarks** with an icon, a label you can place above, below, inside or hide entirely, and an optional **status dot** in any corner that says whether the service is answering: checked automatically, over HTTP only or by its port, with the HTTP codes you count as up.
 - **Sections** — containers that group bookmarks under a title. Drop tiles inside and they travel together; move the section to another dashboard and its contents follow. Delete a section and what is inside goes with it — or turn on **Only the section** in the confirmation to keep the contents on the board, where they are.
 - **Multiple independent dashboards per user**, each with its own layout and items, switched from the top bar, reorderable by drag, with one marked as the one that opens first.
+- **Share a dashboard, read-only** — with the accounts you choose, deciding bookmark by bookmark and widget by widget what each person sees. What is hidden never leaves the server.
 - **Move items between dashboards** — one at a time from a tile's menu, or many at once with the selection mode. Arrivals are auto-placed and briefly highlighted so you can see where they landed.
 - **Live search** filters the board by label as you type, accents or not: `cafe` finds *Café*.
 - **A mobile layout with an order of its own** — which bookmarks appear on a phone, and in what sequence, is set independently of the desktop grid from a bottom sheet that only commits when you save.

@@ -378,8 +378,24 @@ const SHOTS: Shot[] = [
               if (!manage) throw new Error('the switcher has no manage button');
               manage.click();
               for (let i = 0; i < 25 && !document.querySelector('dashboard-manager-modal')?.shadowRoot?.querySelector('.sheet'); i++) await sleep(200);
+              // A clipped capture loses the blur the window puts behind it.
+              document.querySelector('bookmark-grid').style.filter = 'blur(24px)';
               await sleep(600);`,
         clip: `document.querySelector('dashboard-manager-modal').shadowRoot.querySelector('.sheet')`,
+    },
+    {
+        // Sharing the board with somebody: one bookmark hidden, two widgets with data given and the rest waiting.
+        name: 'm-share', w: 1600, h: 1000, wait: 3000,
+        act: `const csrf = document.cookie.match(/csrf_token=([^;]+)/)[1];
+              const call = (path, init) => fetch('/api/dashboards' + path, { ...init, headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf } }).then(r => r.json());
+              const board = (await call('')).find(d => d.is_default).id;
+              const items = await fetch('/api/dashboard?dashboard_id=' + board).then(r => r.json());
+              const of = (i) => typeof i.content === 'string' ? JSON.parse(i.content) : i.content;
+              const seen = Object.fromEntries(items.filter(i => i.type === 'widget').map(i => [i.id, !['docker', 'proxmox', 'api', 'service'].includes(of(i).widgetId)]));
+              seen[items.find(i => of(i).label === 'Portainer' || i.type === 'bookmark').id] = false;
+              const ana = (await call('/' + board + '/shares')).find(p => p.name === 'ana').id;
+              await call('/' + board + '/shares', { method: 'PUT', body: JSON.stringify({ people: [{ id: ana, active: true, items: seen }] }) });
+              document.querySelector('share-page').open({ sel: String(board) });`,
     },
 
     // ── The three pages that watch your infrastructure ──────────────────
@@ -1146,7 +1162,7 @@ async function seedLiveData(dbPath: string, token: string, csrf: string) {
     // the orphans, and two more give the switcher something to switch between.
     db.run(`INSERT INTO dashboards (user_id, name, position, is_default) VALUES (1, 'Main dashboard', 0, 1)`);
     const main = db.query(`SELECT id FROM dashboards WHERE is_default = 1`).get() as { id: number };
-    db.run(`UPDATE items SET dashboard_id = ? WHERE dashboard_id IS NULL`, [main.id]);
+    db.run(`UPDATE items SET dashboard_id = ? WHERE dashboard_id IS NULL AND user_id = 1`, [main.id]);
     for (const [i, name] of ['Media', 'Infrastructure'].entries()) {
         db.run(`INSERT INTO dashboards (user_id, name, position, is_default) VALUES (1, ?, ?, 0)`, [name, i + 1]);
     }

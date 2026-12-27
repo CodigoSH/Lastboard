@@ -43,6 +43,8 @@ The dashboard itself: a grid you arrange, and the tiles on it.
   and letters, and for widgets the way they are drawn. A look can be saved as a named style and reused.
 - **Multiple dashboards per user**, each with its own layout and items, switched from the top
   bar, reorderable, and with one marked as the one that opens first.
+- **Share a dashboard, read-only**, with the accounts you choose, deciding what each person sees of
+  it. What is hidden never leaves the server. See [Dashboards](using/dashboards.md#sharing-a-dashboard).
 - **Move items between dashboards** — one at a time from a tile's menu, or many at once with
   the selection mode in the top bar. Items are auto-placed on arrival and briefly highlighted
   so you can see where they landed.
