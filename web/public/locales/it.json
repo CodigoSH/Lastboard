@@ -1822,5 +1822,7 @@
   "monitorpage.still_down": "Ancora fermo",
   "monitorpage.by_hour": "A che ora",
   "monitorpage.back_to_summary": "Torna al riepilogo",
-  "auth.account_changed": "Un altro account ha effettuato l'accesso in questo browser."
+  "auth.account_changed": "Un altro account ha effettuato l'accesso in questo browser.",
+  "monitor.outages_error": "Impossibile caricare i disservizi.",
+  "attention.unknown": "Impossibile verificare"
 }

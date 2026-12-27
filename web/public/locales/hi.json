@@ -1822,5 +1822,7 @@
   "monitorpage.still_down": "अब भी बंद",
   "monitorpage.by_hour": "किस समय",
   "monitorpage.back_to_summary": "सारांश पर वापस",
-  "auth.account_changed": "इस ब्राउज़र में किसी दूसरे खाते ने साइन इन किया है।"
+  "auth.account_changed": "इस ब्राउज़र में किसी दूसरे खाते ने साइन इन किया है।",
+  "monitor.outages_error": "व्यवधान लोड नहीं हो सके।",
+  "attention.unknown": "जाँच नहीं हो सकी"
 }

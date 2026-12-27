@@ -10,7 +10,7 @@ import { ThemeService, asThemeChoice } from '../../../services/ThemeService';
 import { apiService } from '../../../services/apiService';
 import { importService } from '../../../services/importService';
 import { ImportTooLargeError } from '../../../services/importPlan';
-import { attentionRowHtml, beyondUpdate, heroButtonHtml, heroState, heroTextHtml, serverRowHtml, supportText, type AttentionItem, type ServerDetails } from './aboutPanel.template';
+import { attentionRowHtml, beyondUpdate, heroButtonHtml, heroState, heroTextHtml, serverRowHtml, supportText, type AttentionItem, type ListState, type ServerDetails } from './aboutPanel.template';
 import { aboutFmt, aboutT, accountTemplate, deviceName, hostPage, type SessionsView, type TwoFactorView, twoFactorIdle, type PasskeysView, passkeysIdle, themeTemplate, personalizationTemplate, columnsShare, MIN_COLUMNS, MAX_COLUMNS, usersTemplate, advancedTemplate, dataTemplate, monitoringTemplate, notificationsTemplate, proxmoxTemplate, dockerTemplate, aboutTemplate, ACCENTS, servicesIdle, type PxSettingsHost, type PxHostStatus, type DockerRowStatus, type ServicesView, type UserForm, type UserRow, type UsersStatus } from './SettingsContent.template';
 import { fetchMonitorOverview } from '../../../services/monitorOverview';
 import { askProxmox } from '../../../services/proxmoxApi';
@@ -988,15 +988,18 @@ class SettingsContent extends HTMLElement {
      * other optional cards: About still shows the product and its update.
      */
     private attention: AttentionItem[] = [];
+    private attentionState: ListState = 'loading';
     private details: ServerDetails | null = null;
 
     async fetchAbout() {
         if (!this.isAdministrator()) return;
         const [attention, details] = await Promise.all([
-            apiService.get<{ items: AttentionItem[] }>('/api/system/attention').then(r => r?.items ?? []).catch(() => [] as AttentionItem[]),
+            apiService.get<{ items: AttentionItem[] }>('/api/system/attention').then(r => r?.items ?? []).catch(() => null),
             apiService.get<ServerDetails>('/api/system/details').catch(() => null),
         ]);
-        this.attention = attention;
+        // What was read before stays when this time it could not be.
+        if (attention) this.attention = attention;
+        this.attentionState = attention ? 'read' : 'failed';
         this.details = details;
         if (this.getAttribute('section') === 'about') this.paintAbout();
     }
@@ -1018,7 +1021,7 @@ class SettingsContent extends HTMLElement {
         if (!needs || !server) return;
         const items = beyondUpdate(this.attentionNow(), this.updateInfo);
         const held = selectorOf(root.activeElement as HTMLElement | null);
-        needs.innerHTML = attentionRowHtml(items, aboutT, aboutFmt);
+        needs.innerHTML = attentionRowHtml(items, aboutT, aboutFmt, this.attentionState);
         server.innerHTML = serverRowHtml(this.details, aboutT, aboutFmt);
         if (held && !root.activeElement) root.querySelector<HTMLElement>(held)?.focus({ preventScroll: true });
     }
@@ -2216,7 +2219,7 @@ class SettingsContent extends HTMLElement {
                 return usersTemplate(this.users, user, this.usersStatus, this.userForm());
 
             case 'about':
-                return aboutTemplate(this.version, this.updateInfo, this.isAdministrator(), user.preferences?.beta_updates || false, this.isCheckingUpdates, this.attentionNow(), this.details, page);
+                return aboutTemplate(this.version, this.updateInfo, this.isAdministrator(), user.preferences?.beta_updates || false, this.isCheckingUpdates, this.attentionNow(), this.details, page, this.attentionState);
 
             default:
                 return `<div class="bento-card"><h3>${section}</h3><p class="settings-content__text-dim">${i18n.t('settings.default_module_desc')}</p></div>`;

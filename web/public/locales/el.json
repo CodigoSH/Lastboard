@@ -1822,5 +1822,7 @@
   "monitorpage.still_down": "Ακόμη εκτός λειτουργίας",
   "monitorpage.by_hour": "Τι ώρα",
   "monitorpage.back_to_summary": "Πίσω στη σύνοψη",
-  "auth.account_changed": "Ένας άλλος λογαριασμός συνδέθηκε σε αυτό το πρόγραμμα περιήγησης."
+  "auth.account_changed": "Ένας άλλος λογαριασμός συνδέθηκε σε αυτό το πρόγραμμα περιήγησης.",
+  "monitor.outages_error": "Δεν ήταν δυνατή η φόρτωση των διακοπών.",
+  "attention.unknown": "Δεν ήταν δυνατός ο έλεγχος"
 }

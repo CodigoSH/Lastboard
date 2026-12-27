@@ -206,6 +206,8 @@ export interface OverviewData {
     lowest: ServiceRow[];
     /** The newest outages, and how many there are in 30 days; null while they have not arrived, which is not the same as none. */
     outages: { list: Outage[]; total: number } | null;
+    /** They could not be read. */
+    outagesFailed?: boolean;
     faceOf: FaceOf;
 }
 
@@ -248,7 +250,7 @@ export function overviewHtml(o: OverviewData, t: T, fmt: Fmt): string {
     const alertsOn = o.setup?.mode === 'background' && o.setup.alerts_enabled;
     const foot = o.setup ? footHtml(alertsOn ? `${t('monitorpage.threshold')}: ${fmt.num(o.setup.fail_threshold)}` : alertsText(o.setup, t), t('monitorpage.settings'), 'data-act="settings"') : '';
     const lowest = o.lowest.length ? o.lowest.map(r => lowRow(r, t, fmt, o.faceOf)).join('') : calmHtml(t('monitor.no_data_yet'));
-    const latest = !o.outages ? calmHtml(t('general.loading')) : o.outages.list.length ? o.outages.list.map(x => latestRow(x, t, fmt, o.faceOf)).join('') : calmHtml(t('monitor.no_incidents'), '', true);
+    const latest = o.outagesFailed ? calmHtml(t('monitor.outages_error')) : !o.outages ? calmHtml(t('general.loading')) : o.outages.list.length ? o.outages.list.map(x => latestRow(x, t, fmt, o.faceOf)).join('') : calmHtml(t('monitor.no_incidents'), '', true);
     return `${monitorHero(o, notes, t, fmt)}
         <div class="cols">${boxHtml(t('monitorpage.chart_title'), chart)}${boxHtml(t('dockerpage.attention'), attentionRowsHtml(notes, t), foot)}</div>
         <div class="cols cols--even">${boxHtml(t('monitorpage.lowest'), lowest, footHtml('24 h', t('monitorpage.view_services'), 'data-totab="services"'))}${boxHtml(t('monitorpage.latest'), latest, footHtml(o.outages ? `30 d: ${fmt.num(o.outages.total)}` : '', t('monitorpage.view_outages'), 'data-totab="outages"'))}</div>`;

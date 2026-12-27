@@ -1822,5 +1822,7 @@
   "monitorpage.still_down": "اب بھی بند",
   "monitorpage.by_hour": "کس وقت",
   "monitorpage.back_to_summary": "خلاصے پر واپس",
-  "auth.account_changed": "اس براؤزر میں کسی اور اکاؤنٹ نے سائن اِن کیا ہے۔"
+  "auth.account_changed": "اس براؤزر میں کسی اور اکاؤنٹ نے سائن اِن کیا ہے۔",
+  "monitor.outages_error": "بندشیں لوڈ نہیں ہو سکیں۔",
+  "attention.unknown": "جانچ نہیں ہو سکی"
 }

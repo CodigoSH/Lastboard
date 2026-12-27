@@ -1822,5 +1822,7 @@
   "monitorpage.still_down": "Continua em baixo",
   "monitorpage.by_hour": "A que horas",
   "monitorpage.back_to_summary": "Voltar ao resumo",
-  "auth.account_changed": "Outra conta entrou neste navegador."
+  "auth.account_changed": "Outra conta entrou neste navegador.",
+  "monitor.outages_error": "Não foi possível carregar as falhas.",
+  "attention.unknown": "Não foi possível verificar"
 }

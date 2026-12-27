@@ -1822,5 +1822,7 @@
   "monitorpage.still_down": "এখনও বন্ধ",
   "monitorpage.by_hour": "কোন সময়ে",
   "monitorpage.back_to_summary": "সারাংশে ফিরুন",
-  "auth.account_changed": "এই ব্রাউজারে অন্য একটি অ্যাকাউন্ট সাইন ইন করেছে।"
+  "auth.account_changed": "এই ব্রাউজারে অন্য একটি অ্যাকাউন্ট সাইন ইন করেছে।",
+  "monitor.outages_error": "বিভ্রাটগুলো লোড করা যায়নি।",
+  "attention.unknown": "যাচাই করা যায়নি"
 }

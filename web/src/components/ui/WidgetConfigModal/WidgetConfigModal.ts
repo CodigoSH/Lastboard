@@ -115,6 +115,7 @@ class WidgetConfigModal extends HTMLElement {
     /** The account's Docker hosts, as of opening; empty until they arrive. */
     private _dockerAccount: AccountDockerHost[] = [];
     private _dockerAccountLoaded = false;
+    private _dockerAccountFailed = false;
     /** The hosts this widget shows. Kept here so redrawing the form does not undo a tick. */
     private _dockerTicked = new Set<string>();
 
@@ -125,6 +126,7 @@ class WidgetConfigModal extends HTMLElement {
         this.currentItem = item;
         this._dockerAccount = [];
         this._dockerAccountLoaded = false;
+        this._dockerAccountFailed = false;
         this._dockerTicked = new Set();
         // Each widget starts on its own active host, not on whatever was
         // selected the last time this dialog was open for another one.
@@ -175,6 +177,9 @@ class WidgetConfigModal extends HTMLElement {
             this.refreshDockerContent();
         } catch {
             // Nothing to choose among. The form says so, and a save leaves hostIds as it was.
+            if (this.currentItem !== item) return;
+            this._dockerAccountFailed = true;
+            this.refreshDockerContent();
         }
     }
 
@@ -1019,6 +1024,8 @@ class WidgetConfigModal extends HTMLElement {
         });
     }
 
+    private _citySearch = 0;
+
     /** Looks up what is written in a box and offers the cities found; picking one closes the list. */
     private async searchCity(prefix: string, onPick: (city: City, input: HTMLInputElement) => void) {
         const input = this.shadowRoot?.getElementById(`${prefix}-city`) as HTMLInputElement | null;
@@ -1029,10 +1036,13 @@ class WidgetConfigModal extends HTMLElement {
 
         list.innerHTML = `<div class="search-loading">${i18n.t('general.loading')}</div>`;
         container.style.display = '';
+        // Only the last search asked for is answered: an earlier one can arrive after it.
+        const asked = ++this._citySearch;
         try {
             const cities = await searchCities(query, i18n.getLocale().code);
+            if (asked !== this._citySearch) return;
             if (cities.length === 0) {
-                list.innerHTML = `<div class="search-empty">${i18n.t('general.no_icons')}</div>`;
+                list.innerHTML = `<div class="search-empty">${i18n.t('infra.no_match')}</div>`;
                 return;
             }
             list.innerHTML = cities.map((c, i) => `
@@ -1048,6 +1058,7 @@ class WidgetConfigModal extends HTMLElement {
                 });
             });
         } catch (_) {
+            if (asked !== this._citySearch) return;
             list.innerHTML = `<div class="search-empty">${i18n.t('general.error')}</div>`;
         }
     }
@@ -1317,9 +1328,10 @@ class WidgetConfigModal extends HTMLElement {
         if (!box) return;
         try {
             this.renderProxmoxMachines(box, await loadProxmox(), content);
-        } catch {
+        } catch (err) {
+            const none = (err as Error)?.message === 'proxmox.not_configured';
             box.innerHTML = `<div class="field-group"><label>${esc(i18n.t('proxmox.machines'))}</label>
-                <p class="monitor-services__state">${esc(i18n.t('proxmox.not_configured'))}</p></div>`;
+                <p class="monitor-services__state">${esc(i18n.t(none ? 'proxmox.not_configured' : 'settings.proxmox_unavailable'))}</p></div>`;
         }
     }
 
@@ -1534,6 +1546,11 @@ class WidgetConfigModal extends HTMLElement {
      * Title, hint, refresh and save stay full width in both: they belong to the
      * widget, not to whichever host is selected.
      */
+    /** What is said where the hosts go when there is none to show. */
+    private noDockerHostsKey(): string {
+        return this._dockerAccountFailed ? 'settings.docker_unavailable' : this._dockerAccountLoaded ? 'docker.no_hosts_configured' : 'general.loading';
+    }
+
     private renderDockerForm(content: any) {
 
         const hosts = this.dockerPickableHosts();
@@ -1563,7 +1580,7 @@ class WidgetConfigModal extends HTMLElement {
 
         const hostsList = hosts.length > 0
             ? hosts.map(hostRow).join('')
-            : `<p class="no-hosts" style="color: var(--text-dim); text-align: center; padding: 12px;">${esc(this._dockerAccountLoaded ? i18n.t('docker.no_hosts_configured') : i18n.t('general.loading'))}</p>`;
+            : `<p class="no-hosts" style="color: var(--text-dim); text-align: center; padding: 12px;">${esc(i18n.t(this.noDockerHostsKey()))}</p>`;
 
         // Every control below lives inside a .field-group, which is what gives
         // labels and inputs their colours, padding and focus ring. Building the
@@ -1672,7 +1689,7 @@ class WidgetConfigModal extends HTMLElement {
 
         const hosts = this.dockerPickableHosts();
         if (!hosts.length) {
-            box.innerHTML = `<p class="monitor-services__state">${esc(i18n.t(this._dockerAccountLoaded ? 'docker.no_hosts_configured' : 'general.loading'))}</p>`;
+            box.innerHTML = `<p class="monitor-services__state">${esc(i18n.t(this.noDockerHostsKey()))}</p>`;
             return;
         }
 

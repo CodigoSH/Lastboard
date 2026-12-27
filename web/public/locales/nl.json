@@ -1822,5 +1822,7 @@
   "monitorpage.still_down": "Nog onbereikbaar",
   "monitorpage.by_hour": "Hoe laat",
   "monitorpage.back_to_summary": "Terug naar het overzicht",
-  "auth.account_changed": "Een ander account is ingelogd in deze browser."
+  "auth.account_changed": "Een ander account is ingelogd in deze browser.",
+  "monitor.outages_error": "De storingen konden niet worden geladen.",
+  "attention.unknown": "Kon niet worden gecontroleerd"
 }

@@ -1822,5 +1822,7 @@
   "monitorpage.still_down": "Still down",
   "monitorpage.by_hour": "At what time",
   "monitorpage.back_to_summary": "Back to the summary",
-  "auth.account_changed": "Another account signed in on this browser."
+  "auth.account_changed": "Another account signed in on this browser.",
+  "monitor.outages_error": "The outages could not be loaded.",
+  "attention.unknown": "Could not be checked"
 }

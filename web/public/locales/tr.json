@@ -1822,5 +1822,7 @@
   "monitorpage.still_down": "Hâlâ kapalı",
   "monitorpage.by_hour": "Hangi saatte",
   "monitorpage.back_to_summary": "Özete dön",
-  "auth.account_changed": "Bu tarayıcıda başka bir hesap oturum açtı."
+  "auth.account_changed": "Bu tarayıcıda başka bir hesap oturum açtı.",
+  "monitor.outages_error": "Kesintiler yüklenemedi.",
+  "attention.unknown": "Kontrol edilemedi"
 }

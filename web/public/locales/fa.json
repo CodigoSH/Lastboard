@@ -1822,5 +1822,7 @@
   "monitorpage.still_down": "هنوز قطع است",
   "monitorpage.by_hour": "در چه ساعتی",
   "monitorpage.back_to_summary": "بازگشت به خلاصه",
-  "auth.account_changed": "حساب دیگری در این مرورگر وارد شده است."
+  "auth.account_changed": "حساب دیگری در این مرورگر وارد شده است.",
+  "monitor.outages_error": "بارگیری قطعی‌ها ممکن نشد.",
+  "attention.unknown": "بررسی ممکن نشد"
 }

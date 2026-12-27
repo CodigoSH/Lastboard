@@ -1822,5 +1822,7 @@
   "monitorpage.still_down": "ما زالت متوقفة",
   "monitorpage.by_hour": "في أي ساعة",
   "monitorpage.back_to_summary": "العودة إلى الملخص",
-  "auth.account_changed": "سجّل حساب آخر الدخول في هذا المتصفح."
+  "auth.account_changed": "سجّل حساب آخر الدخول في هذا المتصفح.",
+  "monitor.outages_error": "تعذّر تحميل الانقطاعات.",
+  "attention.unknown": "تعذّر التحقق"
 }

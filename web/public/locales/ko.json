@@ -1822,5 +1822,7 @@
   "monitorpage.still_down": "아직 중단됨",
   "monitorpage.by_hour": "발생 시각",
   "monitorpage.back_to_summary": "요약으로 돌아가기",
-  "auth.account_changed": "이 브라우저에서 다른 계정이 로그인했습니다."
+  "auth.account_changed": "이 브라우저에서 다른 계정이 로그인했습니다.",
+  "monitor.outages_error": "중단 기록을 불러오지 못했습니다.",
+  "attention.unknown": "확인하지 못했습니다"
 }

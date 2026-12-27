@@ -1,5 +1,5 @@
 import { sessionIsOnline, sessionsInOrder } from '../../../services/sessionsOrder';
-import { attentionListHtml, attentionRowHtml, beyondUpdate, heroHtml, heroState, serverInstallHtml, serverMachineHtml, serverRowHtml, type AttentionItem, type Fmt as AboutFmt, type HeroInfo, type ServerDetails, type T as AboutT } from './aboutPanel.template';
+import { attentionListHtml, attentionRowHtml, beyondUpdate, NOTHING_LISTED, heroHtml, heroState, serverInstallHtml, serverMachineHtml, serverRowHtml, type AttentionItem, type Fmt as AboutFmt, type HeroInfo, type ListState, type ServerDetails, type T as AboutT } from './aboutPanel.template';
 import { agentIsOld } from '../../../services/dockerShared';
 import { i18n } from '../../../services/i18n';
 import { escapeHtml as esc, safeImageSrc } from '../../../services/escape';
@@ -941,15 +941,15 @@ const ABOUT_LINKS = [
 ] as const;
 
 export const aboutTemplate = (version: string, updateInfo: HeroInfo | null, isAdmin: boolean, betaUpdates: boolean, isCheckingUpdates: boolean,
-    attention: AttentionItem[] = [], details: ServerDetails | null = null, page = '') => {
+    attention: AttentionItem[] = [], details: ServerDetails | null = null, page = '', attentionState: ListState = 'read') => {
     const needs = beyondUpdate(attention, updateInfo);
     if (page === 'needs') {
         const list = attentionListHtml(needs, aboutT, aboutFmt);
         return innerPage('about', {
             icon: 'check', title: t('attention.title'),
-            note: list ? i18n.t('attention.pending', { count: aboutFmt.num(needs.length) }) : t('attention.all_good'),
-            tone: !list ? 'ok' : needs.some(i => i.tone === 'bad') ? 'bad' : 'warn',
-        }, list ? box(t('server_info.this'), list) : say(t('attention.nothing')));
+            note: list ? i18n.t('attention.pending', { count: aboutFmt.num(needs.length) }) : t(NOTHING_LISTED[attentionState]),
+            tone: !list ? (attentionState === 'read' ? 'ok' : 'idle') : needs.some(i => i.tone === 'bad') ? 'bad' : 'warn',
+        }, list ? box(t('server_info.this'), list) : say(t(attentionState === 'read' ? 'attention.nothing' : NOTHING_LISTED[attentionState])));
     }
     if (page) {
         return innerPage('about', {
@@ -962,7 +962,7 @@ export const aboutTemplate = (version: string, updateInfo: HeroInfo | null, isAd
     return `
     <div class="set-page">
         ${heroHtml(heroState(updateInfo, isAdmin, isCheckingUpdates), version, updateInfo, aboutT)}
-        ${isAdmin ? box(t('server_info.this'), `<div class="set-host" id="attention-host">${attentionRowHtml(needs, aboutT, aboutFmt)}</div>
+        ${isAdmin ? box(t('server_info.this'), `<div class="set-host" id="attention-host">${attentionRowHtml(needs, aboutT, aboutFmt, attentionState)}</div>
         <div class="set-host" id="server-host">${serverRowHtml(details, aboutT, aboutFmt)}</div>${rowHtml({
         title: t('settings.beta_tester'), note: t('settings.beta_updates_desc'), icon: 'beta',
         ctlHtml: switchHtml('beta-toggle', betaUpdates, t('settings.beta_tester'), 'id="beta-updates-toggle-badge"'),

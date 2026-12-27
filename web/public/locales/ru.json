@@ -1822,5 +1822,7 @@
   "monitorpage.still_down": "Всё ещё недоступен",
   "monitorpage.by_hour": "В какое время",
   "monitorpage.back_to_summary": "Назад к сводке",
-  "auth.account_changed": "В этом браузере выполнен вход в другую учётную запись."
+  "auth.account_changed": "В этом браузере выполнен вход в другую учётную запись.",
+  "monitor.outages_error": "Не удалось загрузить сбои.",
+  "attention.unknown": "Не удалось проверить"
 }

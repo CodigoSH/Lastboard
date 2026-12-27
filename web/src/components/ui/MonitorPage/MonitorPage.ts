@@ -91,6 +91,8 @@ class MonitorPage extends HTMLElement {
     private outages: Outage[] = [];
     /** Whether the outages, and the day's trend, have arrived: they come behind the services, so a box waiting for them says so. */
     private outagesLoaded = false;
+    /** Whether they could not be read, with none held from before: not knowing is not having none. */
+    private outagesFailed = false;
     private trendLoaded = false;
     /** What the services said when the outages were last read, and when: the outages are asked for again when it changes. */
     private outagesSig: string | null = null;
@@ -717,7 +719,8 @@ class MonitorPage extends HTMLElement {
         this.loading = false;
         this.loaded = true;
         if (!this.hasAttribute('open')) return;
-        // A service that is gone is gone.
+        // A service that is gone is gone, and with it a page opened for its panel alone.
+        if (this.sel !== null && !this.current() && this.panelOnly) { this.close(); return; }
         if (this.sel !== null && !this.current()) { this.sel = null; this.drawerOpen = false; }
         this.paintAll();
         if (!this.failed) {
@@ -754,7 +757,11 @@ class MonitorPage extends HTMLElement {
             this.outages = Array.isArray(out?.incidents) ? sortOutages(out.incidents) : [];
             this.outagesSig = sig;
             this.outagesAt = Date.now();
-        } catch { /* what the page held stays, or the boxes say there is none */ }
+            this.outagesFailed = false;
+        } catch {
+            // What the page held stays; with nothing held, the boxes say it could not be read.
+            this.outagesFailed = this.outagesAt === 0;
+        }
         this.outagesBusy = false;
         this.outagesLoaded = true;
         if (!this.hasAttribute('open')) return;
@@ -946,7 +953,7 @@ class MonitorPage extends HTMLElement {
             totals: fleetTotals(scope), setup: this.setup, rows: new Map(scope.map(r => [r.item_id, r])),
             attention: attentionList(scope, this.setup?.mode ?? 'background', this.setup?.cert_warn_days),
             response: day ? trendSeries(day).mean : [], chart, chartLoading: this.fleetRange === '24 h' && !this.trendLoaded, range: this.fleetRange, ranges: RANGES,
-            lowest: lowestAvailability(scope), outages: this.outagesLoaded ? { list: recent.slice(0, 5), total: recent.length } : null, faceOf: this.faceOfId,
+            lowest: lowestAvailability(scope), outages: this.outagesLoaded ? { list: recent.slice(0, 5), total: recent.length } : null, outagesFailed: this.outagesFailed, faceOf: this.faceOfId,
         }, t, fmt);
     }
 
@@ -957,6 +964,7 @@ class MonitorPage extends HTMLElement {
 
     private outagesHtml(): string {
         if (!this.outagesLoaded) return bareHtml(calmHtml(this.t('general.loading')));
+        if (this.outagesFailed) return bareHtml(calmHtml(this.t('monitor.outages_error')));
         const mine = new Set(this.scope().map(r => r.item_id));
         const now = Date.now();
         const slots = gridSlots(this.outRange, now);

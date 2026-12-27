@@ -1822,5 +1822,7 @@
   "monitorpage.still_down": "Toujours en panne",
   "monitorpage.by_hour": "À quelle heure",
   "monitorpage.back_to_summary": "Retour au résumé",
-  "auth.account_changed": "Un autre compte s'est connecté dans ce navigateur."
+  "auth.account_changed": "Un autre compte s'est connecté dans ce navigateur.",
+  "monitor.outages_error": "Impossible de charger les pannes.",
+  "attention.unknown": "Vérification impossible"
 }

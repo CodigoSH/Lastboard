@@ -1822,5 +1822,7 @@
   "monitorpage.still_down": "Nadal nie działa",
   "monitorpage.by_hour": "O której godzinie",
   "monitorpage.back_to_summary": "Wróć do podsumowania",
-  "auth.account_changed": "W tej przeglądarce zalogowało się inne konto."
+  "auth.account_changed": "W tej przeglądarce zalogowało się inne konto.",
+  "monitor.outages_error": "Nie udało się wczytać awarii.",
+  "attention.unknown": "Nie udało się sprawdzić"
 }

@@ -1822,5 +1822,7 @@
   "monitorpage.still_down": "Masih mati",
   "monitorpage.by_hour": "Pukul berapa",
   "monitorpage.back_to_summary": "Kembali ke ringkasan",
-  "auth.account_changed": "Akun lain telah masuk di browser ini."
+  "auth.account_changed": "Akun lain telah masuk di browser ini.",
+  "monitor.outages_error": "Gangguan tidak dapat dimuat.",
+  "attention.unknown": "Tidak dapat diperiksa"
 }

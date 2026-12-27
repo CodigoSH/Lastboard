@@ -1822,5 +1822,7 @@
   "monitorpage.still_down": "Sigue caído",
   "monitorpage.by_hour": "A qué hora",
   "monitorpage.back_to_summary": "Volver al resumen",
-  "auth.account_changed": "Otra cuenta ha iniciado sesión en este navegador."
+  "auth.account_changed": "Otra cuenta ha iniciado sesión en este navegador.",
+  "monitor.outages_error": "No se pudieron cargar las caídas.",
+  "attention.unknown": "No se pudo comprobar"
 }

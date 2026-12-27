@@ -1822,5 +1822,7 @@
   "monitorpage.still_down": "仍在中断",
   "monitorpage.by_hour": "发生时段",
   "monitorpage.back_to_summary": "返回摘要",
-  "auth.account_changed": "另一个账户已在此浏览器中登录。"
+  "auth.account_changed": "另一个账户已在此浏览器中登录。",
+  "monitor.outages_error": "无法加载中断记录。",
+  "attention.unknown": "无法检查"
 }

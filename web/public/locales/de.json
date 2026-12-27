@@ -1822,5 +1822,7 @@
   "monitorpage.still_down": "Noch ausgefallen",
   "monitorpage.by_hour": "Uhrzeit",
   "monitorpage.back_to_summary": "Zurück zur Übersicht",
-  "auth.account_changed": "In diesem Browser hat sich ein anderes Konto angemeldet."
+  "auth.account_changed": "In diesem Browser hat sich ein anderes Konto angemeldet.",
+  "monitor.outages_error": "Die Ausfälle konnten nicht geladen werden.",
+  "attention.unknown": "Konnte nicht geprüft werden"
 }

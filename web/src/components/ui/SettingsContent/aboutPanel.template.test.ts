@@ -199,3 +199,9 @@ describe('the version', () => {
         expect(heroHtml('new', evil, { available: true, latest_version: evil, release_notes: `**${evil}**\n### Added\n- x` }, t)).not.toContain('<img');
     });
 });
+
+test('an empty list that could not be read does not say that all is well', () => {
+    expect(attentionRowHtml([], t, fmt, 'failed')).toContain('[attention.unknown]');
+    expect(attentionRowHtml([], t, fmt, 'failed')).not.toContain('is-ok');
+    expect(attentionRowHtml([], t, fmt, 'loading')).toContain('[general.loading]');
+});

@@ -140,15 +140,19 @@ function words(item: AttentionItem, t: T, fmt: Fmt): Words | null {
     }
 }
 
+/** Whether the list of what needs attention was read: until it is, an empty one does not mean that all is well. */
+export type ListState = 'read' | 'loading' | 'failed';
+export const NOTHING_LISTED: Record<ListState, string> = { read: 'attention.all_good', loading: 'general.loading', failed: 'attention.unknown' };
+
 /** What needs the administrator, in a line: the worst by name and how many more there are. The rest is on its page. */
-export function attentionRowHtml(items: AttentionItem[], t: T, fmt: Fmt): string {
+export function attentionRowHtml(items: AttentionItem[], t: T, fmt: Fmt, state: ListState = 'read'): string {
     const known = attentionInOrder(items).flatMap(item => words(item, t, fmt)?.title ?? []);
     const worst = attentionInOrder(items)[0]?.tone;
     return rowHtml({
         title: t('attention.title'),
-        note: known.length === 0 ? t('attention.all_good')
+        note: known.length === 0 ? t(NOTHING_LISTED[state])
             : [known[0], known.length > 1 ? t('attention.more', { count: fmt.num(known.length - 1) }) : ''].filter(Boolean).join(' · '),
-        noteTone: known.length === 0 ? 'ok' : worst === 'bad' ? 'bad' : undefined,
+        noteTone: known.length === 0 ? (state === 'read' ? 'ok' : undefined) : worst === 'bad' ? 'bad' : undefined,
         icon: 'check',
         to: 'about/needs',
     });
