@@ -48,6 +48,9 @@ const (
 	// time the server spends on every attempt against it.
 	maxMemory = 256 * 1024 // KiB
 	maxTime   = 10
+	// The same for bcrypt, whose cost doubles the work at every step. Lastboard
+	// only ever made 10; at 31 one attempt holds a processor for days.
+	maxBcryptCost = 14
 )
 
 // MaxConcurrent is how many argon2 derivations may run at once.
@@ -124,6 +127,11 @@ func isBcrypt(encoded string) bool {
 	return strings.HasPrefix(encoded, "$2a$") || strings.HasPrefix(encoded, "$2b$") || strings.HasPrefix(encoded, "$2y$")
 }
 
+func bcryptAffordable(encoded string) bool {
+	cost, err := bcrypt.Cost([]byte(encoded))
+	return err == nil && cost <= maxBcryptCost
+}
+
 type argonParams struct {
 	memory  uint32
 	time    uint32
@@ -163,7 +171,7 @@ func parseArgon(encoded string) (argonParams, bool) {
 // uses it to refuse a file whose accounts could never sign in.
 func Recognised(encoded string) bool {
 	if isBcrypt(encoded) {
-		return true
+		return bcryptAffordable(encoded)
 	}
 	_, ok := parseArgon(encoded)
 	return ok
@@ -176,7 +184,7 @@ func Recognised(encoded string) bool {
 // changed still verifies.
 func Verify(plain, encoded string) error {
 	if isBcrypt(encoded) {
-		if bcrypt.CompareHashAndPassword([]byte(encoded), []byte(plain)) != nil {
+		if !bcryptAffordable(encoded) || bcrypt.CompareHashAndPassword([]byte(encoded), []byte(plain)) != nil {
 			return ErrMismatch
 		}
 		return nil

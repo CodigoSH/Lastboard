@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"golang.org/x/crypto/argon2"
 	"golang.org/x/crypto/bcrypt"
@@ -119,5 +120,28 @@ func TestParametersComeFromTheStoredHash(t *testing.T) {
 	}
 	if !NeedsRehash(old) {
 		t.Error("a hash with older parameters does not ask to be replaced")
+	}
+}
+
+// A restored backup brings its own hashes. One of cost 31 keeps a processor busy
+// for days on every attempt to sign in, so it is not taken and not tried.
+func TestABcryptCostNobodyCanAffordIsRefused(t *testing.T) {
+	made, err := bcrypt.GenerateFromPassword([]byte("right"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dear := strings.Replace(string(made), "$04$", "$31$", 1)
+	if dear == string(made) || Recognised(dear) {
+		t.Fatalf("a hash of cost 31 is recognised: %s", dear)
+	}
+	done := make(chan error, 1)
+	go func() { done <- Verify("right", dear) }()
+	select {
+	case err := <-done:
+		if err != ErrMismatch {
+			t.Errorf("verifying it = %v, want a mismatch", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("verifying a hash of cost 31 was attempted")
 	}
 }
