@@ -163,7 +163,6 @@ dialog[open] {
     color: var(--text-dim);
     cursor: pointer;
     transition: all 0.2s;
-    opacity: 0.7;
     letter-spacing: 0.02em;
 }
 

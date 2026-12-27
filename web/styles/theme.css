@@ -32,6 +32,8 @@
     --accent-rgb: 232, 82, 14;
     /* The accent where it is something to read; the accent itself stays for borders and fills. See the end of the sheet. */
     --accent-text: color-mix(in srgb, var(--accent) 70%, black);
+    /* The accent under white words, held dark enough to read them. */
+    --accent-fill: color-mix(in srgb, var(--accent) 75%, black);
     /* How much a pale colour chosen for a widget keeps of itself: deepened on light, whole on dark. */
     --bright: 70%;
 
@@ -44,7 +46,7 @@
         0 2px 10px rgba(0, 0, 0, 0.06);
     --card-shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.05);
     --text-main: #0f172a;
-    --text-dim: #64748b;
+    --text-dim: #516075;
 
     /* Paper */
     --paper-bg: rgba(255, 255, 255, 0.75);
@@ -380,6 +382,6 @@ body::before {
    on the accent's own wash for the ones offered) and its hue kept; the strongest colours give up a little chroma,
    which the screen could not show at that lightness anyway. Without support, the plain mix set above stands. */
 @supports (color: oklch(from red l c h)) {
-    :root { --accent-text: oklch(from var(--accent) min(l, 0.50) min(c, 0.15) h); }
+    :root { --accent-text: oklch(from var(--accent) min(l, 0.50) min(c, 0.15) h); --accent-fill: oklch(from var(--accent) min(l, 0.525) min(c, 0.2) h); }
     :root.dark-mode { --accent-text: oklch(from var(--accent) max(l, 0.72) min(c, 0.15) h); }
 }

@@ -79,7 +79,7 @@ export function weatherForm(content: any): string {
             <label>${i18n.t('widget.weather.forecast_days')}</label>
             <div class="stepper-wrap">
                 <button type="button" class="stepper-btn" id="weather-days-dec">&minus;</button>
-                <input type="number" id="weather-days" value="${attr(forecastDays)}" min="1" max="6" />
+                <input type="number" id="weather-days" aria-label="${attr(i18n.t('widget.weather.forecast_days'))}" value="${attr(forecastDays)}" min="1" max="6" />
                 <button type="button" class="stepper-btn" id="weather-days-inc">+</button>
             </div>
         </div>
@@ -280,7 +280,7 @@ export function apiForm(content: any): string {
                 <small>${i18n.t('widget.api.url_hint') || 'The server fetches this JSON URL for you (reaches private IPs, no CORS).'}</small>
             </div>
             <div class="field-group field-span">
-                <label>${i18n.t('widget.api.key_apikey')}</label>
+                <label for="api-key">${i18n.t('widget.api.key_apikey')}</label>
                 <input type="password" id="api-key" value="" spellcheck="false" autocomplete="new-password" data-secret />
                 <small>${i18n.t('widget.api.key_hint')}</small>
             </div>

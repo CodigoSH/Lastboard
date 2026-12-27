@@ -422,13 +422,24 @@ class TopBar extends HTMLElement {
                 const activatable = e.target as HTMLElement;
                 if (activatable.matches?.('[role="button"]')) {
                     keyEvent.preventDefault();
-                    activatable.click();
+                    const opensMenu = activatable.id === 'add-toggle';
+                    // An SVG has no click() of its own.
+                    activatable.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+                    if (opensMenu && this.state.addMenuActive) {
+                        this.shadowRoot!.querySelector<HTMLElement>('.add-menu-item')?.focus();
+                    }
                     return;
                 }
             }
 
+            if (this.state.addMenuActive && keyEvent.key === 'Escape') {
+                keyEvent.stopPropagation();
+                this.setState({ addMenuActive: false });
+                this.shadowRoot!.getElementById('add-toggle')?.focus();
+                return;
+            }
+
             if (target.id === 'search-input' && keyEvent.key === 'Escape') {
-                target.blur();
                 this.closeSearch();
             }
         });
@@ -462,6 +473,8 @@ class TopBar extends HTMLElement {
 
     render() {
         const title = this.getAttribute('title') || 'Lastboard';
+        const held = this.shadowRoot!.activeElement;
+        const caret = held instanceof HTMLInputElement ? held.selectionStart : null;
 
         this.shadowRoot!.innerHTML = `
             <style>${css}</style>
@@ -488,6 +501,14 @@ class TopBar extends HTMLElement {
             monitorOpen: this.state.monitorOpen
         })}
         `;
+
+        // Every render replaces the buttons, and the one the keyboard was on went with them. A search just
+        // folded leaves it on the icon that opens it.
+        if (!held?.id) return;
+        const id = held.id === 'search-input' && !this.state.searchActive ? 'search-icon' : held.id;
+        const again = this.shadowRoot!.getElementById(id);
+        again?.focus({ preventScroll: true });
+        if (caret !== null && again instanceof HTMLInputElement) again.setSelectionRange(caret, caret);
     }
 }
 

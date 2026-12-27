@@ -69,7 +69,7 @@
 
 /* Variant: Filled. The one thing a whole window or card is there for; anything beside it is of another variant. */
 .btn--filled {
-    background: var(--accent);
+    background: var(--accent-fill);
     color: #fff;
     border: 0;
     font-weight: 600;
@@ -77,7 +77,7 @@
 }
 
 .btn--filled:hover {
-    background: color-mix(in srgb, var(--accent) 92%, black);
+    background: color-mix(in srgb, var(--accent-fill) 92%, black);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 12px 28px -6px rgba(var(--accent-rgb), 0.6);
 }
 

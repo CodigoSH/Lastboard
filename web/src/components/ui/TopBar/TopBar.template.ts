@@ -75,14 +75,15 @@ export const template = ({ title, editMode, selectMode, selectedCount, searchAct
                      the pill reads as a search box and not as an icon that
                      grew. -->
                 <svg class="search-icon" id="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                     role="button" tabindex="${searchActive ? '0' : '-1'}"
+                     role="button" tabindex="${locked ? '-1' : '0'}"
                      aria-label="${searchActive ? i18n.t('general.close') : i18n.t('general.search')}">
                     <circle cx="11" cy="11" r="8" />
                     <path d="M21 21l-4.35-4.35" stroke-linecap="round" />
                 </svg>
             </div>
             <!-- Add Item Toggle -->
-            <div id="add-toggle" class="top-bar__toggle" title="${i18n.t('topbar.add_tooltip')}" 
+            <div id="add-toggle" class="top-bar__toggle" title="${i18n.t('topbar.add_tooltip')}" aria-label="${i18n.t('topbar.add_tooltip')}"
+                 role="button" tabindex="0" aria-haspopup="true" aria-expanded="${addMenuActive ? 'true' : 'false'}"
                  style="${editMode ? 'display: flex;' : 'display: none;'} margin-right: -6px;">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
                     <path d="M12 5v14M5 12h14" stroke-width="1.5" stroke-linecap="round" />
@@ -117,7 +118,8 @@ export const template = ({ title, editMode, selectMode, selectedCount, searchAct
             </div>
 
             <!-- Edit Mode Toggle -->
-            ${may('board_edit') ? `<div id="edit-toggle" class="top-bar__toggle" title="${i18n.t('topbar.edit_tooltip')}"
+            ${may('board_edit') ? `<div id="edit-toggle" class="top-bar__toggle" title="${i18n.t('topbar.edit_tooltip')}" aria-label="${i18n.t('topbar.edit_tooltip')}"
+                 role="button" tabindex="0" aria-pressed="${editMode ? 'true' : 'false'}"
                  style="margin-right: -6px; ${editMode ? 'color: var(--accent);' : ''}">
                 <svg id="edit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                     ${editMode ? `
@@ -140,7 +142,7 @@ export const template = ({ title, editMode, selectMode, selectedCount, searchAct
             <!-- Monitoring status page -->
             <div id="monitor-toggle" class="top-bar__toggle ${editMode ? 'top-bar__toggle--disabled' : ''}"
                  style="${monitorOpen ? 'color: var(--accent);' : ''}"
-                 title="${i18n.t('monitor.overview_title')}" aria-label="${i18n.t('monitor.overview_title')}" role="button" tabindex="0">
+                 title="${i18n.t('monitor.overview_title')}" aria-label="${i18n.t('monitor.overview_title')}" role="button" tabindex="${editMode ? '-1' : '0'}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
             </div>` : ''}
 
@@ -148,7 +150,7 @@ export const template = ({ title, editMode, selectMode, selectedCount, searchAct
             <!-- Proxmox page -->
             <div id="proxmox-toggle" class="top-bar__toggle ${editMode ? 'top-bar__toggle--disabled' : ''}"
                  style="${proxmoxOpen ? 'color: var(--accent);' : ''}"
-                 title="${i18n.t('widget.proxmox.name')}" aria-label="${i18n.t('widget.proxmox.name')}" role="button" tabindex="0">
+                 title="${i18n.t('widget.proxmox.name')}" aria-label="${i18n.t('widget.proxmox.name')}" role="button" tabindex="${editMode ? '-1' : '0'}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 7h.01M6 17h.01"/></svg>
             </div>` : ''}
 
@@ -156,14 +158,14 @@ export const template = ({ title, editMode, selectMode, selectedCount, searchAct
             <!-- Docker page -->
             <div id="docker-toggle" class="top-bar__toggle ${editMode ? 'top-bar__toggle--disabled' : ''}"
                  style="${dockerOpen ? 'color: var(--accent);' : ''}"
-                 title="${i18n.t('widget.docker.name')}" aria-label="${i18n.t('widget.docker.name')}" role="button" tabindex="0">
+                 title="${i18n.t('widget.docker.name')}" aria-label="${i18n.t('widget.docker.name')}" role="button" tabindex="${editMode ? '-1' : '0'}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
             </div>` : ''}
 
             <!-- Sidebar Toggle Icon -->
             <div id="drawer-toggle" class="top-bar__toggle ${editMode ? 'top-bar__toggle--disabled' : ''}"
                  style="position: relative;" 
-                 title="${i18n.t('topbar.drawer_tooltip')}">
+                 title="${i18n.t('topbar.drawer_tooltip')}" aria-label="${i18n.t('topbar.drawer_tooltip')}" role="button" tabindex="${editMode ? '-1' : '0'}">
                 ${updateAvailable ? '<div class="notification-dot"></div>' : ''}
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
                     <rect x="3" y="3" width="18" height="18" rx="2" stroke-width="1.5" />

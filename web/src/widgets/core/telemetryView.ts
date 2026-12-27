@@ -119,5 +119,4 @@ export function nameOf(c: TelemetryConfig, r: Readings, words: Words): string {
 export const TELEMETRY_CSS = `
 :host([data-link]) { cursor: pointer; }
 .foot .dot.bad { background: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 15%, transparent); }
-.foot .every { opacity: .7; }
 `;

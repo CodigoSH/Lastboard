@@ -228,9 +228,9 @@ const CSS = `
     position: absolute; top:0; left:0; width:100%; height:100%;
     background: rgba(0,0,0,0.6); backdrop-filter: blur(5px);
     display: flex; align-items: center; justify-content: center;
-    z-index: 500; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    z-index: 500; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.2s, visibility 0.2s;
 }
-.glass-modal.visible { opacity: 1; pointer-events: all; }
+.glass-modal.visible { opacity: 1; visibility: visible; pointer-events: all; }
 .modal-content {
     background: #1a1a1a; border: 1px solid var(--lb-border);
     border-radius: var(--radius-window); padding: 14px; width: 260px;

@@ -19,7 +19,7 @@ const ICON = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke
 
 /** The "i" and its sentence. `help` is plain text. */
 export function infoTip(help: string): string {
-    return `<button type="button" class="tip" data-tip>${ICON}<span class="tip-text" role="tooltip">${escapeHtml(help)}</span></button>`;
+    return `<button type="button" class="tip" data-tip aria-label="${escapeHtml(help)}" aria-expanded="false">${ICON}<span class="tip-text" role="tooltip">${escapeHtml(help)}</span></button>`;
 }
 
 let open: HTMLElement | null = null;

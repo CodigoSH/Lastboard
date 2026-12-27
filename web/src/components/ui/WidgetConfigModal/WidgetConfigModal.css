@@ -206,7 +206,6 @@ dialog[open] {
 .field-group small {
     font-size: 12px;
     color: var(--text-dim);
-    opacity: 0.7;
 }
 
 .input-row {
@@ -325,6 +324,9 @@ dialog[open] {
     box-shadow: none !important;
 }
 
+.stepper-wrap:focus-within {
+    border-color: var(--input-focus-border);
+}
 .stepper-btn {
     display: flex;
     align-items: center;
@@ -418,7 +420,6 @@ dialog[open] {
     color: var(--text-dim);
     cursor: pointer;
     transition: all 0.2s var(--ease-standard);
-    opacity: 0.7;
     letter-spacing: 0.02em;
 }
 
@@ -1036,7 +1037,7 @@ dialog[open] {
 }
 
 .svc-opt {
-    opacity: 0.7;
+    color: var(--text-dim);
 }
 
 .svc-test {

@@ -75,6 +75,27 @@ describe('the accent as text', () => {
     });
 });
 
+describe('white words on the accent', () => {
+    const [, ceiling, cap] = theme.match(/--accent-fill: oklch\(from var\(--accent\) min\(l, ([\d.]+)\) min\(c, ([\d.]+)\) h\)/)!.map(Number) as Rgb;
+    const sheet = (path: string) => readFileSync(join(import.meta.dir, path), 'utf8');
+
+    test.each([...presets, ...custom])('they read on %s', (hex) => {
+        expect(contrast(parse('#ffffff'), withLightness(parse(hex), l => Math.min(l, ceiling), cap))).toBeGreaterThanOrEqual(4.5);
+    });
+
+    test('the filled buttons are painted with it', () => {
+        expect(sheet('../../styles/components.css')).toMatch(/\.premium-btn\.filled \{\s*background: var\(--accent-fill\)/);
+        expect(sheet('../components/ui/Button/Button.css')).toMatch(/\.btn--filled \{\s*background: var\(--accent-fill\)/);
+    });
+});
+
+describe('quiet text on a light board', () => {
+    test('it reads on a card and on the page', () => {
+        const dim = parse(theme.match(/--text-dim: (#[0-9a-f]{6})/)![1]!);
+        for (const under of ['#fafafa', '#eeeeee']) expect(contrast(dim, parse(under))).toBeGreaterThanOrEqual(4.5);
+    });
+});
+
 describe('a warning and a failure as text', () => {
     test.each(['danger', 'warning'])('%s reads on a card of either theme and on its own wash', (name) => {
         const [lightText, darkText] = [...theme.matchAll(new RegExp(`--${name}-text: (#[0-9a-f]{6})`, 'g'))].map(m => parse(m[1]!));

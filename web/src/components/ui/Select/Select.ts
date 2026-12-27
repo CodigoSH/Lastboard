@@ -180,6 +180,27 @@ export class AppSelect extends HTMLElement {
         }
     }
 
+    /**
+     * What the select is called for a screen reader, since a label cannot point through the shadow root: its own
+     * aria-label, the label written for it, or the one before it in its field or row.
+     */
+    private nameTrigger() {
+        const trigger = this.shadowRoot?.getElementById('trigger');
+        if (!trigger) return;
+        const root = this.getRootNode() as Document | ShadowRoot;
+        const written = this.id ? root.querySelector?.(`label[for="${CSS.escape(this.id)}"]`) : null;
+        const before = this.previousElementSibling?.tagName === 'LABEL' ? this.previousElementSibling : null;
+        const label = written ?? before ?? this.closest('.set-row')?.querySelector('.set-row__text > b')
+            ?? this.parentElement?.querySelector(':scope > label') ?? this.closest('label, .svc-row');
+        // The words alone: the "i" beside them says its own.
+        const words = [...(label?.childNodes ?? [])].filter(n => n.nodeType === Node.TEXT_NODE || (n as Element).tagName === 'SPAN')
+            .map(n => n.textContent?.trim()).filter(Boolean).join(' ');
+        const name = this.getAttribute('aria-label') || words;
+        // The value goes with it: a name takes the place of what is written inside.
+        const value = this.shadowRoot!.querySelector('.select-value')?.textContent?.trim() ?? '';
+        if (name) trigger.setAttribute('aria-label', value ? `${name}: ${value}` : name);
+    }
+
     private updateTriggerDisplay() {
         if (!this.shadowRoot) return;
         const valueEl = this.shadowRoot.querySelector('.select-value');
@@ -188,6 +209,7 @@ export class AppSelect extends HTMLElement {
             || this._options.find(o => !o.header);
             valueEl.textContent = selectedOpt ? selectedOpt.label : 'Select...';
         }
+        if (this.isConnected) this.nameTrigger();
     }
 
     private toggle() {
