@@ -260,6 +260,7 @@ func (h *DashboardHandler) CreateItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	item.ID = int(id)
+	item.CreatedAt = time.Now().UTC().Truncate(time.Second)
 	if err := storeMovedSecrets(tx, item.ID, moved, item.Content); err != nil {
 		slog.Error("Moving widget credentials failed in CreateItem", "error", err)
 		http.Error(w, "general.db_error", http.StatusInternalServerError)
