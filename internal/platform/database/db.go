@@ -168,6 +168,10 @@ func InitDB(dsn string) (*DB, error) {
 		return nil, fmt.Errorf("schema migration failed: %w", err)
 	}
 
+	if err := migrateRollup(db); err != nil {
+		return nil, fmt.Errorf("schema migration failed: %w", err)
+	}
+
 	if err := checkSchemaVersion(db); err != nil {
 		return nil, err
 	}
@@ -398,17 +402,6 @@ func initSchema(db *sql.DB) error {
 		if _, err := db.Exec(q); err != nil {
 			return fmt.Errorf("schema init failed: %v", err)
 		}
-	}
-
-	// A database from before the rollup has its checks and nothing in it: counted
-	// once, from the checks, and from then on kept by the triggers. An empty
-	// rollup next to checks only happens on that first boot, so running this on
-	// every boot changes nothing afterwards.
-	if _, err := db.Exec(`INSERT INTO monitor_rollup (item_id, bucket, total, up)
-		SELECT item_id, substr(checked_at, 1, 13), COUNT(*), SUM(up) FROM monitor_checks
-		 WHERE NOT EXISTS (SELECT 1 FROM monitor_rollup)
-		 GROUP BY item_id, substr(checked_at, 1, 13)`); err != nil {
-		return fmt.Errorf("rollup backfill failed: %v", err)
 	}
 
 	return nil

@@ -551,7 +551,11 @@ func (h *MonitorHandler) GetHistory(w http.ResponseWriter, r *http.Request) {
 		h.historyLite(w, r, itemID, label, since, now)
 		return
 	}
-	checks, err := h.store.History(itemID, since)
+	var checks []MonitorCheck
+	err = inTurn(r.Context(), func() (err error) {
+		checks, err = h.store.History(r.Context(), itemID, since)
+		return err
+	})
 	if err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
 		return
@@ -578,7 +582,7 @@ func (h *MonitorHandler) GetHistory(w http.ResponseWriter, r *http.Request) {
 		Incidents: incidents,
 		Heartbeat: bucketBeats(checks, since, now, 40),
 	}
-	if stats, err := h.store.Stats(itemID, now); err == nil {
+	if stats, err := h.store.Stats(r.Context(), itemID, now); err == nil {
 		resp.Stats = stats
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -627,13 +631,15 @@ func (h *MonitorHandler) GetOverview(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 	since := now.Add(-24 * time.Hour)
 
-	stats, err := h.store.OverviewStats(userID, since)
-	if err != nil {
-		http.Error(w, "general.internal_error", http.StatusInternalServerError)
-		return
-	}
-
-	windows, err := h.store.OverviewWindows(userID, now)
+	var stats map[int]*overviewStat
+	var windows map[int]overviewWindow
+	err = inTurn(r.Context(), func() (err error) {
+		if stats, err = h.store.OverviewStats(r.Context(), userID, since); err != nil {
+			return err
+		}
+		windows, err = h.store.OverviewWindows(r.Context(), userID, now)
+		return err
+	})
 	if err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
 		return
@@ -911,11 +917,11 @@ type MonitorStats struct {
 }
 
 // Stats computes the uptime windows and 24h average latency for one item.
-func (s *MonitorStore) Stats(itemID int, now time.Time) (MonitorStats, error) {
+func (s *MonitorStore) Stats(ctx context.Context, itemID int, now time.Time) (MonitorStats, error) {
 	uptime := func(dur time.Duration) (float64, error) {
 		since := now.Add(-dur).UTC().Format("2006-01-02 15:04:05")
 		var total, up int
-		if err := s.DB.QueryRow(
+		if err := s.DB.QueryRowContext(ctx,
 			`SELECT COUNT(*), COALESCE(SUM(up), 0) FROM monitor_checks WHERE item_id = ? AND checked_at >= ?`,
 			itemID, since).Scan(&total, &up); err != nil {
 			return -1, err
@@ -940,7 +946,7 @@ func (s *MonitorStore) Stats(itemID int, now time.Time) (MonitorStats, error) {
 
 	since := now.Add(-24 * time.Hour).UTC().Format("2006-01-02 15:04:05")
 	var avg sql.NullFloat64
-	if err := s.DB.QueryRow(
+	if err := s.DB.QueryRowContext(ctx,
 		`SELECT AVG(latency_ms) FROM monitor_checks WHERE item_id = ? AND checked_at >= ? AND up = 1 AND latency_ms IS NOT NULL`,
 		itemID, since).Scan(&avg); err == nil && avg.Valid {
 		v := int(avg.Float64 + 0.5)
@@ -996,12 +1002,12 @@ type overviewStat struct {
 // IN list: no placeholder juggling, and no ceiling on how many monitors a user
 // may have. Items that are no longer monitored come back too and are ignored by
 // the caller, which is cheaper than filtering them here.
-func (s *MonitorStore) OverviewStats(userID int, since time.Time) (map[int]*overviewStat, error) {
+func (s *MonitorStore) OverviewStats(ctx context.Context, userID int, since time.Time) (map[int]*overviewStat, error) {
 	sinceStr := since.UTC().Format("2006-01-02 15:04:05")
 	stats := make(map[int]*overviewStat)
 
 	// 1. Uptime, as a count — the database never hands us the rows themselves.
-	rows, err := s.DB.Query(
+	rows, err := s.DB.QueryContext(ctx,
 		`SELECT c.item_id, COUNT(*), COALESCE(SUM(c.up), 0)
 		 FROM monitor_checks c
 		 JOIN items i ON i.id = c.item_id
@@ -1126,8 +1132,8 @@ func (s *MonitorStore) recentBeats(itemID int, sinceStr string) ([]heartbeatBuck
 
 // History returns the checks for one item recorded at or after since, oldest
 // first — the order the heartbeat bars and latency sparkline consume.
-func (s *MonitorStore) History(itemID int, since time.Time) ([]MonitorCheck, error) {
-	rows, err := s.DB.Query(
+func (s *MonitorStore) History(ctx context.Context, itemID int, since time.Time) ([]MonitorCheck, error) {
+	rows, err := s.DB.QueryContext(ctx,
 		`SELECT item_id, checked_at, up, latency_ms, status_code, failure
 		 FROM monitor_checks
 		 WHERE item_id = ? AND checked_at >= ?

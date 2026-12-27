@@ -98,7 +98,7 @@ func TestTheReasonReachesTheHistoryAndTheOutages(t *testing.T) {
 	}
 	since, now := time.Now().Add(-time.Hour), time.Now().Add(time.Second)
 
-	history, err := store.History(itemID, since)
+	history, err := store.History(context.Background(), itemID, since)
 	if err != nil || len(history) != 5 || history[1].Failure != "dns" {
 		t.Fatalf("history, oldest first: %+v, %v", history, err)
 	}
@@ -135,7 +135,7 @@ func TestTheReasonReachesTheHistoryAndTheOutages(t *testing.T) {
 		t.Errorf("the scan carries %q and %q, want timeout and dns", slow[0].Failure, slow[1].Failure)
 	}
 
-	stats, err := store.OverviewStats(userID, since)
+	stats, err := store.OverviewStats(context.Background(), userID, since)
 	if err != nil || stats[itemID].LastFailure != "timeout" {
 		t.Errorf("current state: %+v, %v", stats[itemID], err)
 	}

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"math"
 	"math/rand"
@@ -86,7 +87,7 @@ func TestTheLiteHistoryIsTheFullHistoryFolded(t *testing.T) {
 			t.Fatalf("%v: %v", window, err)
 		}
 
-		all, err := store.History(id, since)
+		all, err := store.History(context.Background(), id, since)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -173,7 +174,7 @@ func TestThePagesOfChecksAreEveryCheckOnceNewestFirst(t *testing.T) {
 	seedHistory(t, store, id, now)
 	since := now.Add(-7 * 24 * time.Hour)
 
-	all, err := store.History(id, since)
+	all, err := store.History(context.Background(), id, since)
 	if err != nil {
 		t.Fatal(err)
 	}

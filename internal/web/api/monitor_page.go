@@ -37,7 +37,7 @@ type overviewWindow struct {
 // of the window, which a count cannot split, from the checks themselves, so the
 // figure is exact to the second. The latency is its own query over the last day,
 // a thirtieth of the checks. The database counts; no row comes back except totals.
-func (s *MonitorStore) OverviewWindows(userID int, now time.Time) (map[int]overviewWindow, error) {
+func (s *MonitorStore) OverviewWindows(ctx context.Context, userID int, now time.Time) (map[int]overviewWindow, error) {
 	out := map[int]overviewWindow{}
 	ensure := func(id int) overviewWindow {
 		w, ok := out[id]
@@ -53,7 +53,7 @@ func (s *MonitorStore) OverviewWindows(userID int, now time.Time) (map[int]overv
 		if whole.Before(since) {
 			whole = whole.Add(time.Hour)
 		}
-		rows, err := s.DB.Query(
+		rows, err := s.DB.QueryContext(ctx,
 			`SELECT item_id, SUM(total), SUM(up) FROM (
 			     SELECT r.item_id AS item_id, r.total AS total, r.up AS up
 			       FROM monitor_rollup r JOIN items i ON i.id = r.item_id
@@ -91,7 +91,7 @@ func (s *MonitorStore) OverviewWindows(userID int, now time.Time) (map[int]overv
 	}
 
 	since := now.Add(-24 * time.Hour).UTC().Format("2006-01-02 15:04:05")
-	lat, err := s.DB.Query(
+	lat, err := s.DB.QueryContext(ctx,
 		`SELECT c.item_id, AVG(c.latency_ms)
 		 FROM monitor_checks c JOIN items i ON i.id = c.item_id
 		 WHERE i.user_id = ? AND c.checked_at >= ? AND c.up = 1 AND c.latency_ms IS NOT NULL
@@ -136,21 +136,36 @@ type trendResponse struct {
 
 // Trend returns how the response of every monitored service of the caller moved
 // over the range, in trendPoints buckets spanning since..now, oldest first.
-func (s *MonitorStore) Trend(userID int, since, now time.Time) ([]trendPoint, error) {
+func (s *MonitorStore) Trend(ctx context.Context, userID int, since, now time.Time) ([]trendPoint, error) {
 	width := now.Sub(since) / trendPoints
 	if width <= 0 {
 		return []trendPoint{}, nil
 	}
-	sinceStr := since.UTC().Format("2006-01-02 15:04:05")
-	rows, err := s.DB.Query(
-		`SELECT CAST((CAST(strftime('%s', c.checked_at) AS INTEGER) - ?) / ? AS INTEGER) AS b,
+	query := `SELECT CAST((CAST(strftime('%s', c.checked_at) AS INTEGER) - ?) / ? AS INTEGER) AS b,
 		        COUNT(*), COALESCE(SUM(c.up), 0),
 		        AVG(CASE WHEN c.up = 1 THEN c.latency_ms END),
 		        MAX(CASE WHEN c.up = 1 THEN c.latency_ms END)
 		 FROM monitor_checks c JOIN items i ON i.id = c.item_id
 		 WHERE i.user_id = ? AND c.checked_at >= ?
-		 GROUP BY b`,
-		since.Unix(), int64(width.Seconds()), userID, sinceStr)
+		 GROUP BY b`
+	from := since.UTC().Format("2006-01-02 15:04:05")
+	if width > time.Hour {
+		// Buckets of hours are added up from the hourly counts, each hour in the
+		// bucket its middle falls in: a month of checks is millions of rows.
+		query = `SELECT CAST((CAST(strftime('%s', r.bucket || ':30:00') AS INTEGER) - ?) / ? AS INTEGER) AS b,
+		        SUM(r.total), SUM(r.up),
+		        CAST(SUM(r.lat_sum) AS REAL) / NULLIF(SUM(r.lat_n), 0),
+		        CASE WHEN SUM(r.lat_n) > 0 THEN MAX(r.lat_max) END
+		 FROM monitor_rollup r JOIN items i ON i.id = r.item_id
+		 WHERE i.user_id = ? AND r.bucket >= ?
+		 GROUP BY b`
+		whole := since.UTC().Truncate(time.Hour)
+		if whole.Before(since) {
+			whole = whole.Add(time.Hour)
+		}
+		from = whole.Format("2006-01-02 15")
+	}
+	rows, err := s.DB.QueryContext(ctx, query, since.Unix(), int64(width.Seconds()), userID, from)
 	if err != nil {
 		return nil, err
 	}
@@ -189,12 +204,34 @@ func (s *MonitorStore) Trend(userID int, since, now time.Time) ([]trendPoint, er
 	return points, rows.Err()
 }
 
+// heavyReads is how many of the reads that go over many checks run at a time,
+// whoever asks. More of them together are slower than one after another: they
+// wait on each other inside the database.
+var heavyReads = make(chan struct{}, 2)
+
+// inTurn runs a heavy read when its turn comes, or gives up with the request.
+// Only the read goes in it, not writing the answer: a browser that reads slowly
+// must not hold the turn.
+func inTurn(ctx context.Context, read func() error) error {
+	select {
+	case heavyReads <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	defer func() { <-heavyReads }()
+	return read()
+}
+
 // GetTrend answers GET /api/monitor/trend?range=24h|7d|30d.
 func (h *MonitorHandler) GetTrend(w http.ResponseWriter, r *http.Request) {
 	userID := middleware.GetUserIDFromContext(r)
 	now := time.Now()
 	label, since := rangeSince(r.URL.Query().Get("range"), now)
-	points, err := h.store.Trend(userID, since, now)
+	var points []trendPoint
+	err := inTurn(r.Context(), func() (err error) {
+		points, err = h.store.Trend(r.Context(), userID, since, now)
+		return err
+	})
 	if err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
 		return
@@ -455,7 +492,11 @@ func (h *MonitorHandler) GetIncidents(w http.ResponseWriter, r *http.Request) {
 	userID := middleware.GetUserIDFromContext(r)
 	now := time.Now()
 	label, since := rangeSince(r.URL.Query().Get("range"), now)
-	out, err := h.incidentsAcross(r.Context(), userID, since, now)
+	var out []serviceIncident
+	err := inTurn(r.Context(), func() (err error) {
+		out, err = h.incidentsAcross(r.Context(), userID, since, now)
+		return err
+	})
 	if err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
 		return

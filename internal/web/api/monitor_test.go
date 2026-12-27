@@ -238,7 +238,7 @@ func TestMonitorStoreHistoryOrder(t *testing.T) {
 	// Older than the 24h window — must be excluded.
 	db.Exec(`INSERT INTO monitor_checks (item_id, checked_at, up, status_code) VALUES (?, datetime('now','-2 days'), 1, 200)`, itemID)
 
-	hist, err := store.History(itemID, time.Now().Add(-24*time.Hour))
+	hist, err := store.History(context.Background(), itemID, time.Now().Add(-24*time.Hour))
 	if err != nil {
 		t.Fatalf("history: %v", err)
 	}
@@ -351,7 +351,7 @@ func TestOverviewStatsUptimeAndLastCheck(t *testing.T) {
 	// Outside the 24h window: must not count towards uptime.
 	record(t, store, itemID, now.Add(-30*time.Hour), false, nil)
 
-	stats, err := store.OverviewStats(userID, now.Add(-24*time.Hour))
+	stats, err := store.OverviewStats(context.Background(), userID, now.Add(-24*time.Hour))
 	if err != nil {
 		t.Fatalf("OverviewStats: %v", err)
 	}
@@ -384,7 +384,7 @@ func TestOverviewStatsDropsLatencyWhenLastCheckFailed(t *testing.T) {
 	record(t, store, itemID, now.Add(-10*time.Minute), true, &lat)
 	record(t, store, itemID, now.Add(-1*time.Minute), false, nil)
 
-	stats, _ := store.OverviewStats(userID, now.Add(-24*time.Hour))
+	stats, _ := store.OverviewStats(context.Background(), userID, now.Add(-24*time.Hour))
 	st := stats[itemID]
 	if st.LastUp {
 		t.Error("last check failed, LastUp says up")
@@ -410,7 +410,7 @@ func TestOverviewStatsHeartbeatIsCappedAndOldestFirst(t *testing.T) {
 		record(t, store, itemID, now.Add(-time.Duration(i)*time.Minute), i <= overviewBeats, nil)
 	}
 
-	stats, _ := store.OverviewStats(userID, now.Add(-24*time.Hour))
+	stats, _ := store.OverviewStats(context.Background(), userID, now.Add(-24*time.Hour))
 	st := stats[itemID]
 
 	if st.Total != total {
@@ -446,7 +446,7 @@ func TestOverviewStatsBeatsCarryTheirLatency(t *testing.T) {
 	record(t, store, itemID, now.Add(-2*time.Minute), false, ms(900))
 	record(t, store, itemID, now.Add(-1*time.Minute), true, ms(80))
 
-	stats, _ := store.OverviewStats(userID, now.Add(-24*time.Hour))
+	stats, _ := store.OverviewStats(context.Background(), userID, now.Add(-24*time.Hour))
 	beats := stats[itemID].Beats
 	if len(beats) != 3 {
 		t.Fatalf("beats = %d, want 3", len(beats))
@@ -485,7 +485,7 @@ func TestOverviewStatsIsScopedToTheOwner(t *testing.T) {
 	record(t, store, mine, now.Add(-5*time.Minute), true, nil)
 	record(t, store, theirs, now.Add(-5*time.Minute), true, nil)
 
-	stats, _ := store.OverviewStats(myUser, now.Add(-24*time.Hour))
+	stats, _ := store.OverviewStats(context.Background(), myUser, now.Add(-24*time.Hour))
 	if _, leaked := stats[theirs]; leaked {
 		t.Error("another user's monitor leaked into the overview")
 	}
@@ -506,7 +506,7 @@ func TestOverviewStatsOmitsItemsWithoutChecks(t *testing.T) {
 	now := time.Now()
 	record(t, store, itemID, now.Add(-40*time.Hour), true, nil)
 
-	stats, _ := store.OverviewStats(userID, now.Add(-24*time.Hour))
+	stats, _ := store.OverviewStats(context.Background(), userID, now.Add(-24*time.Hour))
 	if st, ok := stats[itemID]; ok && st.Total > 0 {
 		t.Errorf("item with only stale checks reported %d checks in range", st.Total)
 	}
@@ -621,7 +621,7 @@ func TestBucketBeatsHandlesEmptyWindows(t *testing.T) {
 // incidentsOver reads the incidents the way GetHistory does for one range.
 func incidentsOver(t *testing.T, h *MonitorHandler, itemID int, since, now time.Time) []incident {
 	t.Helper()
-	checks, err := h.store.History(itemID, since)
+	checks, err := h.store.History(context.Background(), itemID, since)
 	if err != nil {
 		t.Fatalf("history: %v", err)
 	}

@@ -483,34 +483,39 @@ func TestTheHourlyCountsAreBackfilledOnceFromTheChecks(t *testing.T) {
 		}
 	}
 	// What an older binary left: the checks, and nothing counted.
-	if _, err := first.DB.Exec(`DELETE FROM monitor_rollup`); err != nil {
-		t.Fatal(err)
+	for _, q := range []string{
+		`DROP TRIGGER monitor_rollup_ins`, `DROP TRIGGER monitor_rollup_del`, `DELETE FROM monitor_rollup`,
+		`ALTER TABLE monitor_rollup DROP COLUMN lat_n`, `ALTER TABLE monitor_rollup DROP COLUMN lat_sum`, `ALTER TABLE monitor_rollup DROP COLUMN lat_max`,
+	} {
+		if _, err := first.DB.Exec(q); err != nil {
+			t.Fatal(err)
+		}
 	}
 	first.Close()
 
-	read := func() map[string][2]int {
+	read := func() map[string][5]int {
 		db, err := InitDB(path)
 		if err != nil {
 			t.Fatal(err)
 		}
 		defer db.Close()
-		rows, err := db.DB.Query(`SELECT bucket, total, up FROM monitor_rollup WHERE item_id = 7`)
+		rows, err := db.DB.Query(`SELECT bucket, total, up, lat_n, lat_sum, lat_max FROM monitor_rollup WHERE item_id = 7`)
 		if err != nil {
 			t.Fatal(err)
 		}
 		defer rows.Close()
-		out := map[string][2]int{}
+		out := map[string][5]int{}
 		for rows.Next() {
 			var b string
-			var total, up int
-			if err := rows.Scan(&b, &total, &up); err != nil {
+			var c [5]int
+			if err := rows.Scan(&b, &c[0], &c[1], &c[2], &c[3], &c[4]); err != nil {
 				t.Fatal(err)
 			}
-			out[b] = [2]int{total, up}
+			out[b] = c
 		}
 		return out
 	}
-	want := map[string][2]int{"2026-11-01 10": {3, 2}, "2026-11-01 11": {1, 1}}
+	want := map[string][5]int{"2026-11-01 10": {3, 2, 2, 20, 10}, "2026-11-01 11": {1, 1, 1, 10, 10}}
 	for boot := 1; boot <= 2; boot++ {
 		got := read()
 		if len(got) != len(want) {

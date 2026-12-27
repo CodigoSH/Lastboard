@@ -86,7 +86,7 @@ func TestTheOverviewWindowsAreEachItsOwnAndTheOwners(t *testing.T) {
 	other := seedItemFor(t, store, anotherUser(t, store)) // somebody else's
 	recordCode(t, store, other, now.Add(-time.Hour), false, nil, 0)
 
-	w, err := store.OverviewWindows(owner, now)
+	w, err := store.OverviewWindows(context.Background(), owner, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +126,7 @@ func TestTheTrendBucketsTheWindowAndLeavesGapsEmpty(t *testing.T) {
 	// One bucket early on had a check that did not answer.
 	recordCode(t, store, a, since.Add(10*time.Minute), false, nil, 502)
 
-	pts, err := store.Trend(owner, since, now)
+	pts, err := store.Trend(context.Background(), owner, since, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -226,7 +226,7 @@ func TestACheckStampedAtNowLandsInTheLastBucketNotOffTheEnd(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Second)
 	recordCode(t, store, a, now, true, ms(250), 200)
 
-	pts, err := store.Trend(owner, now.Add(-24*time.Hour), now)
+	pts, err := store.Trend(context.Background(), owner, now.Add(-24*time.Hour), now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -388,22 +388,24 @@ func TestTheQuickOutageListIsTheFullPassesAnswer(t *testing.T) {
 	}
 }
 
-// hourlyCounts reads the rollup as "item hour" -> {checks, passed}.
-func hourlyCounts(t *testing.T, store *MonitorStore, query string) map[string][2]int {
+// hourlyCounts reads the rollup as "item hour" -> {checks, passed, with a
+// response time, their sum, the slowest}.
+func hourlyCounts(t *testing.T, store *MonitorStore, query string) map[string][5]int {
 	t.Helper()
 	rows, err := store.DB.Query(query)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer rows.Close()
-	out := map[string][2]int{}
+	out := map[string][5]int{}
 	for rows.Next() {
-		var id, total, up int
+		var id int
+		var c [5]int
 		var bucket string
-		if err := rows.Scan(&id, &bucket, &total, &up); err != nil {
+		if err := rows.Scan(&id, &bucket, &c[0], &c[1], &c[2], &c[3], &c[4]); err != nil {
 			t.Fatal(err)
 		}
-		out[fmt.Sprintf("%d %s", id, bucket)] = [2]int{total, up}
+		out[fmt.Sprintf("%d %s", id, bucket)] = c
 	}
 	return out
 }
@@ -420,13 +422,15 @@ func TestTheHourlyCountsFollowTheChecksWhateverHappensToThem(t *testing.T) {
 	rng := rand.New(rand.NewSource(5))
 	for _, id := range []int{a, b} {
 		for m := 0; m < 6000; m += 7 {
-			recordCode(t, store, id, now.Add(-time.Duration(m)*time.Minute), rng.Intn(5) != 0, ms(20), 200)
+			recordCode(t, store, id, now.Add(-time.Duration(m)*time.Minute), rng.Intn(5) != 0, ms(rng.Intn(900)), 200)
 		}
 		recordCode(t, store, id, now.Add(-45*24*time.Hour), true, ms(20), 200)
 		recordCode(t, store, id, now.Add(-44*24*time.Hour), false, nil, 502)
 	}
-	counts := `SELECT item_id, substr(checked_at, 1, 13), COUNT(*), SUM(up) FROM monitor_checks GROUP BY 1, 2`
-	rollup := `SELECT item_id, bucket, total, up FROM monitor_rollup`
+	counts := `SELECT item_id, substr(checked_at, 1, 13), COUNT(*), SUM(up),
+		COUNT(CASE WHEN up THEN latency_ms END), COALESCE(SUM(CASE WHEN up THEN latency_ms END), 0),
+		COALESCE(MAX(CASE WHEN up THEN latency_ms END), 0) FROM monitor_checks GROUP BY 1, 2`
+	rollup := `SELECT item_id, bucket, total, up, lat_n, lat_sum, lat_max FROM monitor_rollup`
 	same := func(when string) {
 		t.Helper()
 		got, want := hourlyCounts(t, store, rollup), hourlyCounts(t, store, counts)
@@ -451,6 +455,10 @@ func TestTheHourlyCountsFollowTheChecksWhateverHappensToThem(t *testing.T) {
 		t.Fatal(err)
 	}
 	same("after clearing part of one service")
+	if _, err := store.DB.Exec(`DELETE FROM monitor_checks WHERE id = (SELECT id FROM monitor_checks WHERE up = 1 ORDER BY latency_ms DESC LIMIT 1)`); err != nil {
+		t.Fatal(err)
+	}
+	same("after losing the slowest check of an hour")
 	if _, err := store.DB.Exec(`DELETE FROM items WHERE id = ?`, a); err != nil {
 		t.Fatal(err)
 	}
@@ -484,7 +492,7 @@ func TestTheWindowsAreExactToTheSecondWhereAnHourIsCut(t *testing.T) {
 	if err := tx.Commit(); err != nil {
 		t.Fatal(err)
 	}
-	got, err := store.OverviewWindows(owner, now)
+	got, err := store.OverviewWindows(context.Background(), owner, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -551,5 +559,69 @@ func TestTheLogSaysWhenTheQuickOutageListFails(t *testing.T) {
 	}
 	if strings.Contains(logs.String(), "quick outage list") {
 		t.Errorf("a cancelled request was logged as a failure:\n%s", logs)
+	}
+}
+
+// A week and a month are drawn from the hourly counts and must say what the
+// checks say: the same points as folding every check into its hour's bucket.
+func TestTheLongTrendSaysWhatTheChecksSay(t *testing.T) {
+	db, _ := setupTestDB(t)
+	store := &MonitorStore{DB: db}
+	owner := ownerOf(t, store, seedItem(t, store))
+	other := monitored(t, store, anotherUser(t, store), "other")
+	rng := rand.New(rand.NewSource(3))
+	now := time.Date(2026, 11, 20, 14, 37, 21, 0, time.UTC) // not on an hour
+	since := now.Add(-7 * 24 * time.Hour)
+	first := since.Truncate(time.Hour).Add(time.Hour)
+	width := now.Sub(since) / trendPoints
+	type sum struct{ total, up, n, ms, max int }
+	want := make([]sum, trendPoints)
+	for _, name := range []string{"a", "b"} {
+		id := monitored(t, store, owner, name)
+		for at := now; at.After(since.Add(-3 * time.Hour)); at = at.Add(-23 * time.Minute) {
+			up, lat := rng.Intn(6) != 0, rng.Intn(900)
+			recordCode(t, store, id, at, up, ms(lat), 200)
+			if at.Before(first) {
+				continue
+			}
+			b := min(int(at.Truncate(time.Hour).Add(30*time.Minute).Sub(since)/width), trendPoints-1)
+			w := &want[b]
+			w.total++
+			if up {
+				w.up, w.n, w.ms, w.max = w.up+1, w.n+1, w.ms+lat, max(w.max, lat)
+			}
+		}
+	}
+	recordCode(t, store, other, now, true, ms(100000), 200)
+	pts, err := store.Trend(context.Background(), owner, since, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, w := range want {
+		p := pts[i]
+		if p.UptimePc == nil || p.MeanMs == nil || p.MaxMs == nil {
+			t.Fatalf("point %d is empty: %+v", i, p)
+		}
+		if *p.UptimePc != float64(w.up)/float64(w.total)*100 || *p.MaxMs != w.max || *p.MeanMs != int(float64(w.ms)/float64(w.n)+0.5) {
+			t.Errorf("point %d = %.2f%% %d/%d ms, the checks say %+v", i, *p.UptimePc, *p.MeanMs, *p.MaxMs, w)
+		}
+	}
+}
+
+// The heavy reads take turns, and one whose browser has gone gives its turn up.
+func TestTheHeavyReadsTakeTurns(t *testing.T) {
+	for range cap(heavyReads) {
+		heavyReads <- struct{}{}
+	}
+	defer func() {
+		for range cap(heavyReads) {
+			<-heavyReads
+		}
+	}()
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	ran := false
+	if err := inTurn(ctx, func() error { ran = true; return nil }); err == nil || ran {
+		t.Errorf("a read ran (%v) with every turn taken and nobody waiting for it (%v)", ran, err)
 	}
 }

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -43,8 +44,8 @@ type latencyPoint struct {
 }
 
 // WindowCounts is how many checks a service has had since a moment and how many passed.
-func (s *MonitorStore) WindowCounts(itemID int, since time.Time) (total, up int, err error) {
-	err = s.DB.QueryRow(
+func (s *MonitorStore) WindowCounts(ctx context.Context, itemID int, since time.Time) (total, up int, err error) {
+	err = s.DB.QueryRowContext(ctx,
 		`SELECT COUNT(*), COALESCE(SUM(up), 0) FROM monitor_checks WHERE item_id = ? AND checked_at >= ?`,
 		itemID, since.UTC().Format("2006-01-02 15:04:05")).Scan(&total, &up)
 	return
@@ -53,7 +54,7 @@ func (s *MonitorStore) WindowCounts(itemID int, since time.Time) (total, up int,
 // LatencySeries folds the response of a service since..now into n buckets, oldest
 // first, the way the page folds a list of checks: the mean of those that answered,
 // null where none did. The database does the folding.
-func (s *MonitorStore) LatencySeries(itemID int, since, now time.Time, n int) ([]latencyPoint, error) {
+func (s *MonitorStore) LatencySeries(ctx context.Context, itemID int, since, now time.Time, n int) ([]latencyPoint, error) {
 	if n <= 0 {
 		return []latencyPoint{}, nil
 	}
@@ -61,7 +62,7 @@ func (s *MonitorStore) LatencySeries(itemID int, since, now time.Time, n int) ([
 	if width <= 0 {
 		return []latencyPoint{}, nil
 	}
-	rows, err := s.DB.Query(
+	rows, err := s.DB.QueryContext(ctx,
 		`SELECT CAST((CAST(strftime('%s', checked_at) AS INTEGER) - ?) / ? AS INTEGER) AS b, AVG(latency_ms)
 		   FROM monitor_checks
 		  WHERE item_id = ? AND checked_at >= ? AND up = 1 AND latency_ms IS NOT NULL
@@ -187,7 +188,7 @@ func (s *MonitorStore) ChecksPage(itemID int, since time.Time, cursor string, li
 // outages as the full answer, the chart already folded into sixty points, and the
 // newest checks only. Its checks come oldest first, as the full answer's do.
 func (h *MonitorHandler) historyLite(w http.ResponseWriter, r *http.Request, itemID int, label string, since, now time.Time) {
-	total, up, err := h.store.WindowCounts(itemID, since)
+	total, up, err := h.store.WindowCounts(r.Context(), itemID, since)
 	if err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
 		return
@@ -201,7 +202,11 @@ func (h *MonitorHandler) historyLite(w http.ResponseWriter, r *http.Request, ite
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
 		return
 	}
-	latency, err := h.store.LatencySeries(itemID, since, now, historyBuckets)
+	var latency []latencyPoint
+	err = inTurn(r.Context(), func() (err error) {
+		latency, err = h.store.LatencySeries(r.Context(), itemID, since, now, historyBuckets)
+		return err
+	})
 	if err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
 		return
@@ -224,7 +229,7 @@ func (h *MonitorHandler) historyLite(w http.ResponseWriter, r *http.Request, ite
 		Checks: checks, Incidents: incidents, Heartbeat: []heartbeatBucket{},
 		Latency: latency, Lite: true,
 	}
-	if stats, err := h.store.Stats(itemID, now); err == nil {
+	if stats, err := h.store.Stats(r.Context(), itemID, now); err == nil {
 		resp.Stats = stats
 	}
 	w.Header().Set("Content-Type", "application/json")
