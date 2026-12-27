@@ -271,6 +271,14 @@ func (h *ImportExportHandler) ImportParse(w http.ResponseWriter, r *http.Request
 		return
 	}
 	defer file.Close()
+	// One file at a time, whoever sends it: reading one can take hundreds of
+	// megabytes for a moment, and several together have taken the server down.
+	select {
+	case importTurn <- struct{}{}:
+		defer func() { <-importTurn }()
+	case <-r.Context().Done():
+		return
+	}
 	data, ferr := io.ReadAll(io.LimitReader(file, maxImportBytes+1))
 	if ferr != nil || len(data) > maxImportBytes {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
@@ -297,6 +305,9 @@ func (h *ImportExportHandler) ImportParse(w http.ResponseWriter, r *http.Request
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(cfg)
 }
+
+// importTurn is held by the import being read.
+var importTurn = make(chan struct{}, 1)
 
 // maxImportBytes bounds the file read for an import.
 const maxImportBytes = middleware.MaxImportBytes
