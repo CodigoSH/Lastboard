@@ -1,5 +1,5 @@
 import { i18n } from '../../services/i18n';
-import { dashboardStore } from '../../store/dashboardStore';
+import { boardOf, readShared } from '../../services/board';
 import { userStore } from '../../store/userStore';
 import { isForbidden } from '../../services/access';
 import { fetchHostHistory, fetchHostMore, fetchHostProcesses, fetchRemoteStats, type HostMore, type HostProcesses } from '../../services/remoteStats';
@@ -115,7 +115,7 @@ class TelemetryWidget extends HTMLElement {
         this._size = tileSize(this);
         this._resize.observe(this);
         this._unsubs = [
-            dashboardStore.subscribe(state => { this.takeContent(); this.takeStats(state.stats); }),
+            boardOf(this).subscribe(state => { this.takeContent(); this.takeStats(state.stats); }),
             userStore.subscribe(() => this.draw()),
             i18n.subscribe(() => this.draw()),
             socketService.subscribeStatus(status => { this._socket = status; this.draw(); }),
@@ -147,12 +147,12 @@ class TelemetryWidget extends HTMLElement {
 
     /* ------------------------------------------------------------ reading */
 
-    private get remote(): boolean { return telemetrySource(this._config.source) !== 'local'; }
+    private get remote(): boolean { return !!this._config.shared || telemetrySource(this._config.source) !== 'local'; }
 
     private takeContent() {
         // Another server is asked with what this one has stored: new settings count once they are saved.
-        if (!this._itemId || dashboardStore.isSavingContent(this._itemId)) return;
-        const content = dashboardStore.getState().items.find(i => i.id === this._itemId)?.content;
+        if (!this._itemId || boardOf(this).isSavingContent(this._itemId)) return;
+        const content = boardOf(this).getState().items.find(i => i.id === this._itemId)?.content;
         // The stream wakes this every second, and the settings are rarely other ones.
         if (!content || (content === this._content && this._asks)) return;
         let config: TelemetryConfig;
@@ -213,7 +213,7 @@ class TelemetryWidget extends HTMLElement {
         const chart = this.wantsHistory() && Date.now() - this._historyAt >= HISTORY_MS;
         try {
             if (this.remote) {
-                const reply: RemoteReply = await fetchRemoteStats(this._itemId, this.wants(), chart)
+                const reply: RemoteReply = await this.fetchRemote(this.wants(), chart)
                     .catch(() => ({ ok: false, error: 'unreachable' }));
                 if (asks !== this._asks) return;
                 this._view = nextRemoteView(this._view, reply);
@@ -242,6 +242,10 @@ class TelemetryWidget extends HTMLElement {
         } finally {
             if (asks === this._asks) this._polling = false;
         }
+    }
+
+    private fetchRemote(want: string, history: boolean): Promise<RemoteReply> {
+        return this._config.shared ? readShared(this, this._itemId, { want, history }) : fetchRemoteStats(this._itemId, want, history);
     }
 
     private takeHistory(points: HealthPoint[]) {
@@ -291,7 +295,7 @@ class TelemetryWidget extends HTMLElement {
         if (this.remote) {
             const wants = viewWants(tried, this._size).join(',');
             if (wants === this.wants() && !chart) return;
-            const reply: RemoteReply = await fetchRemoteStats(this._itemId, wants, chart).catch(() => ({ ok: false, error: 'unreachable' }));
+            const reply: RemoteReply = await this.fetchRemote(wants, chart).catch(() => ({ ok: false, error: 'unreachable' }));
             // Not read: the next try in the settings asks again.
             if (!reply.ok) { this._primed.delete(key); return; }
             this._view = nextRemoteView(this._view, reply);
@@ -367,7 +371,7 @@ class TelemetryWidget extends HTMLElement {
     /** A click opens the server's own page, except while the board is being edited; the foot's link opens itself. */
     private readonly onClick = (ev: Event) => {
         const link = serverLink(this._config);
-        if (!link || dashboardStore.getState().isEditing) return;
+        if (!link || boardOf(this).getState().isEditing) return;
         if (ev.composedPath().some(n => (n as Element).tagName === 'A')) return;
         window.open(link, '_blank', 'noopener,noreferrer');
     };

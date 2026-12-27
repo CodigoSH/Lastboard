@@ -1,5 +1,5 @@
 import { retryOnRateLimit } from '../../services/retryOnRateLimit';
-import { dashboardStore } from '../../store/dashboardStore';
+import { boardOf, readShared } from '../../services/board';
 import { i18n } from '../../services/i18n';
 import { apiService } from '../../services/apiService';
 import { shortSpan } from '../../services/serviceWidgets';
@@ -99,7 +99,7 @@ class ApiWidget extends HTMLElement {
         this._resize.observe(this);
         this.draw();
         this.takeContent();
-        this._unsubs = [dashboardStore.subscribe(() => this.takeContent()), i18n.subscribe(() => this.draw())];
+        this._unsubs = [boardOf(this).subscribe(() => this.takeContent()), i18n.subscribe(() => this.draw())];
         this._tick = setInterval(whenVisible(() => this.tick()), TICK_MS);
     }
 
@@ -123,8 +123,8 @@ class ApiWidget extends HTMLElement {
     private takeContent() {
         // The server asks with what it has stored. While these settings are being saved that is still the old
         // content, so the notice that ends the save is the one that asks.
-        if (!this._itemId || dashboardStore.isSavingContent(this._itemId)) return;
-        const item = dashboardStore.getState().items.find(i => i.id === this._itemId);
+        if (!this._itemId || boardOf(this).isSavingContent(this._itemId)) return;
+        const item = boardOf(this).getState().items.find(i => i.id === this._itemId);
         if (!item?.content) return;
         let config: any;
         try {
@@ -155,13 +155,14 @@ class ApiWidget extends HTMLElement {
     }
 
     private async load() {
-        if (apiMissing(this._config, WORDS) !== null) return;
+        const shared = this._config.shared;
+        if (!shared && apiMissing(this._config, WORDS) !== null) return;
         const key = this._fetchKey;
         const hour = Math.floor(Date.now() / 3600_000);
         const history = !!chartedOf(this._config) && (hour !== this._historyHour || (this._reading?.history?.length ?? 0) < 2);
         let reply: Reply;
         try {
-            reply = await retryOnRateLimit(() => apiService.post<Reply>(`/api/widget/${this._itemId}/api-fetch`, { paths: pathsOf(this._config), ...(history ? { history } : {}) }));
+            reply = shared ? await readShared<Reply>(this, this._itemId, { history }) : await retryOnRateLimit(() => apiService.post<Reply>(`/api/widget/${this._itemId}/api-fetch`, { paths: pathsOf(this._config), ...(history ? { history } : {}) }));
         } catch {
             reply = { ok: false };
         }
@@ -201,7 +202,7 @@ class ApiWidget extends HTMLElement {
         const loading = () => stateHtml({ title: '', text: i18n.t('general.loading'), error: false });
         // Not read yet: its settings are on their way, or being saved.
         if (!this._config.widgetId) return loading();
-        const missing = apiMissing(this._config, WORDS);
+        const missing = this._config.shared ? null : apiMissing(this._config, WORDS);
         if (missing !== null) return missing;
         // One lost reading keeps the last one on screen; a credential that will not go is said at once.
         if (this._failures >= DOWN_AFTER || (this._failures > 0 && (!this._reading || this._error === 'secret_again'))) {

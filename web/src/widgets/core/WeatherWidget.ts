@@ -1,6 +1,6 @@
 import { i18n } from '../../services/i18n';
 import { shortSpan } from '../../services/serviceWidgets';
-import { dashboardStore } from '../../store/dashboardStore';
+import { boardOf } from '../../services/board';
 import { userStore } from '../../store/userStore';
 import { chosenPlace, onPlaceChosen, weatherPlaces } from '../../services/weatherPlaces';
 import { stateHtml } from '../service/serviceView.template';
@@ -125,7 +125,7 @@ class WeatherWidget extends HTMLElement {
         this._key = '';
         this.takeContent();
         this._unsubs = [
-            dashboardStore.subscribe(() => this.takeContent()),
+            boardOf(this).subscribe(() => this.takeContent()),
             i18n.subscribe(() => this.draw()),
             userStore.subscribe(() => this.draw()),
             onPlaceChosen(id => { if (id === this._itemId) this.takeContent(); }),
@@ -159,7 +159,7 @@ class WeatherWidget extends HTMLElement {
     /* ------------------------------------------------------------ reading */
 
     private takeContent() {
-        const item = dashboardStore.getState().items.find(i => i.id === this._itemId);
+        const item = boardOf(this).getState().items.find(i => i.id === this._itemId);
         let config: WeatherConfig;
         try {
             config = typeof item?.content === 'string' ? JSON.parse(item.content) : item?.content as any;

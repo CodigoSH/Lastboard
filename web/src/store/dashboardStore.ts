@@ -267,7 +267,20 @@ class DashboardStore {
         this.listeners.forEach(listener => listener(safeCopy));
     }
 
+    /** The board on screen, when somebody else shared it. */
+    get sharedBoard(): Dashboard | undefined {
+        return this.state.dashboards.find(d => d.id === this.state.currentDashboardId && d.shared_by !== undefined);
+    }
+
+    get readOnly(): boolean { return !!this.sharedBoard; }
+
+    /** The boards of this account, without those others shared with it. */
+    get ownDashboards(): Dashboard[] {
+        return this.state.dashboards.filter(d => d.shared_by === undefined);
+    }
+
     setEditMode(isEditing: boolean) {
+        if (isEditing && this.readOnly) return;
         this.state.isEditing = isEditing;
         // Selection is an edit-mode concept; leaving edit mode ends it.
         if (!isEditing) {
@@ -423,6 +436,7 @@ class DashboardStore {
         } catch (apiError) {
             console.error('[DashboardStore] API fetch failed', apiError);
             if (asked !== this.boardChanges) return;
+            if (this.readOnly && (apiError as { status?: number })?.status === 404) return this.leaveShared();
             this.state.isOffline = true;
             this.state.loading = false;
 
@@ -985,6 +999,19 @@ class DashboardStore {
 
         // 2. Load items for the new dashboard
         await this.fetchItems();
+    }
+
+    /** The board on screen is not shared with this account any more: its copy goes, and the account's own is shown. */
+    private async leaveShared(): Promise<void> {
+        const board = this.sharedBoard!;
+        try { localStorage.removeItem(this.getStorageKey()); } catch { /* there was no copy */ }
+        this.state.items = [];
+        this.state.loading = true;
+        this.notify();
+        await this.fetchDashboards().catch(() => { this.state.dashboards = this.state.dashboards.filter(d => d.id !== board.id); });
+        const own = this.ownDashboards.find(d => d.is_default) ?? this.ownDashboards[0];
+        if (own) await this.switchDashboard(own.id);
+        window.dispatchEvent(new CustomEvent('board-withdrawn', { detail: board }));
     }
 
     /**

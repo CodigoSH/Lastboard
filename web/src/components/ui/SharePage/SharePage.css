@@ -1,0 +1,58 @@
+:host { --side: 340px; --btn-height: 34px; }
+.ptitle em { font-style: normal; color: var(--text-dim); font-weight: 500; }
+.unsaved { font-size: 12px; color: var(--text-dim); white-space: nowrap; }
+.acts app-button { --btn-height: 34px; width: auto; min-width: 104px; }
+.cut2 { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); block-size: 100%; }
+.who { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-inline-end: 1px solid var(--card-border); }
+.who__l { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; padding: 24px 14px; }
+.who__l > .set-box { padding: 0; }
+.who__l > .set-box + .set-box { margin-block-start: 26px; }
+.who .set-row__go { display: none; }
+.who .set-row { overflow: hidden; }
+.who .set-row[data-sel] { background: var(--surface-active); }
+.who .set-row b { display: flex; align-items: center; gap: 7px; }
+.mod { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.who__f { flex: none; display: flex; gap: 10px; padding: 14px 20px; border-block-start: 1px solid var(--card-border); font-size: 12px; line-height: 1.5; color: var(--text-dim); }
+.who__f svg { margin-block-start: 2px; }
+.stage { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.st__h { flex: none; min-height: 58px; padding: 11px 20px; display: flex; align-items: center; gap: 12px; border-block-end: 1px solid var(--card-border); }
+.st__t { min-width: 0; flex: 1; }
+.st__t b { display: block; font-size: 14px; font-weight: 600; }
+.st__t span { display: block; font-size: 12px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st__n { flex: none; display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 8px 20px; border-block-end: 1px solid var(--card-border); background: var(--panel); font-size: 12.5px; color: var(--text-dim); }
+.st__n b { color: var(--text-main); font-weight: 600; }
+.st__n svg { color: var(--text-dim); }
+.st__n.is-new { background: rgba(var(--warn-rgb), .08); }
+.st__n.is-new svg { color: var(--warn); }
+.st__n > span { flex: 1; min-width: 0; }
+.view { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; padding: 22px 20px 84px; }
+.fit { position: relative; margin: 0 auto; }
+/* Drawn as on a usual screen and scaled to fit: see SharePage.ts. */
+.fit > bookmark-grid { position: absolute; top: 0; left: 0; width: 1400px; min-height: 0; padding-bottom: 0; transform-origin: 0 0; }
+.view.as { background: var(--canvas); }
+.menu { position: relative; }
+/* The menu of the monitoring page */
+.mmenu { position: absolute; z-index: 30; inset-block-start: calc(100% + 6px); inset-inline-end: 0; min-inline-size: 230px; display: flex; flex-direction: column; gap: 2px; padding: 6px; border-radius: var(--radius); border: 1px solid var(--card-border); background: var(--panel); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28); }
+.mmenu__i { display: flex; justify-content: space-between; gap: 14px; padding: 9px 12px; border-radius: var(--radius-pill); font-size: 13px; font-weight: 600; color: var(--text-main); }
+.mmenu__i:hover, .mmenu__i:focus-visible { background: rgba(var(--accent-rgb), 0.12); color: var(--accent-text); outline: none; }
+.mmenu__i span { color: var(--text-dim); font-weight: 500; }
+.zero { block-size: 100%; display: grid; place-content: center; justify-items: center; gap: 6px; text-align: center; padding: 30px; color: var(--text-dim); }
+.zero .empty { max-width: 460px; line-height: 1.5; }
+.zero p { margin: 0; }
+.zero .empty > svg { display: block; margin-inline: auto; } .zero svg { margin-block-end: 8px; color: var(--accent); }
+.only-m { display: none; }
+@media (max-width: 767px) {
+  .cut2 { grid-template-columns: minmax(0, 1fr); }
+  .stage, .tabs, .unsaved { display: none !important; }
+  .who { border: 0; }
+  .who .set-row[data-sel] { background: none; }
+  .set-row__in { pointer-events: none; }
+  .only-m { display: flex; }
+  .phead { padding-inline: 12px; }
+}
+@media (max-width: 767px) {
+  :host { --bar-h: 54px !important; }
+  .ptitle::after { display: none; }
+  .phead { block-size: 54px !important; flex-wrap: nowrap !important; }
+  .acts { width: auto !important; }
+}

@@ -5,6 +5,8 @@ import { i18n } from './services/i18n';
 import { saveErrorMessage } from './services/saveError';
 import { moveToBoard } from './services/moveToBoard';
 import { resyncPush } from './services/pushClient';
+import { whenVisible } from './services/whenVisible';
+import type { Dashboard } from './types';
 import { installInfoTips } from './services/infoTip';
 import { deviceName } from './components/ui/SettingsContent/SettingsContent.template';
 
@@ -30,6 +32,7 @@ import './components/ui/DetectServicesModal/DetectServicesModal';
 import './components/ui/MonitorPage/MonitorPage';
 import './components/ui/ProxmoxPage/ProxmoxPage';
 import './components/ui/DockerPage/DockerPage';
+import './components/ui/SharePage/SharePage';
 import './components/ui/PasswordConfirmModal/PasswordConfirmModal';
 import './components/ui/BackupModal/BackupModal';
 import './components/ui/UpdateModal/UpdateModal';
@@ -169,6 +172,8 @@ bootstrap(async () => {
 
     const dockerPage = document.createElement('docker-page');
     document.body.appendChild(dockerPage);
+    const sharePage = document.createElement('share-page');
+    document.body.appendChild(sharePage);
 
     // The address says what is on screen ("/?view=docker&tab=logs"), so a reload, a link, a new tab and
     // the Proxmox tile's "see all" all land where it says; "/?view=monitor" is where a tap on an alert
@@ -184,7 +189,7 @@ bootstrap(async () => {
             if (asked.tab && drawer.hasSection(asked.tab)) drawer.selectSection(asked.tab, asked.sel ?? '');
             drawer.open();
         }
-        else ((asked.view === 'monitor' ? monitorPage : asked.view === 'proxmox' ? proxmoxPage : dockerPage) as any).open(target);
+        else ((asked.view === 'monitor' ? monitorPage : asked.view === 'proxmox' ? proxmoxPage : asked.view === 'share' ? sharePage : dockerPage) as any).open(target);
     }
 
     // A browser that took part in push and has since dropped off the server's list is put back; a failure here
@@ -225,7 +230,7 @@ eventBus.on(EVENTS.SHOW_MOVE_DASHBOARD, async (e: CustomEvent) => {
     if (!moveModal) return;
 
     const state = dashboardStore.getState();
-    const targetId = await moveModal.pick(state.dashboards, state.currentDashboardId);
+    const targetId = await moveModal.pick(dashboardStore.ownDashboards, state.currentDashboardId);
     if (targetId == null) return;
 
     // Feedback is owned by the caller, not the store.
@@ -246,6 +251,13 @@ eventBus.on(EVENTS.SHOW_PROXMOX_PAGE, (e: CustomEvent) => {
     if (page) page.open(e.detail);
 });
 
+// Which board it is about comes with the event; whatever page was up leaves first.
+let sharing: { sel?: string; tab?: string } | undefined;
+eventBus.on(EVENTS.SHOW_SHARE_PAGE, (e: CustomEvent) => {
+    sharing = e.detail;
+    if (surfaces.current === 'share') void pageOf('share-page')?.open(sharing);
+    else void surfaces.toggle('share');
+});
 eventBus.on(EVENTS.SHOW_DOCKER_PAGE, (e: CustomEvent) => {
     const page = document.querySelector('docker-page') as any;
     // A tile of the board may ask for a tab and an item: { tab, sel }.
@@ -261,6 +273,7 @@ const surfaces = new Surfaces({
     monitor: { open: () => { void pageOf('monitor-page')?.open(); }, close: () => pageOf('monitor-page')?.close() ?? 0 },
     proxmox: { open: () => { pageOf('proxmox-page')?.open(); }, close: () => pageOf('proxmox-page')?.close() ?? 0 },
     docker: { open: () => { pageOf('docker-page')?.open(); }, close: () => pageOf('docker-page')?.close() ?? 0 },
+    share: { open: () => { void pageOf('share-page')?.open(sharing); }, close: () => pageOf('share-page')?.close() ?? 0 },
     drawer: {
         open: () => drawer.open(),
         // The drawer's entry goes with it; how many is handed back, like the pages do.
@@ -272,6 +285,18 @@ const surfaces = new Surfaces({
 eventBus.on(EVENTS.MONITOR_OVERVIEW_CHANGED, (e: CustomEvent) => surfaces.note('monitor', !!e.detail?.open));
 eventBus.on(EVENTS.PROXMOX_PAGE_CHANGED, (e: CustomEvent) => surfaces.note('proxmox', !!e.detail?.open));
 eventBus.on(EVENTS.DOCKER_PAGE_CHANGED, (e: CustomEvent) => surfaces.note('docker', !!e.detail?.open));
+eventBus.on(EVENTS.SHARE_PAGE_CHANGED, (e: CustomEvent) => surfaces.note('share', !!e.detail?.open));
+
+// A board somebody shared changes without this page: it is read again now and then, and it may be gone.
+window.setInterval(whenVisible(async () => {
+    if (!dashboardStore.readOnly) return;
+    await dashboardStore.fetchItems();
+    await dashboardStore.fetchDashboards().catch(() => { /* the next time */ });
+}), 60_000);
+window.addEventListener('board-withdrawn', (e: Event) => {
+    const board = (e as CustomEvent<Dashboard>).detail;
+    window.notifier?.show(i18n.t('share.withdrawn', { person: board.shared_by ?? '', board: i18n.t(board.name) }), 'warning');
+});
 
 eventBus.on(EVENTS.SHOW_WIDGET_CONFIG, (e: CustomEvent) => {
     const { item, type, fresh } = e.detail;

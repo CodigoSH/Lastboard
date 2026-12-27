@@ -3,6 +3,7 @@ import { template, WIDGET_TAGS } from './BookmarkGrid.template';
 import { GridItem } from '../../../types';
 import { dashboardStore, type DashboardState } from '../../../store/dashboardStore';
 import { collisionService } from '../../../services/collisionService';
+import { closeRows, type Board } from '../../../services/board';
 import { statusService } from '../../../services/StatusService';
 import { i18n } from '../../../services/i18n';
 import { saveErrorMessage } from '../../../services/saveError';
@@ -33,13 +34,32 @@ import css from './BookmarkGrid.css' with { type: 'text' };
  */
 const WIDGET_SELECTOR = Object.values(WIDGET_TAGS).join(', ');
 
-class BookmarkGrid extends HTMLElement {
+/** On a board where things are chosen instead of used: what is left out, what nobody decided about, and the words. */
+export interface Picks {
+    off: ReadonlySet<number>;
+    fresh: ReadonlySet<number>;
+    label(id: number, off: boolean): string;
+    freshWord: string;
+}
+
+export class BookmarkGrid extends HTMLElement {
+    /** The board drawn, when it is not the open one. Set before the grid is on the page. */
+    shown?: Board;
+    private _picks: Picks | null = null;
+    /** Draws every item as one to choose; a click on it says which with `pick-item`. */
+    set picks(picks: Picks | null) {
+        this._picks = picks;
+        this.paintPicks();
+    }
+    private get board(): Board { return this.shown ?? dashboardStore; }
+
     private bookmarks: GridItem[] = [];
     private allItems: GridItem[] = []; // Store all items for filtering
     private isEditing: boolean = false;
     // Ids selected for a bulk move (mirror of the store's selection).
     private _selectedIds = new Set<number>();
     private _easing = 0;
+    private _sharedCols: number | undefined;
     private _selKey = '';
     private _selectMode = false;
     private _menuTargetId = 0;
@@ -146,7 +166,8 @@ class BookmarkGrid extends HTMLElement {
             }
         } else {
             // Desktop Mode (Non-Touch, Non-Search) -> Show All (Grid)
-            this.bookmarks = this.allItems;
+            // What its guest is not given leaves no empty rows; its owner sees it as it is.
+            this.bookmarks = this.board.readOnly && !this._picks ? closeRows(this.allItems) : this.allItems;
         }
     }
 
@@ -203,7 +224,7 @@ class BookmarkGrid extends HTMLElement {
 
                 // 2. Sync with Store (Source of Truth)
                 const rect = this.getBoundingClientRect();
-                dashboardStore.setGridMetrics(rect.width, this.currentGridCols);
+                if (!this.shown) dashboardStore.setGridMetrics(rect.width, this.currentGridCols);
 
                 // 3. Re-Apply Filters (Width might have changed Mobile <-> Tablet)
                 this.applyFilters();
@@ -214,13 +235,13 @@ class BookmarkGrid extends HTMLElement {
         });
         this._resizeObserver.observe(this);
 
-        this._unsubscribe = dashboardStore.subscribe((state) => this.onStoreChange(state));
+        this._unsubscribe = this.board.subscribe((state) => this.onStoreChange(state));
 
         this.setupDragListeners();
         this.setupResizeListeners();
         this.setupActionListeners();
 
-        statusService.start();
+        if (!this.shown) statusService.start();
         this._unsubscribeI18n = i18n.subscribe(() => this.render());
 
         // The ResizeObserver does not fire when a CSS variable changes, so a change of preferences
@@ -248,6 +269,16 @@ class BookmarkGrid extends HTMLElement {
      */
     private onStoreChange(state: DashboardState) {
         let shouldRerender = false;
+
+        // A shared board has the columns of its owner: the places of its items are counted in them.
+        const cols = this.shown ? undefined : dashboardStore.sharedBoard?.columns;
+        if (cols !== this._sharedCols) {
+            this._sharedCols = cols;
+            if (cols) this.style.setProperty('--grid-cols', String(cols));
+            else this.style.removeProperty('--grid-cols');
+            this.updateGridMetrics();
+            shouldRerender = true;
+        }
 
         if (this.isEditing !== state.isEditing) {
             this.isEditing = state.isEditing;
@@ -351,6 +382,32 @@ class BookmarkGrid extends HTMLElement {
 
     private _unsubscribeUser: (() => void) | null = null;
 
+    /** Dresses each item as chosen or left out, with the box of the selection mode; what it does in itself waits. */
+    private paintPicks() {
+        const picks = this._picks;
+        this.classList.toggle('pick', !!picks);
+        if (!picks) return;
+        for (const el of this.shadowRoot!.querySelectorAll<HTMLElement>('.bookmark-grid__card[data-id], .bookmark-grid__section')) {
+            const id = Number(el.dataset.id);
+            const off = picks.off.has(id);
+            el.classList.toggle('off', off);
+            if (el.matches('a')) el.tabIndex = -1;
+            for (const part of el.querySelectorAll<HTMLElement>(':scope > :not(.select-box, .fresh, .bookmark-grid__nested-content)')) part.inert = true;
+            let tick = el.querySelector<HTMLElement>(':scope > .select-box');
+            if (!tick) {
+                tick = document.createElement('button');
+                tick.className = 'select-box tick';
+                el.prepend(tick);
+            }
+            tick.classList.toggle('checked', !off);
+            tick.setAttribute('aria-pressed', String(!off));
+            tick.setAttribute('aria-label', picks.label(id, off));
+            const fresh = el.querySelector(':scope > .fresh');
+            if (!picks.fresh.has(id)) fresh?.remove();
+            else if (!fresh) el.append(Object.assign(document.createElement('span'), { className: 'fresh', textContent: picks.freshWord }));
+        }
+    }
+
     setupActionListeners() {
         const root = this.shadowRoot!;
 
@@ -419,7 +476,7 @@ class BookmarkGrid extends HTMLElement {
 
     /** The history behind a dot is monitoring's; an account without it sees only the status. */
     private _mayMonitor(): boolean {
-        return accessAllows(userStore.getUser(), 'watch_monitor');
+        return !this.board.readOnly && accessAllows(userStore.getUser(), 'watch_monitor');
     }
 
     private async _loadTipData(id: number): Promise<any | null> {
@@ -468,6 +525,13 @@ class BookmarkGrid extends HTMLElement {
     private async handleActionClick(e: Event) {
         const target = e.target as HTMLElement;
         if (!target) return;
+
+        if (this._picks) {
+            e.preventDefault();
+            const id = Number(target.closest<HTMLElement>('.bookmark-grid__card, .bookmark-grid__section')?.dataset.id);
+            if (id) this.dispatchEvent(new CustomEvent('pick-item', { detail: id }));
+            return;
+        }
 
         // Status dot → open the monitoring history drawer (works in any mode).
         const statusDot = target.closest('.status-indicator');
@@ -725,11 +789,12 @@ class BookmarkGrid extends HTMLElement {
         window.removeEventListener('orientationchange', this._boundUpdateTouchState);
         if (this._tipTimer) clearTimeout(this._tipTimer);
         hideStatusTip();
-        statusService.stop();
+        if (!this.shown) statusService.stop();
     }
 
     updateGridMetrics() {
-        const gridRect = this.getBoundingClientRect();
+        // One that is only looked at may be drawn to scale: its own width is the one before that.
+        const width = this.shown ? this.offsetWidth : this.getBoundingClientRect().width;
         const gridStyle = getComputedStyle(this);
 
         // Read fixed columns from CSS variable (set by user preference, default 12)
@@ -741,7 +806,7 @@ class BookmarkGrid extends HTMLElement {
         const gap = parseFloat(gapStr) || 16;
 
         // Fallback for invisible/unmounted grid
-        if (gridRect.width <= 0) {
+        if (width <= 0) {
             this.currentGridCols = cols;
             this.currentColWidth = 100; // dummy
             this.style.setProperty('--current-grid-cols', cols.toString());
@@ -754,7 +819,7 @@ class BookmarkGrid extends HTMLElement {
         // We calculate the exact column width to fill the space.
         // (ContainerWidth - TotalGapWidth) / NumCols
         const totalGapWidth = (cols - 1) * gap;
-        let colWidth = (gridRect.width - totalGapWidth) / cols;
+        let colWidth = (width - totalGapWidth) / cols;
 
         // Safety check to prevent negative width (e.g., if gap > container)
         if (colWidth < 10) colWidth = 10;
@@ -1189,6 +1254,7 @@ class BookmarkGrid extends HTMLElement {
 
         // Re-acquire ghost ref after render
         this.ghostEl = this.shadowRoot!.getElementById('ghost-element');
+        this.paintPicks();
 
         this._runEntrance();
         this._runMaterialize();
@@ -1350,6 +1416,7 @@ class BookmarkGrid extends HTMLElement {
     // Highlight items that just arrived from another dashboard, once, the first
     // time this dashboard shows them (after a move + "Ir" or a manual switch).
     private _runArrival() {
+        if (this.shown) return;
         const arrived = dashboardStore.getArrivedIds();
         if (arrived.length === 0) return;
         if (this._reduceMotion) {

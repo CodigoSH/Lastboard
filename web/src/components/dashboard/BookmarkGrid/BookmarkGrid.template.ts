@@ -177,7 +177,7 @@ function renderBookmarkCard(b: GridItem, data: any, isEditing: boolean, vPos: { 
             ${cardControl(b.id, isEditing, selecting, selected)}
             ${title && choosing && !isEditing ? `<button type="button" class="widget-title widget-title--places" data-places="${b.id}" aria-haspopup="menu" title="${esc(title)}"><span class="widget-title__name">${esc(title)}</span>${PLACES_CHEVRON}</button>`
                 : title ? `<span class="widget-title" title="${esc(title)}">${pillIcon(widgetId, data)}${esc(title)}</span>` : ''}
-            ${widgetAllowed(userStore.getUser(), widgetId, data.source || 'local') ? `<${tagName}
+            ${data.shared || widgetAllowed(userStore.getUser(), widgetId, data.source || 'local') ? `<${tagName}
                 item-id="${b.id}"
                 data-editing="${isEditing}"
                 style="${inside}"
@@ -221,7 +221,7 @@ function renderBookmarkCard(b: GridItem, data: any, isEditing: boolean, vPos: { 
             
             ${isEditing && b.type === 'section' ? '<div class="resize-handle"></div>' : ''}
             
-            ${data.statusCheck && accessAllows(userStore.getUser(), 'watch_status') ? `
+            ${data.statusCheck && (data.shared || accessAllows(userStore.getUser(), 'watch_status')) ? `
                 <div class="status-indicator ${b.status ? `status-${b.status}` : ''} ${dotCorner ? `status-pos-${dotCorner}` : ''}"
                      aria-label="${b.status === 'up' ? i18n.t('status.online') : (b.status === 'down' ? i18n.t('status.unreachable') : (b.status === 'pending' ? i18n.t('status.checking') : i18n.t('monitor.status_unknown')))}">
                 </div>

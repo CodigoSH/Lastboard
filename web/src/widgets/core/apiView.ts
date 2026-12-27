@@ -23,6 +23,8 @@ export type ViewMode = 'metrics' | 'list';
 export interface ApiConfig {
     widgetId?: string;
     title?: string;
+    /** On a board somebody else shared: its address is not told, and the server reads it for whoever looks. */
+    shared?: boolean;
     url?: string;
     method?: string;
     /** Templates and constants only; a credential is never in here. */

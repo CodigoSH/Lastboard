@@ -17,6 +17,9 @@ export const EVENTS = {
     DOCKER_PAGE_CHANGED: 'lastboard:docker-page-changed',
     /** The account's Docker hosts were saved in settings. */
     DOCKER_CHANGED: 'lastboard:docker-changed',
+    SHOW_SHARE_PAGE: 'lastboard:show-share-page',
+    /** Fired by the page where a board is shared whenever it opens or closes ({ open }). */
+    SHARE_PAGE_CHANGED: 'lastboard:share-page-changed',
     MONITORING_CHANGED: 'lastboard:monitoring-changed',
     NOTIFY: 'lastboard:notify'
 };

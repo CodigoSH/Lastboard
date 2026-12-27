@@ -19,25 +19,30 @@ interface TopBarData {
     dockerOn?: boolean;
     dockerOpen?: boolean;
     monitorOpen?: boolean;
+    shareOpen?: boolean;
+    sharedBoard?: Dashboard;
 }
 
 import { i18n } from '../../../services/i18n';
 import { escapeHtml, safeImageSrc } from '../../../services/escape';
 import { accessAllows } from '../../../services/access';
-import type { User } from '../../../types';
+import type { Dashboard, User } from '../../../types';
 import '../DashboardSwitcher/DashboardSwitcher';
 
-export const template = ({ title, editMode, selectMode, selectedCount, searchActive, addMenuActive, drawerOpen, searchQuery, updateAvailable, isDemo, projectLogo, monitoringOn, monitorOpen, proxmoxOn, proxmoxOpen, dockerOn, dockerOpen, user }: TopBarData & { user?: User | null, updateAvailable?: boolean, selectMode?: boolean, selectedCount?: number }) => {
+const SHARED_ICON = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
+
+export const template = ({ title, editMode, selectMode, selectedCount, searchActive, addMenuActive, drawerOpen, searchQuery, updateAvailable, isDemo, projectLogo, monitoringOn, monitorOpen, shareOpen, sharedBoard, proxmoxOn, proxmoxOpen, dockerOn, dockerOpen, user }: TopBarData & { user?: User | null, updateAvailable?: boolean, selectMode?: boolean, selectedCount?: number }) => {
     // One thing takes the screen at a time: a full-screen page, the settings drawer, or editing the
     // board. The pages and the drawer are places the bar moves between — pressing another one's icon
     // goes there, pressing the open one's goes back to the board — so their icons are never greyed by
     // each other. Editing is a mode with an end of its own: while it lasts they stay shut.
     // While any of them is up the board's search is greyed out: under a page it would filter a board
     // nobody can see, a second search box beside the page's own.
-    const locked = editMode || drawerOpen || monitorOpen || proxmoxOpen || dockerOpen;
+    const locked = editMode || drawerOpen || monitorOpen || proxmoxOpen || dockerOpen || shareOpen;
     // What the account may not do is left out, not greyed: the server decides
     // every route, this only keeps the bar from offering what would be refused.
-    const may = (cap: string) => accessAllows(user, cap);
+    // A board of somebody else is only looked at: nothing to edit, and its widgets are not of this account's pages.
+    const may = (cap: string) => accessAllows(user, cap) && !(sharedBoard && ['board_edit', 'watch_monitor', 'proxmox_view', 'docker_view'].includes(cap));
     return `
     <div class="top-bar">
         <div style="display: flex; align-items: center; gap: 8px;">
@@ -45,6 +50,7 @@ export const template = ({ title, editMode, selectMode, selectedCount, searchAct
                 <img src="${safeImageSrc(projectLogo || '/images/logo.png')}" class="top-bar__logo" alt="" aria-hidden="true">
                 <div class="top-bar__title">${escapeHtml(title)}</div>
             </a>
+            ${sharedBoard ? `<span class="top-bar__shared" title="${escapeHtml(i18n.t('share.chip_hint', { person: sharedBoard.shared_by ?? '' }))}">${SHARED_ICON}<b>${escapeHtml(i18n.t(sharedBoard.name))}</b><span>${i18n.t('share.chip')}</span></span>` : ''}
             ${isDemo ? `<div class="top-bar__demo-badge">${i18n.t('general.demo_mode')}</div>` : ''}
         </div>
         <div class="top-bar__actions">
@@ -136,7 +142,7 @@ export const template = ({ title, editMode, selectMode, selectedCount, searchAct
             <dashboard-switcher class="${editMode ? 'disabled' : ''}"></dashboard-switcher>
 
             <!-- Board controls to the left of this, the things that take the screen from it to the right. -->
-            <span class="top-bar__sep" aria-hidden="true"></span>
+            ${sharedBoard ? '' : '<span class="top-bar__sep" aria-hidden="true"></span>'}
 
             ${monitoringOn && may('watch_monitor') ? `
             <!-- Monitoring status page -->

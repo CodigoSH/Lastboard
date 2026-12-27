@@ -10,7 +10,7 @@ import { isTypingTarget, opensSearch } from '../../../services/searchShortcut';
 import { accessAllows } from '../../../services/access';
 import { userStore } from '../../../store/userStore';
 import { fetchDockerSettings } from '../../../services/dockerHosts';
-import type { User } from '../../../types';
+import type { Dashboard, User } from '../../../types';
 import { isEnter } from '../../../services/imeKeys';
 
 interface TopBarState {
@@ -33,6 +33,9 @@ interface TopBarState {
     dockerOn?: boolean;
     dockerOpen?: boolean;
     monitorOpen?: boolean;
+    shareOpen?: boolean;
+    /** The board on screen, when somebody else shared it. */
+    sharedBoard?: Dashboard;
 }
 
 class TopBar extends HTMLElement {
@@ -50,6 +53,8 @@ class TopBar extends HTMLElement {
     _proxmoxOpenHandler: ((e: CustomEvent) => void) | undefined;
     _dockerHandler: ((e: CustomEvent) => void) | undefined;
     _dockerOpenHandler: ((e: CustomEvent) => void) | undefined;
+
+    private readonly _shareOpenHandler = (e: CustomEvent) => this.setState({ shareOpen: !!e.detail?.open });
 
     static get observedAttributes() {
         return ['title'];
@@ -93,14 +98,16 @@ class TopBar extends HTMLElement {
                 this.state.selectMode !== state.selectMode ||
                 this.state.selectedCount !== selectedCount ||
                 this.state.updateAvailable !== state.updateAvailable ||
-                this.state.currentDashboardId !== state.currentDashboardId;
+                this.state.currentDashboardId !== state.currentDashboardId ||
+                JSON.stringify(this.state.sharedBoard) !== JSON.stringify(dashboardStore.sharedBoard);
             if (changed) {
                 this.setState({
                     editMode: state.isEditing,
                     selectMode: state.selectMode,
                     selectedCount,
                     updateAvailable: state.updateAvailable,
-                    currentDashboardId: state.currentDashboardId
+                    currentDashboardId: state.currentDashboardId,
+                    sharedBoard: dashboardStore.sharedBoard
                 });
             }
         });
@@ -155,6 +162,7 @@ class TopBar extends HTMLElement {
             this.setState({ monitorOpen: !!e.detail?.open });
         };
         eventBus.on(EVENTS.MONITOR_OVERVIEW_CHANGED, this._monitorOpenHandler);
+        eventBus.on(EVENTS.SHARE_PAGE_CHANGED, this._shareOpenHandler);
     }
 
     disconnectedCallback() {
@@ -166,6 +174,7 @@ class TopBar extends HTMLElement {
             window.removeEventListener('click', this._windowClickHandler);
         }
         if (this._monitoringHandler) eventBus.off(EVENTS.MONITORING_CHANGED, this._monitoringHandler);
+        eventBus.off(EVENTS.SHARE_PAGE_CHANGED, this._shareOpenHandler);
         if (this._monitorOpenHandler) eventBus.off(EVENTS.MONITOR_OVERVIEW_CHANGED, this._monitorOpenHandler);
         if (this._proxmoxHandler) eventBus.off(EVENTS.PROXMOX_CHANGED, this._proxmoxHandler);
         if (this._proxmoxOpenHandler) eventBus.off(EVENTS.PROXMOX_PAGE_CHANGED, this._proxmoxOpenHandler);
@@ -227,7 +236,7 @@ class TopBar extends HTMLElement {
      */
     private _shortcutHandler = (e: KeyboardEvent) => {
         const st = this.state;
-        const locked = st.editMode || st.drawerOpen || !!st.monitorOpen || !!st.proxmoxOpen || !!st.dockerOpen;
+        const locked = st.editMode || st.drawerOpen || !!st.monitorOpen || !!st.proxmoxOpen || !!st.dockerOpen || !!st.shareOpen;
         const target = (e.composedPath()[0] as Element | undefined) ?? null;
         if (!opensSearch(e, { locked, typing: isTypingTarget(target) })) return;
         e.preventDefault();
@@ -271,7 +280,7 @@ class TopBar extends HTMLElement {
             // brings the board back, which is what pressing it means. The greyed-out controls are inert in
             // CSS too; this keeps them inert for clicks that never went through the pointer.
             const st = this.state;
-            const surfaceOpen = !!(st.drawerOpen || st.monitorOpen || st.proxmoxOpen || st.dockerOpen);
+            const surfaceOpen = !!(st.drawerOpen || st.monitorOpen || st.proxmoxOpen || st.dockerOpen || st.shareOpen);
             const surfaceIcon = target.closest('#monitor-toggle, #proxmox-toggle, #docker-toggle, #drawer-toggle') as HTMLElement | null;
             if (st.editMode && surfaceIcon) return;
             if (surfaceOpen && !surfaceIcon && !target.closest('#edit-toggle')) return;
@@ -498,7 +507,9 @@ class TopBar extends HTMLElement {
             proxmoxOpen: this.state.proxmoxOpen,
             dockerOn: this.state.dockerOn,
             dockerOpen: this.state.dockerOpen,
-            monitorOpen: this.state.monitorOpen
+            monitorOpen: this.state.monitorOpen,
+            shareOpen: this.state.shareOpen,
+            sharedBoard: this.state.sharedBoard
         })}
         `;
 

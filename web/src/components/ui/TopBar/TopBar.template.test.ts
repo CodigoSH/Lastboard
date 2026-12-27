@@ -53,3 +53,17 @@ describe('the top bar with a keyboard', () => {
         expect(tag(template(props({ editMode: true, addMenuActive: true })), 'add-toggle')).toContain('aria-expanded="true"');
     });
 });
+
+describe('the top bar on a board somebody else shared', () => {
+    const shared = props({ sharedBoard: { id: 5, name: '<b>Family', shared_by: 'Marta' } } as Partial<Props>);
+
+    it('names it, says it is read-only, and offers nothing that edits it or belongs to other pages', () => {
+        const html = template(shared);
+        expect(html).toContain('top-bar__shared');
+        expect(html).not.toContain('<b>Family');
+        for (const id of ['edit-toggle', 'monitor-toggle', 'proxmox-toggle', 'docker-toggle']) expect(tag(html, id)).toBe('');
+        for (const id of ['search-icon', 'drawer-toggle']) expect(tag(html, id)).not.toBe('');
+    });
+
+    it('is the usual one on a board of the account', () => expect(template(props())).not.toContain('top-bar__shared'));
+});

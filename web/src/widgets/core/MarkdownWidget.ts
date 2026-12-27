@@ -2,7 +2,7 @@
 import { readLook } from '../../services/widgetLook';
 import { htmlSanitizer } from '../../services/htmlSanitizer';
 import { adoptSharedStyles } from '../../services/sharedStyles';
-import { dashboardStore } from '../../store/dashboardStore';
+import { boardOf } from '../../services/board';
 import { WidgetContentHelper } from '../../services/widgetContentHelper';
 import { MarkdownParser } from '../../services/MarkdownParser';
 import { i18n } from '../../services/i18n';
@@ -67,7 +67,7 @@ export class MarkdownWidget extends HTMLElement {
         this._stopCode = watchCode(this, this.shadowRoot!, () => ({ copy: i18n.t('attention.copy'), copied: i18n.t('attention.copied') }));
         this._unsubscribeI18n = i18n.subscribe(() => this.applyWords());
         // Drawn from the copy this browser kept; the real one arrives afterwards.
-        this._unsubscribeStore = dashboardStore.subscribe(() => this.syncFromStore());
+        this._unsubscribeStore = boardOf(this).subscribe(() => this.syncFromStore());
         window.addEventListener('beforeunload', this._boundBeforeUnload);
     }
 
@@ -327,13 +327,13 @@ export class MarkdownWidget extends HTMLElement {
     }
 
     private currentItem() {
-        return dashboardStore.getState().items.find((i) => i.id === this._itemId);
+        return boardOf(this).getState().items.find((i) => i.id === this._itemId);
     }
 
     private loadContent() {
         if (!this._itemId) return;
         // Only an editor with somewhere to show it: the grid also makes copies it never draws.
-        const draft = this._editor ? noteDrafts.take(this._itemId) : undefined;
+        const draft = this._editor && !boardOf(this).readOnly ? noteDrafts.take(this._itemId) : undefined;
         if (draft) {
             this.restore(draft);
             return;
@@ -391,7 +391,7 @@ export class MarkdownWidget extends HTMLElement {
     }
 
     private mayWrite(): boolean {
-        return accessAllows(userStore.getUser(), 'board_edit');
+        return !boardOf(this).readOnly && accessAllows(userStore.getUser(), 'board_edit');
     }
 
     /** The lock says whether there is something to save. */

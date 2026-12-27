@@ -6,6 +6,7 @@ import { install, StandIns } from '../../testing/standIns';
 
 /** As much of an element as the widget uses. */
 class FakeElement {
+    getRootNode() { return this; }
     isConnected = true;
     closest() { return null; }
     shadowRoot: any = null;

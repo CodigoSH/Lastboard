@@ -156,3 +156,6 @@
     flex-shrink: 0;
     stroke-width: 1.5;
 }
+
+.switcher-item-by { display: block; font-size: 10.5px; color: var(--text-dim); }
+.switcher-item > svg { flex: none; color: var(--text-dim); }

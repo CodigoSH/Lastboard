@@ -57,6 +57,8 @@ const OFF: readonly TelemetryPart[] = ['net', 'processes'];
 
 export interface TelemetryConfig {
     widgetId?: string;
+    /** On a board somebody else shared: read by the server for whoever looks, whichever machine it is. */
+    shared?: boolean;
     source?: string;
     url?: string;
     link?: string;
@@ -111,6 +113,7 @@ export function processesHtml(list: ProcessUse[] | null | undefined, h: number, 
 /** Which machine it is: its name, the host of its address, or that it is this one. */
 export function nameOf(c: TelemetryConfig, r: Readings, words: Words): string {
     if (telemetrySource(c.source) !== 'local') {
+        if (c.shared) return '';
         try { return new URL(c.url || '').hostname; } catch { return ''; }
     }
     return r.host || words.t('widget.telemetry.remote.source_local');

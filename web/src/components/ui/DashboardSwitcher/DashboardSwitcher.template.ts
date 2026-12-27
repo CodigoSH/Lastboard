@@ -1,5 +1,6 @@
 import { Dashboard } from '../../../types';
 import { i18n } from '../../../services/i18n';
+import { peopleIcon } from '../SharePage/SharePage.template';
 import { escapeHtml } from '../../../services/escape';
 
 export const template = ({ dashboards, currentDashboardId, dropdownActive, canManage = true }: {
@@ -26,7 +27,8 @@ export const template = ({ dashboards, currentDashboardId, dropdownActive, canMa
             ${dashboards.map(d => `
                 <button type="button" class="switcher-item ${d.id === currentDashboardId ? 'is-active' : ''}" aria-pressed="${d.id === currentDashboardId}" data-id="${d.id}">
                     <span class="switcher-item-dot"></span>
-                    <span class="switcher-item-name" title="${resolveName(d.name)}">${resolveName(d.name)}</span>
+                    <span class="switcher-item-name" title="${resolveName(d.name)}">${resolveName(d.name)}${d.shared_by === undefined ? '' : `<span class="switcher-item-by">${escapeHtml(i18n.t('share.from', { person: d.shared_by }))}</span>`}</span>
+                    ${d.shared_by !== undefined || d.shared_with?.length ? peopleIcon(14) : ''}
                 </button>
             `).join('')}
             ${canManage ? `<div class="switcher-separator"></div>

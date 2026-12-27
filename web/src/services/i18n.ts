@@ -121,6 +121,11 @@ class I18nService {
         return formatDateTime(this.currentLanguage, date, options);
     }
 
+    /** Names one after another, joined as the language does: "Ana, Luis and Pablo". */
+    public formatList(names: string[]): string {
+        return new Intl.ListFormat(this.currentLanguage).format(names);
+    }
+
     /** Format a number in the language the user picked. */
     public formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
         return formatNumber(this.currentLanguage, value, options);

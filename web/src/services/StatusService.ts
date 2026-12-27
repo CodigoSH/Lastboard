@@ -1,6 +1,8 @@
 import { dashboardStore } from '../store/dashboardStore';
+import { apiService } from './apiService';
 import { dashboardService } from './dashboardService';
 import { accessAllows } from './access';
+import type { GridItem } from '../types';
 import { userStore } from '../store/userStore';
 import { OneAtATime, planStatusCheck, questionsKey, statusesFrom, type Chunk } from './statusPlan';
 
@@ -13,6 +15,17 @@ import { OneAtATime, planStatusCheck, questionsKey, statusesFrom, type Chunk } f
  */
 
 const WAKE_DELAY_MS = 5000; // Time to wait after tab becomes visible before re-checking
+
+/** The dots of a board that is only being looked at: nothing of it is kept. */
+export async function statusesOf(items: GridItem[]): Promise<Map<number, 'up' | 'down' | undefined>> {
+    const plan = planStatusCheck(items);
+    const found = new Map<number, 'up' | 'down' | undefined>(plan.invalid.map(id => [id, 'down']));
+    await Promise.all(plan.chunks.map(async chunk => {
+        const answers: unknown = await dashboardService.checkHealthEach(chunk.urls, chunk.checks).catch(() => null);
+        for (const { id, status } of statusesFrom(chunk, answers) ?? []) found.set(id, status);
+    }));
+    return found;
+}
 
 class StatusService {
     private unsubscribe: (() => void) | null = null;
@@ -88,6 +101,8 @@ class StatusService {
 
     private async run(): Promise<void> {
         if (!navigator.onLine) return;
+        const shared = dashboardStore.sharedBoard;
+        if (shared) return this.runShared(shared.id);
         // The dots are an account permission; without it there is nothing to ask.
         if (!accessAllows(userStore.getUser(), 'watch_status')) return;
 
@@ -109,6 +124,17 @@ class StatusService {
             const answers: unknown = await dashboardService.checkHealthEach(chunk.urls, chunk.checks).catch(() => null);
             dashboardStore.setItemStatuses(statusesFrom(chunk, answers) ?? this.stillWaiting(chunk));
         }));
+    }
+
+    /** On a board somebody shared the server knows what to ask: whoever looks says only which board it is. */
+    private async runShared(board: number): Promise<void> {
+        const waiting = planStatusCheck(dashboardStore.getState().items).pending;
+        dashboardStore.setItemStatuses(waiting.map(id => ({ id, status: 'pending' as const })));
+        const answers = await apiService.get<Record<string, 'up' | 'down'>>(`/api/dashboards/${board}/statuses`).catch(() => null);
+        if (dashboardStore.sharedBoard?.id !== board) return;
+        dashboardStore.setItemStatuses(answers
+            ? Object.entries(answers).map(([id, status]) => ({ id: Number(id), status }))
+            : waiting.map(id => ({ id, status: undefined })));
     }
 
     /** The dots of a group left without an answer: the yellow ones go back to none, the rest stay. */

@@ -25,6 +25,7 @@ function fakeElement() {
 }
 
 class FakeHost {
+    getRootNode() { return this; }
     shadowRoot: any = null;
     flags = new Set<string>();
     attachShadow() {

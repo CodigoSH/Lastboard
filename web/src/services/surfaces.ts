@@ -13,7 +13,7 @@
  * to land before it opens the next one.
  */
 
-export type SurfaceName = 'monitor' | 'proxmox' | 'docker' | 'drawer';
+export type SurfaceName = 'monitor' | 'proxmox' | 'docker' | 'drawer' | 'share';
 
 export interface Surface {
     open(): void;

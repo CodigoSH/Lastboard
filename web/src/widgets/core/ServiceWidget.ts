@@ -1,4 +1,4 @@
-import { dashboardStore } from '../../store/dashboardStore';
+import { boardOf, readShared } from '../../services/board';
 import { userStore } from '../../store/userStore';
 import { i18n } from '../../services/i18n';
 import { accessAllows } from '../../services/access';
@@ -114,10 +114,10 @@ class ServiceWidget extends HTMLElement {
 
         // A widget that appears while its settings are being saved reads them once they are: the
         // server reads what it has stored, and the store tells when that has happened.
-        if (!(this._itemId && dashboardStore.isSavingContent(this._itemId))) this.takeContent();
-        this._unsubs.push(dashboardStore.subscribe(() => {
+        if (!(this._itemId && boardOf(this).isSavingContent(this._itemId))) this.takeContent();
+        this._unsubs.push(boardOf(this).subscribe(() => {
             // The server reads what it has stored: new settings count once they are saved.
-            if (this._itemId && !dashboardStore.isSavingContent(this._itemId)) this.takeContent();
+            if (this._itemId && !boardOf(this).isSavingContent(this._itemId)) this.takeContent();
         }));
         this._unsubs.push(i18n.subscribe(() => { this._html = ''; this.draw(); }));
         this._unsubs.push(userStore.subscribe(() => this.draw()));
@@ -148,7 +148,7 @@ class ServiceWidget extends HTMLElement {
     /* ------------------------------------------------------------ settings */
 
     private takeContent() {
-        const item = dashboardStore.getState().items.find(i => i.id === this._itemId);
+        const item = boardOf(this).getState().items.find(i => i.id === this._itemId);
         if (!item?.content) return;
         let c: ServiceContent;
         try {
@@ -160,7 +160,7 @@ class ServiceWidget extends HTMLElement {
         if (key === this._key) {
             // Back on the board (a move, a re-render) with the same settings: its timer was stopped
             // on the way out, and the reading it has is as old as the time it was away.
-            if (this._schema && c.url) this.start();
+            if ((this._schema && c.url) || c.shared) this.start();
             this.draw();
             return;
         }
@@ -174,7 +174,8 @@ class ServiceWidget extends HTMLElement {
         window.clearTimeout(this._retry);
         this._retry = undefined;
         this.stop();
-        void serviceSchema(c.service).then(schema => ({ schema, failed: false }), () => ({ schema: undefined, failed: true })).then(({ schema, failed }) => {
+        // A shared one comes with how it is drawn: the list of services is not everybody's to read.
+        void (c.shared ? Promise.resolve(undefined) : serviceSchema(c.service)).then(schema => ({ schema, failed: false }), () => ({ schema: undefined, failed: true })).then(({ schema, failed }) => {
             if (this._key !== key) return;
             this._schema = schema;
             if (failed) {
@@ -183,7 +184,7 @@ class ServiceWidget extends HTMLElement {
                 this._error = 'unreachable';
                 this._loading = false;
                 this._retry = window.setTimeout(() => { this._key = ''; this.takeContent(); }, 15_000);
-            } else if (schema && c.url) this.start();
+            } else if ((schema && c.url) || c.shared) this.start();
             else this._loading = false;
             this.draw();
         });
@@ -217,9 +218,9 @@ class ServiceWidget extends HTMLElement {
         }
         this._reading = true;
         const key = this._key;
-        let reply: ServiceReply;
+        let reply: ServiceReply & { schema?: Schema };
         try {
-            reply = await readService(this._itemId);
+            reply = this._content.shared ? await readShared<typeof reply>(this, this._itemId) : await readService(this._itemId);
         } catch {
             reply = { ok: false, error: 'unreachable' };
         } finally {
@@ -236,6 +237,7 @@ class ServiceWidget extends HTMLElement {
             return;
         }
         this._loading = false;
+        if (reply.schema) this._schema = reply.schema;
         if (reply.ok && reply.view) {
             this._view = reply.view;
             this._lastAt = Date.now();
@@ -262,7 +264,7 @@ class ServiceWidget extends HTMLElement {
     }
 
     private canAct(): boolean {
-        return accessAllows(userStore.getUser(), 'service_control');
+        return !this._content.shared && accessAllows(userStore.getUser(), 'service_control');
     }
 
     private frame(): Frame {
@@ -298,7 +300,7 @@ class ServiceWidget extends HTMLElement {
 
     private body(): string {
         const now = Date.now();
-        if (!this._content.service || !this._content.url || (!this._schema && !this._loading && !this._schemaFailed)) {
+        if (!this._content.shared && (!this._content.service || !this._content.url || (!this._schema && !this._loading && !this._schemaFailed))) {
             return stateHtml(stateFor('setup', WORDS, { service: '', now }));
         }
         if (this._view && this._schema) {

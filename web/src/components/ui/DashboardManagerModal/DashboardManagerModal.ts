@@ -9,7 +9,14 @@ import { bindTouchReorder } from '../../../services/touchReorder';
 import { canDeleteDashboard, syncOrder } from './dashboardOrder';
 import { deleteDashboard, renameDashboard } from './dashboardActions';
 import { saveErrorMessage } from '../../../services/saveError';
+import { eventBus, EVENTS } from '../../../services/EventBus';
+import { isAdministrator } from '../../../services/access';
+import { userStore } from '../../../store/userStore';
+import { peopleIcon } from '../SharePage/SharePage.template';
 import css from './DashboardManagerModal.css' with { type: 'text' };
+
+/** Boards are shared by whoever runs the program, with the accounts there are. The demo has none. */
+const canShare = () => isAdministrator(userStore.getUser()) && !window.LASTBOARD_CONFIG?.demo_mode;
 
 export class DashboardManagerModal extends HTMLElement {
     private _dashboards: Dashboard[] = [];
@@ -58,18 +65,23 @@ export class DashboardManagerModal extends HTMLElement {
     }
 
     private _renderItem(d: Dashboard, index: number): string {
-        const canDelete = canDeleteDashboard(this._dashboards.length);
+        const canDelete = canDeleteDashboard(this._dashboards.filter(o => o.shared_by === undefined).length);
         const name = escapeHtml(i18n.t(d.name));
+        // Somebody else's is here to be put in its place among the rest, and for nothing else.
+        const theirs = d.shared_by !== undefined;
+        const said = theirs ? i18n.t('share.from', { person: d.shared_by ?? '' })
+            : d.shared_with?.length ? i18n.t('share.seen_by', { people: i18n.formatList(d.shared_with) }) : '';
         return `
             <div class="item" draggable="true" data-index="${index}" data-id="${d.id}">
                 <span class="item-dot ${d.is_default ? 'is-default' : ''}"></span>
-                <span class="item-name">${name}</span>
+                <span class="item-name">${name}${said ? `<small>${escapeHtml(said)}</small>` : ''}</span>
+                ${theirs ? '' : `${canShare() ? `<button type="button" class="item-action${d.shared_with?.length ? ' on' : ''}" data-action="share" title="${i18n.t('share.title')}" aria-label="${i18n.t('share.title')}: ${name}">${peopleIcon(16)}</button>` : ''}
                 <button type="button" class="item-action" data-action="rename" title="${i18n.t('dashboard.rename')}" aria-label="${i18n.t('dashboard.rename')}">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                 </button>
                 <button type="button" class="item-action item-action--danger" data-action="delete" title="${i18n.t(canDelete ? 'dashboard.delete' : 'dashboard.cannot_delete_last')}" aria-label="${i18n.t('dashboard.delete')}" ${canDelete ? '' : 'disabled'}>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                </button>
+                </button>`}
                 <span class="drag-handle" role="button" tabindex="0" title="${i18n.t('dashboard.move_keys')}" aria-label="${name}. ${i18n.t('dashboard.move_keys')}">
                     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="9" cy="6" r="1.5" fill="currentColor"/>
@@ -117,8 +129,9 @@ export class DashboardManagerModal extends HTMLElement {
             const row = btn.closest('[data-id]') as HTMLElement | null;
             const dash = this._dashboards.find(d => d.id === Number(row?.dataset.id));
             if (!dash) return;
-            if (btn.dataset.action === 'rename') renameDashboard(dash.id, dash.name);
-            else if (btn.dataset.action === 'delete' && canDeleteDashboard(this._dashboards.length)) deleteDashboard(dash.id);
+            if (btn.dataset.action === 'share') { this._close(); eventBus.emit(EVENTS.SHOW_SHARE_PAGE, { sel: String(dash.id) }); }
+            else if (btn.dataset.action === 'rename') renameDashboard(dash.id, dash.name);
+            else if (btn.dataset.action === 'delete' && canDeleteDashboard(this._dashboards.filter(o => o.shared_by === undefined).length)) deleteDashboard(dash.id);
         }, { signal });
 
         // The handle by keyboard: the arrows move the board one place, and the focus goes with it.

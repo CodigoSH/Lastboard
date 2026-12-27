@@ -137,6 +137,36 @@
 }
 
 /* Between the board's own controls and what takes the screen from it. */
+.top-bar__shared {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    height: 26px;
+    padding: 0 10px;
+    box-sizing: border-box;
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-pill);
+    background: var(--surface-solid);
+    font-size: 12px;
+    color: var(--text-dim);
+    white-space: nowrap;
+}
+
+.top-bar__shared svg { flex: none; }
+
+.top-bar__shared b {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+@media (max-width: 600px) {
+    .top-bar__shared > span { display: none; }
+}
+
 .top-bar__sep {
     width: 1px;
     height: 18px;

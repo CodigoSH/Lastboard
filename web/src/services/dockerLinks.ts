@@ -1,5 +1,6 @@
 import { apiService } from './apiService';
 import { dashboardStore } from '../store/dashboardStore';
+import type { Dashboard } from '../types';
 import { collectDockerLinks, dockerLinkKey, type DockerLink } from './dockerLinkIndex';
 
 export { dockerLinkKey, collectDockerLinks, type DockerLink } from './dockerLinkIndex';
@@ -24,17 +25,18 @@ let inFlight: Promise<Map<string, DockerLink>> | null = null;
 
 async function build(): Promise<Map<string, DockerLink>> {
     const index = new Map<string, DockerLink>();
-    collectDockerLinks(dashboardStore.getState().items || [], index);
+    // Only the account's own boards: what somebody shared links to nothing here.
+    if (!dashboardStore.readOnly) collectDockerLinks(dashboardStore.getState().items || [], index);
 
-    let boards: { id: number }[] = [];
+    let boards: Dashboard[] = [];
     try {
-        boards = await apiService.get<{ id: number }[]>('/api/dashboards') || [];
+        boards = await apiService.get<Dashboard[]>('/api/dashboards') || [];
     } catch {
         return index;
     }
     const current = dashboardStore.getState().currentDashboardId;
     for (const b of boards.slice(0, MAX_BOARDS)) {
-        if (!b || typeof b.id !== 'number' || b.id === current) continue;
+        if (!b || typeof b.id !== 'number' || b.id === current || b.shared_by !== undefined) continue;
         try {
             const items = await apiService.get<any[]>(`/api/dashboard?dashboard_id=${b.id}`);
             collectDockerLinks(Array.isArray(items) ? items : [], index);

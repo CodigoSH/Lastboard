@@ -117,8 +117,8 @@ class DetectServicesModal extends HTMLElement {
 
         const state = dashboardStore.getState();
         const user = userStore.getUser();
-        this.view.boards = (state.dashboards || []).map(d => ({ id: d.id, name: d.name }));
-        this.view.boardId = state.currentDashboardId;
+        this.view.boards = (state.dashboards || []).filter(d => d.shared_by === undefined).map(d => ({ id: d.id, name: d.name }));
+        this.view.boardId = dashboardStore.readOnly ? this.view.boards[0]?.id ?? null : state.currentDashboardId;
         this.view.canPickBoard = accessAllows(user, 'board_multiple');
         void this.loadBoardSections();
 

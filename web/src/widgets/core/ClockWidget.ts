@@ -1,5 +1,5 @@
 import { i18n } from '../../services/i18n';
-import { dashboardStore } from '../../store/dashboardStore';
+import { boardOf } from '../../services/board';
 import { stateHtml } from '../service/serviceView.template';
 import { BLOCK_HOST_CSS, BLOCKS_CSS } from '../shell/blocks';
 import { CONTROLS_CSS } from '../shell/controls';
@@ -53,7 +53,7 @@ class ClockWidget extends HTMLElement {
         });
         this._resize.observe(this);
         this._unsubs = [
-            dashboardStore.subscribe(() => { if (this.takeContent()) this.draw(); }),
+            boardOf(this).subscribe(() => { if (this.takeContent()) this.draw(); }),
             i18n.subscribe(() => this.draw()),
         ];
     }
@@ -67,7 +67,7 @@ class ClockWidget extends HTMLElement {
 
     /** Reads the settings from the board; false when they are the ones it has. */
     private takeContent(): boolean {
-        const content = dashboardStore.getState().items.find(i => i.id === this._itemId)?.content;
+        const content = boardOf(this).getState().items.find(i => i.id === this._itemId)?.content;
         if (!content || content === this._content) return false;
         try {
             const data = typeof content === 'string' ? JSON.parse(content) : content;

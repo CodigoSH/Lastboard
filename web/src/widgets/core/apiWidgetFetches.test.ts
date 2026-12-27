@@ -6,6 +6,7 @@ import { install, StandIns } from '../../testing/standIns';
 
 /** As much of an element as the widget uses: a shadow root with a body it writes its content into, at two by two cells. */
 class FakeElement {
+    getRootNode() { return this; }
     shadowRoot: any = null;
     attachShadow() {
         const body = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] };

@@ -1171,3 +1171,25 @@
 .place-menu .place-item[aria-checked="true"] { color: var(--accent); }
 .place-menu .place-check { flex: 0 0 auto; }
 
+
+/* Choosing what somebody sees: every item answers to a click as one thing, and what is left out steps back. */
+:host(.pick) :is(.bookmark-grid__card, .bookmark-grid__section) { cursor: pointer; user-select: none; overflow: visible; }
+:host(.pick) .bookmark-grid__card > [item-id] { border-radius: inherit; overflow: hidden; }
+:host(.pick) .bookmark-grid__card:hover { border-color: rgba(var(--accent-rgb), 0.5) !important; }
+:host(.pick) .off { background: transparent !important; box-shadow: none !important; border-style: dashed !important; }
+:host(.pick) .off > *:not(.select-box, .fresh, .bookmark-grid__nested-content) { opacity: 0.26; filter: grayscale(1); }
+
+.fresh {
+    position: absolute;
+    z-index: 6;
+    inset-block-start: 0;
+    inset-inline-end: 14px;
+    transform: translateY(calc(-50% - 1px));
+    padding: 2px 8px;
+    border: 1px solid rgba(var(--warning-rgb), 0.3);
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, rgb(var(--warning-rgb)) 8%, var(--surface-solid));
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--warning-text);
+}

@@ -1,5 +1,6 @@
 import { i18n } from '../../services/i18n';
-import { dashboardStore } from '../../store/dashboardStore';
+import { boardOf, readShared } from '../../services/board';
+import { WidgetContentHelper } from '../../services/widgetContentHelper';
 import {
     type ContainerCfgEntry,
     containerName,
@@ -54,7 +55,20 @@ interface DockerWidgetConfig {
     /** What there was before `show`, still read from a widget that has not been saved since. */
     metrics?: Record<string, boolean>;
     showNode?: boolean;
+    /** On a board somebody else shared: read by the server for whoever looks. */
+    shared?: boolean;
 }
+
+/** What the server answers for a shared one: only the containers its owner lets be seen. */
+interface SharedReading {
+    hosts: { id: string; name: string; error?: string; containers: DockerContainer[]; size?: WSize; images?: number }[];
+    stats: Record<string, ContainerStats>;
+    icons: Record<string, string>;
+    settings: { parts: Record<string, ContainerCfgEntry>; order: Record<string, string[]> };
+}
+
+/** Its list and its figures come together. */
+const SHARED_REFRESH_SEC = 10;
 
 /** Matches the monitor widget's default, and its options in the config modal. */
 const DEFAULT_REFRESH_SEC = 60;
@@ -105,6 +119,7 @@ class DockerWidget extends HTMLElement {
     private _round = { asked: 0, hosts: 0, drawn: 0 };
     private _sizes: Map<string, WSize> = new Map();
     private _icons: Record<string, string> = {};
+    private _arranged: Pick<DockerWidgetConfig, 'containerConfig' | 'containerOrder'> = {};
     private _loading = false;
     private _pollingTimer: ReturnType<typeof setTimeout> | null = null;
     /** Goes up each time the poll is stopped, which tells a poll still waiting that it is not the current one. */
@@ -130,8 +145,8 @@ class DockerWidget extends HTMLElement {
         this._tile = new InfraTile(this, {
             spec: () => dockerSpec(this.input()),
             shape: () => readLook(this._config),
-            all: () => eventBus.emit(EVENTS.SHOW_DOCKER_PAGE, { tab: 'containers' }),
-            open: sel => eventBus.emit(EVENTS.SHOW_DOCKER_PAGE, { tab: 'containers', sel, panel: true }),
+            all: () => !this._config.shared && eventBus.emit(EVENTS.SHOW_DOCKER_PAGE, { tab: 'containers' }),
+            open: sel => !this._config.shared && eventBus.emit(EVENTS.SHOW_DOCKER_PAGE, { tab: 'containers', sel, panel: true }),
             ask: (action, sel) => this.ask(action, sel),
             act: (action, sel) => this.act(action, sel),
         });
@@ -169,11 +184,13 @@ class DockerWidget extends HTMLElement {
     connectedCallback() {
         arrive(this);
         this._tile.connect();
+        const saved = WidgetContentHelper.parse(boardOf(this).getState().items.find(i => i.id === this._itemId)?.content);
+        if (saved.shared) this._config = { ...saved, widgetId: 'docker', hostIds: [] };
         this.refreshBody();
         this.loadContainers();
         this.restartListTimer();
 
-        this._unsubscribeDashboard = dashboardStore.subscribe((state) => {
+        this._unsubscribeDashboard = boardOf(this).subscribe((state) => {
             if (this._itemId) {
                 const item = (Array.isArray(state.items) ? state.items : [])
                     .find((i) => i.id === this._itemId);
@@ -281,9 +298,10 @@ class DockerWidget extends HTMLElement {
 
     private restartListTimer() {
         this.stopListTimer();
-        const sec = Number(this._config.refreshSec) > 0
-            ? Number(this._config.refreshSec)
-            : DEFAULT_REFRESH_SEC;
+        const sec = this._config.shared ? SHARED_REFRESH_SEC
+            : Number(this._config.refreshSec) > 0
+                ? Number(this._config.refreshSec)
+                : DEFAULT_REFRESH_SEC;
         this._listTimer = setInterval(whenVisible(() => this.loadContainers(true)), sec * 1000);
     }
 
@@ -301,6 +319,7 @@ class DockerWidget extends HTMLElement {
      * reshuffle the whole widget.
      */
     private async loadContainers(silent = false) {
+        if (this._config.shared) return this.loadShared();
         // Which hosts, first: the account's list is the truth, and what this
         // widget chose is only a filter over it. Failing to read it leaves the
         // widget with no hosts, which it says in its own words.
@@ -376,6 +395,39 @@ class DockerWidget extends HTMLElement {
     }
 
     /** How big each host is, asked once: what the CPU of its containers is read against. A host that cannot say has no scale. */
+    /** Everything a shared one draws, in one reading. A host that fails keeps what it last had. */
+    private async loadShared() {
+        const run = ++this._round.asked;
+        this._loading = !this._byHost.length;
+        const reading = await readShared<SharedReading>(this, this._itemId).catch(() => null);
+        if (!this.isConnected || run < this._round.drawn) return;
+        this._round.drawn = run;
+        this._loading = false;
+        const previous = new Map(this._byHost.map(s => [s.host.id, s]));
+        if (reading) {
+            this._byHost = reading.hosts.map(h => {
+                const before = previous.get(h.id);
+                return {
+                    host: { id: h.id, name: h.name, type: 'local' }, containers: h.error ? before?.containers ?? [] : h.containers,
+                    failed: !!h.error, everLoaded: !h.error || !!before?.everLoaded, errorKey: h.error,
+                };
+            });
+            this._hosts = this._byHost.map(s => s.host);
+            this._stats = new Map(Object.entries(reading.stats));
+            this._sizes = new Map(reading.hosts.flatMap(h => (h.size ? [[h.id, h.size]] : [])));
+            const counts = reading.hosts.flatMap(h => h.images ?? []);
+            this._images.count = counts.length ? counts.reduce((a, b) => a + b, 0) : null;
+            this._icons = reading.icons;
+            this._arranged = { containerConfig: reading.settings.parts, containerOrder: reading.settings.order };
+        } else if (this._byHost.length) {
+            this._byHost = this._byHost.map(s => ({ ...s, failed: true }));
+        } else {
+            this._hosts = [{ id: '', name: '', type: 'local' }];
+            this._byHost = [{ host: this._hosts[0]!, containers: [], failed: true, everLoaded: false }];
+        }
+        this.refreshBody();
+    }
+
     private async loadSizes() {
         await Promise.all(this._byHost.filter(s => !s.failed && !this._sizes.has(s.host.id)).map(async s => {
             try {
@@ -388,6 +440,7 @@ class DockerWidget extends HTMLElement {
 
     /** What is asked for only when the tile says it: since when the one stopped is stopped, and how many images there are. */
     private async loadExtras() {
+        if (this._config.shared) return;
         const entry = dockerShows(this._config, 'notice') ? loneStopped(dockerEntries(this.input())) : null;
         const asks: Promise<void>[] = [];
         if (!entry) this._stopped.clear();
@@ -423,6 +476,7 @@ class DockerWidget extends HTMLElement {
 
     private startStatsPolling() {
         this.stopPolling();
+        if (this._config.shared) return;
         const run = this._pollRun;
         const poll = async () => {
             await this.fetchAllStats();
@@ -484,6 +538,11 @@ class DockerWidget extends HTMLElement {
 
     // ── Markup ───────────────────────────────────────────────────────────────
 
+    /** The bookmark a container serves: the owner's, never one of whoever looks. */
+    private linkOf(hostId: string, name: string) {
+        return this._config.shared ? null : dockerLinkFor(hostId, name);
+    }
+
     private input(): DockerWidgetInput {
         const t = (key: string, params?: Record<string, string>) => i18n.t(key, params);
         const hasHosts = this._hosts.length > 0 || isDemoMode();
@@ -503,14 +562,14 @@ class DockerWidget extends HTMLElement {
             stats: Object.fromEntries(this._stats),
             sizes: Object.fromEntries(this._sizes),
             images: this._images.count,
-            settings: this._config,
-            canAct: accessAllows(userStore.getUser(), 'docker_control'),
+            settings: this._config.shared ? { ...this._config, ...this._arranged, show: { ...this._config.show, logs: false } } : this._config,
+            canAct: !this._config.shared && accessAllows(userStore.getUser(), 'docker_control'),
             // What its owner chose on the page, then what its bookmark wears.
             faceOf: (hostId: string, name: string) => {
-                const face = chosenDockerIcon(this._icons, hostId, name) || dockerLinkFor(hostId, name)?.icon || '';
+                const face = chosenDockerIcon(this._icons, hostId, name) || this.linkOf(hostId, name)?.icon || '';
                 return face ? resolveIconUrl(face) : '';
             },
-            linkOf: (hostId: string, name: string) => { const l = dockerLinkFor(hostId, name); return l ? (l.label || l.url || name) : ''; },
+            linkOf: (hostId: string, name: string) => { const l = this.linkOf(hostId, name); return l ? (l.label || l.url || name) : ''; },
             t,
             stoppedFor: id => {
                 const at = this._stopped.get(id);

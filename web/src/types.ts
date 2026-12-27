@@ -86,4 +86,10 @@ export interface Dashboard {
     position: number;
     is_default: boolean;
     created_at?: string;
+    /** Who it belongs to, when somebody else shared it: it can only be looked at. */
+    shared_by?: string;
+    /** How many columns its owner's boards have. */
+    columns?: number;
+    /** The names of who sees it, for its owner. */
+    shared_with?: string[];
 }

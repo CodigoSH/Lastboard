@@ -9,6 +9,7 @@ const EVERY_MS = 4000;
 
 /** As much of an element as the widget uses: a shadow root with the one part it writes. */
 class FakeElement {
+    getRootNode() { return this; }
     isConnected = false;
     closest() { return null; }
     toggleAttribute() {}

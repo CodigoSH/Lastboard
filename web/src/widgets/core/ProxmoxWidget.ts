@@ -1,5 +1,5 @@
 import { i18n } from '../../services/i18n';
-import { dashboardStore } from '../../store/dashboardStore';
+import { boardOf, readShared } from '../../services/board';
 import { loadProxmoxLinks, linkFor } from '../../services/proxmoxLinks';
 import { loadProxmox, iconKey, type PxHost } from '../../services/proxmoxApi';
 import { resolveIconUrl } from '../../services/iconUrl';
@@ -56,6 +56,14 @@ interface ProxmoxConfig {
     /** Which machines are on the tile, in what order, under what name, and what it says of them. */
     settings: ProxmoxSettings;
     look?: unknown;
+    /** On a board somebody else shared: read by the server for whoever looks. */
+    shared?: boolean;
+}
+
+/** What the server answers for a shared one: only the machines its owner lets be seen. */
+interface SharedReading {
+    hosts: PxHost[];
+    settings: { parts: ProxmoxSettings['guestConfig']; order: ProxmoxSettings['guestOrder'] };
 }
 
 const DEFAULT_REFRESH_SEC = 30;
@@ -76,6 +84,7 @@ class ProxmoxWidget extends HTMLElement {
     private data: PxOverview | null = null;
     private loaded = false;
     private error = '';
+    private arranged: Pick<ProxmoxSettings, 'guestConfig' | 'guestOrder'> = {};
     private timer: ReturnType<typeof setInterval> | null = null;
     private readonly _tile: InfraTile;
     private _unsubscribe: (() => void) | null = null;
@@ -89,8 +98,8 @@ class ProxmoxWidget extends HTMLElement {
         this._tile = new InfraTile(this, {
             spec: () => proxmoxSpec(this.input()),
             shape: () => readLook(this._config),
-            all: () => eventBus.emit(EVENTS.SHOW_PROXMOX_PAGE, { tab: 'machines' }),
-            open: sel => eventBus.emit(EVENTS.SHOW_PROXMOX_PAGE, { tab: 'machines', sel, panel: true }),
+            all: () => !this._config.shared && eventBus.emit(EVENTS.SHOW_PROXMOX_PAGE, { tab: 'machines' }),
+            open: sel => !this._config.shared && eventBus.emit(EVENTS.SHOW_PROXMOX_PAGE, { tab: 'machines', sel, panel: true }),
             ask: (action, sel) => this.ask(action, sel),
             act: (action, sel) => this.act(action, sel),
         });
@@ -117,7 +126,7 @@ class ProxmoxWidget extends HTMLElement {
         this.load();
         this.restartTimer();
 
-        this._unsubscribe = dashboardStore.subscribe((state) => {
+        this._unsubscribe = boardOf(this).subscribe((state) => {
             if (!this._itemId) return;
             const item = state.items.find(i => i.id === this._itemId);
             if (!item?.content) return;
@@ -151,6 +160,7 @@ class ProxmoxWidget extends HTMLElement {
         return {
             refreshSec: Number(data.refreshSec) > 0 ? Number(data.refreshSec) : DEFAULT_REFRESH_SEC,
             look: data.look,
+            shared: data.shared === true,
             settings: {
                 guestConfig: map(data.guestConfig),
                 guestOrder: map(data.guestOrder),
@@ -165,7 +175,7 @@ class ProxmoxWidget extends HTMLElement {
     }
 
     private readConfig() {
-        const item = dashboardStore.getState().items.find(i => i.id === this._itemId);
+        const item = boardOf(this).getState().items.find(i => i.id === this._itemId);
         if (!item?.content) return;
         try {
             const data = typeof item.content === 'string' ? JSON.parse(item.content) : item.content;
@@ -183,10 +193,16 @@ class ProxmoxWidget extends HTMLElement {
     private async load() {
         // Which machine backs which bookmark, from every board: see
         // proxmoxLinks. It arrives on its own and repaints when it does.
-        loadProxmoxLinks().then(() => { if (this.isConnected) this.refreshBody(); }).catch(() => { });
+        const shared = this._config.shared;
+        if (!shared) loadProxmoxLinks().then(() => { if (this.isConnected) this.refreshBody(); }).catch(() => { });
         try {
             // Every connected hypervisor, folded into one tile.
-            const hosts = await loadProxmox();
+            let hosts: PxHost[];
+            if (shared) {
+                const reading = await readShared<SharedReading>(this, this._itemId);
+                hosts = reading.hosts;
+                this.arranged = { guestConfig: reading.settings.parts, guestOrder: reading.settings.order };
+            } else hosts = await loadProxmox();
             this.data = mergeHosts(hosts);
             this.error = unreadKey(hosts);
         } catch (e: any) {
@@ -236,6 +252,11 @@ class ProxmoxWidget extends HTMLElement {
 
     // ── What it says ──
 
+    /** The bookmark a machine serves: the owner's, never one of whoever looks. */
+    private linkOf(g: WGuest) {
+        return this._config.shared ? null : linkFor(g);
+    }
+
     private input(): WidgetInput {
         const t = (key: string, params?: Record<string, string>) => i18n.t(key, params);
         const icons = this.data?.icons ?? {};
@@ -243,14 +264,14 @@ class ProxmoxWidget extends HTMLElement {
             nodes: this.data?.nodes ?? [],
             guests: this.data?.guests ?? [],
             failed: this.data?.failed ?? [],
-            settings: this._config.settings,
-            canAct: accessAllows(userStore.getUser(), 'proxmox_control'),
+            settings: { ...this._config.settings, ...this.arranged },
+            canAct: !this._config.shared && accessAllows(userStore.getUser(), 'proxmox_control'),
             // Same order as the page: what the operator chose, then the bookmark's, then the board's fallback.
             faceOf: g => {
-                const face = icons[iconKey(g.host, g.node, g.vmid)] || linkFor(g)?.icon || '';
+                const face = icons[iconKey(g.host, g.node, g.vmid)] || this.linkOf(g)?.icon || '';
                 return face ? resolveIconUrl(face) : '';
             },
-            linked: g => !!linkFor(g),
+            linked: g => !!this.linkOf(g),
             t,
             num: infraNumber,
             bytes: infraBytes,

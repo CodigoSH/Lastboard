@@ -10,7 +10,7 @@
  * a closed list or is cut to a length: an address is typed by anybody and must not choose what the app
  * opens beyond what it knows how to.
  */
-const VIEWS = ['proxmox', 'monitor', 'docker', 'settings'] as const;
+const VIEWS = ['proxmox', 'monitor', 'docker', 'settings', 'share'] as const;
 export type StartupView = typeof VIEWS[number];
 
 const TAB = /^[a-z][a-z0-9_-]{0,39}$/;

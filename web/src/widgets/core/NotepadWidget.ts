@@ -8,7 +8,7 @@
  */
 
 import { readLook } from '../../services/widgetLook';
-import { dashboardStore } from '../../store/dashboardStore';
+import { boardOf } from '../../services/board';
 import { GuardedNote, storedNoteText } from './notepadSync';
 import { boardNoteIO } from './boardNoteIO';
 import { noteDrafts, type NoteDraft } from './noteDrafts';
@@ -362,7 +362,7 @@ export class NotepadWidget extends HTMLElement {
         // The note is read once when drawn, from the copy this browser kept, and
         // the real one arrives a moment later. Without listening, the widget kept
         // showing the old text until the next reload.
-        this._unsubscribeStore = dashboardStore.subscribe(() => this.syncFromStore());
+        this._unsubscribeStore = boardOf(this).subscribe(() => this.syncFromStore());
         window.addEventListener('beforeunload', this._boundBeforeUnload);
         this._unsubscribeI18n = i18n.subscribe(() => this.applyWords());
     }
@@ -616,7 +616,7 @@ export class NotepadWidget extends HTMLElement {
 
     /** Writing a note is editing the board: without that permission the note stays read-only. */
     private mayWrite(): boolean {
-        return accessAllows(userStore.getUser(), 'board_edit');
+        return !boardOf(this).readOnly && accessAllows(userStore.getUser(), 'board_edit');
     }
 
     private toggleLock() {
@@ -895,13 +895,13 @@ export class NotepadWidget extends HTMLElement {
     }
 
     private currentItem() {
-        return dashboardStore.getState().items.find((i) => i.id === this._itemId);
+        return boardOf(this).getState().items.find((i) => i.id === this._itemId);
     }
 
     private async loadContent() {
         if (!this._itemId) return;
         // Only an editor with somewhere to show it: the grid also makes copies it never draws.
-        const draft = this._editor ? noteDrafts.take(this._itemId) : undefined;
+        const draft = this._editor && !boardOf(this).readOnly ? noteDrafts.take(this._itemId) : undefined;
         if (draft) {
             this.restore(draft);
             return;

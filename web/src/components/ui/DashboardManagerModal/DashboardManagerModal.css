@@ -101,6 +101,8 @@
     transition: color 0.15s, background 0.15s;
 }
 .item-action svg { width: 16px; height: 16px; }
+.item-name small { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--text-dim); }
+.item-action.on { color: var(--accent-text); }
 .item-action:hover { color: var(--accent-text); background: rgba(var(--accent-rgb, 99,102,241), 0.1); }
 .item-action--danger:hover { color: #ef4444; background: rgba(239, 68, 68, 0.1); }
 .item-action:disabled { opacity: 0.3; cursor: not-allowed; }

@@ -1,5 +1,6 @@
 import { apiService } from './apiService';
 import { dashboardStore } from '../store/dashboardStore';
+import type { Dashboard } from '../types';
 import { bookmarkKeys, buildNameIndex, guessByName, placeOf } from './proxmoxMatch';
 
 /**
@@ -112,11 +113,12 @@ async function build(): Promise<PxIndex> {
 
     // The open board is already in memory, so it costs nothing and it is the
     // one most likely to hold the bookmark being looked at.
-    collect(dashboardStore.getState().items || [], explicit, guessable);
+    // Only the account's own boards: what somebody shared links to nothing here.
+    if (!dashboardStore.readOnly) collect(dashboardStore.getState().items || [], explicit, guessable);
 
-    let boards: { id: number }[] = [];
+    let boards: Dashboard[] = [];
     try {
-        boards = await apiService.get<{ id: number }[]>('/api/dashboards') || [];
+        boards = await apiService.get<Dashboard[]>('/api/dashboards') || [];
     } catch {
         // One board's worth is better than none.
         return indexOf(explicit, guessable);
@@ -124,7 +126,7 @@ async function build(): Promise<PxIndex> {
 
     const current = dashboardStore.getState().currentDashboardId;
     for (const b of boards.slice(0, MAX_BOARDS)) {
-        if (!b || typeof b.id !== 'number' || b.id === current) continue;
+        if (!b || typeof b.id !== 'number' || b.id === current || b.shared_by !== undefined) continue;
         try {
             const items = await apiService.get<any[]>(`/api/dashboard?dashboard_id=${b.id}`);
             collect(Array.isArray(items) ? items : [], explicit, guessable);

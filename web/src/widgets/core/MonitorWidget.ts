@@ -1,7 +1,7 @@
 import { i18n } from '../../services/i18n';
 import { fetchMonitorOverview } from '../../services/monitorOverview';
 import { shortSpan } from '../../services/serviceWidgets';
-import { dashboardStore } from '../../store/dashboardStore';
+import { boardOf, readShared } from '../../services/board';
 import { eventBus, EVENTS } from '../../services/EventBus';
 import { resolveIconUrl } from '../../services/iconUrl';
 import { whenVisible } from '../../services/whenVisible';
@@ -53,6 +53,7 @@ class MonitorWidget extends HTMLElement {
     private rows: WRow[] | null = null;
     private readAt = 0;
     private failed = false;
+    private shared = false;
     private _size = { w: 3, h: 2 };
     private _resize: ResizeObserver | undefined;
     private timer: ReturnType<typeof setInterval> | null = null;
@@ -92,7 +93,7 @@ class MonitorWidget extends HTMLElement {
 
         this.shadowRoot!.addEventListener('click', this.onClick);
 
-        this._unsubscribe = dashboardStore.subscribe((state) => {
+        this._unsubscribe = boardOf(this).subscribe((state) => {
             if (!this._itemId) return;
             const item = state.items.find(i => i.id === this._itemId);
             if (!item?.content) return;
@@ -101,6 +102,7 @@ class MonitorWidget extends HTMLElement {
                 if (data.widgetId !== 'monitor') return;
 
                 const next = parseConfig(data);
+                this.shared = data.shared === true;
                 const intervalChanged = next.refreshSec !== this._config.refreshSec;
                 const changed = JSON.stringify(next) !== JSON.stringify(this._config);
                 this._config = next;
@@ -124,11 +126,12 @@ class MonitorWidget extends HTMLElement {
     }
 
     private readConfig() {
-        const item = dashboardStore.getState().items.find(i => i.id === this._itemId);
+        const item = boardOf(this).getState().items.find(i => i.id === this._itemId);
         if (!item?.content) return;
         try {
             const data = typeof item.content === 'string' ? JSON.parse(item.content) : item.content;
             this._config = parseConfig(data);
+            this.shared = data.shared === true;
         } catch { /* defaults */ }
     }
 
@@ -141,7 +144,7 @@ class MonitorWidget extends HTMLElement {
 
     private async load() {
         try {
-            this.rows = await fetchMonitorOverview<WRow>();
+            this.rows = this.shared ? await readShared<WRow[]>(this, this._itemId) : await fetchMonitorOverview<WRow>();
             this.readAt = Date.now();
             this.failed = false;
         } catch {
@@ -153,6 +156,7 @@ class MonitorWidget extends HTMLElement {
     // ── Events ──
 
     private onClick = (e: Event) => {
+        if (this.shared) return;
         const target = e.target as HTMLElement;
         // Both open the status page here, at the services: a full load would throw away the board the person is on.
         if (target.closest('[data-act="all"]')) {

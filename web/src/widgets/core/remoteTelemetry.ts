@@ -23,7 +23,7 @@ export interface RemoteReply {
     stats?: {
         cpu?: number; ram?: number; temp?: number; version?: string;
         disk?: number; load?: number; net_rx?: number; net_tx?: number; uptime?: number; processes?: ProcessUse[];
-        cores?: number[]; loads?: number[]; disks?: DiskUse[];
+        cores?: number[]; loads?: number[]; disks?: DiskUse[]; host?: string;
     };
     /** The last hour, when it was asked for. */
     history?: HealthPoint[];
@@ -56,6 +56,7 @@ export function nextRemoteView(prev: RemoteView, reply: RemoteReply): RemoteView
             temp: num(reply.stats.temp),
             ...Object.fromEntries(EXTRAS.filter(k => num(reply.stats![k]) !== null).map(k => [k, reply.stats![k]])),
             uptime: num(reply.stats.uptime) ?? undefined,
+            host: reply.stats.host,
             processes: Array.isArray(reply.stats.processes) ? reply.stats.processes : null,
             cores: numbers(reply.stats.cores),
             loads: numbers(reply.stats.loads),

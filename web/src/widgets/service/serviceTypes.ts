@@ -119,4 +119,6 @@ export interface ServiceContent {
     /** The service's icon, kept so the board can draw it on the pill without asking. */
     icon?: string;
     title?: string;
+    /** On a board somebody else shared: the server reads it for whoever looks, and says how it is drawn. */
+    shared?: boolean;
 }
