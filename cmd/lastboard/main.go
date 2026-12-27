@@ -124,7 +124,7 @@ func main() {
 	}
 
 	// Recover is outermost so it also covers the middleware below it.
-	server := newHTTPServer(":"+port, middleware.Recover(middleware.LimitBody(srv)))
+	server := newHTTPServer(":"+port, middleware.Recover(middleware.LimitBody(middleware.CutStalledReaders(srv))))
 
 	// After an update the port comes already open from the process this one replaced, with whatever arrived in
 	// between waiting in its queue (see internal/web/api/restart.go). Otherwise it is opened here.
@@ -194,7 +194,8 @@ func main() {
 //
 // ReadTimeout and WriteTimeout stay unset: they would cover a whole request and
 // its whole answer, and an update reports its steps for as long as it takes. A
-// request's body has a wait of its own (middleware.LimitBody). Without
+// request's body has a wait of its own (middleware.LimitBody), and so has each
+// piece of an answer (middleware.CutStalledReaders). Without
 // IdleTimeout, and with ReadTimeout unset, a connection nobody is using was
 // never closed. It is longer than a reverse proxy usually keeps an idle
 // connection of its own, so that the proxy closes first and never sends a
