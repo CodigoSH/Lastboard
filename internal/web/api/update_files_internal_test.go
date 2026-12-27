@@ -122,6 +122,43 @@ func TestDownloadFile_RefusesWhatExceedsTheLimit(t *testing.T) {
 	}
 }
 
+// The release server may send the download elsewhere, but not off https.
+func TestDownloadFile_IsNotTakenOffHTTPS(t *testing.T) {
+	plain := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte("changed on the way"))
+	}))
+	defer plain.Close()
+	var to string
+	hops := 0
+	secure := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// The hops are counted so that following them without end fails here
+		// instead of hanging.
+		if hops++; r.URL.Path == "/asset" || hops > 50 {
+			w.Write([]byte("asset"))
+			return
+		}
+		http.Redirect(w, r, to, http.StatusFound)
+	}))
+	defer secure.Close()
+	usual := http.DefaultTransport
+	http.DefaultTransport = secure.Client().Transport
+	defer func() { http.DefaultTransport = usual }()
+
+	dest := filepath.Join(t.TempDir(), "asset")
+	to = plain.URL
+	if err := (&UpdateHandler{}).downloadFile(secure.URL, dest); err == nil || !strings.Contains(err.Error(), "without https") {
+		t.Errorf("a redirect to http answered %v, want it refused", err)
+	}
+	to = secure.URL + "/asset"
+	if err := (&UpdateHandler{}).downloadFile(secure.URL, dest); err != nil {
+		t.Errorf("a redirect that stays on https failed: %v", err)
+	}
+	to = secure.URL
+	if err := (&UpdateHandler{}).downloadFile(secure.URL, dest); err == nil {
+		t.Error("a redirect to itself never ended in an error")
+	}
+}
+
 func TestDownloadFile_RejectsBadStatus(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "gone", http.StatusNotFound)

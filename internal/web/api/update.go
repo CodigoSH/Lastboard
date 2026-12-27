@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -644,7 +645,7 @@ func (h *UpdateHandler) PerformUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	parsedURL, err := url.Parse(req.AssetUrl)
-	if err != nil || parsedURL.Host != "git.codigosh.com" || !strings.HasPrefix(path.Clean(parsedURL.Path), "/CodigoSH/Lastboard/releases/") {
+	if err != nil || parsedURL.Scheme != "https" || parsedURL.Host != "git.codigosh.com" || !strings.HasPrefix(path.Clean(parsedURL.Path), "/CodigoSH/Lastboard/releases/") {
 		slog.Warn("Update rejected: invalid asset URL", "asset_url", req.AssetUrl)
 		http.Error(w, "notifier.update_invalid_url", http.StatusBadRequest)
 		return
@@ -771,6 +772,19 @@ func (h *UpdateHandler) moveFile(src, dst string) error {
 
 // Helpers
 
+// stayOnHTTPS follows a redirect as usual, but never from https to plain http.
+// The signature is what vouches for the file; this keeps the download itself from
+// being read or changed on the way.
+func stayOnHTTPS(req *http.Request, via []*http.Request) error {
+	if via[0].URL.Scheme == "https" && req.URL.Scheme != "https" {
+		return errors.New("refused: the download was redirected to an address without https")
+	}
+	if len(via) >= 10 {
+		return errors.New("stopped after 10 redirects")
+	}
+	return nil
+}
+
 func (h *UpdateHandler) downloadFile(url string, dest string) error {
 	out, err := os.Create(dest)
 	if err != nil {
@@ -778,7 +792,7 @@ func (h *UpdateHandler) downloadFile(url string, dest string) error {
 	}
 	defer out.Close()
 
-	client := &http.Client{Timeout: 5 * time.Minute}
+	client := &http.Client{Timeout: 5 * time.Minute, CheckRedirect: stayOnHTTPS}
 	resp, err := client.Get(url)
 	if err != nil {
 		return err

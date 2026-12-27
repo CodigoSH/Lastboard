@@ -78,6 +78,20 @@ func TestPerformUpdate_RejectsForeignAssetHost(t *testing.T) {
 	}
 }
 
+// The right host over plain http is refused as well: the release is only ever
+// published on https.
+func TestPerformUpdate_RejectsAnAddressWithoutHTTPS(t *testing.T) {
+	server, db, cleanup := setupFullServer(t)
+	defer cleanup()
+
+	createUser(t, db.DB, "admin", "password", "admin")
+	s := doLogin(t, server.URL, "admin", "password")
+
+	if code := postPerform(t, server.URL, s, `{"asset_url":"http://git.codigosh.com/CodigoSH/Lastboard/releases/x"}`); code != http.StatusBadRequest {
+		t.Errorf("expected 400 for an address without https, got %d", code)
+	}
+}
+
 // A correct host but a path outside the releases namespace is also rejected.
 func TestPerformUpdate_RejectsNonReleasePath(t *testing.T) {
 	server, db, cleanup := setupFullServer(t)
