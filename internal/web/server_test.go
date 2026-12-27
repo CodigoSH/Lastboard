@@ -693,3 +693,15 @@ func TestUnknownAPIAddressIsNotFound(t *testing.T) {
 		}
 	}
 }
+
+// With no account yet there is nobody to sign in: every page leads to the one that makes the first.
+func TestAnInstanceWithoutAnAccountLeadsToTheSetup(t *testing.T) {
+	for withUser, want := range map[bool]string{false: "/setup", true: ""} {
+		s := newTestServer(t, withUser)
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, httptest.NewRequest("GET", "/login", nil))
+		if got := w.Header().Get("Location"); got != want {
+			t.Errorf("with an account %v, /login answers %d -> %q, want %q", withUser, w.Code, got, want)
+		}
+	}
+}

@@ -112,3 +112,24 @@ func TestAReplyLargerThanTheLimitIsSaidNotCut(t *testing.T) {
 		t.Errorf("a reply exactly at the limit: %v, %d bytes", err, len(r.Body))
 	}
 }
+
+// The page never draws what the metadata service of a cloud machine answers: that is where its keys are.
+func TestTheMetadataServiceIsNotAnAddressAWidgetReads(t *testing.T) {
+	for _, bad := range []string{"http://169.254.169.254", "http://169.254.169.254:80/latest/meta-data", "http://[fd00:ec2::254]/", "http://metadata.google.internal"} {
+		if got, err := Base(bad); !errors.Is(err, ErrBadURL) {
+			t.Errorf("Base(%q) = %q, %v, want it refused", bad, got, err)
+		}
+	}
+	if _, err := Base("http://192.168.1.10:3000"); err != nil {
+		t.Errorf("an address of the local network is refused: %v", err)
+	}
+}
+
+// Most services at home answer with a certificate they made themselves.
+func TestAServiceWithItsOwnCertificateIsRead(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) }))
+	defer srv.Close()
+	if got, err := Call(context.Background(), srv.URL, Request{Path: "/"}); err != nil || string(got.Body) != "ok" {
+		t.Errorf("answered %q, %v", got.Body, err)
+	}
+}

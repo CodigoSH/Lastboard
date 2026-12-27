@@ -1,6 +1,7 @@
 package api_test
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -61,5 +62,32 @@ func TestTheProxmoxSecretIsReplacedKeptOrRemoved(t *testing.T) {
 	}
 	if got := stored(); strings.Contains(got, "second-secret") {
 		t.Errorf("the removed secret is still stored: %s", got)
+	}
+}
+
+// Each hypervisor is asked on every refresh, so a list longer than the ceiling is refused whole and nothing of it is kept.
+func TestTheListOfHypervisorsHasACeiling(t *testing.T) {
+	server, db, cleanup := setupProxmoxServer(t)
+	defer cleanup()
+	createUser(t, db.DB, "root", "password", "admin")
+	s := doLogin(t, server.URL, "root", "password")
+	save := func(n int) int {
+		hosts := make([]string, n)
+		for i := range hosts {
+			hosts[i] = fmt.Sprintf(`{"enabled":true,"url":"https://pve%d.home:8006","token_id":"lastboard@pve!lb","secret":"x"}`, i)
+		}
+		resp := pxSave(t, server.URL, s, `{"hosts":[`+strings.Join(hosts, ",")+`]}`)
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	if got := save(11); got != http.StatusBadRequest {
+		t.Errorf("eleven hypervisors: %d, want 400", got)
+	}
+	var kept int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM user_settings WHERE key = 'proxmox_hosts'`).Scan(&kept); err != nil || kept != 0 {
+		t.Errorf("the refused list was kept (%d, %v)", kept, err)
+	}
+	if got := save(10); got != http.StatusNoContent {
+		t.Errorf("ten hypervisors: %d, want 204", got)
 	}
 }

@@ -2,6 +2,8 @@ package middleware
 
 import (
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 )
 
@@ -56,4 +58,31 @@ func resetLimiterState() {
 	defer mu.Unlock()
 	clients = make(map[string]*client)
 	recent.Init()
+}
+
+// Past its burst an address is told to wait, and the handler does not see the request; another address is not made to.
+func TestAnAddressPastItsBurstIsToldToWait(t *testing.T) {
+	resetLimiterState()
+	defer resetLimiterState()
+	served := 0
+	h := RateLimit(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { served++ }))
+	ask := func(from string) int {
+		r := httptest.NewRequest("GET", "/api/health", nil)
+		r.RemoteAddr = from + ":40000"
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Code
+	}
+	refused := 0
+	for range 500 {
+		if ask("203.0.113.7") == http.StatusTooManyRequests {
+			refused++
+		}
+	}
+	if served < 50 || refused == 0 || served+refused != 500 {
+		t.Errorf("of 500 requests at once %d were served and %d refused", served, refused)
+	}
+	if got := ask("203.0.113.8"); got != http.StatusOK {
+		t.Errorf("another address got %d", got)
+	}
 }

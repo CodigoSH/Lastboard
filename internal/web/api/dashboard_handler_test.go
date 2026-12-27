@@ -847,8 +847,9 @@ func TestWhatIsInASectionIsOnTheSectionsBoard(t *testing.T) {
 	same("the section sent to another board", 11)
 	send("PATCH", "/api/dashboard/item/2", `{"dashboard_id":12,"clear_parent":true}`)
 	var board int
-	if err := db.QueryRow(`SELECT dashboard_id FROM items WHERE id = 2`).Scan(&board); err != nil || board != 12 {
-		t.Errorf("taken out of the section it is on board %d (%v), want 12", board, err)
+	var parent sql.NullInt64
+	if err := db.QueryRow(`SELECT dashboard_id, parent_id FROM items WHERE id = 2`).Scan(&board, &parent); err != nil || board != 12 || parent.Valid {
+		t.Errorf("taken out of the section it is on board %d inside %v (%v), want 12 and inside nothing", board, parent, err)
 	}
 }
 
