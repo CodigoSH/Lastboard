@@ -46,7 +46,7 @@ Everything uses the project's own tool, `cmd/sign` (Ed25519, stdlib only).
 
 That's it. The release workflow (`.forgejo/workflows/release.yml`) already:
 
-- signs `artifacts/checksums.txt` with `RELEASE_SIGNING_KEY` (skipped, with a
+- signs `dist/checksums.txt` with `RELEASE_SIGNING_KEY` (skipped, with a
   log line, if the secret is absent), and
 - uploads `checksums.txt.sig` next to `checksums.txt`.
 
@@ -127,27 +127,36 @@ derived from the **hash of the built assets themselves**, paths included — not
 from the clock — so the same sources always produce the same bundle, and any
 change to any asset produces a new one.
 
-To reproduce, for example, `v1.7.0` for `linux/amd64`:
+To reproduce, for example, `v1.12.2` for `linux/amd64`:
 
 ```bash
 git clone https://git.codigosh.com/CodigoSH/Lastboard.git
 cd Lastboard
-git checkout v1.7.0
+git checkout v1.12.2
 
 # The frontend, stamped with the hash of its own output
-bun install
+bun install --frozen-lockfile
 bun run web/build.ts
 
 # The binary, with the same flags the release workflow uses
-CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath \
-  -ldflags "-s -w -extldflags '-static' -X git.codigosh.com/CodigoSH/Lastboard/internal/version.Current=v1.7.0" \
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -tags timetzdata \
+  -ldflags "-s -w -extldflags '-static' -X git.codigosh.com/CodigoSH/Lastboard/internal/version.Current=v1.12.2" \
   -o lastboard ./cmd/lastboard
 
+# The published one, taken out of its archive
+curl -fsSLO https://git.codigosh.com/CodigoSH/Lastboard/releases/download/v1.12.2/lastboard-linux-amd64.tar.gz
+tar -xzOf lastboard-linux-amd64.tar.gz lastboard | sha256sum
 sha256sum lastboard
 ```
 
-The hash must match the entry for `lastboard-linux-amd64` in the release's
-`checksums.txt`. Use the same Go and Bun versions as the release workflow
+The two hashes must be the same. (`checksums.txt` lists the archives, not the
+binary inside them: `sha256sum -c --ignore-missing checksums.txt` checks the
+archive you downloaded.) Clone the whole repository, as above, and not only the
+tag: Go writes in the binary what it learns from the history.
+
+In the releases up to v2.0.0-Beta.04 the `arm64` binary was built beside the
+`amd64` one, so Go marked it as coming from a changed tree (`+dirty`): that one
+does not come out identical. Use the same Go and Bun versions as the release workflow
 (`.forgejo/workflows/release.yml`); a different Go minor version produces a
 different, equally valid binary, but it will not match the published hash.
 

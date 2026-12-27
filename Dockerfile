@@ -14,7 +14,7 @@ ARG BINARIES=source
 # ==========================================
 # Stage 1: Frontend Build (Bun)
 # ==========================================
-# Pinned, and to the same version .forgejo/workflows/tests.yml installs: a
+# Pinned, and to the same version .forgejo/workflows/ci.yml installs: a
 # floating tag means the image that built the release is not the one the
 # tests ran against, and nothing says so.
 FROM --platform=$BUILDPLATFORM oven/bun:1.4.4-alpine AS frontend-builder
@@ -93,6 +93,9 @@ COPY --from=bins /out/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 # Cross-compiled binaries
 COPY --from=bins /out/lastboard /app/lastboard
 COPY --from=bins /out/healthcheck /app/healthcheck
+
+# The licences of what is inside
+COPY LICENSE NOTICE /app/
 
 # Networking Configuration
 EXPOSE 8080

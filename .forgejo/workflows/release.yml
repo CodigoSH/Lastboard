@@ -74,7 +74,9 @@ jobs:
             CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -tags timetzdata \
               -ldflags "-s -w -extldflags '-static' -X git.codigosh.com/CodigoSH/Lastboard/internal/version.Current=$VERSION" \
               -o "build/$arch/lastboard" ./cmd/lastboard
-            tar -czf "dist/lastboard-linux-$arch.tar.gz" -C "build/$arch" lastboard
+            # The licences go with the binary, as they ask. The binary goes first: the
+            # updater of the oldest versions takes the first file it finds.
+            tar -czf "dist/lastboard-linux-$arch.tar.gz" -C "build/$arch" lastboard -C "$PWD" LICENSE NOTICE
           done
           (cd dist && sha256sum lastboard-linux-*.tar.gz > checksums.txt)
           cat dist/checksums.txt

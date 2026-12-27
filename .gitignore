@@ -94,3 +94,7 @@ audit.md
 
 # The binaries the release copies into the container image. Built output.
 /image-bin/
+
+# What the release builds, each architecture in its folder. Unlisted, the second
+# binary was marked as built from a changed tree.
+/build/
