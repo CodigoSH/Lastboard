@@ -68,7 +68,7 @@ The administrator can show a dashboard to other accounts of the instance, **read
 - **Hidden until you turn them on:** the widgets with data of your server and your services, which are Server Health, API, Service, Monitoring, Docker / Podman and Proxmox. One you add later is hidden too, and the page marks it **New** until you decide.
 - **What is hidden never leaves the server.** The person is not told that something is missing, and a row left empty closes up.
 - **A visible bookmark gives its address**, which is needed to open it. A person outside your network still needs a way to reach it.
-- **A visible widget shows what is on its tile and nothing else:** not the address it reads, its headers or its keys. That includes the names it shows: AdGuard Home's lists the devices that use the internet most.
+- **A visible widget shows what is on its tile and nothing else:** not the address it reads, its headers or its keys. That includes the names it shows: AdGuard Home's lists the devices that use the internet most, and Proxmox Backup Server's the machines it backs up.
 - **The Monitoring widget** leaves out the bookmarks that person cannot see, and does not count them.
 - **Your choice decides, for that widget only.** An account without permission to see Docker sees a shared Docker widget, and still cannot open the Docker page.
 

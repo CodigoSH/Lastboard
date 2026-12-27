@@ -1,17 +1,18 @@
 # Service Widget
 
-The Service widget reads a self-hosted service through that service's own API and puts what matters on your board, with its buttons: pause AdGuard Home's protection, start a speed test on MySpeed. One widget, one service, drawn the same way whichever it is.
+The Service widget reads a self-hosted service through that service's own API and puts what matters on your board, with its buttons: pause AdGuard Home's protection, start a speed test on MySpeed, see which backups are late on Proxmox Backup Server. One widget, one service, drawn the same way whichever it is.
 
 ![Service widgets for AdGuard Home and MySpeed](../assets/w-service.png)
 
 ## Services it knows
 
-The list of widgets to add has no card for AdGuard Home or MySpeed: they are not widgets of their own. They are **services** of this one. Add a **Service** widget and choose the service in its settings; each service has its own page below, in the *Services* section of these docs.
+The list of widgets to add has no card for AdGuard Home, MySpeed or Proxmox Backup Server: they are not widgets of their own. They are **services** of this one. Add a **Service** widget and choose the service in its settings; each service has its own page below, in the *Services* section of these docs.
 
 | Service | What it reads | What it can do |
 | :--- | :--- | :--- |
 | [AdGuard Home](../services/adguard-home.md) | Queries, blocked share, response time, activity chart, top lists, lists and rules | Pause protection for a while or until you turn it back on; switch safe browsing, parental control and safe search |
 | [MySpeed](../services/myspeed.md) | The last test, a chart of the period, minimum, average and maximum, tests and failures | Run a test now; pause and resume the automatic tests |
+| [Proxmox Backup Server](../services/proxmox-backup-server.md) | Late and failed backups, each machine's last one, the space of every datastore, the server's tasks, and the server itself | Verify the backups |
 
 For anything else, the [API widget](api.md) reads any JSON endpoint.
 
@@ -23,7 +24,9 @@ Add a widget and pick **Service**. The settings open on three tabs.
 
 **Connection.** The tile's **title**, shown on its top border. Then choose the service, type its **address** (`http://192.168.1.2:3000`: the scheme, host and port, no path and no user name or password in it) and the credential the service asks for. **Test** reads the service once with what you typed and says *Connected* with its name and version, or what went wrong. Nothing is saved until you press **Save**.
 
-**What to show.** Every block of the tile has a switch, grouped as the tile is: figures, chart, lists, footer and actions. Some services add a choice of their own here, such as how many rows a list has or which period a chart covers. **Refresh every** sets how often the widget reads the service again.
+A few settings are filled by the service itself, such as the datastores of a backup server: they are under **Test**, and have something to choose from once the service has answered.
+
+**What to show.** Every block of the tile has a switch, grouped as the tile is: figures, chart, lists, footer and actions. Some services add a choice of their own here, such as how many rows a list has or which period a chart covers. A service with too much for one tile has a **View** here, first of all: it says which part of the service this tile is, and the switches under it are that view's. Add the widget again for another view. **Refresh every** sets how often the widget reads the service again.
 
 **Personalize.** The look of the tile, as on every widget, and the color of the second line or bar of its charts. See [Personalize a widget](personalize.md).
 
@@ -34,6 +37,8 @@ The tile adapts to its size, not to the window:
 - **One row high**, it keeps the first two figures and nothing else.
 - **Two rows or more**, it adds one block under the figures — the chart, or the table, or the first list — and the footer with the buttons.
 - **At least four columns by three rows**, it shows everything the reading brings: the chart beside the lists (two lists from six columns wide), the table, the count of tests.
+
+A view that is a list of things, such as the machines of a backup server, has its rows under the figures instead, with as many values as fit in its width; the rest of the rows are a scroll away.
 
 Point at a **chart** — or touch it — to read it: a mark follows the pointer and a box beside it says when that bar or point is from and the value of each line in it, with its unit. A dash means there was no reading then, such as a speed test that failed. With the keyboard, **Tab** to the chart shows its latest reading, the **arrow keys** move one bar or point at a time, **Home** and **End** go to the first and the last, and **Esc** hides the box; a screen reader reads the box as it changes.
 
