@@ -1071,6 +1071,10 @@
     top: 3px;
     inset-inline-start: 3px;
     border-width: 1px;
+}
+
+/* No drop shadow there; chosen, it keeps the ring every tick box has. */
+.bookmark-grid__nested-content .bookmark-grid__card > .select-box.tick:not(.checked) {
     box-shadow: none;
 }
 

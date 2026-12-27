@@ -40,6 +40,21 @@ describe('the tick box', () => {
         expect(own).toEqual([]);
     });
 
+    test('keeps its ring when chosen, wherever it sits', () => {
+        const ringless: string[] = [];
+        for (const file of new Bun.Glob('**/*.css').scanSync(src)) {
+            if (file === 'styles/shared.css') continue;
+            const css = readFileSync(`${src}/${file}`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+            for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+                // The plain rule scores no more than the shared one, which comes after it.
+                const selector = m[1]!.trim();
+                if (/\.tick\b/.test(selector) && /box-shadow:/.test(m[2]!)
+                    && selector !== '.select-box.tick' && !selector.endsWith(':not(.checked)')) ringless.push(`${file}: ${selector}`);
+            }
+        }
+        expect(ringless).toEqual([]);
+    });
+
     test('is drawn the same on the sign-in page, which loads its own styles', () => {
         for (const line of ['border: 1px solid var(--text-dim);', 'border-radius: 4px;', 'box-shadow: inset 0 0 0 3px var(--surface-solid);']) {
             expect(shared).toContain(line);
