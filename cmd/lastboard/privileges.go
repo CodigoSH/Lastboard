@@ -84,11 +84,19 @@ func intFromEnv(key string, def int) (int, error) {
 	return n, nil
 }
 
+// chownRecursive gives a folder and what is in it to an account. The folder
+// itself may be reached by a link, since the operator chose it; a link inside it
+// is changed and not followed, because whoever can write there could point one at
+// any file of the machine and be given it.
 func chownRecursive(root string, uid, gid int) error {
+	root, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return err
+	}
 	return filepath.WalkDir(root, func(path string, _ fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		return os.Chown(path, uid, gid)
+		return os.Lchown(path, uid, gid)
 	})
 }

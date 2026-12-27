@@ -2,7 +2,10 @@ package main
 
 import (
 	"os"
+	"path/filepath"
+	"syscall"
 	"testing"
+	"time"
 )
 
 func TestIntFromEnv(t *testing.T) {
@@ -40,5 +43,45 @@ func TestDropPrivileges_DefaultIsNoop(t *testing.T) {
 	os.Unsetenv("PGID")
 	if err := dropPrivileges("/nonexistent/lastboard.db"); err != nil {
 		t.Fatalf("default (root target) must be a no-op, got %v", err)
+	}
+}
+
+// A link inside the data folder is changed itself and never followed: whoever
+// can write there could point it at a file of the machine and be given it. A
+// chown to our own id says which was touched without needing to be root.
+func TestALinkInTheDataFolderIsNotFollowed(t *testing.T) {
+	outside := filepath.Join(t.TempDir(), "outside")
+	data := t.TempDir()
+	for _, f := range []string{outside, filepath.Join(data, "lastboard.db")} {
+		if err := os.WriteFile(f, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	link := filepath.Join(data, "link")
+	if err := os.Symlink(outside, link); err != nil {
+		t.Fatal(err)
+	}
+	changed := func(path string) syscall.Timespec {
+		var st syscall.Stat_t
+		if err := syscall.Lstat(path, &st); err != nil {
+			t.Fatal(err)
+		}
+		return st.Ctim
+	}
+	before := map[string]syscall.Timespec{}
+	for _, p := range []string{outside, link, filepath.Join(data, "lastboard.db")} {
+		before[p] = changed(p)
+	}
+	time.Sleep(20 * time.Millisecond)
+	if err := chownRecursive(data, os.Getuid(), os.Getgid()); err != nil {
+		t.Fatal(err)
+	}
+	if changed(outside) != before[outside] {
+		t.Error("the file outside the folder was changed through the link")
+	}
+	for _, p := range []string{link, filepath.Join(data, "lastboard.db")} {
+		if changed(p) == before[p] {
+			t.Errorf("%s was not changed, so this test proves nothing", filepath.Base(p))
+		}
 	}
 }
