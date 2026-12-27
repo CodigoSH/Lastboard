@@ -96,34 +96,45 @@ func (h *WidgetAPIHandler) Fetch(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "error.not_found", http.StatusNotFound)
 		return
 	}
+	reply, refused, err := h.read(r.Context(), id, c, in.Paths, in.History)
+	switch {
+	case err != nil:
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+	case refused != "":
+		http.Error(w, refused, http.StatusBadRequest)
+	default:
+		writeJSON(w, reply)
+	}
+}
+
+// read makes the widget's request and answers with the values at paths, and the
+// points of its chart when they are asked for; refused is why it cannot be made.
+func (h *WidgetAPIHandler) read(ctx context.Context, id int, c apiWidget, paths []string, history bool) (reply map[string]any, refused string, err error) {
 	input, err := h.request(id, c)
 	if errors.Is(err, errSecretAgain) {
-		writeJSON(w, map[string]any{"ok": false, "error": remoteSecretAgain})
-		return
+		return map[string]any{"ok": false, "error": remoteSecretAgain}, "", nil
 	}
 	if err != nil {
-		http.Error(w, "general.db_error", http.StatusInternalServerError)
-		return
+		return nil, "", err
 	}
-	input.Paths = in.Paths
-	reply, refused := runAPIFetch(r.Context(), input)
+	input.Paths = paths
+	reply, refused = runAPIFetch(ctx, input)
 	if refused != "" {
-		http.Error(w, refused, http.StatusBadRequest)
-		return
+		return nil, refused, nil
 	}
 	if c.historyPath() != "" {
 		now := time.Now()
-		h.keepPoint(r.Context(), id, c, reply, now)
-		if in.History {
+		h.keepPoint(ctx, id, c, reply, now)
+		if history {
 			// Without its chart the reading is still worth having.
-			if points, err := h.history(r.Context(), id, c, now); err == nil {
+			if points, err := h.history(ctx, id, c, now); err == nil {
 				reply["history"] = points
-			} else if r.Context().Err() == nil {
+			} else if ctx.Err() == nil {
 				slog.Error("Failed to read a widget's history", "item", id, "error", err)
 			}
 		}
 	}
-	writeJSON(w, reply)
+	return reply, "", nil
 }
 
 // apiWidget is what the server reads of an API widget's content.

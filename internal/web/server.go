@@ -397,6 +397,14 @@ func (s *Server) routes() {
 	// Multi-Dashboard API
 	multiDashHandler := api.NewMultiDashboardHandler(s.DB)
 	multiDashHandler.Texts = alerttext.New(s.assets)
+	// A board shared with other accounts: who sees it and what, which is the
+	// administrator's to say, and what they are answered, which asks for no
+	// permission of theirs because it checks that they were given it.
+	shareHandler := api.NewBoardShareHandler(s.DB)
+	s.Router.Handle("GET /api/dashboards/{id}/shares", protect(need(access.Admin, shareHandler.Get)))
+	s.Router.Handle("PUT /api/dashboards/{id}/shares", protect(need(access.Admin, shareHandler.Put)))
+	s.Router.Handle("POST /api/dashboards/{id}/shares/preview", middleware.GzipJSON(protect(need(access.Admin, shareHandler.Preview))))
+	s.Router.Handle("GET /api/dashboards/{id}/statuses", protect(anyAccount(dashHandler.SharedStatuses)))
 	s.Router.Handle("GET /api/dashboards", protect(anyAccount(multiDashHandler.GetDashboards)))
 	s.Router.Handle("POST /api/dashboards", protect(need(access.BoardMultiple, multiDashHandler.CreateDashboard)))
 	s.Router.Handle("DELETE /api/dashboards/", protect(need(access.BoardEdit, multiDashHandler.DeleteDashboard)))
@@ -519,6 +527,8 @@ func (s *Server) routes() {
 			updateHandler.NotifyNow()
 		}
 	}
+	sharedWidgets := api.NewSharedWidgetHandler(s.DB, s.health, monitorHandler)
+	s.Router.Handle("POST /api/widget/{id}/shared", middleware.GzipJSON(protect(anyAccount(sharedWidgets.Read))))
 	s.Router.Handle("GET /api/monitor/settings", protect(need(access.WatchMonitor, monitorHandler.GetSettings)))
 	s.Router.Handle("POST /api/monitor/settings", protect(need(access.WatchMonitor, monitorHandler.UpdateSettings)))
 	// Where the alerts go: a list per account, each channel on its own switch, and a test for any of them.

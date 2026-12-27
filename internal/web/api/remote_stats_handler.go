@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"net/http"
@@ -62,17 +63,21 @@ type remoteReplyJSON struct {
 
 func (h *RemoteStatsHandler) reply(w http.ResponseWriter, c remoteConfig, secret string, r *http.Request) {
 	q := r.URL.Query()
-	stats, err := readRemote(r.Context(), c, secret, parseWant(q.Get("want")))
+	writeRemoteReply(w, h.read(r.Context(), c, secret, parseWant(q.Get("want")), q.Get("history") == "1"))
+}
+
+func (h *RemoteStatsHandler) read(ctx context.Context, c remoteConfig, secret string, want remoteWant, history bool) remoteReplyJSON {
+	stats, err := readRemote(ctx, c, secret, want)
 	out := remoteReplyJSON{OK: err == nil}
 	if err != nil {
 		out.Error = err.Error()
 	} else {
 		out.Stats = &stats
 	}
-	if h.History != nil && q.Get("history") == "1" {
-		out.History = h.History.line(askOf(r.Context(), c, secret, remoteWant{}))
+	if h.History != nil && history {
+		out.History = h.History.line(askOf(ctx, c, secret, remoteWant{}))
 	}
-	writeRemoteReply(w, out)
+	return out
 }
 
 func writeRemoteReply(w http.ResponseWriter, out remoteReplyJSON) { writeFresh(w, out) }

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -165,23 +166,30 @@ func (h *ServiceWidgetHandler) Get(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
 		return
 	}
-	secrets, ok, err := h.stored(id, a.Schema(), c.URL, nil)
+	reply, err := h.read(r.Context(), id, c, a)
 	if err != nil {
 		http.Error(w, "general.db_error", http.StatusInternalServerError)
 		return
 	}
+	writeServiceReply(w, reply)
+}
+
+// read asks the widget's service with what is saved of it; an error is the database's.
+func (h *ServiceWidgetHandler) read(ctx context.Context, id int, c serviceContent, a services.Adapter) (serviceReply, error) {
+	secrets, ok, err := h.stored(id, a.Schema(), c.URL, nil)
+	if err != nil {
+		return serviceReply{}, err
+	}
 	if !ok {
-		writeServiceReply(w, serviceReply{Error: remoteSecretAgain})
-		return
+		return serviceReply{Error: remoteSecretAgain}, nil
 	}
 	cfg := c.config()
 	cfg.Secrets = secrets
-	view, err := services.Read(r.Context(), a, cfg)
+	view, err := services.Read(ctx, a, cfg)
 	if err != nil {
-		writeServiceReply(w, serviceReply{Error: failure(err)})
-		return
+		return serviceReply{Error: failure(err)}, nil
 	}
-	writeServiceReply(w, serviceReply{OK: true, View: &view})
+	return serviceReply{OK: true, View: &view}, nil
 }
 
 // POST /api/widget/service/test — try a configuration that may not be saved

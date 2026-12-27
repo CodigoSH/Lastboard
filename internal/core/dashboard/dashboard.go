@@ -23,4 +23,10 @@ type Dashboard struct {
 	Position  int       `json:"position"`
 	IsDefault bool      `json:"is_default"`
 	CreatedAt time.Time `json:"created_at"`
+	// SharedBy is whose board it is, when it is not the reader's: they may look
+	// at it and nothing else. Columns is how its owner arranged it.
+	SharedBy string `json:"shared_by,omitempty"`
+	Columns  int    `json:"columns,omitempty"`
+	// SharedWith is who else sees a board of one's own.
+	SharedWith []string `json:"shared_with,omitempty"`
 }

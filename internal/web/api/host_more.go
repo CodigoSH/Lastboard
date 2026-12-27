@@ -262,7 +262,16 @@ func nameless(disks []DiskUse) {
 
 // GET /api/server/more?want=cores,disks
 func GetHostMore(w http.ResponseWriter, r *http.Request) {
-	want := parseWant(r.URL.Query().Get("want"))
+	out := readHostMore(parseWant(r.URL.Query().Get("want")))
+	// Where a disk is mounted and on what can name people and show how the
+	// machine is laid out, which is for whoever runs it.
+	if a, ok := accountFrom(r); !ok || !a.Allows(access.Admin) {
+		nameless(out.Disks)
+	}
+	writeFresh(w, out)
+}
+
+func readHostMore(want remoteWant) hostMore {
 	out := hostMore{OK: true}
 	if want.cores {
 		// A machine that cannot say has no cores to draw, and the rest still stands.
@@ -273,11 +282,6 @@ func GetHostMore(w http.ResponseWriter, r *http.Request) {
 	}
 	if want.disks {
 		out.Disks = hostDisks()
-		// Where a disk is mounted and on what can name people and show how the
-		// machine is laid out, which is for whoever runs it.
-		if a, ok := accountFrom(r); !ok || !a.Allows(access.Admin) {
-			nameless(out.Disks)
-		}
 	}
-	writeFresh(w, out)
+	return out
 }

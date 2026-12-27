@@ -32,9 +32,8 @@ func (c apiWidget) historyPath() string {
 		return ""
 	}
 	fields := c.Mappings
-	// As the widget decides it: the view it was given or, saved before there was
-	// one, a list when it has an array. The fields of a list are each row's.
-	if c.ViewMode == "list" || c.ViewMode != "metrics" && c.ArrayPath != "" {
+	// The fields of a list are each row's.
+	if c.isList() {
 		fields = c.Figures
 	}
 	for _, f := range fields {
@@ -43,6 +42,12 @@ func (c apiWidget) historyPath() string {
 		}
 	}
 	return ""
+}
+
+// isList says whether the widget draws a list, as it decides it: the view it was
+// given or, saved before there was one, a list when it has an array.
+func (c apiWidget) isList() bool {
+	return c.ViewMode == "list" || c.ViewMode != "metrics" && c.ArrayPath != ""
 }
 
 // historySource names what a point was read from. Another address or another

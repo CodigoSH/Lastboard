@@ -7,6 +7,7 @@ import (
 	"git.codigosh.com/CodigoSH/Lastboard/internal/core/alerttext"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -69,34 +70,46 @@ func (h *MultiDashboardHandler) GetDashboards(w http.ResponseWriter, r *http.Req
 		}
 	}
 
-	rows, err := h.DB.QueryContext(r.Context(),
-		"SELECT id, name, position, is_default, created_at FROM dashboards WHERE user_id = ? ORDER BY position ASC",
-		userID,
-	)
+	boards, err := h.boardsOf(r.Context(), userID)
 	if err != nil {
 		http.Error(w, "general.db_error", http.StatusInternalServerError)
 		return
 	}
-	defer rows.Close()
+	writeJSON(w, boards)
+}
 
-	dashboards := []dashboard.Dashboard{}
-	for rows.Next() {
-		var d dashboard.Dashboard
-		var isDefault int // SQLite stores BOOLEAN as INTEGER
-		if err := rows.Scan(&d.ID, &d.Name, &d.Position, &isDefault, &d.CreatedAt); err != nil {
-			slog.Warn("Scan error reading dashboards", "error", err)
-			continue
+// boardsOf is the boards an account opens: its own and the ones shared with it,
+// in the order it put them in. A shared one it opens on is its first, whatever
+// its own default is, which is there for when the other is taken back.
+func (h *MultiDashboardHandler) boardsOf(ctx context.Context, userID int) ([]dashboard.Dashboard, error) {
+	boards, err := queryAll(ctx, h.DB, `
+		SELECT id, name, position, is_default = 1 AS main, created_at, '' AS shared_by, 0 AS columns, 0 AS shared,
+			COALESCE((SELECT json_group_array(u.username) FROM board_shares s JOIN users u ON u.id = s.user_id
+				WHERE s.dashboard_id = dashboards.id AND s.active = 1), '[]')
+		FROM dashboards WHERE user_id = ?
+		UNION ALL
+		SELECT d.id, d.name, s.position, s.start = 1, d.created_at, o.username, COALESCE(o.grid_columns_pc, 12), 1, '[]'
+		FROM board_shares s JOIN dashboards d ON d.id = s.dashboard_id JOIN users o ON o.id = d.user_id
+		WHERE s.user_id = ? AND s.active = 1 AND o.id <> s.user_id
+		  AND o.id = (SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1)
+		ORDER BY position, shared, id`,
+		func(rows *sql.Rows) (d dashboard.Dashboard, err error) {
+			var shared bool
+			var with string
+			if err = rows.Scan(&d.ID, &d.Name, &d.Position, &d.IsDefault, &d.CreatedAt, &d.SharedBy, &d.Columns, &shared, &with); err == nil {
+				err = json.Unmarshal([]byte(with), &d.SharedWith)
+			}
+			return d, err
+		}, userID, userID)
+	if err != nil {
+		return nil, err
+	}
+	if slices.ContainsFunc(boards, func(d dashboard.Dashboard) bool { return d.IsDefault && d.SharedBy != "" }) {
+		for i := range boards {
+			boards[i].IsDefault = boards[i].IsDefault && boards[i].SharedBy != ""
 		}
-		d.IsDefault = isDefault == 1
-		dashboards = append(dashboards, d)
 	}
-	if err := rows.Err(); err != nil {
-		http.Error(w, "general.db_error", http.StatusInternalServerError)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(dashboards)
+	return boards, nil
 }
 
 // nameTaken says whether another board of the account already has this name,
@@ -396,6 +409,27 @@ func (h *MultiDashboardHandler) SetDefaultDashboard(w http.ResponseWriter, r *ht
 	}
 	defer tx.Rollback()
 
+	// A board shared with the account is opened on without touching which of its
+	// own is the default: it can be taken back at any moment.
+	if _, err := tx.ExecContext(r.Context(), "UPDATE board_shares SET start = 0 WHERE user_id = ?", userID); err != nil {
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	}
+	shared, err := tx.ExecContext(r.Context(),
+		"UPDATE board_shares SET start = 1 WHERE dashboard_id = ? AND user_id = ? AND active = 1", dashID, userID)
+	if err != nil {
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	}
+	if n, _ := shared.RowsAffected(); n > 0 {
+		if err := tx.Commit(); err != nil {
+			http.Error(w, "general.db_error", http.StatusInternalServerError)
+			return
+		}
+		writeJSON(w, map[string]string{"status": "updated"})
+		return
+	}
+
 	if _, err := tx.ExecContext(r.Context(), "UPDATE dashboards SET is_default = 0 WHERE user_id = ?", userID); err != nil {
 		http.Error(w, "general.db_error", http.StatusInternalServerError)
 		return
@@ -453,6 +487,16 @@ func (h *MultiDashboardHandler) ReorderDashboards(w http.ResponseWriter, r *http
 		}
 		named[id] = true
 		res, err := tx.ExecContext(r.Context(), "UPDATE dashboards SET position = ? WHERE id = ? AND user_id = ?", i, id, userID)
+		if err != nil {
+			http.Error(w, "general.db_error", http.StatusInternalServerError)
+			return
+		}
+		if n, _ := res.RowsAffected(); n > 0 {
+			continue
+		}
+		// One shared with the account goes where the account puts it, for the account alone.
+		res, err = tx.ExecContext(r.Context(),
+			"UPDATE board_shares SET position = ? WHERE dashboard_id = ? AND user_id = ? AND active = 1", i, id, userID)
 		if err != nil {
 			http.Error(w, "general.db_error", http.StatusInternalServerError)
 			return

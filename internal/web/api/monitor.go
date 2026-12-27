@@ -621,11 +621,19 @@ type overviewRow struct {
 // owns — the status-page view. Each row carries current status, uptime %, latency
 // and a compact heartbeat, and rows link to the detail drawer by item_id.
 func (h *MonitorHandler) GetOverview(w http.ResponseWriter, r *http.Request) {
-	userID := middleware.GetUserIDFromContext(r)
-	items, err := h.store.MonitoredItemsForUser(userID)
+	rows, err := h.overview(r.Context(), middleware.GetUserIDFromContext(r))
 	if err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)
 		return
+	}
+	writeJSON(w, rows)
+}
+
+// overview is the last 24 hours of every service an account watches.
+func (h *MonitorHandler) overview(ctx context.Context, userID int) ([]overviewRow, error) {
+	items, err := h.store.MonitoredItemsForUser(userID)
+	if err != nil {
+		return nil, err
 	}
 
 	now := time.Now()
@@ -633,28 +641,25 @@ func (h *MonitorHandler) GetOverview(w http.ResponseWriter, r *http.Request) {
 
 	var stats map[int]*overviewStat
 	var windows map[int]overviewWindow
-	err = inTurn(r.Context(), func() (err error) {
-		if stats, err = h.store.OverviewStats(r.Context(), userID, since); err != nil {
+	err = inTurn(ctx, func() (err error) {
+		if stats, err = h.store.OverviewStats(ctx, userID, since); err != nil {
 			return err
 		}
-		windows, err = h.store.OverviewWindows(r.Context(), userID, now)
+		windows, err = h.store.OverviewWindows(ctx, userID, now)
 		return err
 	})
 	if err != nil {
-		http.Error(w, "general.internal_error", http.StatusInternalServerError)
-		return
+		return nil, err
 	}
 
 	certs, err := h.store.Certs(userID)
 	if err != nil {
-		http.Error(w, "general.internal_error", http.StatusInternalServerError)
-		return
+		return nil, err
 	}
 
 	mutes, err := h.store.Mutes(userID, now)
 	if err != nil {
-		http.Error(w, "general.internal_error", http.StatusInternalServerError)
-		return
+		return nil, err
 	}
 
 	rows := make([]overviewRow, 0, len(items))
@@ -709,8 +714,7 @@ func (h *MonitorHandler) GetOverview(w http.ResponseWriter, r *http.Request) {
 		rows = append(rows, row)
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(rows)
+	return rows, nil
 }
 
 // ClearHistory deletes recorded history: for one owned monitor when item_id is

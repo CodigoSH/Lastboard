@@ -38,11 +38,12 @@ var healthClient = &http.Client{
 }
 
 type DashboardHandler struct {
-	DB *sql.DB
+	DB    *sql.DB
+	known *knownParts
 }
 
 func NewDashboardHandler(db *sql.DB) *DashboardHandler {
-	return &DashboardHandler{DB: db}
+	return &DashboardHandler{DB: db, known: newKnownParts(db)}
 }
 
 // Structs for Content Validation
@@ -80,26 +81,43 @@ func (h *DashboardHandler) GetDashboard(w http.ResponseWriter, r *http.Request) 
 			http.Error(w, "error.invalid_id", http.StatusBadRequest)
 			return
 		}
-		query = "SELECT id, parent_id, type, x, y, w, h, content, url, mobile_order FROM items WHERE user_id = ? AND dashboard_id = ?"
+		// Somebody else's: what was shared of it, or nothing that says it exists.
+		if !h.userOwnsDashboard(userID, dashID) {
+			h.writeSharedBoard(w, r, dashID)
+			return
+		}
+		query = "SELECT " + itemColumns + " FROM items WHERE user_id = ? AND dashboard_id = ?"
 		args = []interface{}{userID, dashID}
 	} else {
 		// Backwards-compatible fallback: items that are either NULL (legacy) or
 		// assigned to the user's default dashboard.
-		query = `SELECT id, parent_id, type, x, y, w, h, content, url, mobile_order FROM items
+		query = `SELECT ` + itemColumns + ` FROM items
 			WHERE user_id = ?
 			AND (dashboard_id IS NULL
 			     OR dashboard_id = (SELECT id FROM dashboards WHERE user_id = ? AND is_default = 1 LIMIT 1))`
 		args = []interface{}{userID, userID}
 	}
 
-	rows, err := h.DB.QueryContext(r.Context(), query, args...)
+	items, err := readItems(r.Context(), h.DB, query, args...)
 	if err != nil {
 		http.Error(w, "general.db_error", http.StatusInternalServerError)
 		return
 	}
+	writeJSON(w, items)
+}
+
+// itemColumns is what readItems reads of each item, in its order.
+const itemColumns = "id, parent_id, type, x, y, w, h, content, url, mobile_order"
+
+// readItems is the items a query over itemColumns gives; none is an empty list.
+func readItems(ctx context.Context, db *sql.DB, query string, args ...any) ([]dashboard.Item, error) {
+	rows, err := db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
 	defer rows.Close()
 
-	var items []dashboard.Item
+	items := []dashboard.Item{}
 	for rows.Next() {
 		var i dashboard.Item
 		var urlSql sql.NullString
@@ -117,16 +135,7 @@ func (h *DashboardHandler) GetDashboard(w http.ResponseWriter, r *http.Request) 
 		}
 		items = append(items, i)
 	}
-	if err := rows.Err(); err != nil {
-		http.Error(w, "general.db_error", http.StatusInternalServerError)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	if items == nil {
-		items = []dashboard.Item{}
-	}
-	json.NewEncoder(w).Encode(items)
+	return items, rows.Err()
 }
 
 // userOwnsDashboard reports whether dashboardID belongs to userID. Used to stop
@@ -484,6 +493,10 @@ func (h *DashboardHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 		}
 		http.Error(w, "error.not_found", http.StatusNotFound)
 		return
+	}
+
+	if input.Content != nil {
+		h.known.savedWidget(r.Context(), userID, id)
 	}
 
 	w.Header().Set("Content-Type", "application/json")

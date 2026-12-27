@@ -117,6 +117,12 @@ func InternetOnly(ctx context.Context) context.Context {
 	return context.WithValue(ctx, internetOnlyKey{}, true)
 }
 
+// AnyNetwork takes that mark off, for what is read on behalf of the account whose
+// board it is and not of the one looking at it.
+func AnyNetwork(ctx context.Context) context.Context {
+	return context.WithValue(ctx, internetOnlyKey{}, false)
+}
+
 // IsInternetOnly reports whether a context carries that mark.
 func IsInternetOnly(ctx context.Context) bool {
 	v, _ := ctx.Value(internetOnlyKey{}).(bool)

@@ -264,6 +264,13 @@ func GetSessionIDFromContext(r *http.Request) int64 {
 	return 0
 }
 
+// ActAs is the request as another account would make it, for what that account
+// shared: the caller has checked that it did, and what it is answered is limited
+// to that. The name and the session stay those of who is asking.
+func ActAs(r *http.Request, userID int) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), userIDContextKey, userID))
+}
+
 func GetUserIDFromContext(r *http.Request) int {
 	if id, ok := r.Context().Value(userIDContextKey).(int); ok {
 		return id

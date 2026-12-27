@@ -127,6 +127,12 @@ type BackupData struct {
 	// The services whose alerts are muted, by the id the item had. Omitted from
 	// older backups, whose services all come back with their alerts on.
 	Mutes []BackupMute `json:"mutes,omitempty"`
+	// Who each board is shared with, what was decided for them about its items,
+	// and what the shared widgets had when it was. Omitted from older backups,
+	// which had no board shared with anybody.
+	Shares       []BackupShare       `json:"shares,omitempty"`
+	ShareChoices []BackupShareChoice `json:"share_choices,omitempty"`
+	ShareKnown   []BackupShareKnown  `json:"share_known,omitempty"`
 	// Settings that are configuration the operator typed in and would have to
 	// type again: the Proxmox hosts with their tokens, the icons chosen for
 	// their machines, and how monitoring runs and where it sends alerts. Only the keys in backupSettingKeys travel — the session
@@ -273,6 +279,28 @@ type BackupUser struct {
 	UnitSystem          *string `json:"unit_system"`
 	DashboardBackground *string `json:"dashboard_background"`
 	WidgetMinWidth      *int    `json:"widget_min_width"`
+}
+
+// BackupShare is a board, by the id it had, shared with an account, by its name.
+type BackupShare struct {
+	DashboardID int    `json:"dashboard_id"`
+	User        string `json:"user"`
+	Active      bool   `json:"active"`
+	Position    int    `json:"position"`
+	Start       bool   `json:"start,omitempty"`
+}
+
+// BackupShareChoice is whether an account sees an item, by the id the item had.
+type BackupShareChoice struct {
+	ItemID  int    `json:"item_id"`
+	User    string `json:"user"`
+	Visible bool   `json:"visible"`
+}
+
+// BackupShareKnown is what each host of a shared widget had when its owner last looked.
+type BackupShareKnown struct {
+	ItemID int                 `json:"item_id"`
+	Known  map[string][]string `json:"known"`
 }
 
 // BackupMute is a service whose alerts are held back: until a moment (Unix
@@ -431,6 +459,9 @@ func (h *SystemHandler) readBackup(ctx context.Context) (BackupData, error) {
 			return
 		}); err != nil {
 		return backup, fmt.Errorf("muted services: %w", err)
+	}
+	if err := addShares(ctx, h.DB, &backup); err != nil {
+		return backup, fmt.Errorf("shared boards: %w", err)
 	}
 
 	// Stored icons. A backup without them restores a board whose icons only
@@ -699,6 +730,11 @@ func (h *SystemHandler) RestoreBackup(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := restoreItems(tx, backup, ownerMap, fallbackOwner, dashMap); err != nil {
 		writeRestoreError(w, err)
+		return
+	}
+	if err := restoreShares(tx, backup, ownerMap, dashMap); err != nil {
+		slog.Error("Restore: failed to share the boards again", "error", err)
+		writeRestoreError(w, &restoreError{http.StatusInternalServerError, "general.db_error"})
 		return
 	}
 	if err := restoreIcons(tx, backup); err != nil {
@@ -1178,6 +1214,10 @@ func restoreItems(tx *sql.Tx, backup BackupData, ownerMap map[string]int, fallba
 		if _, err := tx.Exec(`INSERT OR REPLACE INTO monitor_mutes (item_id, until) VALUES (?, ?)`, newID, m.Until); err != nil {
 			return &restoreError{http.StatusInternalServerError, "general.db_error"}
 		}
+	}
+	if err := restoreShareItems(tx, backup, ownerMap, oldToNewID); err != nil {
+		slog.Error("Restore: failed to put back what is seen of the shared boards", "error", err)
+		return &restoreError{http.StatusInternalServerError, "general.db_error"}
 	}
 	return nil
 }

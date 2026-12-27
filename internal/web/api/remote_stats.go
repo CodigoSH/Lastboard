@@ -32,6 +32,8 @@ type RemoteStats struct {
 	Cores []float64 `json:"cores,omitempty"`
 	Loads []float64 `json:"loads,omitempty"`
 	Disks []DiskUse `json:"disks,omitempty"`
+	// Host is the name of the machine Lastboard runs on, on a board of somebody else's.
+	Host string `json:"host,omitempty"`
 }
 
 // remoteWant is what a widget shows beyond processor, memory and temperature.
