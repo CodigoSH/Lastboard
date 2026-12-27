@@ -413,6 +413,91 @@ func TestMigrateSchemaFixesDefaultDashboardName(t *testing.T) {
 			t.Errorf("dashboard %s named %q, want %q", id, got, expected)
 		}
 	}
+
+	// Once: somebody who chooses that name afterwards keeps it.
+	if _, err := db.Exec(`UPDATE dashboards SET name = 'Dashboard principal' WHERE id = 3`); err != nil {
+		t.Fatal(err)
+	}
+	if err := migrateSchema(db); err != nil {
+		t.Fatal(err)
+	}
+	var got string
+	if err := db.QueryRow(`SELECT name FROM dashboards WHERE id = 3`).Scan(&got); err != nil || got != "Dashboard principal" {
+		t.Errorf("the name somebody chose became %q on the next start (%v)", got, err)
+	}
+}
+
+// The first versions stored items without an owner. Whoever updated from one of
+// them found an empty board, with everything still in the database.
+func TestItemsWithoutAnOwnerGoToTheAdministrator(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "x.db")
+	db, err := InitDB(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		`PRAGMA foreign_keys = OFF`,
+		`INSERT INTO users (id, username, password, role) VALUES (3, 'member', 'p', 'user'), (5, 'boss', 'p', 'admin')`,
+		`INSERT INTO items (id, user_id, type, x, y, w, h) VALUES (1, 0, 'section', 1, 1, 4, 4), (2, 0, 'bookmark', 1, 1, 1, 1)`,
+		`UPDATE items SET parent_id = 1 WHERE id = 2`,
+	} {
+		db.DB.SetMaxOpenConns(1)
+		if _, err := db.DB.Exec(q); err != nil {
+			t.Fatal(q, err)
+		}
+	}
+	db.Close()
+	if db, err = InitDB(path); err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var n int
+	if err := db.DB.QueryRow(`SELECT COUNT(*) FROM items i JOIN dashboards d ON d.id = i.dashboard_id AND d.is_default
+		WHERE i.user_id = 5 AND d.user_id = 5`).Scan(&n); err != nil || n != 2 {
+		t.Errorf("%d of 2 items on the administrator's board (%v)", n, err)
+	}
+}
+
+func TestAnItemLeftOnAnotherBoardThanItsSectionComesBackToIt(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "x.db")
+	db, err := InitDB(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.DB.Exec(`INSERT INTO users (id, username, password, role) VALUES (1, 'u', 'p', 'admin');
+		INSERT INTO dashboards (id, user_id, name, position) VALUES (1, 1, 'a', 0), (2, 1, 'b', 1);
+		INSERT INTO items (id, user_id, dashboard_id, type, x, y, w, h) VALUES (1, 1, 2, 'section', 1, 1, 4, 4), (3, 1, 1, 'bookmark', 1, 1, 1, 1);
+		INSERT INTO items (id, user_id, dashboard_id, parent_id, type, x, y, w, h) VALUES (2, 1, 1, 1, 'bookmark', 1, 1, 1, 1)`); err != nil {
+		t.Fatal(err)
+	}
+	db.Close()
+	if db, err = InitDB(path); err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var in, out int
+	if err := db.DB.QueryRow(`SELECT (SELECT dashboard_id FROM items WHERE id = 2), (SELECT dashboard_id FROM items WHERE id = 3)`).Scan(&in, &out); err != nil || in != 2 || out != 1 {
+		t.Errorf("boards %d and %d (%v), want 2 for what is in the section and 1 for what is not", in, out, err)
+	}
+}
+
+// A "file:" address made a folder called "file:" wherever the server was
+// started, and left the database readable by every account of the machine.
+func TestAFileAddressIsTheFileItNames(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	path := filepath.Join(dir, "data", "x.db")
+	db, err := InitDB("file:" + path + "?_pragma=synchronous(1)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if m := permsOf(t, path); m != 0o600 {
+		t.Errorf("the database is %o, want 600", m)
+	}
+	if left, _ := filepath.Glob(filepath.Join(dir, "file:*")); len(left) > 0 {
+		t.Errorf("left behind: %v", left)
+	}
 }
 
 // A database written by a newer Lastboard must be refused, not migrated.

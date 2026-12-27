@@ -72,9 +72,6 @@ func checkSchemaVersion(db *sql.DB) error {
 // the permissions of the database. From one that exists only what everybody was
 // given is taken away: a group somebody chose, for a backup, keeps its access.
 func closeToOthers(path string) {
-	if path == ":memory:" || strings.HasPrefix(path, "file:") || strings.Contains(path, "?") {
-		return
-	}
 	if f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600); err == nil {
 		f.Close()
 	}
@@ -89,9 +86,20 @@ func closeToOthers(path string) {
 	}
 }
 
+// fileOf is the file a DSN names, or "" for a database kept in memory. SQLite
+// also takes a "file:" address with settings after a "?".
+func fileOf(dsn string) string {
+	path, settings, _ := strings.Cut(strings.TrimPrefix(dsn, "file:"), "?")
+	if path == ":memory:" || strings.Contains(settings, "mode=memory") {
+		return ""
+	}
+	return path
+}
+
 func InitDB(dsn string) (*DB, error) {
+	file := fileOf(dsn)
 	// 1. Ensure the directory for the database exists
-	dir := filepath.Dir(dsn)
+	dir := filepath.Dir(file)
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return nil, fmt.Errorf("failed to create database directory %s: %v", dir, err)
 	}
@@ -106,7 +114,9 @@ func InitDB(dsn string) (*DB, error) {
 		os.Remove(testFile)
 	}
 
-	closeToOthers(dsn)
+	if file != "" {
+		closeToOthers(file)
+	}
 
 	// Embed per-connection pragmas into the DSN using SQLite URI format so they
 	// are applied to every connection the pool creates, not just the first one.
@@ -531,10 +541,10 @@ func migrateSchema(db *sql.DB) error {
 	// defined, so it reached the screen verbatim. Both become the English name
 	// used everywhere now. Only untouched defaults match: a board the owner
 	// renamed keeps the name they gave it.
-	_, err = db.Exec(`
-		UPDATE dashboards SET name = 'Main dashboard'
-		WHERE name IN ('Dashboard principal', 'dashboard.default_name')
-	`)
+	//
+	// The Spanish one is swept once, further down: it is also a name somebody may
+	// choose, and swept on every start it was taken from them each time.
+	_, err = db.Exec(`UPDATE dashboards SET name = 'Main dashboard' WHERE name = 'dashboard.default_name'`)
 	if err != nil {
 		return fmt.Errorf("migration 6 (default dashboard name) failed: %w", err)
 	}
@@ -573,6 +583,14 @@ func migrateSchema(db *sql.DB) error {
 		`CREATE TABLE IF NOT EXISTS system_settings (key TEXT PRIMARY KEY, value TEXT)`,
 	); err != nil {
 		return fmt.Errorf("migration 8 (settings table) failed: %w", err)
+	}
+
+	if _, err = db.Exec(`UPDATE dashboards SET name = 'Main dashboard' WHERE name = 'Dashboard principal'
+		AND NOT EXISTS (SELECT 1 FROM system_settings WHERE key = 'board_name_swept')`); err != nil {
+		return fmt.Errorf("migration 6 (Spanish default name) failed: %w", err)
+	}
+	if _, err = db.Exec(`INSERT OR IGNORE INTO system_settings (key, value) VALUES ('board_name_swept', '1')`); err != nil {
+		return fmt.Errorf("migration 6 (recording the sweep) failed: %w", err)
 	}
 
 	var themeSwept string
@@ -652,7 +670,22 @@ func migrateOrphanedItems(db *sql.DB) error {
 	}
 	defer conn.ExecContext(ctx, "PRAGMA foreign_keys = ON") //nolint:errcheck
 
-	// Only migrate items that belong to a real user (user_id = 0 is a legacy default).
+	// The first versions kept items without an owner (user_id = 0): they belong
+	// to the administrator, who was the only one there was.
+	if _, err := conn.ExecContext(ctx, `UPDATE items SET user_id = a.id
+		FROM (SELECT id FROM users WHERE role IN ('admin', 'administrator') ORDER BY id LIMIT 1) a
+		WHERE items.user_id = 0`); err != nil {
+		return err
+	}
+	// What is in a section is on the section's board. An item put in a section
+	// that another tab had just moved stayed on the old one, and was not drawn.
+	if _, err := conn.ExecContext(ctx, `UPDATE items SET dashboard_id = p.dashboard_id FROM items p
+		WHERE p.id = items.parent_id AND p.user_id = items.user_id
+		  AND p.dashboard_id IS NOT NULL AND items.dashboard_id <> p.dashboard_id`); err != nil {
+		return err
+	}
+
+	// Only migrate items that belong to a real user.
 	rows, err := conn.QueryContext(ctx,
 		`SELECT DISTINCT i.user_id FROM items i
 		 WHERE i.dashboard_id IS NULL
