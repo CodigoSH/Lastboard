@@ -791,22 +791,6 @@ func probeURLWith(ctx context.Context, rawUrl string, o checkOptions) string {
 	return "down"
 }
 
-// CheckHealth single-URL endpoint kept for backwards compatibility.
-func (h *DashboardHandler) CheckHealth(w http.ResponseWriter, r *http.Request) {
-	rawUrl := r.URL.Query().Get("url")
-	if rawUrl == "" {
-		http.Error(w, "error.missing_url", http.StatusBadRequest)
-		return
-	}
-	// The same path as the board's dots, so the two cannot come to differ.
-	status := h.statuses(r.Context(), middleware.GetUserIDFromContext(r), []string{rawUrl})[rawUrl]
-	code := http.StatusOK
-	if status == "down" {
-		code = http.StatusServiceUnavailable
-	}
-	writeJSONStatus(w, code, map[string]string{"status": status})
-}
-
 func validateContent(itemType string, contentJson string) error {
 	if contentJson == "" {
 		return nil // Allow empty content? Maybe strict: return errors.New("empty content")

@@ -78,7 +78,6 @@ describe('the demo answers for the API', () => {
 
     test('a health check is up, and clearing monitor history deletes nothing', async () => {
         const a = await api();
-        expect(await a.get('/api/dashboard/health?url=x')).toEqual({ status: 'up' });
         expect(await a.delete('/api/monitor/history?item_id=1')).toEqual({ ok: true, deleted: 0 });
     });
 

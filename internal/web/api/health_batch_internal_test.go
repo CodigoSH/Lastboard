@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -87,38 +86,6 @@ func TestProbeURLSaysUpOrDown(t *testing.T) {
 	} {
 		if got := probeURL(context.Background(), tc.url); got != tc.want {
 			t.Errorf("%s: probeURL(%q) = %q, want %q", name, tc.url, got, tc.want)
-		}
-	}
-}
-
-// The single-URL check answers 503 for a service that is down. It set the
-// content type after writing the status, which is too late: the header never
-// went out and the body was sent as plain text.
-func TestTheSingleHealthCheckAnswersJSONEvenWhenTheServiceIsDown(t *testing.T) {
-	ok := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
-	defer ok.Close()
-	closedURL := goneURL()
-
-	for name, tc := range map[string]struct {
-		url      string
-		wantCode int
-		want     string
-	}{
-		"down": {closedURL, http.StatusServiceUnavailable, `{"status":"down"}`},
-		"up":   {ok.URL, http.StatusOK, `{"status":"up"}`},
-	} {
-		req := httptest.NewRequest(http.MethodGet, "/api/dashboard/health?url="+tc.url, nil)
-		rec := httptest.NewRecorder()
-		(&DashboardHandler{}).CheckHealth(rec, req)
-		res := rec.Result()
-		if res.StatusCode != tc.wantCode {
-			t.Errorf("%s: status %d, want %d", name, res.StatusCode, tc.wantCode)
-		}
-		if ct := res.Header.Get("Content-Type"); ct != "application/json" {
-			t.Errorf("%s: Content-Type = %q, want application/json", name, ct)
-		}
-		if body := strings.TrimSpace(rec.Body.String()); body != tc.want {
-			t.Errorf("%s: body %q, want %q", name, body, tc.want)
 		}
 	}
 }

@@ -54,7 +54,6 @@ export async function demoRequest<T>(url: string, options: RequestInit): Promise
             // Asked with how to check each, the answer is a list in the same order.
             return (Array.isArray(body.checks) ? urls.map(u => byUrl[u]) : byUrl) as any;
         }
-        if (url.startsWith('/api/dashboard/health')) return { status: 'up' } as any;
 
         // Monitoring (Demo: synthetic history, see demoMonitor)
         if (url === '/api/monitor/settings' && method === 'GET') {

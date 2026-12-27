@@ -62,10 +62,6 @@ export const dashboardService = {
         return apiService.delete<MessageResponse>(`/api/dashboard/item/${id}${opts.keepChildren ? '?keep_children=1' : ''}`);
     },
 
-    async checkHealth(url: string): Promise<{ status: string }> {
-        return apiService.get<{ status: string }>(`/api/dashboard/health?url=${encodeURIComponent(url)}`);
-    },
-
     /** The status of each address, by address, checked as the account's bookmark with it asks. */
     async checkHealthBatch(urls: string[]): Promise<Record<string, string>> {
         return retryOnRateLimit(() => apiService.post<Record<string, string>>('/api/dashboard/health/batch', { urls }));

@@ -306,27 +306,6 @@ func TestAPortCheckForgetsTheCertificate(t *testing.T) {
 	}
 }
 
-// The single-address status check follows the bookmark's choice too. With no
-// session in the request it reads nobody's choice, and answers as the default.
-func TestTheSingleStatusCheckWithoutAnAccountReadsNoOptions(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNotFound)
-	}))
-	defer srv.Close()
-	db, _ := setupTestDB(t)
-	db.SetMaxOpenConns(1)
-	store := NewMonitorStore(db)
-	id := seedItem(t, store)
-	if _, err := db.Exec(`UPDATE items SET content = ? WHERE id = ?`, `{"label":"a","url":"`+srv.URL+`","statusCheck":true,"okCodes":"200"}`, id); err != nil {
-		t.Fatal(err)
-	}
-	rec := httptest.NewRecorder()
-	(&DashboardHandler{DB: db}).CheckHealth(rec, httptest.NewRequest(http.MethodGet, "/api/dashboard/health?url="+srv.URL, nil))
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"up"`) {
-		t.Errorf("%d %s, want up: no account, no options", rec.Code, rec.Body.String())
-	}
-}
-
 // The background monitor checks each bookmark the way the bookmark asks.
 func TestTheSchedulerChecksAsTheBookmarkAsks(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
