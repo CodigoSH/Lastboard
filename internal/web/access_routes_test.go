@@ -432,3 +432,22 @@ func TestAnOpenTelemetrySocketEndsWithItsSession(t *testing.T) {
 		})
 	}
 }
+
+// The board is the heaviest answer a phone waits for.
+func TestTheBoardIsSentCompressed(t *testing.T) {
+	srv := newTestServer(t, true)
+	asMember(t, srv, "reader", access.Viewer())
+	var id int
+	if err := srv.DB.QueryRow("SELECT id FROM users WHERE username = 'reader'").Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodGet, "/api/dashboard", nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	req.RemoteAddr = "10.78.0.1:4000"
+	req.AddCookie(&http.Cookie{Name: "session_token", Value: util.SignToken(util.AccountSessionPayload(id, 0), srv.sessionSecret, time.Now().Add(time.Hour))})
+	w := httptest.NewRecorder()
+	srv.ServeHTTP(w, req)
+	if w.Code != http.StatusOK || w.Header().Get("Content-Encoding") != "gzip" {
+		t.Errorf("GET /api/dashboard = %d, Content-Encoding %q, want 200 and gzip", w.Code, w.Header().Get("Content-Encoding"))
+	}
+}

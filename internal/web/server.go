@@ -352,7 +352,7 @@ func (s *Server) routes() {
 
 	// Dashboard API
 	dashHandler := api.NewDashboardHandler(s.DB)
-	s.Router.Handle("/api/dashboard", protect(anyAccount(dashHandler.GetDashboard)))
+	s.Router.Handle("/api/dashboard", middleware.GzipJSON(protect(anyAccount(dashHandler.GetDashboard))))
 	s.Router.Handle("POST /api/dashboard/item", protect(need(access.BoardEdit, dashHandler.CreateItem)))
 	s.Router.Handle("PATCH /api/dashboard/item/{id}/move", protect(need(access.BoardEdit, dashHandler.MoveItem)))
 	s.Router.Handle("PATCH /api/dashboard/item/", protect(need(access.BoardEdit, dashHandler.UpdateItem)))

@@ -583,12 +583,14 @@ export const HEALTH_CSS = `
 .mchart .thr { stroke: var(--danger); stroke-opacity: .55; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
 .mchart .hot { fill: var(--danger); opacity: .06; }
 .nowdot { position: absolute; right: 0; width: 8px; height: 8px; margin: -4px -4px 0 0; border-radius: 50%; background: var(--c); pointer-events: none;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent), 0 0 12px color-mix(in srgb, var(--c) 70%, transparent); animation: beat 2s ease-in-out infinite; }
-@keyframes beat { 50% { box-shadow: 0 0 0 7px transparent, 0 0 12px color-mix(in srgb, var(--c) 70%, transparent); } }
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent), 0 0 12px color-mix(in srgb, var(--c) 70%, transparent); }
 
-.foot .mut { color: var(--text-dim); opacity: .8; }
-.foot .dot.live { animation: live 2.4s ease-in-out infinite; }
-@keyframes live { 50% { box-shadow: 0 0 0 5px transparent; } }
+.foot .mut { color: var(--text-dim); }
+/* The beat is a ring that grows and fades: moved by the compositor, where a shadow was painted again for every frame. */
+.foot .dot.live { position: relative; }
+.nowdot::after, .foot .dot.live::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--c, var(--ok)); opacity: 0;
+    will-change: transform, opacity; animation: beat 2.4s ease-out infinite; }
+@keyframes beat { 0% { opacity: .5; transform: scale(1); } 60%, 100% { opacity: 0; transform: scale(2.6); } }
 
 .gauges { flex: 1; min-height: 0; display: flex; justify-content: space-around; align-items: center; gap: 6px; padding: calc(12px * var(--air, 1)) 10px calc(4px * var(--air, 1)); container-type: size; }
 .gauge { position: relative; flex: none; width: min(112px, 30cqw, 100cqh); aspect-ratio: 1; container-type: inline-size; }
@@ -718,6 +720,6 @@ export const HEALTH_CSS = `
 :host([data-enter]) .core i { animation: rise .9s cubic-bezier(.16, 1, .3, 1) both; }
 @keyframes rise { from { transform: scaleY(0); } }
 @media (prefers-reduced-motion: reduce) {
-    :host([data-enter]) .hv path.draw, :host([data-enter]) .gauge .arc, :host([data-enter]) .core i, .nowdot, .foot .dot.live { animation: none; stroke-dashoffset: 0; }
+    :host([data-enter]) .hv path.draw, :host([data-enter]) .gauge .arc, :host([data-enter]) .core i, .nowdot::after, .foot .dot.live::after { animation: none; stroke-dashoffset: 0; }
 }
 `;
