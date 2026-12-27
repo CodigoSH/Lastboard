@@ -436,6 +436,9 @@ class WidgetConfigModal extends HTMLElement {
             return;
         }
 
+        // Saved, it is a widget like any other: closing the window no longer takes it away, even if its size fails.
+        if (opening === this._opening) this._fresh = null;
+
         if (resize) {
             try {
                 const { items, gridColumns } = dashboardStore.getState();

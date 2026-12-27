@@ -162,6 +162,9 @@ class ImportService {
         // has gets a number, since two boards cannot share a name.
         const taken = dashboardStore.getState().dashboards.map(d => d.name);
 
+        // Leaving halfway would leave the boards halfway too: the browser asks first.
+        const stay = (ev: BeforeUnloadEvent) => ev.preventDefault();
+        window.addEventListener('beforeunload', stay);
         try {
             for (const plan of plans) {
                 const dash = await retryOnRateLimit(() => dashboardStore.createDashboard(freeBoardName(plan.name || 'Import', taken)));
@@ -184,6 +187,8 @@ class ImportService {
                 try { await retryOnRateLimit(() => dashboardStore.deleteDashboard(id)); } catch { /* best effort */ }
             }
             throw err;
+        } finally {
+            window.removeEventListener('beforeunload', stay);
         }
 
         if (firstDashId !== null) {

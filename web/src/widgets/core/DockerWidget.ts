@@ -98,6 +98,11 @@ class DockerWidget extends HTMLElement {
 
     private _byHost: HostState[] = [];
     private _stats: Map<string, ContainerStats> = new Map();
+    /**
+     * Rounds of readings, counted as they are asked for: one that answers after a later one has nothing to say. The
+     * last to answer wins, not the last asked for, or a server slower than the refresh would never be drawn.
+     */
+    private _round = { asked: 0, hosts: 0, drawn: 0 };
     private _sizes: Map<string, WSize> = new Map();
     private _icons: Record<string, string> = {};
     private _loading = false;
@@ -299,11 +304,15 @@ class DockerWidget extends HTMLElement {
         // Which hosts, first: the account's list is the truth, and what this
         // widget chose is only a filter over it. Failing to read it leaves the
         // widget with no hosts, which it says in its own words.
+        const run = ++this._round.asked;
         try {
             const settings = await fetchDockerSettings();
+            if (run < this._round.hosts) return;
+            this._round.hosts = run;
             this._icons = settings.icons ?? {};
             this._hosts = hostsForWidget(settings.hosts, this._config.hostIds);
         } catch {
+            if (run < this._round.hosts) return;
             this._hosts = [];
         }
         // A widget taken off the board while it waited asks for nothing more and starts no poll:
@@ -314,6 +323,7 @@ class DockerWidget extends HTMLElement {
         loadDockerLinks().then(() => { if (this.isConnected) this.refreshBody(); }).catch(() => { });
 
         if (!hosts.length && !isDemoMode()) {
+            this._round.drawn = run;
             this.stopPolling();
             this._loading = false;
             this._byHost = [];
@@ -350,7 +360,8 @@ class DockerWidget extends HTMLElement {
                 };
             }
         }));
-        if (!this.isConnected) return;
+        if (!this.isConnected || run < this._round.drawn) return;
+        this._round.drawn = run;
 
         this._byHost = listed;
         this._loading = false;
@@ -459,13 +470,14 @@ class DockerWidget extends HTMLElement {
         // Hosts in parallel: one slow machine shouldn't hold up the others.
         await Promise.all([...byHost.values()].map(async ({ host, ids }) => {
             if (this._pollingTimer === null) return;
+            let all: Record<string, ContainerStats> = {};
             try {
                 const res = await dockerRead('/api/docker/stats', { ...hostRef(host), ids });
-                if (!res.ok) return;
-                const all: Record<string, ContainerStats> = await res.json();
-                // A container the daemon wouldn't report on is missing from the answer. It gets no number, not a zero.
-                for (const id of ids) if (all[id]) this._stats.set(id, all[id]);
-            } catch (_) { /* the next round tells */ }
+                if (res.ok) all = await res.json();
+            } catch { /* the next round tells */ }
+            // A container the daemon wouldn't report on is missing from the answer. It gets no number, not a zero,
+            // nor the one of a while ago.
+            for (const id of ids) if (all[id]) this._stats.set(id, all[id]); else this._stats.delete(id);
         }));
         this.refreshBody();
     }

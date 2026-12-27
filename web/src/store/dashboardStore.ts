@@ -818,7 +818,11 @@ class DashboardStore {
             if (gridWidth < 1) gridWidth = 1;
             if (gridWidth > 24) gridWidth = 24;
 
-            if (!payload.x || !payload.y) {
+            // The caller picked the slot before its turn came, and the one added just before may have taken it.
+            const taken = !payload.parent_id && this.state.items.some(i => !i.parent_id
+                && payload.x < i.x + i.w && i.x < payload.x + (payload.w || 1)
+                && payload.y < i.y + i.h && i.y < payload.y + (payload.h || 1));
+            if (!payload.x || !payload.y || taken) {
                 const { collisionService } = await import('../services/collisionService');
                 // We need to pass the CURRENT items to find a slot
                 const slot = collisionService.findCompactPosition(payload.w || 1, payload.h || 1, this.state.items, gridWidth);

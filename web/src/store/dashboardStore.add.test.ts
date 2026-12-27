@@ -49,6 +49,17 @@ describe('adding to the board', () => {
         });
     });
 
+    test('two adds that had picked the same slot do not share it, and one that picked a free one keeps it', async () => {
+        const { dashboardStore } = await import('./dashboardStore');
+        let next = 1;
+        const at = (x: number) => ({ type: 'widget', x, y: 1, w: 2, h: 2, content: '{}' }) as never;
+        await withCreate(async (p) => ({ ...p, id: next++ }), async () => {
+            const made = await Promise.all([dashboardStore.addItem(at(1)), dashboardStore.addItem(at(1)), dashboardStore.addItem(at(9))]);
+            expect(new Set(made.map(i => `${i.x},${i.y}`)).size).toBe(3);
+            expect([made[0]!.x, made[2]!.x]).toEqual([1, 9]);
+        });
+    });
+
     test('an add that fails does not hold back the next one', async () => {
         const { dashboardStore } = await import('./dashboardStore');
         let calls = 0;

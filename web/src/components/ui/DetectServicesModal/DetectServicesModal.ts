@@ -802,6 +802,9 @@ class DetectServicesModal extends HTMLElement {
 
         const state = dashboardStore.getState();
         const gridCols = state.gridColumns || 12;
+        // The board chosen when the button was pressed: the icons take a while, and it may change meanwhile.
+        const boardId = this.view.boardId ?? state.currentDashboardId;
+        if (boardId == null) { this.view.busy = false; this.refreshCount(); return; }
         // A hypervisor's machines go in the hypervisor's section; Compose's projects are Docker's.
         const plan = planServices(services, this.source === 'docker' ? this.view.groupBy : 'host', host.name, gridCols, this.view.sectionName);
 
@@ -844,13 +847,12 @@ class DetectServicesModal extends HTMLElement {
             items: sec.items.map(it => ({ content: contents[it.ref], x: it.x, y: it.y })),
         }));
 
-        const boardId = this.view.boardId ?? state.currentDashboardId;
-        if (boardId == null) { this.view.busy = false; this.refreshCount(); return; }
-        const open = boardId === state.currentDashboardId;
+        const now = dashboardStore.getState();
+        const open = boardId === now.currentDashboardId;
         let board: BoardItem[] = [];
         try {
             board = open
-                ? (state.items as unknown as BoardItem[])
+                ? (now.items as unknown as BoardItem[])
                 : await apiService.get<BoardItem[]>(`/api/dashboard?dashboard_id=${boardId}`);
         } catch { /* the board could not be read: the new section goes where the corner is free */ }
 

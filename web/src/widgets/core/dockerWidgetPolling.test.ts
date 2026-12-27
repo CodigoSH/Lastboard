@@ -94,6 +94,10 @@ function server() {
         held: new Set<Call>(),
         waiting: [] as Array<() => void>,
         asked: { settings: 0, containers: 0, stats: 0, size: 0 },
+        hosts: [HOST],
+        stats: {} as Record<string, unknown>,
+        /** The numbers are refused. */
+        noStats: { is: false },
     };
     browser.setFetch(async (url) => {
         const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
@@ -103,10 +107,10 @@ function server() {
         };
         if (url.includes('/api/docker/settings')) {
             await wait('settings');
-            return json({ enabled: true, admin: true, icons: {}, hosts: [HOST] });
+            return json({ enabled: true, admin: true, icons: {}, hosts: [...state.hosts] });
         }
         if (url.includes('/api/docker/containers')) { await wait('containers'); return json([CONTAINER]); }
-        if (url.includes('/api/docker/stats')) { await wait('stats'); return json({}); }
+        if (url.includes('/api/docker/stats')) { await wait('stats'); return state.noStats.is ? new Response('', { status: 502 }) : json(state.stats); }
         if (url.includes('/api/docker/host-size')) { state.asked.size++; return json({ cores: 4, mem_total: 1024 }); }
         return json([]);
     });
@@ -177,6 +181,35 @@ describe('a Docker widget on the board', () => {
         await s.answer();
         expect(polls.size).toBe(1);
         expect(s.asked.stats).toBeGreaterThan(0);
+    });
+});
+
+describe('what a Docker widget shows', () => {
+    test('no number, rather than an old one, when the numbers cannot be read', async () => {
+        const s = server();
+        s.stats.c1 = { CPUPercent: 3, MemUsed: 5 };
+        const el = widget();
+        put(el);
+        await settle();
+        expect(el._stats.has('c1')).toBe(true);
+        s.noStats.is = true;
+        await fourSecondsOn();
+        expect(el._stats.has('c1')).toBe(false);
+    });
+
+    test('not the server just taken away, though its answer comes last', async () => {
+        const s = server();
+        const el = widget();
+        s.held.add('containers');
+        put(el);
+        await settle();
+        s.held.clear();
+        s.hosts.length = 0;
+        forget();
+        eventBus.emit(EVENTS.DOCKER_CHANGED);
+        await settle();
+        await s.answer();
+        expect(el._byHost).toEqual([]);
     });
 });
 

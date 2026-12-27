@@ -674,8 +674,9 @@ class DockerPage extends HTMLElement {
             }));
             if (this.hostFilter !== 'all' && !this.groups.some(g => g.host.id === this.hostFilter)) this.hostFilter = 'all';
         } catch {
-            this.groups = [];
+            // Nothing could be asked. What was open stays open and says so: it is not a server taken away.
             this.fatal = 'docker.connection_error';
+            this.groups = this.groups.map(g => ({ ...g, containers: [], error: this.fatal }));
         }
         this.loading = false;
         this.loaded = true;
@@ -816,7 +817,10 @@ class DockerPage extends HTMLElement {
                 for (const id of ids) {
                     if (all[id]) this.stats.set(id, all[id]); else this.stats.delete(id);
                 }
-            } catch { /* no number is better than a wrong one */ }
+            } catch {
+                // No number is better than an old one shown as today's.
+                for (const id of ids) this.stats.delete(id);
+            }
         }));
     }
 
@@ -1258,7 +1262,9 @@ class DockerPage extends HTMLElement {
      * place that does.
      */
     private async chooseIcon() {
-        if (!this.current()) return;
+        // Whose icon it is, before anything is waited for: another card may be open by the time it is downloaded.
+        const cur = this.current();
+        if (!cur) return;
         let modal = document.querySelector('icon-selection-modal') as (HTMLElement & { open: () => Promise<string | null> }) | null;
         if (!modal) {
             modal = document.createElement('icon-selection-modal') as HTMLElement & { open: () => Promise<string | null> };
@@ -1266,12 +1272,11 @@ class DockerPage extends HTMLElement {
         }
         const picked = await modal.open();
         if (picked === null) return;
-        await this.setIcon(picked ? await materializeIcon(resolveIconUrl(picked)) : '');
+        await this.setIcon(picked ? await materializeIcon(resolveIconUrl(picked)) : '', cur);
     }
 
     /** Writes the choice, or clears it, and redraws what shows it. */
-    private async setIcon(iconName: string) {
-        const cur = this.current();
+    private async setIcon(iconName: string, cur = this.current()) {
         if (!cur) return;
         const name = containerName(cur.container);
         try {

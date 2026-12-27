@@ -881,7 +881,9 @@ class ProxmoxPage extends HTMLElement {
      * place that does.
      */
     private async chooseIcon() {
-        if (this.current()?.kind !== 'guest') return;
+        // Whose icon it is, before anything is waited for: another card may be open by the time it is downloaded.
+        const cur = this.current();
+        if (cur?.kind !== 'guest') return;
         let modal = document.querySelector('icon-selection-modal') as (HTMLElement & { open: () => Promise<string | null> }) | null;
         if (!modal) {
             modal = document.createElement('icon-selection-modal') as HTMLElement & { open: () => Promise<string | null> };
@@ -889,12 +891,11 @@ class ProxmoxPage extends HTMLElement {
         }
         const picked = await modal.open();
         if (picked === null) return;
-        await this.setIcon(picked ? await materializeIcon(resolveIconUrl(picked)) : '');
+        await this.setIcon(picked ? await materializeIcon(resolveIconUrl(picked)) : '', cur);
     }
 
     /** Writes the choice, or clears it, and redraws what shows it. */
-    private async setIcon(iconName: string) {
-        const c = this.current();
+    private async setIcon(iconName: string, c = this.current()) {
         if (!c || c.kind !== 'guest') return;
         try {
             await apiService.post('/api/proxmox/icon', { host: c.host.id, node: c.guest.node, vmid: c.guest.vmid, icon: iconName });
