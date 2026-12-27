@@ -21,6 +21,9 @@ afterAll(() => {
     if (noLanguage) delete (navigator as { language?: string }).language;
 });
 const { template } = await import('./TopBar.template');
+// The switcher's store loads the socket on its own. If it arrived with the window already taken away it would stay
+// broken for every file after this one.
+await import('../../../services/socketService');
 
 type Props = Parameters<typeof template>[0];
 const props = (over: Partial<Props> = {}): Props => ({
