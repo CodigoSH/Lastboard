@@ -43,6 +43,8 @@ type Session struct {
 	SessionID int64
 
 	lastSeen time.Time
+	// proxyName is who the sign-in proxy said was there when the session began.
+	proxyName string
 	// legacy marks a cookie from before sessions were stored, and generation
 	// is the password generation it was minted under.
 	legacy     bool
@@ -127,7 +129,15 @@ func AuthRequired(db *sql.DB, secret []byte) func(http.Handler) http.Handler {
 			// somebody else's from before the proxy changed who is signed in —
 			// a page load opens one for the account the proxy names. A write
 			// never does: its CSRF token belongs to the session it came with.
-			if account, generation, ok := proxiedAccount(db, proxy, r); ok {
+			//
+			// A failure to read the accounts is not "no account": it stops the
+			// request, since the session it would fall back to may be anybody's.
+			account, generation, named, err := proxiedAccount(db, proxy, r)
+			if err != nil {
+				http.Error(w, "general.internal_error", http.StatusInternalServerError)
+				return
+			}
+			if named {
 				if current, err := ResolveSession(db, secret, r); err != nil || current.ID != account.ID {
 					if r.Method != http.MethodGet && r.Method != http.MethodHead {
 						if strings.HasPrefix(r.URL.Path, "/api/") {
@@ -137,7 +147,7 @@ func AuthRequired(db *sql.DB, secret []byte) func(http.Handler) http.Handler {
 						}
 						return
 					}
-					opened, err := startProxySession(w, r, db, secret, account, generation)
+					opened, err := startProxySession(w, r, db, secret, proxy, account, generation)
 					if err != nil {
 						http.Error(w, "general.internal_error", http.StatusInternalServerError)
 						return
@@ -199,6 +209,12 @@ func AuthRequired(db *sql.DB, secret []byte) func(http.Handler) http.Handler {
 				} else {
 					deny("auth.unauthorized")
 				}
+				return
+			}
+			// The proxy names somebody with no account here, and this session is
+			// not one they signed in to: it is what the last person left behind.
+			if !named && !followsProxy(proxy, r, session) {
+				deny("auth.unauthorized")
 				return
 			}
 			if session.legacy {

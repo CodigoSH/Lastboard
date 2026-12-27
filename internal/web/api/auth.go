@@ -146,6 +146,7 @@ func (h *AuthHandler) startSession(w http.ResponseWriter, r *http.Request, userI
 	}
 	token, _, err := middleware.CreateSession(r.Context(), h.DB, h.Secret, r, middleware.NewSession{
 		UserID: userID, Generation: passwordVersion, Expiry: expiry, Remember: remember,
+		ProxyName: middleware.ProxiedName(h.AuthProxy, r),
 	})
 	if err != nil {
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)

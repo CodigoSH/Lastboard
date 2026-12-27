@@ -564,7 +564,7 @@ func (s *Server) routes() {
 // Behind a proxy that signs people in, the account it names counts too: the
 // sign-in page is not shown to somebody the proxy has already signed in.
 func (s *Server) hasLiveSession(r *http.Request) bool {
-	if _, err := middleware.ResolveSession(s.DB, s.sessionSecret, r); err == nil {
+	if _, err := middleware.ResolveSessionBehind(s.DB, s.sessionSecret, s.authProxy, r); err == nil {
 		return true
 	}
 	return middleware.ProxyNamesAnAccount(s.DB, s.authProxy, r)

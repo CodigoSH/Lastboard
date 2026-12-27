@@ -3,6 +3,7 @@ package database
 import (
 	"database/sql"
 	"fmt"
+	"strings"
 )
 
 // sessionsTable is where a sign-in lives on the server, so that signing out,
@@ -16,6 +17,8 @@ import (
 // anyone having to remember to end it. A closed session keeps its row, marked
 // revoked, until it would have run out; that is what stops a cookie from before
 // this table from being converted into a session again once it was closed.
+// proxy_name is who the sign-in proxy said was there when the session began,
+// or ” without one; see middleware.followsProxy.
 const sessionsTable = `CREATE TABLE IF NOT EXISTS sessions (
 	id          INTEGER PRIMARY KEY AUTOINCREMENT,
 	token_hash  TEXT NOT NULL UNIQUE,
@@ -28,6 +31,7 @@ const sessionsTable = `CREATE TABLE IF NOT EXISTS sessions (
 	user_agent  TEXT NOT NULL DEFAULT '',
 	ip          TEXT NOT NULL DEFAULT '',
 	revoked     INTEGER NOT NULL DEFAULT 0,
+	proxy_name  TEXT NOT NULL DEFAULT '',
 	FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
 )`
 
@@ -37,6 +41,11 @@ const sessionsTable = `CREATE TABLE IF NOT EXISTS sessions (
 func migrateSessions(db *sql.DB) error {
 	if _, err := db.Exec(sessionsTable); err != nil {
 		return fmt.Errorf("sessions (table): %w", err)
+	}
+	// A table from before the proxy's name was kept.
+	if _, err := db.Exec(`ALTER TABLE sessions ADD COLUMN proxy_name TEXT NOT NULL DEFAULT ''`); err != nil &&
+		!strings.Contains(err.Error(), "duplicate column name") {
+		return fmt.Errorf("sessions (proxy name): %w", err)
 	}
 	if _, err := db.Exec(`CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)`); err != nil {
 		return fmt.Errorf("sessions (index): %w", err)

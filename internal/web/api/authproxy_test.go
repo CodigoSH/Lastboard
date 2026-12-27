@@ -156,6 +156,63 @@ func TestWhenTheProxyChangesWhoItIsTheSessionFollows(t *testing.T) {
 	}
 }
 
+// A person the proxy names but who has no account here does not get what the last
+// one left in the browser. One who signed in with a password while the proxy named
+// them keeps that session.
+func TestANameWithNoAccountDoesNotInheritTheSession(t *testing.T) {
+	db, send := proxyServer(t, true)
+	createUser(t, db.DB, "ana", "anapass123", "admin")
+	byProxy := send("GET", "/api/me", proxyAddr, "ana", nil).Result().Cookies()
+
+	signIn := func(named string) []*http.Cookie {
+		t.Helper()
+		req := httptest.NewRequest("POST", "/api/login", strings.NewReader(`{"username":"ana","password":"anapass123"}`))
+		req.RemoteAddr = proxyAddr
+		if named != "" {
+			req.Header.Set("Remote-User", named)
+		}
+		w := httptest.NewRecorder()
+		auth := api.NewAuthHandler(db.DB, testSecret)
+		auth.AuthProxy = middleware.LoadAuthProxy()
+		auth.Login(w, req)
+		if w.Code != http.StatusOK {
+			t.Fatalf("sign-in = %d %s", w.Code, w.Body.String())
+		}
+		return w.Result().Cookies()
+	}
+	for name, cookies := range map[string][]*http.Cookie{"opened by the proxy": byProxy, "opened with a password": signIn("")} {
+		if w := send("GET", "/api/me", proxyAddr, "mallory", cookies); w.Code != http.StatusUnauthorized {
+			t.Errorf("ana's session %s, with the proxy naming mallory = %d, want 401", name, w.Code)
+		}
+		if w := send("POST", "/api/thing", proxyAddr, "mallory", cookies); w.Code != http.StatusUnauthorized {
+			t.Errorf("a write with ana's session %s, with the proxy naming mallory = %d, want 401", name, w.Code)
+		}
+		if w := send("GET", "/api/me", proxyAddr, "", cookies); w.Code != http.StatusOK {
+			t.Errorf("ana's session %s with nobody named = %d, want 200", name, w.Code)
+		}
+	}
+	own := signIn("mallory")
+	if w := send("GET", "/api/me", proxyAddr, "mallory", own); w.Code != http.StatusOK || meName(t, w) != "ana" {
+		t.Errorf("the session mallory opened with ana's password = %d as %q, want ana", w.Code, meName(t, w))
+	}
+}
+
+// A proxy that adds its header to the visitor's leaves two, the visitor's first.
+func TestAHeaderSentTwiceIsNotBelieved(t *testing.T) {
+	db, _ := proxyServer(t, true)
+	createUser(t, db.DB, "ana", "anapass123", "admin")
+	createUser(t, db.DB, "luis", "luispass123", "user")
+	req := httptest.NewRequest("GET", "/api/me", nil)
+	req.RemoteAddr = proxyAddr
+	req.Header.Add("Remote-User", "ana")
+	req.Header.Add("Remote-User", "luis")
+	w := httptest.NewRecorder()
+	middleware.AuthRequired(db.DB, testSecret)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) })).ServeHTTP(w, req)
+	if w.Code != http.StatusUnauthorized {
+		t.Errorf("two names = %d, want 401", w.Code)
+	}
+}
+
 // A write never opens a session: its CSRF token belongs to a session it came with.
 func TestAWriteDoesNotSignIn(t *testing.T) {
 	db, send := proxyServer(t, true)

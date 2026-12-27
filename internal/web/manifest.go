@@ -49,7 +49,7 @@ func (s *Server) serveManifest(w http.ResponseWriter, r *http.Request) {
 // manifestName is the panel name of the account the request's session belongs
 // to, or "" when there is no session that is still good.
 func (s *Server) manifestName(r *http.Request) string {
-	session, err := middleware.ResolveSession(s.DB, s.sessionSecret, r)
+	session, err := middleware.ResolveSessionBehind(s.DB, s.sessionSecret, s.authProxy, r)
 	if err != nil {
 		return ""
 	}

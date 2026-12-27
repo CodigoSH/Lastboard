@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
+	"errors"
 	"log/slog"
 	"net"
 	"net/http"
@@ -63,12 +64,19 @@ func FromAuthProxy(p config.AuthProxy, r *http.Request) bool {
 	return err == nil && p.Trusts(addr)
 }
 
-// proxiedName is the user name the proxy says is signed in, or "".
-func proxiedName(p config.AuthProxy, r *http.Request) string {
+// ProxiedName is the user name the proxy says is signed in, or "".
+//
+// A header that arrives more than once says nothing: a proxy that adds its own
+// instead of replacing the visitor's leaves both, and the visitor's comes first.
+func ProxiedName(p config.AuthProxy, r *http.Request) string {
 	if !FromAuthProxy(p, r) {
 		return ""
 	}
-	name := strings.TrimSpace(r.Header.Get(p.Header))
+	values := r.Header.Values(p.Header)
+	if len(values) != 1 {
+		return ""
+	}
+	name := strings.TrimSpace(values[0])
 	if name == "" || len([]rune(name)) > maxProxyName || strings.IndexFunc(name, unicode.IsControl) >= 0 {
 		return ""
 	}
@@ -76,10 +84,10 @@ func proxiedName(p config.AuthProxy, r *http.Request) string {
 }
 
 // proxiedAccount is the account the proxy names, if one exists by that name.
-func proxiedAccount(db *sql.DB, p config.AuthProxy, r *http.Request) (Session, int, bool) {
-	name := proxiedName(p, r)
+func proxiedAccount(db *sql.DB, p config.AuthProxy, r *http.Request) (Session, int, bool, error) {
+	name := ProxiedName(p, r)
 	if name == "" {
-		return Session{}, 0, false
+		return Session{}, 0, false, nil
 	}
 	var (
 		s          Session
@@ -87,13 +95,43 @@ func proxiedAccount(db *sql.DB, p config.AuthProxy, r *http.Request) (Session, i
 	)
 	err := db.QueryRow(`SELECT id, username, role, password_version FROM users WHERE username = ?`, name).
 		Scan(&s.ID, &s.Username, &s.Role, &generation)
-	return s, generation, err == nil
+	if errors.Is(err, sql.ErrNoRows) {
+		return Session{}, 0, false, nil
+	}
+	return s, generation, err == nil, err
+}
+
+// followsProxy says whether a session may be used in a request where the proxy
+// names nobody with an account here. Without a name — no proxy, or nobody signed
+// in at it — any session may. With one, only the session that person signed in
+// to: the browser may still carry somebody else's, whose turn at it is over.
+func followsProxy(p config.AuthProxy, r *http.Request, s Session) bool {
+	name := ProxiedName(p, r)
+	return name == "" || s.proxyName == name
+}
+
+// ResolveSessionBehind is ResolveSession for a server that may have a sign-in
+// proxy in front: a session of somebody other than the person the proxy names is
+// not theirs to use, here as in AuthRequired.
+func ResolveSessionBehind(db *sql.DB, secret []byte, p config.AuthProxy, r *http.Request) (Session, error) {
+	s, err := ResolveSession(db, secret, r)
+	if err != nil {
+		return Session{}, err
+	}
+	account, _, named, err := proxiedAccount(db, p, r)
+	if err != nil {
+		return Session{}, err
+	}
+	if named && account.ID != s.ID || !named && !followsProxy(p, r, s) {
+		return Session{}, ErrNoSession
+	}
+	return s, nil
 }
 
 // ProxyNamesAnAccount says whether the proxy signed this request in as an
 // account that exists — what the sign-in page asks before showing itself.
 func ProxyNamesAnAccount(db *sql.DB, p config.AuthProxy, r *http.Request) bool {
-	_, _, ok := proxiedAccount(db, p, r)
+	_, _, ok, _ := proxiedAccount(db, p, r)
 	return ok
 }
 
@@ -118,10 +156,10 @@ func pruneSessionsNowAndThen(ctx context.Context, db *sql.DB) {
 
 // startProxySession opens a stored session for the account the proxy named and
 // hands the browser its cookies, as a sign-in does.
-func startProxySession(w http.ResponseWriter, r *http.Request, db *sql.DB, secret []byte, s Session, generation int) (Session, error) {
+func startProxySession(w http.ResponseWriter, r *http.Request, db *sql.DB, secret []byte, p config.AuthProxy, s Session, generation int) (Session, error) {
 	pruneSessionsNowAndThen(r.Context(), db)
 	expiry := time.Now().Add(proxySessionLife)
-	token, id, err := CreateSession(r.Context(), db, secret, r, NewSession{UserID: s.ID, Generation: generation, Expiry: expiry})
+	token, id, err := CreateSession(r.Context(), db, secret, r, NewSession{UserID: s.ID, Generation: generation, Expiry: expiry, ProxyName: ProxiedName(p, r)})
 	if err != nil {
 		return Session{}, err
 	}

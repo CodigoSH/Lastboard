@@ -75,6 +75,8 @@ type NewSession struct {
 	Generation int
 	Expiry     time.Time
 	Remember   bool
+	// ProxyName is who the sign-in proxy says is there, or "" without one.
+	ProxyName string
 }
 
 // CreateSession stores a new session for a sign-in and returns the cookie value
@@ -103,9 +105,9 @@ func insertSession(ctx context.Context, db *sql.DB, sid []byte, n NewSession, r 
 		remember = 1
 	}
 	return db.ExecContext(ctx, verb+` INTO sessions
-		(token_hash, user_id, generation, created_at, last_seen, expires_at, remember, user_agent, ip)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		sessionHash(sid), n.UserID, n.Generation, now, now, n.Expiry.Unix(), remember, userAgentOf(r), util.ClientIP(r))
+		(token_hash, user_id, generation, created_at, last_seen, expires_at, remember, user_agent, ip, proxy_name)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		sessionHash(sid), n.UserID, n.Generation, now, now, n.Expiry.Unix(), remember, userAgentOf(r), util.ClientIP(r), n.ProxyName)
 }
 
 func userAgentOf(r *http.Request) string {
@@ -124,11 +126,11 @@ func storedSession(db *sql.DB, sid []byte) (Session, error) {
 		expiresAt, lastSeen int64
 		revoked             int
 	)
-	err := db.QueryRow(`SELECT s.id, s.generation, s.expires_at, s.last_seen, s.revoked,
+	err := db.QueryRow(`SELECT s.id, s.generation, s.expires_at, s.last_seen, s.revoked, s.proxy_name,
 			u.id, u.username, u.role, u.password_version
 		FROM sessions s JOIN users u ON u.id = s.user_id
 		WHERE s.token_hash = ?`, sessionHash(sid)).
-		Scan(&s.SessionID, &generation, &expiresAt, &lastSeen, &revoked, &s.ID, &s.Username, &s.Role, &version)
+		Scan(&s.SessionID, &generation, &expiresAt, &lastSeen, &revoked, &s.proxyName, &s.ID, &s.Username, &s.Role, &version)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Session{}, ErrInvalidSession
 	}
