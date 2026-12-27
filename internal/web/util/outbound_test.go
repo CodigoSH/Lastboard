@@ -28,6 +28,11 @@ func TestIsCloudMetadataHost(t *testing.T) {
 		"fd00:ec2::254",
 		"[fd00:ec2::254]", // as written in a URL
 		"  169.254.169.254  ",
+		"fd00:ec2::254%eth0", // a zone, which the connection ignores
+		"[fd00:ec2::254%25eth0]",
+		"::ffff:169.254.169.254", // the same addresses written as IPv6
+		"::ffff:100.100.100.200",
+		"::ffff:192.0.0.192",
 	}
 	for _, host := range blocked {
 		if !IsCloudMetadataHost(host) {
@@ -38,7 +43,7 @@ func TestIsCloudMetadataHost(t *testing.T) {
 	allowed := []string{
 		"192.168.1.50", "10.0.0.1", "172.16.3.4", "127.0.0.1", "localhost",
 		"nas.lan", "::1", "169.254.1.1", // link-local, but not the metadata address
-		"grafana.example.com", "100.100.100.201",
+		"grafana.example.com", "100.100.100.201", "fe80::1%eth0", "::ffff:192.168.1.50",
 	}
 	for _, host := range allowed {
 		if IsCloudMetadataHost(host) {

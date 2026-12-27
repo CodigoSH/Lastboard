@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net"
+	"net/netip"
 	"strings"
 	"sync"
 	"syscall"
@@ -26,6 +27,13 @@ func IsCloudMetadataHost(host string) bool {
 	// Strip brackets from an IPv6 literal.
 	host = strings.TrimSuffix(strings.TrimPrefix(host, "["), "]")
 
+	// One address, one spelling: without the zone an IPv6 one can carry
+	// ("%eth0"), which the connection ignores, and as IPv4 where it is one
+	// written as IPv6.
+	if addr, err := netip.ParseAddr(host); err == nil {
+		host = addr.WithZone("").Unmap().String()
+	}
+
 	switch host {
 	case "169.254.169.254", // AWS, Azure, GCP, OpenStack, DigitalOcean
 		"169.254.170.2",   // AWS ECS task metadata
@@ -36,19 +44,8 @@ func IsCloudMetadataHost(host string) bool {
 		"metadata.goog":
 		return true
 	}
-	// Anything under the Google metadata name, and the IPv6 form of the AWS one
-	// however it was written.
-	if strings.HasSuffix(host, ".metadata.google.internal") {
-		return true
-	}
-	if ip := net.ParseIP(host); ip != nil {
-		for _, known := range []string{"169.254.169.254", "169.254.170.2", "fd00:ec2::254"} {
-			if ip.Equal(net.ParseIP(known)) {
-				return true
-			}
-		}
-	}
-	return false
+	// Anything under the Google metadata name.
+	return strings.HasSuffix(host, ".metadata.google.internal")
 }
 
 // forbiddenOutboundHeaders are the request headers a user may not put on a
