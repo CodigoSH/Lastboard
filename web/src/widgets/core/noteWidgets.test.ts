@@ -458,7 +458,7 @@ for (const kind of KINDS) {
         test('that fails keeps it', async () => {
             const { w, cameBack } = await leftOnBoard();
             (w.dashboardService as any).deleteItem = async () => { throw new TypeError('Failed to fetch'); };
-            await w.dashboardStore.deleteItem(w.id);
+            await expect(w.dashboardStore.deleteItem(w.id)).rejects.toThrow();
             expect(cameBack()).toBe('typed');
         });
     });

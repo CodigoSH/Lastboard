@@ -285,7 +285,7 @@ class AddBookmarkModal extends HTMLElement {
                 } else {
                     const state = dashboardStore.getState();
                     const items = Array.isArray(state.items) ? state.items : [];
-                    const slot = collisionService.findCompactPosition(1, 1, items, 12);
+                    const slot = collisionService.findCompactPosition(1, 1, items, state.gridColumns || 12);
 
                     await dashboardStore.addItem({
                         type: 'bookmark',

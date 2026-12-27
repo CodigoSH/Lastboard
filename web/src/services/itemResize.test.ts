@@ -79,3 +79,33 @@ describe('itemResize', () => {
         expect(small.eject.map(k => k.id)).toEqual([12, 13]);
     });
 });
+
+describe('the size of what is in a section', () => {
+    // A 4x2 section far from the corner of the board, and a neighbour on the board at the cells its own things use.
+    const box = section(1, 6, 5, 4, 2);
+    const inside = bookmark(2, 1, 1, 1);
+    const next = bookmark(3, 2, 1, 1);
+    const outside = bookmark(4, 1, 1);
+    const all = [box, inside, next, outside];
+
+    test('is measured against what is beside it in the section, not against the board', () => {
+        expect(checkSize(inside, { w: 2, h: 1 }, all, 12)).toEqual({ ok: false, reason: 'blocked' });
+        expect(checkSize(inside, { w: 1, h: 2 }, all, 12)).toEqual({ ok: true, eject: 0 });
+        expect(checkSize(next, { w: 2, h: 2 }, all, 12)).toEqual({ ok: true, eject: 0 });
+    });
+    test('and does not go past the edges of the section', () => {
+        const last = bookmark(5, 4, 2, 1);
+        expect(checkSize(last, { w: 2, h: 1 }, [box, last], 12)).toEqual({ ok: false, reason: 'edge' });
+        expect(checkSize(last, { w: 1, h: 2 }, [box, last], 12)).toEqual({ ok: false, reason: 'edge' });
+    });
+});
+
+test('what is in a section can be moved a cell along inside it, over where it was', () => {
+    const box = section(1, 3, 3, 4, 2);
+    const big = bookmark(2, 1, 1, 1, 2, 2);
+    const to = (x: number, others: GridItem[] = []) => collisionService.calculateDropValidity({ x, y: 3, w: 2, h: 2, id: 2 }, [box, big, ...others], 12);
+    expect(to(4)).toMatchObject({ valid: true, targetGroup: { id: 1 } });
+    expect(to(4, [bookmark(3, 3, 1, 1)]).valid).toBe(false);
+    // Out of the section, half in it, is nowhere.
+    expect(to(6).valid).toBe(false);
+});

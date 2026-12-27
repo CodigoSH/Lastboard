@@ -58,7 +58,7 @@ describe('deleting from the board', () => {
         const original = dashboardService.deleteItem;
         dashboardService.deleteItem = async () => { throw new Error('error.server'); };
         try {
-            await dashboardStore.deleteItem(1);
+            await expect(dashboardStore.deleteItem(1)).rejects.toThrow('error.server');
             expect(ids(dashboardStore).sort()).toEqual([1, 2, 3, 4, 5, 6]);
         } finally { dashboardService.deleteItem = original; }
     });
@@ -90,7 +90,7 @@ describe('deleting from the board', () => {
         const original = dashboardService.deleteItem;
         dashboardService.deleteItem = async () => { throw new Error('error.server'); };
         try {
-            await dashboardStore.deleteItem(1, { keepChildren: true });
+            await expect(dashboardStore.deleteItem(1, { keepChildren: true })).rejects.toThrow('error.server');
             const items = dashboardStore.getState().items as unknown as { id: number; parent_id?: number | null; x: number; y: number }[];
             expect(items.map(i => i.id).sort()).toEqual([1, 2]);
             const child = items.find(i => i.id === 2)!;

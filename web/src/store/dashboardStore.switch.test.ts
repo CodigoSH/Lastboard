@@ -171,7 +171,7 @@ describe('a delete that fails on another board', () => {
         s.state.items = [{ ...section }, { ...inside }];
         const answer = held();
         s.service.deleteItem = () => answer.promise;
-        const gone = s.dashboardStore.deleteItem(10);
+        const gone = s.dashboardStore.deleteItem(10).then(() => 'deleted', () => 'refused');
         await settle();
         return { ...s, answer, gone };
     }
@@ -256,11 +256,11 @@ describe('what a failed delete leaves in the cache of its board', () => {
         s.state.items = [{ ...section }, { ...inside }, item(12, A)];
         const answer = held();
         s.service.deleteItem = () => answer.promise;
-        const gone = s.dashboardStore.deleteItem(10, { keepChildren });
+        const gone = s.dashboardStore.deleteItem(10, { keepChildren }).then(() => 'deleted', () => 'refused');
         await settle();
         await goTo(s, B, [item(20, B)]);
         answer.reject(new Error('error.server'));
-        await gone;
+        expect(await gone).toBe('refused');
         return { ...s, section, inside };
     }
 
@@ -315,11 +315,11 @@ describe('without a user', () => {
         s.state.items = [item(10, A)];
         const answer = held();
         s.service.deleteItem = () => answer.promise;
-        const gone = s.dashboardStore.deleteItem(10);
+        const gone = s.dashboardStore.deleteItem(10).then(() => 'deleted', () => 'refused');
         await settle();
         await goTo(s, B, [item(20, B)]);
         answer.reject(new Error('error.server'));
-        await gone;
+        expect(await gone).toBe('refused');
         expect(ids(JSON.parse(browser.memory.get('lastboard-items')!))).toEqual([20]);
     });
 });

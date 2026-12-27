@@ -49,6 +49,7 @@ export const collisionService = {
         const realDraggedItem = allItems.find(i => i.id === draggedItem.id);
         const isDraggingSection = realDraggedItem?.type === 'section';
         const rect1 = { x: dX, y: dY, w: dW, h: dH };
+        let targetGroup: GridItem | undefined;
 
         // 2. Collision Check
         for (const item of allItems) {
@@ -115,7 +116,8 @@ export const collisionService = {
                     }
 
                     // Check for overlap with EXISTING children of this target section
-                    const children = allItems.filter(i => i.parent_id === item.id);
+                    // (itself aside: moved a cell along inside its section, it lands partly on where it was).
+                    const children = allItems.filter(i => i.parent_id === item.id && i.id !== draggedItem.id);
                     let childCollision = false;
                     for (const child of children) {
                         const childRect = {
@@ -133,7 +135,8 @@ export const collisionService = {
                     }
 
                     if (!childCollision) {
-                        return { valid: true, x: dX, y: dY, targetGroup: item };
+                        targetGroup = item;
+                        continue;
                     }
                 }
 
@@ -142,7 +145,23 @@ export const collisionService = {
             }
         }
 
-        return { valid: true, x: dX, y: dY };
+        return targetGroup ? { valid: true, x: dX, y: dY, targetGroup } : { valid: true, x: dX, y: dY };
+    },
+
+    /**
+     * Whether an item can take a size where it stands. What is in a section keeps its place relative to the
+     * section, so it is measured there: against the section's edges and against what else is inside it.
+     */
+    checkRoom(item: GridItem, to: { w: number; h: number }, allItems: GridItem[], gridWidth: number): 'ok' | 'edge' | 'blocked' {
+        const parent = item.parent_id ? allItems.find(p => p.id === item.parent_id) : undefined;
+        const here = { x: Number(item.x), y: Number(item.y), w: to.w, h: to.h };
+        if (!parent) {
+            if (here.x + to.w - 1 > gridWidth) return 'edge';
+            return this.calculateDropValidity({ ...here, id: item.id }, allItems, gridWidth).valid ? 'ok' : 'blocked';
+        }
+        if (here.x + to.w - 1 > Number(parent.w || 1) || here.y + to.h - 1 > Number(parent.h || 1)) return 'edge';
+        return allItems.some(o => o.id !== item.id && o.parent_id === parent.id
+            && this.isOverlap(here, { x: Number(o.x), y: Number(o.y), w: Number(o.w || 1), h: Number(o.h || 1) })) ? 'blocked' : 'ok';
     },
 
     /**

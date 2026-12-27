@@ -44,9 +44,9 @@ export function checkSize(item: GridItem, to: Cells, items: GridItem[], columns:
     if (to.w === item.w && to.h === item.h) return { ok: true, eject: 0 };
     const l = resizeLimits(item);
     if (to.w < l.minW || to.h < l.minH) return { ok: false, reason: 'small', min: { w: l.minW, h: l.minH } };
-    if (to.w > l.maxW || to.h > l.maxH || item.x + to.w - 1 > columns) return { ok: false, reason: 'edge' };
-    const where = { x: item.x, y: item.y, w: to.w, h: to.h, id: item.id, parent_id: item.parent_id };
-    if (!collisionService.calculateDropValidity(where, items, columns).valid) return { ok: false, reason: 'blocked' };
+    if (to.w > l.maxW || to.h > l.maxH) return { ok: false, reason: 'edge' };
+    const room = collisionService.checkRoom(item, to, items, columns);
+    if (room !== 'ok') return { ok: false, reason: room };
     const inside = item.type === 'section' ? items.filter(i => i.parent_id === item.id) : [];
     return { ok: true, eject: inside.length ? collisionService.planSectionResize(inside, to.w, to.h).eject.length : 0 };
 }

@@ -8,7 +8,12 @@ import type { Cells } from './previewSize';
  * Gives an item a new size. A section that gets smaller lets go of what no longer fits: it goes to the first free
  * place of the board, one after the other, so two of them do not take the same one.
  */
-export async function applyItemSize(item: GridItem, to: Cells, items: GridItem[], columns: number): Promise<void> {
+export function applyItemSize(item: GridItem, to: Cells, items: GridItem[], columns: number): Promise<void> {
+    // One change made of several saves: nobody leaves the page between two of them.
+    return dashboardStore.saving(() => apply(item, to, items, columns));
+}
+
+async function apply(item: GridItem, to: Cells, items: GridItem[], columns: number): Promise<void> {
     if (item.type === 'section') {
         const children = items.filter(b => b.parent_id === item.id);
         const { eject } = collisionService.planSectionResize(children, to.w, to.h);

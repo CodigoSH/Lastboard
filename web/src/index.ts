@@ -303,10 +303,9 @@ if (topbar) {
         const isActive = e.detail.active;
         dashboardRoot.classList.toggle('edit-mode', isActive);
 
-        // If exiting edit mode, refresh the page to ensure a clean state
-        if (!isActive) {
-            window.location.reload();
-        }
+        // If exiting edit mode, refresh the page to ensure a clean state,
+        // once what was just changed is saved.
+        if (!isActive) void dashboardStore.whenSaved().then(() => window.location.reload());
     });
 
     topbar.addEventListener('search-input', (e: CustomEvent) => {

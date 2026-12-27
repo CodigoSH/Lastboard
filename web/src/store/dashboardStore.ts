@@ -46,6 +46,13 @@ class DashboardStore {
     // How many times the board on screen has been changed. A read of the items
     // started before the last change is out of date, even after coming back.
     private boardChanges = 0;
+    // The saves under way on the board on screen, and how many have begun or ended
+    // since it is there. A read of it that crosses one does not have it: applied,
+    // what was deleted came back.
+    private boardSaves = { now: 0, seen: 0, readAgain: false };
+    // Those of any board, for whoever waits for them all.
+    private savesNow = 0;
+    private onSaved: (() => void)[] = [];
 
     // Returns a cache key scoped to the authenticated user and the active dashboard.
     // Falls back to 'default' when currentDashboardId is not yet known to prevent
@@ -311,7 +318,37 @@ class DashboardStore {
         this.notify();
     }
 
-    async fetchItems() {
+    /** Runs a save, or a change made of several, and keeps count of it for the reads and for whoever waits. */
+    async saving<T>(work: () => Promise<T>): Promise<T> {
+        const here = this.boardSaves;
+        this.savesNow++;
+        here.now++;
+        here.seen++;
+        try {
+            return await work();
+        } finally {
+            this.savesNow--;
+            here.now--;
+            here.seen++;
+            if (this.savesNow === 0) this.onSaved.splice(0).forEach(done => done());
+            if (here.now === 0 && here.readAgain) {
+                here.readAgain = false;
+                // After whoever made the save has put the list as it stays.
+                setTimeout(() => { if (here === this.boardSaves) void this.fetchItems(); }, 0);
+            }
+        }
+    }
+
+    /** Resolves once nothing is being saved, or after `maxMs`: a server that does not answer holds nobody. */
+    async whenSaved(maxMs = 10_000): Promise<void> {
+        if (this.savesNow === 0) return;
+        await new Promise<void>(done => {
+            const limit = setTimeout(done, maxMs);
+            this.onSaved.push(() => { clearTimeout(limit); done(); });
+        });
+    }
+
+    async fetchItems(): Promise<void> {
         // The answer belongs to the board on screen now, which may not be the
         // one on screen when it arrives: applied there, it would be drawn and
         // cached as that board.
@@ -346,11 +383,15 @@ class DashboardStore {
         }
 
         // 2. REVALIDATE: Fetch from backend in background
+        const saves = this.boardSaves;
+        const seen = saves.seen;
         try {
             const items = await dashboardService.getItems(
                 this.state.currentDashboardId ?? undefined
             );
             if (asked !== this.boardChanges) return;
+            if (saves.now > 0) { saves.readAgain = true; return; }
+            if (seen !== saves.seen) return this.fetchItems();
             if (Array.isArray(items)) {
                 // Preserve transient ping status — the backend never stores it.
                 // Without this, every background revalidation wipes the green dots.
@@ -409,7 +450,7 @@ class DashboardStore {
         }
         this.ensureItemsIsArray();
         try {
-            await dashboardService.updateItemGuarded(update, expected);
+            await this.saving(() => dashboardService.updateItemGuarded(update, expected));
         } catch (err) {
             if ((err as Error)?.message === 'error.conflict') return 'conflict';
             console.error('[DashboardStore] Failed to sync guarded update', err);
@@ -527,7 +568,7 @@ class DashboardStore {
         this.notify();
 
         try {
-            await dashboardService.updateItem(updatedItem);
+            await this.saving(() => dashboardService.updateItem(updatedItem));
         } catch (err) {
             console.error('[DashboardStore] Failed to sync item update', err);
             answered();
@@ -590,7 +631,7 @@ class DashboardStore {
 
             if (item.type === 'section') {
                 // Sections move as a subtree through the dedicated atomic endpoint.
-                await dashboardService.moveItem(itemId, { dashboard_id: targetDashboardId, x: pos.x, y: pos.y });
+                await this.saving(() => dashboardService.moveItem(itemId, { dashboard_id: targetDashboardId, x: pos.x, y: pos.y }));
             } else {
                 const update: Partial<GridItem> & { id: number } = {
                     id: itemId,
@@ -603,7 +644,7 @@ class DashboardStore {
                 if (item.parent_id != null) {
                     update.parent_id = undefined;
                 }
-                await dashboardService.updateItem(update);
+                await this.saving(() => dashboardService.updateItem(update));
             }
 
             this.state.items = this.state.items.filter(i => !subtreeIds.has(i.id));
@@ -785,7 +826,7 @@ class DashboardStore {
                 payload.y = slot.y;
             }
 
-            const createdItem = await dashboardService.createItem(payload);
+            const createdItem = await this.saving(() => dashboardService.createItem(payload));
             this.state.isOffline = false;
 
             // Add the REAL item from backend
@@ -830,44 +871,42 @@ class DashboardStore {
             return;
         }
 
+        this.ensureItemsIsArray();
+
+        // Optimistic delete
+        const itemIndex = this.state.items.findIndex(item => item.id === id);
+
+        if (itemIndex === -1) {
+            console.warn('[DashboardStore] Item not found for deletion:', id);
+            return;
+        }
+
+        const board = this.state.currentDashboardId;
+        const cacheKey = this.getStorageKey();
+        const deletedItem = this.state.items[itemIndex];
+        // A section owns what is inside it and the server removes those with it, so they leave
+        // this list too; left here they would still be counted, searched and checked until a reload.
+        const inside = this.state.items.filter(item => item.parent_id === id);
+        const gone = this.goingWith(id, !!opts.keepChildren);
+        this.state.items = this.releasedOrRemoved(id, !!opts.keepChildren);
+        this.saveToLocalStorage();
+        this.notify();
+
+        // Sync with backend
         try {
-            this.ensureItemsIsArray();
-
-            // Optimistic delete
-            const itemIndex = this.state.items.findIndex(item => item.id === id);
-
-            if (itemIndex === -1) {
-                console.warn('[DashboardStore] Item not found for deletion:', id);
-                return;
-            }
-
-            const board = this.state.currentDashboardId;
-            const cacheKey = this.getStorageKey();
-            const deletedItem = this.state.items[itemIndex];
-            // A section owns what is inside it and the server removes those with it, so they leave
-            // this list too; left here they would still be counted, searched and checked until a reload.
-            const inside = this.state.items.filter(item => item.parent_id === id);
-            const gone = this.goingWith(id, !!opts.keepChildren);
-            this.state.items = this.releasedOrRemoved(id, !!opts.keepChildren);
-            this.saveToLocalStorage();
+            await this.saving(() => dashboardService.deleteItem(id, opts));
+            // A note deleted with unsaved text has nothing left to wait for.
+            gone.forEach(each => noteDrafts.forget(each));
+        } catch (apiError) {
+            // Rollback on failure
+            console.error('[DashboardStore] Failed to delete item, rolling back', apiError);
+            const released = new Set(inside.map(item => item.id));
+            this.takeBack(board, cacheKey, items => items.some(item => item.id === id)
+                ? items // Read again since, with it: nothing to put back.
+                : [...items.filter(item => !released.has(item.id)), deletedItem, ...inside]);
             this.notify();
-
-            // Sync with backend
-            try {
-                await dashboardService.deleteItem(id, opts);
-                // A note deleted with unsaved text has nothing left to wait for.
-                gone.forEach(each => noteDrafts.forget(each));
-            } catch (apiError) {
-                // Rollback on failure
-                console.error('[DashboardStore] Failed to delete item, rolling back', apiError);
-                const released = new Set(inside.map(item => item.id));
-                this.takeBack(board, cacheKey, items => items.some(item => item.id === id)
-                    ? items // Read again since, with it: nothing to put back.
-                    : [...items.filter(item => !released.has(item.id)), deletedItem, ...inside]);
-                this.notify();
-            }
-        } catch (error) {
-            console.error('[DashboardStore] Error deleting item', error);
+            // It is back on screen: whoever deleted it says why.
+            throw apiError;
         }
     }
 
@@ -928,6 +967,7 @@ class DashboardStore {
      */
     async switchDashboard(id: number): Promise<void> {
         this.boardChanges++;
+        this.boardSaves = { now: 0, seen: 0, readAgain: false };
         this.state.currentDashboardId = id;
         this.state.items = [];
         this.state.loading = true;

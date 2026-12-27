@@ -595,7 +595,8 @@ class BookmarkGrid extends HTMLElement {
     // reads as a deliberate exit rather than a snap. Falls back to an instant
     // delete under reduced-motion or if WAAPI is unavailable.
     private _dissolveThenDelete(id: number, keepChildren = false) {
-        const del = () => dashboardStore.deleteItem(id, { keepChildren });
+        const del = () => dashboardStore.deleteItem(id, { keepChildren })
+            .catch(err => window.notifier?.show(saveErrorMessage(err, (key, params) => i18n.t(key, params)), 'error'));
         // Only the section goes: fading its card would fade what stays inside it too.
         if (keepChildren) { del(); return; }
         // The easing strings in this file stay spelled out: element.animate()
@@ -840,7 +841,7 @@ class BookmarkGrid extends HTMLElement {
                 this.currentColWidth = (gridRect.width - ((gridCols - 1) * gap)) / gridCols;
 
                 // Initial ghost feedback
-                this.updateGhost({ x: item.x, y: item.y, w: item.w, h: item.h }, true);
+                this.updateGhost(this.cellsOnBoard(item, item), true);
             }
         });
     }
@@ -880,20 +881,14 @@ class BookmarkGrid extends HTMLElement {
         if (item) {
             const size = this.applyResizeConstraints(newW, newH, item);
 
-            const potentialRect = {
-                x: item.x,
-                y: item.y,
-                w: size.w,
-                h: size.h,
-                id: item.id,
-                parent_id: item.parent_id
-            };
-
-            const check = collisionService.calculateDropValidity(potentialRect, this.bookmarks, this.currentGridCols);
-
-            // Update Ghost
-            this.updateGhost(potentialRect, check.valid);
+            this.updateGhost(this.cellsOnBoard(item, size), collisionService.checkRoom(item, size, this.bookmarks, this.currentGridCols) === 'ok');
         }
+    }
+
+    /** The cells of the board an item would take with a size: what is in a section says its place from the section's corner. */
+    private cellsOnBoard(item: GridItem, size: { w: number; h: number }) {
+        const parent = item.parent_id ? this.bookmarks.find(b => b.id === item.parent_id) : undefined;
+        return { x: item.x + (parent ? parent.x - 1 : 0), y: item.y + (parent ? parent.y - 1 : 0), w: size.w, h: size.h };
     }
 
     applyResizeConstraints(w: number, h: number, item: GridItem) {
@@ -920,6 +915,11 @@ class BookmarkGrid extends HTMLElement {
 
         // Apply Constraints (Final check)
         const item = this.bookmarks.find(b => b.id === this.resizeTargetId);
+
+        // Let go of before the save, not after: until then the pointer would go on dragging.
+        this.isResizing = false;
+        this.resizeTargetId = null;
+        if (this.ghostEl) this.ghostEl.style.display = 'none';
         if (!item) return;
 
         const size = this.applyResizeConstraints(newW, newH, item);
@@ -927,18 +927,10 @@ class BookmarkGrid extends HTMLElement {
         newH = size.h;
 
         // Final Collision Check
-        const finalRect = {
-            x: item.x,
-            y: item.y,
-            w: newW,
-            h: newH,
-            id: item.id,
-            parent_id: item.parent_id
-        };
-        const check = collisionService.calculateDropValidity(finalRect, this.bookmarks, this.currentGridCols);
+        const fits = collisionService.checkRoom(item, { w: newW, h: newH }, this.bookmarks, this.currentGridCols) === 'ok';
 
         // Commit Update
-        if (check.valid && (item.w !== newW || item.h !== newH)) {
+        if (fits && (item.w !== newW || item.h !== newH)) {
             try {
                 // A section that gets smaller lets go of what no longer fits.
                 await applyItemSize(item, { w: newW, h: newH }, this.bookmarks, this.currentGridCols);
@@ -947,11 +939,6 @@ class BookmarkGrid extends HTMLElement {
                 window.notifier?.show(saveErrorMessage(err, (key, params) => i18n.t(key, params)), 'error');
             }
         }
-
-        // Reset State
-        this.isResizing = false;
-        this.resizeTargetId = null;
-        if (this.ghostEl) this.ghostEl.style.display = 'none';
     }
 
     setupDragListeners() {
@@ -1059,23 +1046,7 @@ class BookmarkGrid extends HTMLElement {
         };
         const check = collisionService.calculateDropValidity(potentialRect, this.bookmarks, gridCols);
 
-        // Strict: landing on any other tile in the same scope is a collision,
-        // unless that tile is the section being nested into.
-        const hasOverlap = this.bookmarks.some(b => {
-            if (b.id === draggedItem.id) return false;
-            if (b.parent_id !== draggedItem.parent_id && !check.targetGroup) return false;
-            if (check.targetGroup && b.id === check.targetGroup.id) return false;
-            const bX = b.x || 1; const bY = b.y || 1;
-            const bW = b.w || 1; const bH = b.h || 1;
-            return (
-                gridX < bX + bW &&
-                gridX + draggedItem.w > bX &&
-                gridY < bY + bH &&
-                gridY + draggedItem.h > bY
-            );
-        });
-
-        return { draggedItem, gridCols, gridX, gridY, potentialRect, check, hasOverlap };
+        return { draggedItem, potentialRect, check };
     }
 
     processDragOver(e: DragEvent, host: HTMLElement) {
@@ -1108,7 +1079,7 @@ class BookmarkGrid extends HTMLElement {
         const target = this._dropTarget(e, host);
         if (!target) return;
         const { check, potentialRect } = target;
-        const isValid = !target.hasOverlap && check.valid;
+        const isValid = check.valid;
 
         this.updateGhost(potentialRect, isValid);
 
@@ -1129,16 +1100,7 @@ class BookmarkGrid extends HTMLElement {
 
         const target = this._dropTarget(e, host);
         if (!target) return;
-        const { draggedItem, check, hasOverlap } = target;
-
-        // Block drop if overlapping (unless it's a valid nesting target)
-        if (hasOverlap && !check.targetGroup) {
-            // Invalid Drop. Cancel.
-            // visual feedback will just reset
-            if (this.ghostEl) this.ghostEl.style.display = 'none';
-            this.shadowRoot!.querySelectorAll('.drop-target').forEach(s => s.classList.remove('drop-target'));
-            return;
-        }
+        const { draggedItem, check } = target;
 
         if (check.valid) {
             // Update item through store (handles optimistic update + backend sync)
