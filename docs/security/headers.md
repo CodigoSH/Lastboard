@@ -10,7 +10,7 @@ yourself out.
 | `X-Content-Type-Options` | `nosniff` | always |
 | `X-Frame-Options` | `SAMEORIGIN` | always |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` | always |
-| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains; preload` | **HTTPS only** |
+| `Strict-Transport-Security` | `max-age=31536000` | **HTTPS only** |
 | `X-Robots-Tag` | `noindex, nofollow` | always |
 
 **Search engines.** Every response carries `X-Robots-Tag: noindex, nofollow`, and the pages that can be opened without signing in — the sign-in page and the setup page — also say it in a `<meta name="robots">`, so a search engine that obeys does not list an instance. There is deliberately no `robots.txt` that forbids crawling: a crawler that cannot fetch a page cannot read that it must not list it, and the address would stay in the index as a blocked one. This keeps the engines that obey away; it does not hide an instance from scanners or from anyone who knows its address. What protects it is the sign-in, and an instance that does not need to be reachable from the internet is better left off it.
@@ -29,13 +29,13 @@ HSTS is a security header that tells browsers to **always** use HTTPS when conne
 
 **Header Value:**
 ```
-Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+Strict-Transport-Security: max-age=31536000
 ```
 
 **Parameters:**
 - `max-age=31536000`: Browser remembers this for 1 year (365 days)
-- `includeSubDomains`: Applies to all subdomains (e.g., `api.yourdomain.com`)
-- `preload`: Eligible for browser preload lists (hardcoded HTTPS-only)
+
+It covers only the address Lastboard is served from. Your other subdomains are left alone, since they may hold services that have no HTTPS; to cover them too, set the header in your reverse proxy.
 
 ### How It Works
 
@@ -75,7 +75,7 @@ Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
 ```bash
 curl -I https://yourdomain.com
 # Should return:
-# Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+# Strict-Transport-Security: max-age=31536000
 ```
 
 **2. Browser DevTools:**
@@ -88,25 +88,6 @@ curl -I https://yourdomain.com
 - [Security Headers](https://securityheaders.com/)
 - [SSL Labs](https://www.ssllabs.com/ssltest/)
 
-### HSTS Preload List
-
-To submit your domain to browser preload lists:
-
-1. **Ensure you meet requirements:**
-   - Serve valid certificate on root and all subdomains
-   - Redirect HTTP → HTTPS (301 permanent)
-   - Serve HSTS header on HTTPS with `preload` directive
-   - `max-age` at least 31536000 seconds (1 year)
-
-2. **Submit to preload list:**
-   - Visit: https://hstspreload.org/
-   - Enter your domain
-   - Follow submission process
-
-3. **Warning:** Preload is **difficult to remove**
-   - Takes months to propagate removal
-   - Only submit if you're 100% committed to HTTPS forever
-
 ### Troubleshooting
 
 **Problem:** "HSTS header not appearing"
@@ -117,9 +98,9 @@ To submit your domain to browser preload lists:
 - **Cause:** Invalid/expired SSL certificate
 - **Solution:** Fix certificate issue first
 
-**Problem:** "Subdomains not working"
-- **Cause:** `includeSubDomains` directive affects ALL subdomains
-- **Solution:** Ensure all subdomains have valid HTTPS
+**Problem:** "Another subdomain is forced to HTTPS"
+- **Cause:** versions up to 1.12.2 also sent `includeSubDomains`, and a browser remembers it for a year
+- **Solution:** open Lastboard once over HTTPS after updating: the new header replaces what the browser remembered
 
 **Clear HSTS in Browser (Emergency):**
 

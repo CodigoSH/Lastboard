@@ -198,7 +198,7 @@ func (s *Server) routes() {
 		path := r.URL.Path
 
 		// Demo-Only mode: redirect all non-asset traffic to /demo
-		if os.Getenv("DEMO_ONLY") == "true" {
+		if config.DemoOnly() {
 			// Allow static assets through
 			if path != "/" && path != "/index.html" {
 				f, err := s.assets.Open(strings.TrimPrefix(path, "/"))
@@ -266,7 +266,7 @@ func (s *Server) routes() {
 	// Demo Route — only available when DEMO_ONLY=true.
 	// In normal production installs this returns 404 so the route is invisible.
 	s.Router.HandleFunc("/demo", func(w http.ResponseWriter, r *http.Request) {
-		if os.Getenv("DEMO_ONLY") != "true" {
+		if !config.DemoOnly() {
 			http.NotFound(w, r)
 			return
 		}
@@ -277,7 +277,7 @@ func (s *Server) routes() {
 	// A demo is the page and nothing behind it, so nothing below is there to be
 	// called. The first-run setup above all: a demo has no account, so whoever
 	// asked for one first became the administrator of the server it runs on.
-	if os.Getenv("DEMO_ONLY") == "true" {
+	if config.DemoOnly() {
 		return
 	}
 
@@ -620,7 +620,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Only send over HTTPS to prevent MITM attacks
 	// max-age=31536000 (1 year), includeSubDomains, preload
 	if util.IsSecureRequest(r) {
-		w.Header().Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload")
+		w.Header().Set("Strict-Transport-Security", "max-age=31536000")
 	}
 
 	// Nothing under /api/ may be kept by anything between the server and the
@@ -668,7 +668,7 @@ func (s *Server) serveLoginPage(w http.ResponseWriter, r *http.Request) {
 		Direction  string
 		ThemeColor string
 	}{
-		DemoOnly:   os.Getenv("DEMO_ONLY") == "true",
+		DemoOnly:   config.DemoOnly(),
 		Passkeys:   s.anyPasskey(r),
 		Nonce:      cspNonce(r),
 		Language:   language,
