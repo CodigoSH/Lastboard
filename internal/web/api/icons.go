@@ -16,6 +16,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/middleware"
@@ -55,9 +56,60 @@ var allowedIconTypes = map[string]bool{
 	"image/vnd.microsoft.icon": true,
 }
 
+// iconBytesPerDay is how much one account may have stored in a day. Each icon
+// has its own ceiling, but nothing bounded how many: one account could fill the
+// disk everybody's database is on. It is far more than an import of a full board
+// brings. A variable so that a test does not have to store that much.
+var iconBytesPerDay = 128 << 20
+
+// errIconAllowance is what is past that.
+var errIconAllowance = errors.New("the account has stored too much in icons today")
+
+// iconAllowance is what an account has stored since a moment, for a day.
+type iconAllowance struct {
+	since time.Time
+	bytes int
+}
+
 type IconHandler struct {
 	DB     *sql.DB
 	Client *http.Client
+
+	mu     sync.Mutex
+	stored map[int]iconAllowance // by account
+}
+
+// keep stores an icon for an account, within what it may store in a day.
+//
+// An account's first icon of the day also sweeps the ones nothing names, which
+// otherwise waited for somebody to delete something. The count is in memory: a
+// restart forgives it, and only the operator restarts the server.
+func (h *IconHandler) keep(userID int, mime string, data []byte) (string, error) {
+	h.mu.Lock()
+	a := h.stored[userID]
+	fresh := time.Since(a.since) > 24*time.Hour
+	if fresh {
+		a = iconAllowance{since: time.Now()}
+	}
+	allowed := a.bytes+len(data) <= iconBytesPerDay
+	if allowed {
+		a.bytes += len(data)
+	}
+	if h.stored == nil {
+		h.stored = map[int]iconAllowance{}
+	}
+	h.stored[userID] = a
+	h.mu.Unlock()
+
+	if fresh {
+		if _, err := PruneOrphanIcons(h.DB); err != nil {
+			slog.Warn("Unused icons could not be removed", "error", err)
+		}
+	}
+	if !allowed {
+		return "", errIconAllowance
+	}
+	return storeIcon(h.DB, mime, data)
 }
 
 func NewIconHandler(db *sql.DB) *IconHandler {
@@ -283,7 +335,14 @@ func (h *IconHandler) Store(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	hash, err := storeIcon(h.DB, mime, data)
+	hash, err := h.keep(middleware.GetUserIDFromContext(r), mime, data)
+	if errors.Is(err, errIconAllowance) {
+		// Not a 429, which the page would try again: it keeps the address the
+		// icon came from, as with any icon that could not be stored.
+		slog.Warn("Icon could not be stored", "error", err)
+		http.Error(w, "general.internal_error", http.StatusInsufficientStorage)
+		return
+	}
 	if err != nil {
 		slog.Error("Failed to write icon", "error", err)
 		http.Error(w, "general.internal_error", http.StatusInternalServerError)

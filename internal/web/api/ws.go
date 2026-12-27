@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"golang.org/x/net/websocket"
+
+	"git.codigosh.com/CodigoSH/Lastboard/internal/web/middleware"
 )
 
 // SystemStats represents the system telemetry broadcasted via WebSocket
@@ -43,6 +45,8 @@ type Hub struct {
 	register   chan *websocket.Conn
 	unregister chan *websocket.Conn
 	mu         sync.Mutex
+	// open is how many sockets each account has, for maxSocketsPerAccount.
+	open map[int]int
 
 	// StillAllowed says whether the request a socket was opened with would still be let in. A socket outlives
 	// the request that opened it, so signing out, closing the session, deleting the account or taking the
@@ -60,6 +64,7 @@ func NewHub() *Hub {
 		register:   make(chan *websocket.Conn, 16),
 		unregister: make(chan *websocket.Conn, 16),
 		clients:    make(map[*websocket.Conn]bool),
+		open:       make(map[int]int),
 		Recheck:    5 * time.Second,
 	}
 }
@@ -249,12 +254,43 @@ func HostStats() SystemStats {
 	return s
 }
 
+// maxSocketsPerAccount is how many sockets an account may have open at once: one
+// for each page it has open, on every device. Each is held in memory and sent to
+// every second, and nothing else bounded them.
+const maxSocketsPerAccount = 50
+
+// admit counts a socket in for an account, unless it has as many as it may.
+func (h *Hub) admit(account int) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.open[account] >= maxSocketsPerAccount {
+		return false
+	}
+	h.open[account]++
+	return true
+}
+
+func (h *Hub) leave(account int) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.open[account]--; h.open[account] <= 0 {
+		delete(h.open, account)
+	}
+}
+
 func (h *Hub) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 	if !sameOriginWS(r) {
 		wsOriginRefused.Store(true)
 		http.Error(w, "error.forbidden", http.StatusForbidden)
 		return
 	}
+	account := middleware.GetUserIDFromContext(r)
+	if !h.admit(account) {
+		http.Error(w, "error.rate_limited", http.StatusTooManyRequests)
+		return
+	}
+	defer h.leave(account)
+
 	handler := func(ws *websocket.Conn) {
 		h.register <- ws
 		defer func() { h.unregister <- ws }()

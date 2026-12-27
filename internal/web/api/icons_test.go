@@ -465,3 +465,52 @@ func TestFetchIconLimits(t *testing.T) {
 		}
 	})
 }
+
+// One icon has a ceiling of its own; together, an account's have one for the day.
+func TestAnAccountStoresOnlySoMuchInIconsADay(t *testing.T) {
+	db, _ := setupTestDB(t)
+	old := iconBytesPerDay
+	iconBytesPerDay = 100
+	defer func() { iconBytesPerDay = old }()
+	h := NewIconHandler(db)
+
+	if _, err := h.keep(1, "image/png", bytes.Repeat([]byte("a"), 60)); err != nil {
+		t.Fatalf("within the allowance: %v", err)
+	}
+	if _, err := h.keep(1, "image/png", bytes.Repeat([]byte("b"), 60)); !errors.Is(err, errIconAllowance) {
+		t.Errorf("past the allowance: %v, want it refused", err)
+	}
+	if _, err := h.keep(2, "image/png", bytes.Repeat([]byte("c"), 60)); err != nil {
+		t.Errorf("another account: %v", err)
+	}
+	var stored int
+	if err := db.QueryRow("SELECT COUNT(*) FROM icons").Scan(&stored); err != nil || stored != 2 {
+		t.Errorf("%d icons stored (%v), want 2", stored, err)
+	}
+
+	// The next day it starts again, and what nothing names is swept.
+	if _, err := db.Exec(`UPDATE icons SET created_at = datetime('now', '-3 days')`); err != nil {
+		t.Fatal(err)
+	}
+	h.stored[1] = iconAllowance{since: time.Now().Add(-25 * time.Hour), bytes: 100}
+	if _, err := h.keep(1, "image/png", bytes.Repeat([]byte("d"), 60)); err != nil {
+		t.Errorf("the next day: %v", err)
+	}
+	if err := db.QueryRow("SELECT COUNT(*) FROM icons").Scan(&stored); err != nil || stored != 1 {
+		t.Errorf("%d icons after the sweep (%v), want only the new one", stored, err)
+	}
+}
+
+// Through the door the page uses, the refusal is not one it would try again.
+func TestAnIconPastTheAllowanceIsRefused(t *testing.T) {
+	db, _ := setupTestDB(t)
+	old := iconBytesPerDay
+	iconBytesPerDay = 10
+	defer func() { iconBytesPerDay = old }()
+	rec := httptest.NewRecorder()
+	NewIconHandler(db).Store(rec, httptest.NewRequest(http.MethodPost, "/api/icons",
+		strings.NewReader(`{"source":"data:image/png;base64,`+onePixelPNGBase64+`"}`)))
+	if rec.Code != http.StatusInsufficientStorage {
+		t.Errorf("%d %s, want 507", rec.Code, rec.Body.String())
+	}
+}

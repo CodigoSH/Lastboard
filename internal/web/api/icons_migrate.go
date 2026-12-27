@@ -212,7 +212,7 @@ func LocalizeIcons(ctx context.Context, db *sql.DB, h *IconHandler, owner *int) 
 				mu.Unlock()
 				return
 			}
-			hash, err := storeIcon(db, mime, data)
+			hash, err := h.keep(p.owner, mime, data)
 			if err != nil {
 				slog.Error("Icon migration: could not store", "item", p.itemID, "error", err)
 				mu.Lock()

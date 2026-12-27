@@ -150,3 +150,45 @@ func TestHandleWebSocket_RejectsCrossOrigin(t *testing.T) {
 		t.Fatal("expected cross-origin WebSocket dial to be rejected")
 	}
 }
+
+// Each socket is held in memory and sent to every second, so an account has only
+// so many — and another account's are its own.
+func TestAnAccountHasOnlySoManySockets(t *testing.T) {
+	h := NewHub()
+	go h.Run(t.Context())
+	srv := httptest.NewServer(http.HandlerFunc(h.HandleWebSocket))
+	defer srv.Close()
+
+	first := dialWS(t, srv)
+	defer first.Close()
+	for range maxSocketsPerAccount - 1 {
+		defer dialWS(t, srv).Close()
+	}
+	waitForClients(t, h, maxSocketsPerAccount)
+
+	cfg, err := websocket.NewConfig("ws"+strings.TrimPrefix(srv.URL, "http")+"/", srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if extra, err := websocket.DialConfig(cfg); err == nil {
+		extra.Close()
+		t.Fatalf("socket %d of one account was accepted", maxSocketsPerAccount+1)
+	}
+	if !h.admit(7) {
+		t.Error("another account was refused for the sockets of this one")
+	}
+
+	first.Close()
+	waitForClients(t, h, maxSocketsPerAccount-1)
+	for i := 0; ; i++ {
+		again, err := websocket.DialConfig(cfg)
+		if err == nil {
+			again.Close()
+			break
+		}
+		if i == 200 {
+			t.Fatalf("a closed socket did not make room for another: %v", err)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
