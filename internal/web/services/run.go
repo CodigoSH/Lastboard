@@ -79,6 +79,23 @@ func read(ctx context.Context, a Adapter, c Config, cached bool) (View, error) {
 	return v, err
 }
 
+// Choices asks a service for the choices of its own fields. It is nil for a
+// service whose choices are all in its schema.
+func Choices(ctx context.Context, a Adapter, c Config) (map[string][]Choice, error) {
+	chooser, ok := a.(Chooser)
+	if !ok {
+		return nil, nil
+	}
+	base, err := Base(c.URL)
+	if err != nil {
+		return nil, err
+	}
+	c.URL = base
+	ctx, cancel := context.WithTimeout(ctx, ReadTimeout)
+	defer cancel()
+	return chooser.Choices(ctx, c)
+}
+
 // Act does an action and forgets every reading of that service at that
 // address, so the widget's next read shows what the action changed.
 func Act(ctx context.Context, a Adapter, c Config, action, value string) error {

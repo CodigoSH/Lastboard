@@ -12,15 +12,18 @@
 import type { Schema, ServiceContent, ServiceReply, View } from '../widgets/service/serviceTypes';
 import adguard from './demoServices/adguard.json';
 import myspeed from './demoServices/myspeed.json';
+import pbs from './demoServices/pbs.json';
 
 export interface DemoFile { anchor: number; schema: Schema; states: Record<string, View> }
 
 const FILES: Record<string, DemoFile> = {
     adguard: adguard as unknown as DemoFile,
     myspeed: myspeed as unknown as DemoFile,
+    pbs: pbs as unknown as DemoFile,
 };
 
 const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
 
 /** What a demo widget's service is doing now: its state, a pause's end, its switches. */
 interface Live { state: string; until?: number; toggles: Record<string, boolean>; runEnds?: number }
@@ -80,6 +83,8 @@ export function trim(service: string, state: string, show: Record<string, boolea
         if (!on('runs')) v.runs = undefined;
         if (!on('status')) v.status.text = '';
         if (!on('when')) delete v.status.at;
+    } else if (service === 'pbs') {
+        v = trimBackups(file, values, on);
     } else {
         v = structuredClone(file.states[state]);
         const rows = parseInt(valueOf(s, values, 'rows'), 10) || 5;
@@ -99,12 +104,45 @@ export function trim(service: string, state: string, show: Record<string, boolea
     return compact(v);
 }
 
+/** What each value of a machine's row is there for, in the order the adapter puts them. */
+const ROW_OPTIONS = ['row_last', 'row_size', 'row_verified', 'row_count'];
+/** Which option lists each kind of task, by the name its row has. */
+const TASK_OPTIONS: Record<string, string> = {
+    'widget.service.pbs.task_backup': 'task_backup', 'widget.service.pbs.verification': 'task_verify', 'widget.service.pbs.task_sync': 'task_sync',
+    'widget.service.pbs.task_prune': 'task_prune', 'widget.service.pbs.task_gc': 'task_gc',
+};
+
+/** A backup server's reading, which is another in each of its views. */
+function trimBackups(file: DemoFile, values: Record<string, string> | undefined, on: (key: string) => boolean): View {
+    const view = valueOf(file.schema, values, 'view');
+    // The demo's machines are late at 26 hours or at 36: none has waited in between.
+    const late = valueOf(file.schema, values, 'late') === '26' ? '26' : '36';
+    const name = view === 'summary' ? `summary/${late}` : view === 'machines' ? `machines/${late}${on('row_first') ? '' : '/plain'}` : view;
+    const v: View = structuredClone(file.states[name] ?? file.states['summary/36']);
+    const known = new Set((file.schema.options || []).map(o => o.key));
+    if (!v.rows) v.kpis = v.kpis?.filter(k => on(k.key));
+    v.charts = v.charts?.filter(c => on(c.key));
+    v.lists = v.lists?.filter(l => !known.has(l.key) || on(l.key));
+    if (!on('space_table')) v.table = undefined;
+    if (!on('space_gc')) v.runs = undefined;
+    if (view === 'machines') v.rows = v.rows?.map(r => (r.values ? { ...r, values: r.values.filter((_, i) => on(ROW_OPTIONS[i]!)) } : r));
+    if (view === 'tasks') v.rows = v.rows?.filter(r => on(TASK_OPTIONS[r.label ?? ''] ?? '') && (!on('task_failed') || r.tone === 'bad'));
+    if (!on('status')) { v.status.text = ''; delete v.status.facts; }
+    if (!on('act_verify')) v.actions = undefined;
+    return v;
+}
+
 /** Moves a reading made at anchor to now, in whole hours so the bars keep their hours. */
 export function shift(v: View, anchor: number, now: number): View {
     const delta = Math.round((now - anchor) / HOUR) * HOUR;
-    v.charts = v.charts?.map(c => ({ ...c, times: c.times.map(t => t + delta) }));
+    // A bar for each day stays on its day.
+    const days = Math.round((now - anchor) / DAY) * DAY;
+    v.charts = v.charts?.map(c => ({ ...c, times: c.times.map(t => t + (c.times[1]! - c.times[0]! >= DAY ? days : delta)) }));
     if (!v.charts) delete v.charts;
     if (v.status.at) v.status.at += delta;
+    for (const x of [...(v.kpis ?? []), ...(v.rows ?? []).flatMap(r => [...(r.values ?? []), ...(r.note ? [r.note] : [])])]) {
+        if ((x.kind === 'since' || x.kind === 'until') && typeof x.value === 'number') x.value += delta;
+    }
     return v;
 }
 
@@ -112,7 +150,7 @@ function liveOf(itemId: number, service: string): Live {
     let l = live.get(itemId);
     if (!l) {
         const first = service === 'myspeed' ? 'idle' : 'on';
-        l = { state: first, toggles: { ...(FILES[service].states[service === 'myspeed' ? 'idle/7d' : 'on'].toggles || {}) } };
+        l = { state: first, toggles: { ...(FILES[service].states[service === 'myspeed' ? 'idle/7d' : 'on']?.toggles || {}) } };
         live.set(itemId, l);
     }
     return l;

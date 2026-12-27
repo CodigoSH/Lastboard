@@ -186,6 +186,10 @@ widget(2, 10, 5, 3, 1, { widgetId: 'clock', timezone: 'UTC', hour12: false, show
 // where the heartbeat sits on the same line as the name.
 widget(2, 1, 4, 5, 2, { widgetId: 'monitor', title: 'Service status', refreshSec: 60, items: [] });
 
+// The backups of those machines, twice: how they stand, and one by one.
+widget(2, 1, 6, 6, 2, { widgetId: 'service', service: 'pbs', title: 'Backups', icon: 'proxmox-backup-server', url: 'https://192.168.1.5:8007', values: {}, show: {} });
+widget(2, 7, 6, 6, 2, { widgetId: 'service', service: 'pbs', title: 'Backed up machines', icon: 'proxmox-backup-server', url: 'https://192.168.1.5:8007', values: { view: 'machines' }, show: {} });
+
 // ── Dashboard 3: Network ─────────────────────────────────────────────────────
 // The two services that have a widget of their own, read and controlled from the
 // board (pausing, the switches and a test run work for as long as the visit

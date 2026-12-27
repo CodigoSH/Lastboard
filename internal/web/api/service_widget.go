@@ -69,6 +69,8 @@ type serviceReply struct {
 	OK    bool           `json:"ok"`
 	Error string         `json:"error,omitempty"`
 	View  *services.View `json:"view,omitempty"`
+	// Choices: by field key, for the settings.
+	Choices map[string][]services.Choice `json:"choices,omitempty"`
 }
 
 func writeServiceReply(w http.ResponseWriter, out serviceReply) {
@@ -192,11 +194,11 @@ func (h *ServiceWidgetHandler) read(ctx context.Context, id int, c serviceConten
 	return serviceReply{OK: true, View: &view}, nil
 }
 
-// POST /api/widget/service/test — try a configuration that may not be saved
-// yet. A secret typed in the form wins; otherwise the stored one of a widget the
-// caller owns is used, if it was typed for this address, so changing another
-// field does not mean typing it again.
-func (h *ServiceWidgetHandler) Test(w http.ResponseWriter, r *http.Request) {
+// tried reads what is in the settings, which may not be saved yet, and answers
+// for itself when it cannot. A secret typed in the form wins; otherwise the
+// stored one of a widget the caller owns is used, if it was typed for this
+// address, so changing another field does not mean typing it again.
+func (h *ServiceWidgetHandler) tried(w http.ResponseWriter, r *http.Request) (a services.Adapter, cfg services.Config, ok bool) {
 	r.Body = http.MaxBytesReader(w, r.Body, 64*1024)
 	var in struct {
 		ID      int               `json:"id"`
@@ -205,29 +207,29 @@ func (h *ServiceWidgetHandler) Test(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
-		return
+		return nil, cfg, false
 	}
-	a, ok := services.Get(in.Config.Service)
-	if !ok {
+	a, known := services.Get(in.Config.Service)
+	if !known {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
-		return
+		return nil, cfg, false
 	}
 	secrets := map[string]string{}
 	if in.ID > 0 {
 		_, owned, err := h.owned(r, in.ID)
 		if err != nil {
 			http.Error(w, "general.db_error", http.StatusInternalServerError)
-			return
+			return nil, cfg, false
 		}
 		if owned {
-			stored, ok, err := h.stored(in.ID, a.Schema(), in.Config.URL, in.Secrets)
+			stored, mayGo, err := h.stored(in.ID, a.Schema(), in.Config.URL, in.Secrets)
 			if err != nil {
 				http.Error(w, "general.db_error", http.StatusInternalServerError)
-				return
+				return nil, cfg, false
 			}
-			if !ok {
+			if !mayGo {
 				writeServiceReply(w, serviceReply{Error: remoteSecretAgain})
-				return
+				return nil, cfg, false
 			}
 			secrets = stored
 		}
@@ -237,14 +239,38 @@ func (h *ServiceWidgetHandler) Test(w http.ResponseWriter, r *http.Request) {
 			secrets[key] = v
 		}
 	}
-	cfg := in.Config.config()
+	cfg = in.Config.config()
 	cfg.Secrets = secrets
+	return a, cfg, true
+}
+
+// POST /api/widget/service/test — try what is in the settings.
+func (h *ServiceWidgetHandler) Test(w http.ResponseWriter, r *http.Request) {
+	a, cfg, ok := h.tried(w, r)
+	if !ok {
+		return
+	}
 	view, err := services.Try(r.Context(), a, cfg)
 	if err != nil {
 		writeServiceReply(w, serviceReply{Error: failure(err)})
 		return
 	}
 	writeServiceReply(w, serviceReply{OK: true, View: &view})
+}
+
+// POST /api/widget/service/choices — what the service has to choose from, for
+// the fields of the settings that only it can fill.
+func (h *ServiceWidgetHandler) Choices(w http.ResponseWriter, r *http.Request) {
+	a, cfg, ok := h.tried(w, r)
+	if !ok {
+		return
+	}
+	choices, err := services.Choices(r.Context(), a, cfg)
+	if err != nil {
+		writeServiceReply(w, serviceReply{Error: failure(err)})
+		return
+	}
+	writeServiceReply(w, serviceReply{OK: true, Choices: choices})
 }
 
 // POST /api/widget/{id}/service/action — {"action": "pause", "value": "3600000"}.

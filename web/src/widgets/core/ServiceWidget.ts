@@ -4,11 +4,13 @@ import { i18n } from '../../services/i18n';
 import { accessAllows } from '../../services/access';
 import { whenVisible } from '../../services/whenVisible';
 import { eventBus, EVENTS } from '../../services/EventBus';
-import { actOnService, readService, serviceSchema, shortSpan } from '../../services/serviceWidgets';
+import { actOnService, readService, serviceSchema, shortSpan, testService } from '../../services/serviceWidgets';
 import type { Action, Schema, ServiceContent, ServiceReply, View } from '../service/serviceTypes';
 import {
     bodyHtml, FOOT, Frame, needsConfirm, MORE, reasonKey, shaped, stateFor, stateHtml, visibleActions, Words,
 } from '../service/serviceView.template';
+import { INFRA_CSS } from '../shell/infraView';
+import { ROWS_CSS } from '../shell/rows';
 import { BLOCK_HOST_CSS, BLOCKS_CSS } from '../shell/blocks';
 import { bindChartKeys, chartUnder, focusedChart, leaveChart, pointAtChart, refocusChart } from '../shell/chartPointer';
 import { CONTROLS_CSS, placeOverButton, raiseTile } from '../shell/controls';
@@ -79,6 +81,9 @@ class ServiceWidget extends HTMLElement {
     private _html = '';
     /** What the settings window is trying on, while it asks for a drawing of it. */
     private _tried: Shape | null = null;
+    /** What the choices being tried on would show, by those choices: read once each, null while it is asked for. */
+    private _drafts = new Map<string, View | null>();
+    private _draftTimer: number | undefined;
     private _size = { w: 3, h: 2 };
     private _resize: ResizeObserver | undefined;
     private _unsubs: (() => void)[] = [];
@@ -165,6 +170,7 @@ class ServiceWidget extends HTMLElement {
             return;
         }
         this._key = key;
+        this._drafts.clear();
         this._view = null;
         this._error = '';
         this._failures = 0;
@@ -289,13 +295,39 @@ class ServiceWidget extends HTMLElement {
 
     /** The tile as it would be with another look, for the settings to show before it is saved. */
     drawnWith(shape: Shape, draft?: object, size?: { w: number; h: number }): string {
-        const saved = this._content, savedSize = this._size;
+        const saved = this._content, savedSize = this._size, savedView = this._view;
         if (size) this._size = size;
         const next = draft as ServiceContent | undefined;
         // What was read is this service's: another one, or another address, shows once it is saved.
-        if (next && next.service === saved.service && next.url === saved.url) this._content = next;
+        if (next && next.service === saved.service && next.url === saved.url) {
+            this._content = next;
+            if (savedView) this._view = this.draftView(next, saved) ?? savedView;
+        }
         this._tried = shape;
-        try { return this.body(); } finally { this._tried = null; this._content = saved; this._size = savedSize; }
+        try { return this.body(); } finally { this._tried = null; this._content = saved; this._size = savedSize; this._view = savedView; }
+    }
+
+    /**
+     * What other choices would show. The server reads by them, so it is asked, once for each; the tile says
+     * when it has it ('redrawn') for the preview to be drawn again.
+     */
+    private draftView(next: ServiceContent, saved: ServiceContent): View | null {
+        const of = (c: ServiceContent) => JSON.stringify([c.values ?? {}, Object.entries(c.show ?? {})
+            // A box left as it comes is the same as one nobody touched.
+            .filter(([k, on]) => on !== this._schema?.options?.find(o => o.key === k)?.default && k !== FOOT).sort()]);
+        const key = of(next);
+        if (key === of(saved)) return null;
+        const known = this._drafts.get(key);
+        if (known !== undefined) return known;
+        window.clearTimeout(this._draftTimer);
+        this._draftTimer = window.setTimeout(async () => {
+            this._drafts.set(key, null);
+            const reply = await testService({ id: this._itemId, config: next, secrets: {} }).catch(() => null);
+            if (!reply?.ok || !reply.view) return;
+            this._drafts.set(key, reply.view);
+            this.dispatchEvent(new Event('redrawn'));
+        }, 300);
+        return null;
     }
 
     private body(): string {
@@ -473,6 +505,8 @@ const STYLE = `
 ${BLOCK_HOST_CSS}
 ${BLOCKS_CSS}
 ${CONTROLS_CSS}
+${ROWS_CSS}
+${INFRA_CSS}
 .sw { margin-inline-start: auto; width: 26px; height: 15px; border-radius: 99px; background: var(--input-bg, #121212); border: 1px solid var(--border); position: relative; flex: none; }
 .sw::after { content: ""; position: absolute; top: 2px; inset-inline-start: 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--text-dim); }
 .sw.on { background: rgba(var(--accent-rgb), .18); border-color: var(--accent); }

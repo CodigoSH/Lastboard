@@ -1,3 +1,4 @@
+import { byteParts, byteUnit, BYTE_UNITS } from '../shell/bytes';
 import { escapeHtml as e, safeUrl } from '../../services/escape';
 import { legible } from '../../services/widgetLook';
 import { chartHtml, stateFor, stateHtml, tierOf, type Words } from '../service/serviceView.template';
@@ -144,26 +145,13 @@ export function extractPath(data: any, path: string): any {
     return cur;
 }
 
-const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
-
-/** The unit a size is written in: the largest it reaches `least` of. */
-function byteUnit(n: number, least = 1): number {
-    let i = 0;
-    for (let v = Math.abs(n); v >= 1024 * least && i < BYTE_UNITS.length - 1; v /= 1024) i++;
-    return i;
-}
-
 /** A value as it is written, with its unit apart. */
 export function valueParts(v: any, format: string | undefined, words: Pick<Words, 'num'>): { text: string; unit: string } {
     const plain = (text: string) => ({ text, unit: '' });
     if (v === null || v === undefined) return plain('—');
     const n = typeof v === 'string' && !v.trim() ? NaN : Number(v);
     if (Number.isFinite(n)) {
-        if (format === 'bytes') {
-            const i = byteUnit(n);
-            const size = n / 1024 ** i;
-            return { text: words.num(size, i > 0 && Math.abs(size) < 10 ? 1 : 0), unit: BYTE_UNITS[i] };
-        }
+        if (format === 'bytes') return byteParts(n, words.num);
         if (format === 'percent') return { text: words.num(Math.round(n)), unit: '%' };
         if (format === 'number') return plain(words.num(n, Math.min(3, (String(n).split('.')[1] ?? '').length)));
     }

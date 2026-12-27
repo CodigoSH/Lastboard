@@ -185,6 +185,8 @@ export async function demoRequest<T>(url: string, options: RequestInit): Promise
             const { demoAct, demoRead, demoSchemas } = await import('./demoServices');
             if (url === '/api/services') return demoSchemas() as any;
             if (url === '/api/widget/service/test' && method === 'POST') return demoRead(Number(body.id) || 0, body.config || {}) as any;
+            // Its lists are the visitor's own server's, and here there is none to ask.
+            if (url === '/api/widget/service/choices' && method === 'POST') return { ok: true, choices: {} } as any;
             const m = url.match(/^\/api\/widget\/(\d+)\/service(\/action|\/convert)?$/);
             if (m) {
                 const id = Number(m[1]);

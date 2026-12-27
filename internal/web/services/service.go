@@ -28,6 +28,12 @@ type Adapter interface {
 	Act(ctx context.Context, c Config, action, value string) error
 }
 
+// Chooser is a service with fields whose choices only it knows: its datastores,
+// the machines it keeps. The answer is by field key.
+type Chooser interface {
+	Choices(ctx context.Context, c Config) (map[string][]Choice, error)
+}
+
 /* ---------------------------------------------------------------------------
  * What a service declares
  * ------------------------------------------------------------------------ */
@@ -59,6 +65,9 @@ const (
 	FieldSecret FieldKind = "secret" // stored apart and never sent back to the page
 	FieldSelect FieldKind = "select"
 	FieldNumber FieldKind = "number"
+	// FieldPick is a list of the service's things, to hide, name and order. Its
+	// value is a Picked, as JSON.
+	FieldPick FieldKind = "pick"
 )
 
 // Field is one thing the configuration form asks for, besides the address.
@@ -75,6 +84,22 @@ type Field struct {
 	// that group of the "what to show" tab. Without it the field is part of the
 	// connection.
 	Group string `json:"group,omitempty"`
+	// Ask: its choices are the service's to say (see Chooser).
+	Ask bool `json:"ask,omitempty"`
+	// Views: the views it is about, for a service that has several; none is all.
+	Views []string `json:"views,omitempty"`
+}
+
+// FieldView is the key of the field that says which of a service's views a
+// widget shows, for the services that have more than one.
+const FieldView = "view"
+
+// Picked is what the owner of a widget made of a list of things. What is new is
+// shown, so only the hidden ones are kept.
+type Picked struct {
+	Hidden []string          `json:"hidden,omitempty"`
+	Names  map[string]string `json:"names,omitempty"`
+	Order  []string          `json:"order,omitempty"`
 }
 
 // Choice is one value a select field or an action can take.
@@ -84,6 +109,8 @@ type Choice struct {
 	// Wide: the last, different choice of a menu ("until I turn it back on"),
 	// set apart across the menu's whole width.
 	Wide bool `json:"wide,omitempty"`
+	// Note: said beside it in a list of things ("VM 100").
+	Note string `json:"note,omitempty"`
 }
 
 // Option is one thing the widget can show, switched on or off by its owner.
@@ -92,6 +119,8 @@ type Option struct {
 	Label   string `json:"label"`
 	Group   string `json:"group"`
 	Default bool   `json:"default"`
+	// Views: the views it is about, for a service that has several; none is all.
+	Views []string `json:"views,omitempty"`
 }
 
 // Action is one button. An action with choices takes one of them (how long to
@@ -229,7 +258,10 @@ type View struct {
 	Lists  []List  `json:"lists,omitempty"`
 	Table  *Table  `json:"table,omitempty"`
 	Runs   *Runs   `json:"runs,omitempty"`
-	Status Status  `json:"status"`
+	// Rows: things one under another, each with how it stands. Not nil and empty
+	// is a list with nothing in it.
+	Rows   []Row  `json:"rows,omitzero"`
+	Status Status `json:"status"`
 	// What the footer says beside the status, as it comes (a version number).
 	Note string `json:"note,omitempty"`
 	// The actions that make sense now: "resume" while paused, not "pause".
@@ -246,6 +278,10 @@ type KPI struct {
 	Label string   `json:"label"`
 	Value *float64 `json:"value"` // nil: the service did not say
 	Unit  string   `json:"unit,omitempty"`
+	// Kind: what the value is when it is not a plain number.
+	Kind Kind `json:"kind,omitempty"`
+	// Of: the whole the value is counted from ("12/14").
+	Of *float64 `json:"of,omitempty"`
 	// Decimals the figure is written with.
 	Decimals int `json:"decimals,omitempty"`
 	// Tone: "" plain, "accent" what the service stops, "ok" what goes well.
@@ -268,6 +304,43 @@ type Chart struct {
 	Series []Series `json:"series"`
 }
 
+// Kind is what a value is, for the page to write it in the reader's language.
+type Kind string
+
+const (
+	KindSince   Kind = "since"   // a moment that was, in Unix ms: said as how long ago
+	KindUntil   Kind = "until"   // a moment to come, in Unix ms: said as how long until
+	KindSpan    Kind = "span"    // seconds
+	KindBytes   Kind = "bytes"   // bytes
+	KindPercent Kind = "percent" // 0 to 100
+	KindTimes   Kind = "times"   // so many times over
+)
+
+// Row is one thing of a list of them: a machine, a task.
+type Row struct {
+	// Label is a translation key; Name is the thing's own name, as it comes.
+	Label string `json:"label,omitempty"`
+	Name  string `json:"name,omitempty"`
+	// Before and After are said small beside the name.
+	Before string `json:"before,omitempty"`
+	After  string `json:"after,omitempty"`
+	// Tone: "ok", "warn", "bad", or "off" for what is neither.
+	Tone   string     `json:"tone"`
+	Values []RowValue `json:"values,omitempty"`
+	// Note is said in place of the values.
+	Note *RowValue `json:"note,omitempty"`
+}
+
+// RowValue is one thing said of a row: a text, a value, or a text with the
+// value in its {time}.
+type RowValue struct {
+	Title string   `json:"title"`
+	Text  string   `json:"text,omitempty"`
+	Value *float64 `json:"value,omitempty"`
+	Kind  Kind     `json:"kind,omitempty"`
+	Bad   bool     `json:"bad,omitempty"`
+}
+
 // Series is one line or set of bars, one point per time.
 type Series struct {
 	Label string `json:"label"`
@@ -285,6 +358,8 @@ type List struct {
 	Title string     `json:"title"`
 	Tone  string     `json:"tone,omitempty"`
 	Items []ListItem `json:"items"`
+	// Max: what a whole bar is, when it is not the highest of the list.
+	Max float64 `json:"max,omitempty"`
 }
 
 // ListItem is one entry of a list; its label is the service's own text.
@@ -295,9 +370,11 @@ type ListItem struct {
 
 // Table is a small grid of figures: minimum, average and maximum per measure.
 type Table struct {
-	Key     string     `json:"key"`
-	Columns []string   `json:"columns"`
-	Rows    []TableRow `json:"rows"`
+	Key     string   `json:"key"`
+	Columns []string `json:"columns"`
+	// Kinds: what each column's values are, when they are not plain numbers.
+	Kinds []Kind     `json:"kinds,omitempty"`
+	Rows  []TableRow `json:"rows"`
 }
 
 // TableRow is one measure.
@@ -331,6 +408,7 @@ type Status struct {
 type Fact struct {
 	Label string  `json:"label"`
 	Value float64 `json:"value"`
+	Kind  Kind    `json:"kind,omitempty"`
 }
 
 // Num is a figure as a View carries it.

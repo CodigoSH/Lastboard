@@ -105,6 +105,10 @@ export interface InfraSpec {
     foot: { text: string; tone: '' | 'warn' | 'off' } | null;
     buttons: InfraButton[];
     link: boolean;
+    /** A foot its widget draws itself, in place of this one. */
+    footer?: string;
+    /** The ways its rows can be drawn, when they are not all of them. */
+    views?: readonly string[];
     /** Said instead of everything: loading, an error, an empty list. */
     state?: string;
 }
@@ -142,7 +146,8 @@ function figure(k: InfraFigure, shape?: Shape): string {
     }, shape);
 }
 
-const valueLength = (v: InfraValue) => (v.tag ? v.tag.length + 1 : 0) + v.text.length;
+/** The marks that keep words in their own direction take no room. */
+const valueLength = (v: InfraValue) => (v.tag ? v.tag.length + 1 : 0) + v.text.replace(/[\u2066-\u2069]/g, '').length;
 
 /** `col` is the length of the longest reading of that column, so that every row's bar is as long as the next. */
 function valueHtml(v: InfraValue, col: number): string {
@@ -165,8 +170,8 @@ function cellHtml(r: InfraRow): string {
 /** How many readings a row has room for beside its name. */
 const valueCount = (w: number): number => (w <= 1 ? 0 : w === 2 ? 1 : w <= 4 ? 2 : 3);
 
-function rowHtml(r: InfraRow, f: InfraFrame, acts: boolean, cols: number[]): string {
-    const barred = viewOf(f) === 'bars' && f.w >= 3;
+function rowHtml(r: InfraRow, f: InfraFrame, acts: boolean, cols: number[], bars: boolean): string {
+    const barred = bars && viewOf(f) === 'bars' && f.w >= 3;
     // The bar takes the room of one reading.
     const room = Math.max(0, valueCount(f.w) - (barred ? 1 : 0));
     const bar = !barred ? '' : r.bar
@@ -223,6 +228,7 @@ export function infraHtml(s: InfraSpec, f: InfraFrame): string {
     if (tier === 'mini') return `<div class="w"><div class="mini">${figures}</div></div>`;
 
     const rows = s.rows;
+    const views = s.views ?? INFRA_VIEWS;
     const nodes = tier === 'full' && f.w >= 5 && s.nodes.length > 0;
     // In a tile with room for them the buttons of a thing are on its own row, when it has any there.
     const grid = viewOf(f) === 'grid';
@@ -232,11 +238,11 @@ export function infraHtml(s: InfraSpec, f: InfraFrame): string {
     const cols: number[] = [];
     for (const r of rows ?? []) r.values.forEach((v, n) => { cols[n] = Math.max(cols[n] ?? 0, valueLength(v)); });
     const list = !rows ? '' : grid ? `<div class="cells">${rows.map(cellHtml).join('')}</div>`
-        : `<div class="rows">${rows.map(r => rowHtml(r, f, acts, cols)).join('')}</div>`;
+        : `<div class="rows">${rows.map(r => rowHtml(r, f, acts, cols, views.includes('bars'))).join('')}</div>`;
     // The nodes say what the figures would, one by one.
     const head = nodes || !figures ? '' : `<div class="kpis${list ? ' under' : ' mid'}">${figures}</div>`;
     const body = nodes ? `<div class="cols${list ? ' split' : ''}"><div class="side">${nodesHtml(s.nodes, f.t)}</div>${list ? `<div class="side">${list}</div>` : ''}</div>` : list;
-    return `<div class="w"${rows ? ` data-views="${INFRA_VIEWS.join(' ')}"` : ''}>${head}${body}${footHtml(s, f, buttons)}</div>${menuHtml(buttons, f)}`;
+    return `<div class="w"${rows ? ` data-views="${views.join(' ')}"` : ''}>${head}${body}${s.footer ?? footHtml(s, f, buttons)}</div>${menuHtml(buttons, f)}`;
 }
 
 export const INFRA_CSS = `

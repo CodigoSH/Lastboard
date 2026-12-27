@@ -35,6 +35,11 @@ export function testService(body: { id: number; config: Partial<ServiceContent>;
     return apiService.post<ServiceReply>('/api/widget/service/test', body);
 }
 
+/** What the service has to choose from, for the settings only it can fill. */
+export function serviceChoices(body: { id: number; config: Partial<ServiceContent>; secrets: Record<string, string> }): Promise<ServiceReply> {
+    return apiService.post<ServiceReply>('/api/widget/service/choices', body);
+}
+
 export function actOnService(itemId: number, action: string, value: string): Promise<ServiceReply> {
     return apiService.post<ServiceReply>(`/api/widget/${itemId}/service/action`, { action, value });
 }

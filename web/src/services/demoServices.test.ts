@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import { demoAct, demoRead, demoSchemas, resetDemoServices, shift, trim } from './demoServices';
 import adguardCases from './demoServices/adguard.cases.json';
 import myspeedCases from './demoServices/myspeed.cases.json';
+import pbsCases from './demoServices/pbs.cases.json';
 import type { View } from '../widgets/service/serviceTypes';
 
 interface Case { state: string; show?: Record<string, boolean>; values?: Record<string, string>; view: View }
@@ -12,7 +13,8 @@ function timeless(x: unknown): unknown {
     if (x && typeof x === 'object') {
         const out: Record<string, unknown> = {};
         for (const [k, v] of Object.entries(x)) {
-            out[k] = !['times', 'until', 'at'].includes(k) ? timeless(v) : Array.isArray(v) ? v.length : 'a moment';
+            const moment = k === 'value' && ((x as any).kind === 'since' || (x as any).kind === 'until') && typeof v === 'number';
+            out[k] = moment ? 'a moment' : !['times', 'until', 'at'].includes(k) ? timeless(v) : Array.isArray(v) ? v.length : 'a moment';
         }
         return out;
     }
@@ -22,6 +24,7 @@ function timeless(x: unknown): unknown {
 const SERVICES: [string, string, Case[]][] = [
     ['adguard', 'http://192.168.1.2:3000', adguardCases as unknown as Case[]],
     ['myspeed', 'http://192.168.1.2:5216', myspeedCases as unknown as Case[]],
+    ['pbs', 'https://192.168.1.5:8007', pbsCases as unknown as Case[]],
 ];
 
 describe('the demo trims a reading as the adapter does', () => {
@@ -43,8 +46,25 @@ describe('the demo trims a reading as the adapter does', () => {
         expect(v.charts![0].times[0]).toBe(1_000 + 5 * 3_600_000);
     });
 
-    test('the settings are the two services', () => {
-        expect(demoSchemas().map(s => s.id).sort()).toEqual(['adguard', 'myspeed']);
+    test('what a row and a figure say of when moves with the visit, and a bar stays on its day', () => {
+        const DAY = 86_400_000;
+        const noon = 100 * DAY + DAY / 2;
+        const v: View = {
+            status: { tone: 'ok', text: '' },
+            kpis: [{ key: 'a', label: '', value: noon, kind: 'since' }, { key: 'b', label: '', value: 5, kind: 'span' }],
+            rows: [{ tone: 'bad', note: { title: '', value: noon, kind: 'since' } }, { tone: 'ok', values: [{ title: '', value: noon, kind: 'until' }, { title: '', value: 7 }] }],
+            charts: [{ key: 'x', kind: 'bars', title: '', times: [noon - DAY, noon], series: [] }],
+        };
+        const later = noon + 3 * DAY + 11 * 3_600_000;
+        shift(v, noon, later);
+        expect(v.kpis!.map(k => k.value)).toEqual([later, 5]);
+        expect(v.rows![0].note!.value).toBe(later);
+        expect(v.rows![1].values!.map(x => x.value)).toEqual([later, 7]);
+        expect(v.charts![0].times).toEqual([noon + 2 * DAY, noon + 3 * DAY]);
+    });
+
+    test('the settings are the services the demo has', () => {
+        expect(demoSchemas().map(s => s.id).sort()).toEqual(['adguard', 'myspeed', 'pbs']);
     });
 });
 

@@ -1,5 +1,8 @@
 import { escapeHtml as e, safeUrl } from '../../services/escape';
-import type { Action, Chart, KPI, List, Runs, Schema, Series, Status, Table, View } from './serviceTypes';
+import { splitUnit } from '../../services/dockerWidget';
+import { byteParts } from '../shell/bytes';
+import { infraHtml, type InfraRow, type InfraValue } from '../shell/infraView';
+import type { Action, Chart, Kind, KPI, List, Row, RowValue, Runs, Schema, Series, Status, Table, View } from './serviceTypes';
 import { figureHtml, fitted, H, said, segments, W, type Shape } from '../shell/figure';
 import { falling } from '../shell/limits';
 import { curve } from '../shell/lines';
@@ -73,6 +76,36 @@ function figure(v: number | null | undefined, words: Words, decimals?: number): 
     return typeof v === 'number' && Number.isFinite(v) ? words.num(v, decimals) : '—';
 }
 
+/** A value as it is written, by what it is, with its unit apart. */
+export function measured(v: number | null | undefined, kind: Kind | undefined, words: Words, now: number, decimals = 0): { text: string; unit: string } {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return { text: '—', unit: '' };
+    const span = (seconds: number) => {
+        const [text, unit] = splitUnit(words.span(Math.max(0, seconds)));
+        return { text, unit: unit ?? '' };
+    };
+    switch (kind) {
+        case 'since': return span((now - v) / 1000);
+        case 'until': return span((v - now) / 1000);
+        case 'span': return span(v);
+        case 'bytes': return byteParts(v, words.num);
+        case 'percent': return { text: words.num(v, decimals), unit: '%' };
+        case 'times': return { text: words.num(v, 1), unit: '×' };
+        default: return { text: words.num(v, decimals), unit: '' };
+    }
+}
+
+/** The same in one piece: "4.7 GB", "71%". */
+function inOne(v: number | null | undefined, kind: Kind | undefined, words: Words, now: number, decimals = 0): string {
+    const { text, unit } = measured(v, kind, words, now, decimals);
+    return !unit ? text : unit === '%' || unit === '×' ? `${text}${unit}` : `${text} ${unit}`;
+}
+
+/** A moment that was, as the foot says it: "3 h ago". */
+function agoText(ms: number, words: Words, now: number): string {
+    const ago = (now - ms) / 1000;
+    return ago < 60 ? words.t('widget.service.just_now') : words.t('widget.service.ago', { time: words.span(ago) });
+}
+
 /* ------------------------------------------------------------------ figures */
 
 function arrowHtml(arrow?: string): string {
@@ -81,10 +114,18 @@ function arrowHtml(arrow?: string): string {
     return '';
 }
 
-export function kpiHtml(k: KPI, words: Words, shape?: Shape, past?: (number | null)[]): string {
+/** What a figure says, with its unit apart. */
+function kpiParts(k: KPI, words: Words, now: number): { text: string; unit: string } {
+    const { text, unit } = measured(k.value, k.kind, words, now, k.decimals);
+    if (k.value === null) return { text, unit };
+    return { text: typeof k.of === 'number' ? `${text}/${words.num(k.of)}` : text, unit: k.unit ?? unit };
+}
+
+export function kpiHtml(k: KPI, words: Words, shape?: Shape, past?: (number | null)[], now = Date.now()): string {
+    const { text, unit } = kpiParts(k, words, now);
     return figureHtml({
         label: `${arrowHtml(k.arrow)}${e(words.t(k.label))}`,
-        value: `${figure(k.value, words, k.decimals)}${k.unit && k.value !== null ? `<small>${e(k.unit)}</small>` : ''}`,
+        value: `${e(text)}${unit ? `<small>${e(unit)}</small>` : ''}`,
         tone: k.tone === 'accent' ? 'acc' : '',
         share: typeof k.share === 'number' ? k.share * 100 : undefined,
         bar: true,
@@ -340,17 +381,17 @@ export function chartHtml(chart: Chart, words: Words, withAxis: boolean, shape?:
 /* -------------------------------------------------------- lists and tables */
 
 export function listHtml(l: List, words: Words): string {
-    const top = Math.max(1, ...l.items.map(i => i.value));
+    const top = l.max ?? Math.max(1, ...l.items.map(i => i.value));
     const bar = l.tone === 'bad' ? '' : ' style="--c:#9ca3af"';
     const rows = l.items.map(i => `<li><span title="${e(i.label)}">${e(i.label)}</span><b>${words.num(i.value)}</b>`
         + `<span class="bar"${bar}><i style="width:${((i.value / top) * 100).toFixed(1)}%"></i></span></li>`).join('');
     return `<div class="lst"><h4>${e(words.t(l.title))}</h4><ol>${rows}</ol></div>`;
 }
 
-export function tableHtml(t: Table, words: Words): string {
+export function tableHtml(t: Table, words: Words, now = Date.now()): string {
     const head = `<span class="h"></span>${t.columns.map(c => `<span class="h">${e(words.t(c))}</span>`).join('')}`;
     const rows = t.rows.map(r => `<span class="r">${e(words.t(r.label))}${r.unit ? ` ${e(r.unit)}` : ''}</span>`
-        + r.values.map(v => `<span>${figure(v, words, r.decimals)}</span>`).join('')).join('');
+        + r.values.map((v, i) => `<span>${t.kinds ? e(inOne(v, t.kinds[i], words, now, r.decimals)) : figure(v, words, r.decimals)}</span>`).join('')).join('');
     return `<div class="minmax" style="grid-template-columns:auto repeat(${t.columns.length},1fr)">${head}${rows}</div>`;
 }
 
@@ -370,10 +411,9 @@ export function statusText(s: Status, now: number, words: Words): string {
         parts.push(words.t('widget.service.back_in', { time: words.span(Math.max(60, (s.until - now) / 1000)) }));
     }
     if (s.at) {
-        const ago = (now - s.at) / 1000;
-        parts.push(ago < 60 ? words.t('widget.service.just_now') : words.t('widget.service.ago', { time: words.span(ago) }));
+        parts.push(agoText(s.at, words, now));
     }
-    for (const f of s.facts ?? []) parts.push(`${words.t(f.label)}: ${words.num(f.value)}`);
+    for (const f of s.facts ?? []) parts.push(`${words.t(f.label)}: ${inOne(f.value, f.kind, words, now)}`);
     return parts.join(' · ');
 }
 
@@ -449,17 +489,50 @@ export function menuHtml(view: View, schema: Schema, frame: Frame, words: Words)
 
 /* ---------------------------------------------------------------------- body */
 
+const ROW_TONES: Record<string, InfraRow['tone']> = { ok: 'g', warn: 'w', bad: 'r' };
+
+/** What one value of a row says. A column is laid out for figures, left to right: words keep their own way in it. */
+function rowText(v: RowValue, words: Words, now: number): string {
+    const own = (text: string) => `\u2068${text}\u2069`;
+    const said = typeof v.value !== 'number' ? '' : v.kind === 'since' ? agoText(v.value, words, now) : inOne(v.value, v.kind, words, now);
+    if (!v.text) return !said ? '—' : v.kind === 'since' ? own(said) : said;
+    return own(words.t(v.text, said ? { time: said } : undefined));
+}
+
+/** A reading made of rows, drawn as the machines of the Proxmox widget and the containers of Docker's are. */
+function rowsHtml(view: View, schema: Schema, frame: Frame, words: Words): string {
+    const row = (r: Row): InfraRow => {
+        const values: InfraValue[] = (r.values ?? []).map(v => ({ text: rowText(v, words, frame.now), title: words.t(v.title), bad: v.bad }));
+        const note = r.note && rowText(r.note, words, frame.now);
+        return {
+            sel: '', face: '', actions: [], name: r.label ? words.t(r.label) : r.name ?? '', before: r.before, after: r.after,
+            tone: ROW_TONES[r.tone] ?? 'o', said: note ?? values[0]?.text ?? '', values, note,
+        };
+    };
+    return infraHtml({
+        figures: (view.kpis ?? []).map(k => {
+            const { text, unit } = kpiParts(k, words, frame.now);
+            const pct = typeof k.share === 'number' ? k.share * 100 : undefined;
+            return { label: words.t(k.label), value: text, unit, pct, key: pct === undefined ? undefined : k.key, accent: k.tone === 'accent' };
+        }),
+        nodes: [], rows: (view.rows ?? []).map(row), views: ['grid'], foot: null, buttons: [], link: false,
+        footer: frame.shows(FOOT) ? footHtml(view, schema, frame, words) : '',
+    }, { w: frame.w, h: frame.h, open: null, busy: null, shape: frame.shape, t: words.t })
+        + (tierOf(frame.w, frame.h) === 'mini' ? '' : menuHtml(view, schema, frame, words));
+}
+
 /** The list columns beside the chart of a full tile: two from six columns, one below. */
 function listColumns(w: number): number {
     return w >= 6 ? 2 : 1;
 }
 
 export function bodyHtml(view: View, schema: Schema, frame: Frame, words: Words): string {
+    if (view.rows) return rowsHtml(view, schema, frame, words);
     const tier = tierOf(frame.w, frame.h);
     const fit = (view.kpis ?? []).filter(k => !k.full || tierOf(frame.w, frame.h) === 'full');
     const kpis = fit.slice(0, kpiCount(frame, fit.length));
     const past = new Map((view.charts?.[0]?.series ?? []).filter(s => s.of).map(s => [s.of, s.points]));
-    const figures = kpis.map(k => kpiHtml(k, words, frame.shape, past.get(k.key))).join('');
+    const figures = kpis.map(k => kpiHtml(k, words, frame.shape, past.get(k.key), frame.now)).join('');
     if (tier === 'mini') return `<div class="w"><div class="mini">${figures}</div></div>`;
 
     const chart = view.charts?.[0];
@@ -467,7 +540,7 @@ export function bodyHtml(view: View, schema: Schema, frame: Frame, words: Words)
     if (kpis.length) parts.push(`<div class="kpis">${figures}</div>`);
     if (tier === 'mid') {
         const middle = chart ? chartHtml(chart, words, false, frame.shape)
-            : view.table ? tableHtml(view.table, words)
+            : view.table ? tableHtml(view.table, words, frame.now)
             : view.lists?.[0] ? listHtml(view.lists[0], words) : '';
         if (middle) parts.push(`<div class="sep"></div>${middle}`);
     } else {
@@ -479,7 +552,7 @@ export function bodyHtml(view: View, schema: Schema, frame: Frame, words: Words)
         } else if (chart) {
             parts.push(`<div class="sep"></div>${chartHtml(chart, words, true, frame.shape)}`);
         }
-        if (view.table) parts.push(`<div class="sep"></div>${tableHtml(view.table, words)}`);
+        if (view.table) parts.push(`<div class="sep"></div>${tableHtml(view.table, words, frame.now)}`);
         if (view.runs) parts.push(runsHtml(view.runs, words));
     }
     if (frame.shows(FOOT)) parts.push(footHtml(view, schema, frame, words));

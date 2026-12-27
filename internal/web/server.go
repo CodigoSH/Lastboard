@@ -30,6 +30,7 @@ import (
 	// The services a service widget can read and control: each registers itself.
 	_ "git.codigosh.com/CodigoSH/Lastboard/internal/web/services/adguard"
 	_ "git.codigosh.com/CodigoSH/Lastboard/internal/web/services/myspeed"
+	_ "git.codigosh.com/CodigoSH/Lastboard/internal/web/services/pbs"
 )
 
 // nonceCtxKey carries the per-request CSP nonce through the request context.
@@ -376,6 +377,7 @@ func (s *Server) routes() {
 	s.Router.Handle("GET /api/services", protect(need(access.WidgetAPI, serviceHandler.Schemas)))
 	s.Router.Handle("GET /api/widget/{id}/service", protect(need(access.WidgetAPI, serviceHandler.Get)))
 	s.Router.Handle("POST /api/widget/service/test", protect(need(access.WidgetAPI, serviceHandler.Test)))
+	s.Router.Handle("POST /api/widget/service/choices", protect(need(access.WidgetAPI, serviceHandler.Choices)))
 	s.Router.Handle("POST /api/widget/{id}/service/action", protect(need(access.ServiceControl, serviceHandler.Action)))
 	// An API widget made with a service's preset becomes that service's widget (board_edit checked inside).
 	s.Router.Handle("POST /api/widget/{id}/service/convert", protect(need(access.WidgetAPI, serviceHandler.Convert)))

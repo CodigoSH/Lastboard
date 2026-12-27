@@ -60,6 +60,9 @@ func timeless(t *testing.T, b []byte) any {
 	walk = func(x any) {
 		switch x := x.(type) {
 		case map[string]any:
+			if x["kind"] == "since" || x["kind"] == "until" {
+				x["value"] = nil
+			}
 			for k, v := range x {
 				if timeKeys[k] {
 					x[k] = nil

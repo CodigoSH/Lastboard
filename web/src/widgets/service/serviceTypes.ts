@@ -8,11 +8,15 @@ import type { Pair } from '../shell/limits';
  * numbers are numbers and times are Unix milliseconds.
  */
 
-export interface Choice { value: string; label: string; wide?: boolean }
+export interface Choice { value: string; label: string; wide?: boolean;
+    /** Said beside it in a list of things ("VM 100"). */
+    note?: string;
+}
 
 export interface Field {
     key: string;
-    kind: 'text' | 'secret' | 'select' | 'number';
+    /** A "pick" is a list of the service's things, to hide, name and order: its value is a Picked, as JSON. */
+    kind: 'text' | 'secret' | 'select' | 'number' | 'pick';
     label: string;
     hint?: string;
     default?: string;
@@ -20,9 +24,19 @@ export interface Field {
     optional?: boolean;
     /** A choice about what is shown, drawn in that group of "what to show". */
     group?: string;
+    /** Its choices are the service's to say, once it answers. */
+    ask?: boolean;
+    /** The views it is about; none is all of them. */
+    views?: string[];
 }
 
-export interface Option { key: string; label: string; group: string; default: boolean }
+/** The key of the field that says which of its views a service with several shows. */
+export const FIELD_VIEW = 'view';
+
+/** What is made of a list of things: what is new is shown, so only the hidden ones are kept. */
+export interface Picked { hidden?: string[]; names?: Record<string, string>; order?: string[] }
+
+export interface Option { key: string; label: string; group: string; default: boolean; views?: string[] }
 
 export interface Confirm { title: string; text: string; forever?: string; button: string }
 
@@ -59,6 +73,9 @@ export interface KPI {
     label: string;
     value: number | null;
     unit?: string;
+    kind?: Kind;
+    /** The whole it is counted from ("12/14"). */
+    of?: number;
     decimals?: number;
     tone?: string;
     arrow?: 'down' | 'up' | string;
@@ -83,12 +100,30 @@ export interface Chart { key: string; kind: 'bars' | 'lines' | string; title: st
     /** Where its first series turns amber and red, on the chart's own scale: a line across it, where its owner wants one. */
     limit?: Pair;
 }
+/** What a value is, to be written in the reader's language: a moment in Unix ms, seconds, bytes, a share of 100, times over. */
+export type Kind = 'since' | 'until' | 'span' | 'bytes' | 'percent' | 'times';
 export interface ListItem { label: string; value: number }
-export interface List { key: string; title: string; tone?: string; items: ListItem[] }
+export interface List { key: string; title: string; tone?: string; items: ListItem[];
+    /** What a whole bar is, when it is not the highest of the list. */
+    max?: number;
+}
+/** One thing said of a row: a text, a value, or a text with the value in its {time}. */
+export interface RowValue { title: string; text?: string; value?: number; kind?: Kind; bad?: boolean }
+export interface Row {
+    /** A translation key, or the thing's own name. */
+    label?: string;
+    name?: string;
+    before?: string;
+    after?: string;
+    tone: 'ok' | 'warn' | 'bad' | 'off' | string;
+    values?: RowValue[];
+    /** Said in place of the values. */
+    note?: RowValue;
+}
 export interface TableRow { label: string; unit?: string; decimals?: number; values: (number | null)[] }
-export interface Table { key: string; columns: string[]; rows: TableRow[] }
+export interface Table { key: string; columns: string[]; kinds?: Kind[]; rows: TableRow[] }
 export interface Runs { title: string; total: number; failed: number; marks: boolean[] }
-export interface Fact { label: string; value: number }
+export interface Fact { label: string; value: number; kind?: Kind }
 export interface Status { tone: 'ok' | 'warn' | 'busy' | string; text: string; until?: number; at?: number; facts?: Fact[] }
 
 export interface View {
@@ -97,6 +132,8 @@ export interface View {
     lists?: List[];
     table?: Table;
     runs?: Runs;
+    /** Things one under another, each with how it stands. */
+    rows?: Row[];
     status: Status;
     note?: string;
     actions?: string[];
@@ -105,7 +142,10 @@ export interface View {
 }
 
 /** What the server answers for a reading, a test or an action. */
-export interface ServiceReply { ok: boolean; error?: string; view?: View }
+export interface ServiceReply { ok: boolean; error?: string; view?: View;
+    /** What the service has to choose from, by field. */
+    choices?: Record<string, Choice[]>;
+}
 
 /** The part of a widget's content that says which service it reads and how. */
 export interface ServiceContent {

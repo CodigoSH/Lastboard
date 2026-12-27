@@ -109,6 +109,7 @@ func TestServiceWidgetRoutesNeedTheirPermissions(t *testing.T) {
 		{http.MethodGet, "/api/services"},
 		{http.MethodGet, fmt.Sprintf("/api/widget/%d/service", vid)},
 		{http.MethodPost, "/api/widget/service/test"},
+		{http.MethodPost, "/api/widget/service/choices"},
 		{http.MethodPost, fmt.Sprintf("/api/widget/%d/service/action", vid)},
 	} {
 		if w := viewer(c.method, c.path, `{}`); w.Code != http.StatusForbidden {
@@ -207,6 +208,8 @@ func TestAServiceWidgetsPasswordOnlyGoesWhereItWasTypedFor(t *testing.T) {
 		owner(http.MethodPost, fmt.Sprintf("/api/widget/%d/service/action", id), `{"action":"run"}`),
 		owner(http.MethodPost, "/api/widget/service/test",
 			fmt.Sprintf(`{"id":%d,"config":{"service":%q,"url":%q}}`, id, servicetest.ID, elsewhere.URL)),
+		owner(http.MethodPost, "/api/widget/service/choices",
+			fmt.Sprintf(`{"id":%d,"config":{"service":%q,"url":%q}}`, id, servicetest.ID, elsewhere.URL)),
 	} {
 		if _, e, _ := serviceReplyOf(t, w); e != "secret_again" {
 			t.Errorf("%s: error %q, want secret_again", w.Body.String(), e)
@@ -242,6 +245,10 @@ func TestAnInternetOnlyMembersServiceWidgetDoesNotReachTheLocalNetwork(t *testin
 	}
 	if ok, e, _ := serviceReplyOf(t, member(http.MethodPost, fmt.Sprintf("/api/widget/%d/service/action", id), `{"action":"run"}`)); ok || e != "local_network" {
 		t.Errorf("action: ok=%v error=%q, want local_network", ok, e)
+	}
+	if ok, e, _ := serviceReplyOf(t, member(http.MethodPost, "/api/widget/service/choices",
+		fmt.Sprintf(`{"id":%d,"config":{"service":%q,"url":%q}}`, id, servicetest.ID, echo.URL))); ok || e != "local_network" {
+		t.Errorf("choices: ok=%v error=%q, want local_network", ok, e)
 	}
 	if reads, pws, _ := echo.seen(); reads != 0 || len(pws) != 0 {
 		t.Fatalf("the local server was reached %d times for an internet-only member", len(pws))
@@ -371,5 +378,29 @@ func TestAWidgetOfAnotherKindIsNotAServiceWidget(t *testing.T) {
 	}
 	if w := owner(http.MethodGet, fmt.Sprintf("/api/widget/%d/service", id), ""); w.Code != http.StatusNotFound {
 		t.Errorf("an API widget read as a service: %d, want 404", w.Code)
+	}
+}
+
+// The settings are told what the service has with the password that is saved,
+// which is its owner's: another account that names the widget has none.
+func TestTheChoicesOfAServiceAreForTheOwnerOfItsPassword(t *testing.T) {
+	echo := newEchoServer(t)
+	srv := newTestServer(t, true)
+	owner := asMember(t, srv, "owner", access.Homelab())
+	other := asMember(t, srv, "other", access.Homelab())
+	id := serviceWidget(t, srv, "owner", echo.URL, "s3cret")
+	body := fmt.Sprintf(`{"id":%d,"config":{"service":%q,"url":%q}}`, id, servicetest.ID, echo.URL)
+
+	w := owner(http.MethodPost, "/api/widget/service/choices", body)
+	var out struct {
+		OK      bool                           `json:"ok"`
+		Choices map[string][]map[string]string `json:"choices"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil || !out.OK || len(out.Choices["thing"]) != 1 {
+		t.Fatalf("%d %s: %v", w.Code, w.Body.String(), err)
+	}
+	other(http.MethodPost, "/api/widget/service/choices", body)
+	if _, pws, _ := echo.seen(); len(pws) != 2 || pws[0] != "s3cret" || pws[1] != "" {
+		t.Errorf("the service was sent %q: the owner's password, and none for the other", pws)
 	}
 }

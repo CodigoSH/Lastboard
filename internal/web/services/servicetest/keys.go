@@ -66,6 +66,15 @@ func Keys(s services.Schema, views ...services.View) []string {
 		if v.Runs != nil {
 			add(v.Runs.Title)
 		}
+		for _, r := range v.Rows {
+			add(r.Label)
+			for _, x := range r.Values {
+				add(x.Title, x.Text)
+			}
+			if r.Note != nil {
+				add(r.Note.Title, r.Note.Text)
+			}
+		}
 	}
 	return out
 }

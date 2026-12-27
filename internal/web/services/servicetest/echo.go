@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strconv"
 
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/services"
 )
@@ -52,6 +53,16 @@ func (echo) Read(ctx context.Context, c services.Config) (services.View, error) 
 		return services.View{}, services.ErrUnsupported
 	}
 	return services.View{KPIs: []services.KPI{{Key: "hits", Label: "x", Value: services.Num(body.Hits)}}}, nil
+}
+
+// Choices asks the same as Read and offers the number it answers.
+func (e echo) Choices(ctx context.Context, c services.Config) (map[string][]services.Choice, error) {
+	v, err := e.Read(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+	n := strconv.Itoa(int(*v.KPIs[0].Value))
+	return map[string][]services.Choice{"thing": {{Value: n, Label: n}}}, nil
 }
 
 // Act sends POST /act {"action": …, "value": …}; a 410 is the service saying no.

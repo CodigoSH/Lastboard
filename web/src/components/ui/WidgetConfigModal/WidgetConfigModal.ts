@@ -34,7 +34,7 @@ import { PLAIN_FORMS, SHOW_FORMS, zoneRows, sectionForm } from './WidgetConfigMo
 import { setupPasswordToggles } from '../../../services/passwordToggle';
 import { cleanWidgetTitle, widgetTakesPill } from '../../../services/widgetTitle';
 import { bindRadioKeys } from '../../../services/radioKeys';
-import { bindRowReorder } from '../../../services/rowReorder';
+import { bindRowReorder, DRAG_HANDLE } from '../../../services/rowReorder';
 import { arrangeBy, mergeOrder } from '../../../services/rowOrder';
 import { containerKey, entryOf, inChosenOrder, isShown, settleOrder, settleRows, type ContainerRow } from '../../../services/dockerContainers';
 import { MARKDOWN_PARTS, NOTE_FONT_SIZES, NOTE_TOOLBARS, noteFontSize, noteToolbar, toolbarFolded } from '../../../widgets/shell/noteFrame';
@@ -70,7 +70,6 @@ import {
 } from '../../../services/dockerShared';
 import { foldText } from '../../../services/foldText';
 
-const DRAG_HANDLE = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>`;
 
 class WidgetConfigModal extends HTMLElement {
     private dialog: HTMLDialogElement | null = null;

@@ -2,9 +2,9 @@ import { describe, expect, test } from 'bun:test';
 import {
     needsConfirm, shaped, chartHtml, chartPointAt, chartTipHtml, chartWhen,
     axisLabels, bodyHtml, footHtml, kpiCount, menuHtml, MORE, placeMenu, reasonKey, stateFor, statusText, tierOf,
-    visibleActions, type Frame, type Words,
+    measured, tableHtml, visibleActions, type Frame, type Words,
 } from './serviceView.template';
-import type { Schema, View } from './serviceTypes';
+import type { Kind, Schema, View } from './serviceTypes';
 import { chartStep } from '../shell/chartPointer';
 
 const words: Words = {
@@ -487,5 +487,69 @@ describe('a tile too low for all of it', () => {
         const html = bodyHtml(view, schema, { w: 6, h: 3, now: 0, canAct: false, shows: () => true } as unknown as Frame, words);
         // The sheet of the widget finds them by these names and this order.
         expect(html).toMatch(/<div class="chart">[\s\S]*<div class="sep"><\/div><div class="minmax"[\s\S]*<div class="chart runs-head">[\s\S]*<div class="runs">/);
+    });
+});
+
+describe('what a value is', () => {
+    const now = 10_000_000;
+    const said = (v: number | null, kind?: Kind, decimals?: number) => {
+        const { text, unit } = measured(v, kind, { ...words, span: s => `${Math.round(s / 60)} min` }, now, decimals);
+        return `${text}|${unit}`;
+    };
+    test('each kind is written its own way', () => {
+        expect(said(now - 180_000, 'since')).toBe('3|min');
+        expect(said(now + 240_000, 'until')).toBe('4|min');
+        // What was due and has not run yet is due now, not in minus some time.
+        expect(said(now - 60_000, 'until')).toBe('0|min');
+        expect(said(300, 'span')).toBe('5|min');
+        expect(said(1.5 * 1024 ** 4, 'bytes')).toBe('1.5|TB');
+        expect(said(71, 'percent')).toBe('71|%');
+        expect(said(18, 'times')).toBe('18.0|×');
+        expect(said(7)).toBe('7|');
+        expect(said(null, 'bytes')).toBe('—|');
+    });
+    test('a table says each column by its kind, and what is not known as a dash', () => {
+        const html = tableHtml({ key: 't', columns: ['a', 'b'], kinds: ['percent', 'bytes'], rows: [{ label: 'x', values: [88, null] }] }, words, now);
+        expect(html).toContain('<span>88%</span>');
+        expect(html).toContain('<span>—</span>');
+    });
+    test('a list of shares is measured against the whole, not against the longest', () => {
+        const v = view({ lists: [{ key: 'l', title: 'L', max: 100, items: [{ label: 'a', value: 50 }] }] });
+        const of = (x: View) => bodyHtml(x, schema, frame({ w: 6, h: 3 }), words);
+        expect(of(v)).toContain('width:50.0%');
+        expect(of({ ...v, lists: [{ ...v.lists![0], max: undefined }] })).toContain('width:100.0%');
+    });
+});
+
+describe('a reading made of rows', () => {
+    const rows = (over: Partial<View> = {}): View => ({
+        kpis: [{ key: 'fine', label: 'Fine', value: 12, of: 14 }, { key: 'used', label: 'Used', value: 71, kind: 'percent', share: .71 }],
+        rows: [
+            { name: '<b>web</b>', before: 'vm 100', tone: 'ok', values: [{ title: 'Last', value: 1_000_000 - 7200_000, kind: 'since' }, { title: 'Size', value: 1024 ** 3, kind: 'bytes' }] },
+            { label: 'task.gc', after: 'main', tone: 'bad', note: { title: 'When', text: 'failed_when', value: 1_000_000 - 3600_000, kind: 'since' } },
+        ],
+        status: { tone: 'warn', text: 'Late' }, link: 'http://svc.local/', ...over,
+    });
+    test('has its figures, its rows and the foot of every service', () => {
+        const html = bodyHtml(rows(), schema, frame({ w: 6, h: 3 }), words);
+        expect(html).toContain('12/14');
+        expect(html).toContain('&lt;b&gt;web');
+        expect(html).not.toContain('<b>web');
+        expect(html).toContain('widget.service.ago{&quot;time&quot;:&quot;7200s&quot;}');
+        expect(html).toContain('failed_when');
+        expect(html).toContain('task.gc');
+        expect(html.match(/class="foot"/g)?.length).toBe(1);
+        // Words read in their own direction inside a column of figures.
+        expect(html).toContain('\u2068widget.service.ago');
+        // The marks that do it take no room in the column.
+        const [, ch, said] = html.match(/--col:(\d+)ch"><bdi dir="ltr">\u2068([^\u2069]*)\u2069/)!;
+        expect(Number(ch)).toBe(said.replaceAll('&quot;', '"').length);
+        // A row has no bar, so there is nothing to choose between.
+        expect(html).toContain('data-views="grid"');
+    });
+    test('no rows is a reading too, not the chart and lists of another view', () => {
+        const html = bodyHtml(rows({ rows: [] }), schema, frame({ w: 6, h: 3 }), words);
+        expect(html).toContain('12/14');
+        expect(html).toContain('Late');
     });
 });
