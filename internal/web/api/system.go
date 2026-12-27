@@ -124,6 +124,9 @@ type BackupData struct {
 	// these across. Omitted from older backups, whose widgets carry whatever
 	// they carried in their content.
 	WidgetSecrets []BackupWidgetSecret `json:"widget_secrets,omitempty"`
+	// The services whose alerts are muted, by the id the item had. Omitted from
+	// older backups, whose services all come back with their alerts on.
+	Mutes []BackupMute `json:"mutes,omitempty"`
 	// Settings that are configuration the operator typed in and would have to
 	// type again: the Proxmox hosts with their tokens, the icons chosen for
 	// their machines, and how monitoring runs and where it sends alerts. Only the keys in backupSettingKeys travel — the session
@@ -272,6 +275,13 @@ type BackupUser struct {
 	WidgetMinWidth      *int    `json:"widget_min_width"`
 }
 
+// BackupMute is a service whose alerts are held back: until a moment (Unix
+// seconds), or until turned back on when it is 0.
+type BackupMute struct {
+	ItemID int   `json:"item_id"`
+	Until  int64 `json:"until"`
+}
+
 type BackupWidgetSecret struct {
 	ItemID int    `json:"item_id"`
 	Name   string `json:"name"`
@@ -414,6 +424,13 @@ func (h *SystemHandler) readBackup(ctx context.Context) (BackupData, error) {
 			return
 		}); err != nil {
 		return backup, fmt.Errorf("widget secrets: %w", err)
+	}
+	if backup.Mutes, err = queryAll(ctx, h.DB, `SELECT item_id, until FROM monitor_mutes ORDER BY item_id`,
+		func(rows *sql.Rows) (m BackupMute, err error) {
+			err = rows.Scan(&m.ItemID, &m.Until)
+			return
+		}); err != nil {
+		return backup, fmt.Errorf("muted services: %w", err)
 	}
 
 	// Stored icons. A backup without them restores a board whose icons only
@@ -1150,6 +1167,15 @@ func restoreItems(tx *sql.Tx, backup BackupData, ownerMap map[string]int, fallba
 		}
 		if _, err := tx.Exec(`INSERT OR REPLACE INTO widget_secrets (item_id, name, value, origin) VALUES (?, ?, ?, ?)`,
 			newID, sec.Name, sec.Value, sec.Origin); err != nil {
+			return &restoreError{http.StatusInternalServerError, "general.db_error"}
+		}
+	}
+	for _, m := range backup.Mutes {
+		newID, ok := oldToNewID[m.ItemID]
+		if !ok || m.Until < 0 {
+			continue
+		}
+		if _, err := tx.Exec(`INSERT OR REPLACE INTO monitor_mutes (item_id, until) VALUES (?, ?)`, newID, m.Until); err != nil {
 			return &restoreError{http.StatusInternalServerError, "general.db_error"}
 		}
 	}

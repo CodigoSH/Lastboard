@@ -176,3 +176,42 @@ func TestARestoredBackgroundThatCouldLeaveItsCSSValueIsDropped(t *testing.T) {
 		t.Errorf("the restored background kept %q", bg)
 	}
 }
+
+// A muted service came back from a restore with its alerts on.
+func TestAMutedServiceIsStillMutedAfterARestore(t *testing.T) {
+	server, db, cleanup := setupTestServer(t)
+	defer cleanup()
+	createUser(t, db, "boss", "correcthorse", "admin")
+	db.Exec(`INSERT INTO items (id, user_id, type, x, y, w, h, content) VALUES
+		(41, 1, 'bookmark', 1, 1, 1, 1, '{"label":"for good"}'),
+		(42, 1, 'bookmark', 2, 1, 1, 1, '{"label":"for a while"}'),
+		(43, 1, 'bookmark', 3, 1, 1, 1, '{"label":"not muted"}')`)
+	db.Exec(`INSERT INTO monitor_mutes (item_id, until) VALUES (41, 0), (42, 4000000000)`)
+	cookie := loginAndGetCookie(t, server, "boss", "correcthorse")
+	req := backupRequest(server.URL, "correcthorse", "")
+	req.AddCookie(cookie)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	db.Exec(`DELETE FROM items`)
+	restoreBytes(t, server.URL, cookie, "correcthorse", raw)
+
+	got := map[string]int64{}
+	rows, err := db.Query(`SELECT json_extract(i.content, '$.label'), m.until FROM monitor_mutes m JOIN items i ON i.id = m.item_id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var label string
+		var until int64
+		rows.Scan(&label, &until)
+		got[label] = until
+	}
+	if len(got) != 2 || got["for good"] != 0 || got["for a while"] != 4000000000 {
+		t.Errorf("muted after the restore: %v", got)
+	}
+}
