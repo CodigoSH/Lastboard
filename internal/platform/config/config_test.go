@@ -25,8 +25,17 @@ func TestCheckReportsSettingsThatWillNotBeUsed(t *testing.T) {
 		},
 		{
 			name: "the other ways people write yes",
-			set:  map[string]string{"TRUST_PROXY": "yes", "DEMO_ONLY": "1"},
+			set:  map[string]string{"TRUST_PROXY": "yes", "DEMO_ONLY": "maybe"},
 			want: []string{"TRUST_PROXY", "DEMO_ONLY"},
+		},
+		{
+			name: "the ways the demo can be asked for",
+			set:  map[string]string{"DEMO_ONLY": "1"},
+		},
+		{
+			name: "a user id that is not one",
+			set:  map[string]string{"PUID": "abc"},
+			want: []string{"PUID"},
 		},
 		{
 			name: "a port that is not one",
@@ -90,5 +99,27 @@ func TestCheckReportsSettingsThatWillNotBeUsed(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A demo asked for with a capital letter used to start an ordinary server, with
+// its first-run setup open to whoever arrived first.
+func TestTheDemoIsTheDemoHoweverYesIsWritten(t *testing.T) {
+	for value, want := range map[string]bool{
+		"true": true, "TRUE": true, "True": true, "1": true, "yes": true, " on ": true,
+		"": false, "false": false, "0": false, "no": false, "maybe": false,
+	} {
+		t.Setenv("DEMO_ONLY", value)
+		if got := DemoOnly(); got != want {
+			t.Errorf("DEMO_ONLY=%q is a demo: %v, want %v", value, got, want)
+		}
+	}
+}
+
+// The report has to say what really happens: the server stops, it does not go on.
+func TestAUserIDThatIsNotOneIsNotSaidToBeReplaced(t *testing.T) {
+	problems := Check(env(map[string]string{"PUID": "abc"}))
+	if len(problems) != 1 || !strings.Contains(problems[0].Effect, "not start") {
+		t.Fatalf("PUID=abc is reported as %v", problems)
 	}
 }

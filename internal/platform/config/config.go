@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 )
 
 // Problem is one setting that will not be used as written.
@@ -38,12 +39,15 @@ func Check(lookup func(string) (string, bool)) []Problem {
 		problems = append(problems, Problem{variable, value, reason, effect})
 	}
 
-	// Booleans are compared against the exact string "true" at their call
+	// TRUST_PROXY is compared against the exact string "true" at its call
 	// sites, so anything else means off — including "True", "yes" and "1",
 	// which is what someone writing them expected to mean on.
-	for _, variable := range []string{"TRUST_PROXY", "DEMO_ONLY"} {
-		if value, ok := lookup(variable); ok && value != "true" && value != "false" && value != "" {
-			report(variable, value, "is not \"true\" or \"false\"", "it will be treated as false")
+	if value, ok := lookup("TRUST_PROXY"); ok && value != "true" && value != "false" && value != "" {
+		report("TRUST_PROXY", value, "is not \"true\" or \"false\"", "it will be treated as false")
+	}
+	if value, ok := lookup("DEMO_ONLY"); ok {
+		if _, known := demoValue(value); !known {
+			report("DEMO_ONLY", value, "is not \"true\" or \"false\"", "it will be treated as false")
 		}
 	}
 
@@ -53,10 +57,15 @@ func Check(lookup func(string) (string, bool)) []Problem {
 		}
 	}
 
-	for _, variable := range []string{"TRUST_PROXY_HOPS", "MAX_ITEMS_PER_USER", "PUID", "PGID"} {
+	for variable, effect := range map[string]string{
+		"TRUST_PROXY_HOPS":   "the built-in default will be used",
+		"MAX_ITEMS_PER_USER": "the built-in default will be used",
+		"PUID":               "the server will not start as root with it",
+		"PGID":               "the server will not start as root with it",
+	} {
 		if value, ok := lookup(variable); ok && value != "" {
 			if n, err := strconv.Atoi(value); err != nil || n < 0 {
-				report(variable, value, "is not a whole number", "the built-in default will be used")
+				report(variable, value, "is not a whole number", effect)
 			}
 		}
 	}
@@ -70,6 +79,24 @@ func Check(lookup func(string) (string, bool)) []Problem {
 	problems = append(problems, proxyProblems...)
 
 	return problems
+}
+
+// DemoOnly says whether this server is only the demo. The usual ways of writing
+// yes count: a demo started as an ordinary server by a capital letter would have
+// its first-run setup open to whoever arrives first.
+func DemoOnly() bool {
+	on, _ := demoValue(os.Getenv("DEMO_ONLY"))
+	return on
+}
+
+func demoValue(value string) (on, known bool) {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "true", "1", "yes", "on":
+		return true, true
+	case "false", "0", "no", "off", "":
+		return false, true
+	}
+	return false, false
 }
 
 // CheckEnvironment checks the process's own environment.
