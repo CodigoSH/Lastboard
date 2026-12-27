@@ -260,3 +260,57 @@ func TestATestNotificationNeedsADeviceAndReportsWhatBecameOfIt(t *testing.T) {
 		t.Errorf("a refusing push service: %d %s", code, body)
 	}
 }
+
+// Opening the app puts back a device the server lost, and only that: one the
+// person removed stays removed, and a browser two accounts share stays with the
+// one that turned notifications on.
+func TestOnlyALostDevicePutsItselfBack(t *testing.T) {
+	server, db, _ := setupPushServer(t)
+	createUser(t, db.DB, "ana", "anapass123", "user")
+	createUser(t, db.DB, "luis", "luispass123", "user")
+	ana, luis := doLogin(t, server.URL, "ana", "anapass123"), doLogin(t, server.URL, "luis", "luispass123")
+	const endpoint = "https://fcm.googleapis.com/fcm/send/shared"
+	url := server.URL + "/api/push/subscriptions"
+	turnOn := subscriptionBody(t, endpoint, "Chrome")
+	resync := strings.TrimSuffix(turnOn, "}") + `,"resync":true}`
+	owner := func() string {
+		var name string
+		db.DB.QueryRow(`SELECT u.username FROM push_subscriptions p JOIN users u ON u.id = p.user_id WHERE p.endpoint = ?`, endpoint).Scan(&name)
+		return name
+	}
+	post := func(s *userSession, body string) {
+		t.Helper()
+		if code, answer := pushCall(t, s, "POST", url, body); code != http.StatusOK {
+			t.Fatalf("POST = %d %s", code, answer)
+		}
+	}
+
+	post(ana, turnOn)
+	post(luis, resync)
+	if got := owner(); got != "ana" {
+		t.Fatalf("luis opening the app on ana's browser left it with %q", got)
+	}
+	var id int
+	db.DB.QueryRow(`SELECT id FROM push_subscriptions`).Scan(&id)
+	if code, answer := pushCall(t, ana, "DELETE", fmt.Sprintf("%s/%d", url, id), ""); code != http.StatusOK {
+		t.Fatalf("removing the device = %d %s", code, answer)
+	}
+	post(ana, resync)
+	if got := owner(); got != "" {
+		t.Fatalf("a removed device came back, to %q", got)
+	}
+	db.DB.Exec(`INSERT INTO push_lost (ref, user_id, lost_at) SELECT ?, id, 1 FROM users WHERE username = 'ana'`, api.PushRef(endpoint))
+	post(luis, resync)
+	if got := owner(); got != "" {
+		t.Fatalf("a device ana lost went to %q", got)
+	}
+	post(ana, resync)
+	if got := owner(); got != "ana" {
+		t.Fatalf("a lost device did not come back: %q", got)
+	}
+	var left int
+	db.DB.QueryRow(`SELECT COUNT(*) FROM push_lost`).Scan(&left)
+	if left != 0 {
+		t.Error("a device that came back is still noted as lost, so removing it would not last")
+	}
+}

@@ -121,6 +121,8 @@ type subscribeRequest struct {
 		Auth   string `json:"auth"`
 	} `json:"keys"`
 	Label string `json:"label"`
+	// Resync is a browser putting itself back on opening the app, and not a person turning it on.
+	Resync bool `json:"resync"`
 }
 
 // Subscribe stores the subscription a browser made, for the caller. Subscribing the same browser
@@ -148,6 +150,22 @@ func (h *PushHandler) Subscribe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback()
+	// Only what was lost on this side comes back by itself, and only to the account that had it: a
+	// device somebody removed stays removed, and a shared browser does not change hands.
+	ref := PushRef(req.Endpoint)
+	if req.Resync {
+		var one int
+		err := tx.QueryRowContext(r.Context(), `SELECT 1 FROM push_lost WHERE ref = ? AND user_id = ?
+			AND NOT EXISTS (SELECT 1 FROM push_subscriptions WHERE endpoint = ?)`, ref, uid, req.Endpoint).Scan(&one)
+		if errors.Is(err, sql.ErrNoRows) {
+			writeJSON(w, map[string]any{"ok": false})
+			return
+		}
+		if err != nil {
+			http.Error(w, "general.db_error", http.StatusInternalServerError)
+			return
+		}
+	}
 	// A device of this account subscribing again is not a new device: only a new one counts toward the cap.
 	var existing int
 	_ = tx.QueryRowContext(r.Context(), `SELECT COUNT(*) FROM push_subscriptions WHERE endpoint = ? AND user_id = ?`, req.Endpoint, uid).Scan(&existing)
@@ -169,6 +187,10 @@ func (h *PushHandler) Subscribe(w http.ResponseWriter, r *http.Request) {
 		ON CONFLICT (endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh,
 			auth = excluded.auth, label = excluded.label`,
 		uid, req.Endpoint, req.Keys.P256dh, req.Keys.Auth, pushLabel(req.Label), time.Now().Unix()); err != nil {
+		http.Error(w, "general.db_error", http.StatusInternalServerError)
+		return
+	}
+	if _, err := tx.Exec(`DELETE FROM push_lost WHERE ref = ?`, ref); err != nil {
 		http.Error(w, "general.db_error", http.StatusInternalServerError)
 		return
 	}

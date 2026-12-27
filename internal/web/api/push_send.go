@@ -322,7 +322,7 @@ func (s *PushSender) sendOne(ctx context.Context, sub pushSubscription, payload 
 		_, _ = s.DB.ExecContext(ctx, `UPDATE push_subscriptions SET last_ok_at = ? WHERE id = ?`, s.now().Unix(), sub.ID)
 		return pushSent
 	case resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone:
-		if _, err := s.DB.ExecContext(ctx, `DELETE FROM push_subscriptions WHERE id = ?`, sub.ID); err != nil {
+		if err := s.forgetGone(ctx, sub.ID, sub.Endpoint); err != nil {
 			slog.Warn("push: could not forget a subscription that is gone", "subscription", sub.ID, "error", err)
 		}
 		return pushGone
@@ -330,4 +330,29 @@ func (s *PushSender) sendOne(ctx context.Context, sub pushSubscription, payload 
 		slog.Warn("push: a push service refused a message", "subscription", sub.ID, "status", fmt.Sprint(resp.StatusCode))
 		return pushFailed
 	}
+}
+
+// pushLostFor is how long a browser may stay unopened and still put itself back.
+const pushLostFor = 90 * 24 * time.Hour
+
+// forgetGone drops a subscription its push service no longer knows, and notes whose it was so that
+// the browser can put itself back when it is opened.
+func (s *PushSender) forgetGone(ctx context.Context, id int, endpoint string) error {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	now := s.now()
+	if _, err := tx.ExecContext(ctx, `DELETE FROM push_lost WHERE lost_at < ?`, now.Add(-pushLostFor).Unix()); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT OR REPLACE INTO push_lost (ref, user_id, lost_at)
+		SELECT ?, user_id, ? FROM push_subscriptions WHERE id = ?`, PushRef(endpoint), now.Unix(), id); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM push_subscriptions WHERE id = ?`, id); err != nil {
+		return err
+	}
+	return tx.Commit()
 }

@@ -9,14 +9,16 @@ const KEY_B64URL = 'BAECAw'; // the same four bytes, base64url without padding
 
 let stand: StandIns;
 let resyncPush: (label: string) => Promise<void>;
+let leavePush: () => Promise<void>;
 let calls: { method: string; url: string }[];
-let listed: { ref: string }[];
+let listed: { ref: string; id?: number }[];
 const saved = new Map<string, PropertyDescriptor | undefined>();
 
 function own(key: number[]) {
     return {
         endpoint: ENDPOINT,
         options: { applicationServerKey: new Uint8Array(key).buffer },
+        unsubscribe: async () => { calls.push({ method: 'UNSUBSCRIBE', url: '' }); return true; },
         toJSON: () => ({ endpoint: ENDPOINT, keys: { p256dh: 'p', auth: 'a' } }),
     };
 }
@@ -39,7 +41,7 @@ beforeAll(async () => {
     const g = globalThis as any;
     for (const name of ['PushManager', 'Notification']) saved.set(name, Object.getOwnPropertyDescriptor(g, name));
     stand = install();
-    ({ resyncPush } = await import('./pushClient'));
+    ({ resyncPush, leavePush } = await import('./pushClient'));
     await stand.settle();
 });
 
@@ -97,5 +99,26 @@ describe('putting a browser back on the server list when the app opens', () => {
             await resyncPush('x');
             expect(calls).toEqual([]);
         }
+    });
+});
+
+describe('signing out', () => {
+    test('ends the notifications of this browser, on the server and here', async () => {
+        listed = [{ ref: 'other', id: 3 }, { ref: await deviceRef(ENDPOINT), id: 9 }];
+        answer();
+        browser({ permission: 'granted', subscription: own(KEY_BYTES) });
+        await leavePush();
+        expect(calls.slice(1)).toEqual([{ method: 'DELETE', url: '/api/push/subscriptions/9' }, { method: 'UNSUBSCRIBE', url: '' }]);
+    });
+    test('leaves the subscription of another account that shares the browser, and asks nothing where there is none', async () => {
+        listed = [{ ref: 'other', id: 3 }];
+        answer();
+        browser({ permission: 'granted', subscription: own(KEY_BYTES) });
+        await leavePush();
+        expect(calls.some(c => c.method !== 'GET')).toBe(false);
+        answer();
+        browser({ permission: 'granted', subscription: null });
+        await leavePush();
+        expect(calls).toEqual([]);
     });
 });

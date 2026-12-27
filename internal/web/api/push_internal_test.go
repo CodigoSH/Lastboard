@@ -288,6 +288,12 @@ func TestADeviceThePushServiceSaysIsGoneIsForgottenAndOneItRefusedIsKept(t *test
 		if err != nil {
 			t.Fatal(err)
 		}
+		// Noted as lost, so that the browser may put itself back; one that was kept is not.
+		var lost int
+		s.DB.QueryRow(`SELECT COUNT(*) FROM push_lost WHERE ref = ? AND user_id = ?`, PushRef(f.URL+"/x"), owner).Scan(&lost)
+		if lost != tc.removed {
+			t.Errorf("status %d: %d noted as lost, want %d", tc.status, lost, tc.removed)
+		}
 		if res.Sent != 0 || res.Removed != tc.removed || res.Failed != tc.failed || countSubscriptions(t, s) != tc.kept {
 			t.Errorf("status %d: %+v, %d kept; want removed %d failed %d kept %d", tc.status, res, countSubscriptions(t, s), tc.removed, tc.failed, tc.kept)
 		}

@@ -99,7 +99,8 @@ export async function enablePush(label: string): Promise<void> {
  *
  * A subscription can be lost on the server's side (the push service answered 410 once and the row was
  * forgotten) while the browser still holds it and the permission is still given. Nothing would tell the
- * person: alerts would simply stop arriving here. Called when the app opens, only for a browser that
+ * person: alerts would simply stop arriving here. The server takes back only what it lost itself: a
+ * device somebody removed, or one of another account that shares this browser, stays as it is. Called when the app opens, only for a browser that
  * already took part: no worker is registered and no permission is asked for. The normal case is one
  * request, the list.
  */
@@ -120,7 +121,16 @@ export async function resyncPush(label: string): Promise<void> {
         endpoint: json.endpoint,
         keys: { p256dh: json.keys?.p256dh, auth: json.keys?.auth },
         label,
+        resync: true,
     });
+}
+
+/** Turns notifications off for this browser when its account signs out, if they are on: the next person here must not get them. */
+export async function leavePush(): Promise<void> {
+    if (!await ownSubscription()) return;
+    const { thisDevice } = await loadPush();
+    // Another account's subscription, on a browser they share, is not this one's to end.
+    if (thisDevice !== null) await disablePush(thisDevice);
 }
 
 /** Turns notifications off for this browser: the server forgets it and the browser lets go of the subscription. */
