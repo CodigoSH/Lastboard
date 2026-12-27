@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { install, type StandIns } from '../testing/standIns';
 
 let browser: StandIns;
@@ -7,6 +7,12 @@ const gone: unknown[] = [];
 const real = { dispatch: globalThis.dispatchEvent };
 const OWN = { id: 1, name: 'Mine', is_default: true }, THEIRS = { id: 5, name: 'Family', shared_by: 'Marta' };
 let shared = true;
+
+// The store is one for the whole run: it is found and left as if nobody had used it, whatever ran before.
+const clean = () => {
+    store.setUserId(0);
+    Object.assign((store as unknown as { state: object }).state, { items: [], dashboards: [], currentDashboardId: null, loading: true, isOffline: false, isEditing: false });
+};
 
 beforeAll(async () => {
     browser = install();
@@ -19,19 +25,28 @@ beforeAll(async () => {
         return json({});
     });
     ({ dashboardStore: store } = await import('./dashboardStore'));
+    clean();
+    await browser.settle();
+});
+// Each test opens the shared board itself: the order they run in is not fixed.
+beforeEach(async () => {
+    clean();
+    shared = true;
+    gone.length = 0;
+    browser.memory.clear();
     store.setUserId(9);
     await store.fetchDashboards();
-    await browser.settle();
+    await store.switchDashboard(5);
 });
 afterAll(async () => {
     await browser.updateCheckDone();
+    clean();
     globalThis.dispatchEvent = real.dispatch;
     browser.restore();
 });
 
 describe('a board somebody else shared', () => {
-    test('is only looked at, and is not one of the account', async () => {
-        await store.switchDashboard(5);
+    test('is only looked at, and is not one of the account', () => {
         expect(store.sharedBoard?.shared_by).toBe('Marta');
         expect(store.readOnly).toBe(true);
         expect(store.ownDashboards.map(d => d.id)).toEqual([1]);
