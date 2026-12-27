@@ -1,6 +1,10 @@
 #!/bin/bash
 set -e
 
+# Everything is inside a function called on the last line: bash runs this as it
+# arrives, and a download cut short would otherwise leave the work half done.
+main() {
+
 # ==========================================
 # 💎 Lastboard Installer
 # Elegant. Fast. Private.
@@ -119,14 +123,8 @@ function success_msg() {
     echo -e "${GREEN}  ✓ ${NC}$1"
 }
 
-# Fetch latest version for banner (Fail gracefully)
-LATEST_VERSION=$(curl -s "https://git.codigosh.com/api/v1/repos/CodigoSH/Lastboard/releases?limit=1" | sed -n 's/.*"tag_name":"\([^"]*\)".*/\1/p')
-if [ -z "$LATEST_VERSION" ]; then
-    LATEST_VERSION="latest"
-fi
-
-# Banner
-clear
+# Banner. A job with no terminal has nothing to clear.
+clear 2>/dev/null || true
 echo -e "${BLUE}"
 echo "  _               _   _                         _ "
 echo " | |             | | | |                       | |"
@@ -184,14 +182,49 @@ rename_legacy_database() {
     fi
 }
 
+# Which of the version tags given, one a line, is the newest. A beta comes before
+# the version it leads to, which "~" tells sort and "-" does not.
+newest_version() {
+    tr -- '-' '~' | sort -V | tail -n 1 | tr '~' '-'
+}
+
+# Whatever listens on the port and is not Lastboard, one line each. Only what
+# listens: a program of this machine connected to that port of another one holds
+# nothing here.
+strangers_on_port() {
+    local PID HOLDER
+    command -v lsof >/dev/null 2>&1 || return 0
+    for PID in $(lsof -nP -iTCP:"$PORT" -sTCP:LISTEN -t 2>/dev/null); do
+        HOLDER=$(readlink -f "/proc/$PID/exe" 2>/dev/null || true)
+        case "${HOLDER% (deleted)}" in
+            "$INSTALL_DIR/$BINARY_NAME"|"$BIN_DIR/$BINARY_NAME") ;;
+            *) echo "    PID $PID  ${HOLDER:-unknown}" ;;
+        esac
+    done
+}
+
+# An installation that is meant to run and does not is started, with nothing else
+# to do: it is what whoever runs this again is after.
+start_if_stopped() {
+    if systemctl is-enabled --quiet lastboard 2>/dev/null && ! systemctl is-active --quiet lastboard; then
+        if systemctl start lastboard &>/dev/null; then
+            success_msg "It was stopped, and has been started."
+        else
+            echo -e "${RED}  It is stopped and does not start. See: journalctl -u lastboard${NC}"
+        fi
+    fi
+}
+
 # What is downloaded is checked and then run as root, so it is kept in a folder
 # only root can write to: in the one this was run from, whoever else writes there
 # could change it in between, and files with those names would be overwritten.
 # Beside the installation and not in /tmp, which some servers mount so that
 # nothing on it can be run. It goes when the script ends, however it ends.
+# So does a service this script stopped and did not get to start again.
+STOPPED=no
 enter_work_dir() {
     WORK_DIR=$(mktemp -d "$INSTALL_DIR.install-XXXXXX")
-    trap 'rm -rf -- "$WORK_DIR"' EXIT
+    trap 'rm -rf -- "$WORK_DIR"; [ "$STOPPED" != yes ] || systemctl start lastboard &>/dev/null || true' EXIT
     cd "$WORK_DIR"
 }
 
@@ -216,6 +249,7 @@ copy_database() {
         [ "$was_active" = yes ] && systemctl start lastboard &>/dev/null
         return 1
     fi
+    STOPPED=$was_active
     BACKUP="$db.backup-$(date +%Y%m%d-%H%M%S)"
     # A stop that was not clean leaves the last writes in the log beside the
     # database: without it the copy would be missing them, or be empty.
@@ -259,8 +293,12 @@ if [ -f "$SERVICE_FILE" ]; then
     fi
 fi
 
-# Ask for release channel preference
+# Ask for release channel preference. On an update the default is the one already
+# followed: a beta answered with Enter, or run with nobody to answer, used to be
+# replaced by the older stable.
 RELEASE_CHANNEL="stable"
+CHANNEL_CHOSEN=no
+case "$INSTALLED_VERSION" in *-*) RELEASE_CHANNEL="beta" ;; esac
 # Opened, not just looked for: /dev/tty can exist where there is no terminal.
 if (exec 3< /dev/tty) 2>/dev/null; then
     if [ "$IS_UPDATE" = false ]; then
@@ -271,11 +309,11 @@ if (exec 3< /dev/tty) 2>/dev/null; then
         fi
     fi
     
-    echo -n "  Release Channel (stable/beta) [stable]: "
+    echo -n "  Release Channel (stable/beta) [$RELEASE_CHANNEL]: "
     read -r INPUT_CHANNEL < /dev/tty
-    if [[ "$INPUT_CHANNEL" == "beta" ]]; then
-        RELEASE_CHANNEL="beta"
-    fi
+    case "$INPUT_CHANNEL" in
+        stable|beta) RELEASE_CHANNEL="$INPUT_CHANNEL"; CHANNEL_CHOSEN=yes ;;
+    esac
 
     # Proxies and tunnels both, by name: somebody behind Pangolin or a
     # Cloudflare Tunnel reads "reverse proxy", decides theirs is something else,
@@ -316,6 +354,19 @@ case $ARCH in
     *) echo -e "${RED}  Sorry, your architecture ($ARCH) is not supported yet.${NC}"; exit 1 ;;
 esac
 
+# The port has to be free for the service to start. Asked before anything is
+# touched, so that what is running goes on running. Whatever holds it is
+# reported, not killed: whoever runs this script knows what runs on their
+# machine and the script does not.
+FOREIGN=$(strangers_on_port)
+if [ -n "$FOREIGN" ]; then
+    echo -e "${RED}  Port $PORT is held by something that is not Lastboard:${NC}"
+    echo -e "${RED}$FOREIGN${NC}"
+    echo    "  Free that port, or choose another one, and run this again."
+    echo    "  Nothing has been changed."
+    exit 1
+fi
+
 status_msg "Preparing environment..."
 # Create User
 if ! id "lastboard" &>/dev/null; then
@@ -334,9 +385,10 @@ chmod 755 "$INSTALL_DIR"
 
 # Determine release tag based on user preference
 if [ "$RELEASE_CHANNEL" = "beta" ]; then
-    # Fetch latest beta from Proxy
+    # The newest of the last ones published, and not the last: a fix for the
+    # stable can come out after a beta of the next version.
     status_msg "Checking for latest beta version..."
-    RELEASE_TAG=$(curl -s "https://git.codigosh.com/api/v1/repos/CodigoSH/Lastboard/releases?limit=1" | sed -n 's/.*"tag_name":"\([^"]*\)".*/\1/p')
+    RELEASE_TAG=$(curl -s "https://git.codigosh.com/api/v1/repos/CodigoSH/Lastboard/releases?limit=20" | grep -o '"tag_name":"v[0-9][^"]*"' | cut -d'"' -f4 | newest_version)
 else
     # Fetch latest stable from Proxy
     status_msg "Checking for latest stable version..."
@@ -348,12 +400,22 @@ if [ -z "$RELEASE_TAG" ]; then
     exit 1
 fi
 
+# An older version is installed only for somebody who asked for that channel.
+if [ -n "$INSTALLED_VERSION" ] && [ "$INSTALLED_VERSION" != "$RELEASE_TAG" ] && [ "$CHANNEL_CHOSEN" != yes ] && [ "$REINSTALL" != yes ] \
+    && [ "$(printf '%s\n' "$INSTALLED_VERSION" "$RELEASE_TAG" | newest_version)" = "$INSTALLED_VERSION" ]; then
+    echo ""
+    success_msg "You have $INSTALLED_VERSION, newer than the latest $RELEASE_CHANNEL version ($RELEASE_TAG). Nothing to do."
+    start_if_stopped
+    exit 0
+fi
+
 # Nothing to do is an answer, not an error. Compared as text on purpose: the
 # only question is "is it the one I would install", and ordering a beta against
 # a stable is how somebody ends up never offered an update.
 if [ "$IS_UPDATE" = true ] && [ -n "$INSTALLED_VERSION" ] && [ "$INSTALLED_VERSION" = "$RELEASE_TAG" ] && [ "$REINSTALL" != yes ]; then
     echo ""
     success_msg "You already have the latest $RELEASE_CHANNEL version (${RELEASE_TAG}). Nothing to do."
+    start_if_stopped
     echo ""
     echo -e "  ${GRAY}To install it again, to repair it or to apply other answers, run:${NC}"
     echo -e "    ${CYAN}curl -fsSL https://git.codigosh.com/CodigoSH/Lastboard/raw/branch/main/install.sh | sudo bash -s -- --reinstall${NC}"
@@ -363,6 +425,8 @@ fi
 
 if [ -n "$INSTALLED_VERSION" ] && [ "$INSTALLED_VERSION" = "$RELEASE_TAG" ]; then
     status_msg "Reinstalling $RELEASE_TAG..."
+elif [ -n "$INSTALLED_VERSION" ] && [ "$(printf '%s\n' "$INSTALLED_VERSION" "$RELEASE_TAG" | newest_version)" = "$INSTALLED_VERSION" ]; then
+    status_msg "Going back from $INSTALLED_VERSION to $RELEASE_TAG..."
 elif [ -n "$INSTALLED_VERSION" ]; then
     status_msg "Updating $INSTALLED_VERSION → $RELEASE_TAG..."
 else
@@ -520,32 +584,10 @@ CPUQuota=200%
 WantedBy=multi-user.target
 EOF
 
-# The port has to be free for the service to start, and this used to kill -9
-# whatever held it. On a machine where 8080 is somebody else's service, that is
-# an outage caused by an installer. Lastboard's own process is fine — the
-# restart below replaces it — but anything else is reported, not killed: whoever
-# runs this script knows what runs on their machine and the script does not.
-if command -v lsof >/dev/null 2>&1 && lsof -i ":$PORT" -t >/dev/null 2>&1; then
-    FOREIGN=""
-    for PID in $(lsof -i ":$PORT" -t); do
-        HOLDER=$(readlink -f "/proc/$PID/exe" 2>/dev/null || true)
-        case "$HOLDER" in
-            "$INSTALL_DIR/$BINARY_NAME"|"$BIN_DIR/$BINARY_NAME") ;;
-            *) FOREIGN="$FOREIGN\n    PID $PID  ${HOLDER:-unknown}" ;;
-        esac
-    done
-    if [ -n "$FOREIGN" ]; then
-        echo -e "${RED}  Port $PORT is held by something that is not Lastboard:${NC}"
-        echo -e "${RED}$FOREIGN${NC}"
-        echo    "  Free that port, or set PORT to another one, and run this again."
-        echo    "  The files are installed; the service has not been started."
-        exit 1
-    fi
-fi
-
 systemctl daemon-reload &>/dev/null
 systemctl enable lastboard &>/dev/null
-systemctl restart lastboard &>/dev/null
+systemctl restart lastboard &>/dev/null || true # what follows says whether it runs
+STOPPED=no
 
 rename_legacy_database
 
@@ -566,3 +608,6 @@ else
     echo -e "${GRAY}  ---------------------------------------------------${NC}"
     exit 1
 fi
+}
+
+main "$@"

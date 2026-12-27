@@ -74,7 +74,12 @@ different:
 - **Newer release available** — it shows `Updating v1.9.2 → v1.9.3`, takes a copy of your
   database and replaces the binary.
 - **Already the latest** — it says so and stops, touching nothing: no download, no database
-  copy, no restart.
+  copy, no restart. If the service was stopped, it starts it.
+- **You follow the betas** — it stays on them: with a beta installed, *beta* is the answer it
+  takes when you press Enter or when there is nobody to ask. It goes back to an older stable
+  version only if you type `stable`.
+- **Another program has the port** — it names it and stops before touching anything, so what
+  was running goes on running.
 - **Install it anyway** — to repair a damaged binary, or to answer the reverse-proxy question
   differently, add `--reinstall`:
 
