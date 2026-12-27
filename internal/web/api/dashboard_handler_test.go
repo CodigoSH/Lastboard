@@ -872,3 +872,34 @@ func TestANewItemAnswersWithTheDateItWasMade(t *testing.T) {
 		t.Errorf("made at %v (%v), want now", got.CreatedAt, err)
 	}
 }
+
+// What kind of thing an item is comes back in every page that draws it.
+func TestAnItemIsOneOfTheKindsThereAre(t *testing.T) {
+	server, db, cleanup := setupDashServer(t)
+	defer cleanup()
+	createUser(t, db.DB, "ana", "correcthorse", "admin")
+	session := loginAndGetCookie(t, server, "ana", "correcthorse")
+	create := func(kind string) int {
+		body, _ := json.Marshal(map[string]any{"type": kind, "x": 1, "y": 1, "w": 1, "h": 1, "content": `{"label":"T"}`})
+		req, _ := http.NewRequest("POST", server.URL+"/api/dashboard/item", strings.NewReader(string(body)))
+		req.AddCookie(session)
+		req.AddCookie(&http.Cookie{Name: "csrf_token", Value: "test-csrf-token"})
+		req.Header.Set("X-CSRF-Token", "test-csrf-token")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	for _, kind := range []string{"", "container", `x" onclick="`} {
+		if code := create(kind); code != http.StatusBadRequest {
+			t.Errorf("%q answered %d, want 400", kind, code)
+		}
+	}
+	for _, kind := range []string{"bookmark", "section", "widget"} {
+		if code := create(kind); code >= 300 {
+			t.Errorf("%q answered %d", kind, code)
+		}
+	}
+}

@@ -165,6 +165,12 @@ func (h *DashboardHandler) CreateItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Validate Content
+	switch item.Type {
+	case "bookmark", "section", "group", "widget":
+	default:
+		http.Error(w, "general.invalid_input", http.StatusBadRequest)
+		return
+	}
 	if err := validateContent(item.Type, item.Content); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return

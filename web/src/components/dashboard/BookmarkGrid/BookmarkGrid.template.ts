@@ -170,7 +170,7 @@ function renderBookmarkCard(b: GridItem, data: any, isEditing: boolean, vPos: { 
         <div class="bookmark-grid__card${title ? ' has-title' : ''}${tileClass(look, isEditing)}${selected ? ' is-selected' : ''}"
             draggable="${isEditing && !isTouchDevice}"
             data-id="${b.id}"
-            data-type="${b.type}"
+            data-type="${esc(b.type)}"
             data-orig-x="${b.x}" data-orig-y="${b.y}"
             ${!isTouchDevice ? `style="--x: ${vPos.x}; --y: ${vPos.y}; --w: ${clampedW}; --h: ${finalH}; ${tileStyle(look, isEditing)}"` : ''}>
 
@@ -207,7 +207,7 @@ function renderBookmarkCard(b: GridItem, data: any, isEditing: boolean, vPos: { 
         <a ${hrefAttr} class="bookmark-grid__card ${labelPosClass}${look.side}${selected ? ' is-selected' : ''}"
            draggable="${isEditing && !isTouchDevice}"
            data-id="${b.id}"
-           data-type="${b.type}"
+           data-type="${esc(b.type)}"
            data-orig-x="${b.x}" data-orig-y="${b.y}"
            ${data.labelPos === 'off' && data.label ? `aria-label="${esc(data.label)}"` : ''}
            style="${vPosStyle} ${look.css}">

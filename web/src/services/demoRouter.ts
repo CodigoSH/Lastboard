@@ -240,6 +240,9 @@ export async function demoRequest<T>(url: string, options: RequestInit): Promise
         if (url === '/api/2fa/enable' || url === '/api/2fa/recovery-codes') return { recovery_codes: ['demo-aaaa-bbbb-cccc', 'demo-dddd-eeee-ffff'] } as any;
         if (url.startsWith('/api/2fa/') || url === '/api/login/2fa' || url === '/api/users/2fa/remove') return {} as T;
 
+        // Notifications of this browser (Demo: no device has them)
+        if (url === '/api/push/subscriptions' && method === 'GET') return [] as any;
+
         // Passkeys (Demo: cannot hold any; the POSTs change nothing)
         if (url === '/api/passkeys' && method === 'GET') return { available: false, passkeys: [] } as any;
         if (url.startsWith('/api/passkeys/') || url.startsWith('/api/login/passkey/')) return {} as T;
