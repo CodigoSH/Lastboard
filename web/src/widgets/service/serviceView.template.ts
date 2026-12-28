@@ -2,7 +2,7 @@ import { escapeHtml as e, safeUrl } from '../../services/escape';
 import { splitUnit } from '../../services/dockerWidget';
 import { byteParts } from '../shell/bytes';
 import { FALLBACK_ICON } from '../shell/rows';
-import { infraHtml, type InfraRow, type InfraValue } from '../shell/infraView';
+import { infraHtml, type InfraControl, type InfraRow, type InfraValue } from '../shell/infraView';
 import type { Action, Chart, Kind, KPI, List, Poster, Row, RowValue, Runs, Schema, Series, Status, Table, View } from './serviceTypes';
 import { figureHtml, fitted, H, said, segments, W, type Shape } from '../shell/figure';
 import { falling } from '../shell/limits';
@@ -51,7 +51,7 @@ export interface Frame {
     shows(option: string): boolean;
     now: number;
     /** An action under way, and since when. */
-    busy?: { action: string; since: number } | null;
+    busy?: { action: string; since: number; on?: string } | null;
     /** The menu that is open: an action's id, or MORE for the toggles. */
     open?: string | null;
     shape?: Shape;
@@ -513,6 +513,16 @@ export function rowText(v: RowValue, words: Words, now: number): string {
     return own(words.t(v.text, said ? { time: said } : undefined));
 }
 
+/** What a row offers to whoever may act: nobody else is shown it. */
+export function rowAction(r: Row, schema: Schema, frame: Pick<Frame, 'canAct'>): Action | undefined {
+    return r.act && frame.canAct ? (schema.actions ?? []).find(a => a.row && a.id === r.act!.id) : undefined;
+}
+
+function rowControl(r: Row, schema: Schema, frame: Frame, words: Words): InfraControl | undefined {
+    const a = rowAction(r, schema, frame);
+    return a && { id: a.id, on: r.act!.on, is: r.act!.is, label: words.t(a.label), icon: ICONS[a.icon || ''], off: !!frame.busy, busy: !!frame.busy && frame.busy.on === r.act!.on };
+}
+
 /** A reading made of rows, drawn as the machines of the Proxmox widget and the containers of Docker's are. */
 function rowsHtml(view: View, schema: Schema, frame: Frame, words: Words): string {
     const mini = tierOf(frame.w, frame.h) === 'mini';
@@ -520,7 +530,7 @@ function rowsHtml(view: View, schema: Schema, frame: Frame, words: Words): strin
         const values: InfraValue[] = (r.values ?? []).map(v => ({ text: rowText(v, words, frame.now), title: words.t(v.title), bad: v.bad }));
         const note = r.note && rowText(r.note, words, frame.now);
         return {
-            sel: '', face: pictureSrc(r.face), actions: [],
+            sel: '', face: pictureSrc(r.face), actions: [], control: rowControl(r, schema, frame, words),
             group: r.group && words.t(r.group), groupNote: r.group_note && rowText(r.group_note, words, frame.now),
             bar: typeof r.progress === 'number' ? { pct: r.progress, title: inOne(Math.round(r.progress), 'percent', words, frame.now), along: true } : undefined,
             name: r.label ? words.t(r.label, { name: r.name ?? '' }) : r.name ?? '', before: r.before, after: r.after,
@@ -646,6 +656,7 @@ export function stateHtml(s: StateWords): string {
 export function reasonKey(error: string | undefined): string {
     switch (error) {
         case 'refused': return 'widget.service.reason_refused';
+        case 'no_change': return 'widget.service.reason_no_change';
         case 'read_only': return 'widget.service.reason_read_only';
         case 'auth_rejected': case 'auth_required': case 'secret_again': return 'widget.service.reason_auth';
         case 'local_network': return 'widget.service.reason_local';

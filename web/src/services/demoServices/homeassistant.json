@@ -200,6 +200,16 @@
     ]
    },
    {
+    "key": "controls",
+    "label": "widget.service.homeassistant.controls",
+    "group": "widget.service.homeassistant.group_controls",
+    "default": false,
+    "views": [
+     "entities",
+     "rooms"
+    ]
+   },
+   {
     "key": "room",
     "label": "widget.service.homeassistant.room",
     "group": "widget.service.pbs.group_rows",
@@ -259,7 +269,37 @@
     ]
    }
   ],
-  "actions": null,
+  "actions": [
+   {
+    "id": "light",
+    "label": "widget.service.homeassistant.switch",
+    "toggle": true,
+    "row": true,
+    "option": "controls",
+    "busy": "widget.service.homeassistant.sending"
+   },
+   {
+    "id": "plug",
+    "label": "widget.service.homeassistant.switch",
+    "toggle": true,
+    "row": true,
+    "option": "controls",
+    "confirm": {
+     "title": "widget.service.homeassistant.plug_title",
+     "text": "widget.service.homeassistant.plug_text",
+     "button": "widget.service.homeassistant.plug_button"
+    },
+    "busy": "widget.service.homeassistant.sending"
+   },
+   {
+    "id": "scene",
+    "label": "widget.service.homeassistant.launch",
+    "icon": "play",
+    "row": true,
+    "option": "controls",
+    "busy": "widget.service.homeassistant.sending"
+   }
+  ],
   "refresh": [
    10,
    30,
@@ -2319,21 +2359,159 @@
   "entities": {
    "kpis": [
     {
-     "key": "binary_sensor.bed_window",
-     "label": "Bedroom window",
+     "key": "light.living",
+     "label": "Living room light",
      "value": null,
-     "text": "widget.service.homeassistant.open_state",
+     "text": "widget.service.homeassistant.light_on",
      "mini": true
     },
     {
-     "key": "binary_sensor.front",
-     "label": "Front door",
-     "value": null,
-     "text": "widget.service.homeassistant.open_state",
+     "key": "sensor.living_t",
+     "label": "Living room temperature",
+     "value": 21.4,
+     "unit": "°C",
+     "decimals": 1,
      "mini": true
     }
    ],
    "rows": [
+    {
+     "name": "Movie night",
+     "after": "Living room",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": " "
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798376400000,
+       "kind": "since"
+      }
+     ],
+     "act": {
+      "id": "scene",
+      "on": "scene.movie"
+     }
+    },
+    {
+     "name": "Living room light",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798453080000,
+       "kind": "since"
+      }
+     ],
+     "act": {
+      "id": "light",
+      "on": "light.living",
+      "is": true
+     }
+    },
+    {
+     "name": "Living room temperature",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 21.4,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "after": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455060000,
+       "kind": "since"
+      }
+     ],
+     "act": {
+      "id": "light",
+      "on": "light.kitchen",
+      "is": true
+     }
+    },
+    {
+     "name": "Coffee maker",
+     "after": "Kitchen",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.off"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798416000000,
+       "kind": "since"
+      }
+     ],
+     "act": {
+      "id": "plug",
+      "on": "switch.coffee",
+      "is": false
+     }
+    },
+    {
+     "name": "Kitchen window",
+     "after": "Kitchen",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.closed"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798362000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Bedside lamp",
+     "after": "Bedroom",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_off"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798416000000,
+       "kind": "since"
+      }
+     ],
+     "act": {
+      "id": "light",
+      "on": "light.bed",
+      "is": false
+     }
+    },
     {
      "name": "Bedroom window",
      "after": "Bedroom",
@@ -2367,70 +2545,6 @@
      ]
     },
     {
-     "name": "Garden gate",
-     "after": "Outside",
-     "tone": "warn",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.unavailable"
-      },
-      {
-       "title": "widget.service.homeassistant.since",
-       "value": 1798434000000,
-       "kind": "since"
-      }
-     ]
-    },
-    {
-     "name": "Kitchen window",
-     "after": "Kitchen",
-     "tone": "off",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.closed"
-      },
-      {
-       "title": "widget.service.homeassistant.since",
-       "value": 1798362000000,
-       "kind": "since"
-      }
-     ]
-    },
-    {
-     "name": "Living room window",
-     "after": "Living room",
-     "tone": "off",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.closed"
-      },
-      {
-       "title": "widget.service.homeassistant.since",
-       "value": 1798437600000,
-       "kind": "since"
-      }
-     ]
-    },
-    {
-     "name": "Bedside lamp",
-     "after": "Bedroom",
-     "tone": "off",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.light_off"
-      },
-      {
-       "title": "widget.service.homeassistant.since",
-       "value": 1798416000000,
-       "kind": "since"
-      }
-     ]
-    },
-    {
      "name": "Hallway light",
      "after": "Hallway",
      "tone": "ok",
@@ -2444,117 +2558,17 @@
        "value": 1798452000000,
        "kind": "since"
       }
-     ]
-    },
-    {
-     "name": "Kitchen light",
-     "after": "Kitchen",
-     "tone": "ok",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.light_on"
-      },
-      {
-       "title": "widget.service.homeassistant.since",
-       "value": 1798455060000,
-       "kind": "since"
-      }
-     ]
-    },
-    {
-     "name": "Living room light",
-     "after": "Living room",
-     "tone": "ok",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.light_on"
-      },
-      {
-       "title": "widget.service.homeassistant.since",
-       "value": 1798453080000,
-       "kind": "since"
-      }
-     ]
-    },
-    {
-     "name": "Bedroom temperature",
-     "after": "Bedroom",
-     "tone": "ok",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "value": 19.8,
-       "unit": "°C",
-       "decimals": 1
-      },
-      {
-       "title": "widget.service.homeassistant.since",
-       "text": " "
-      }
-     ]
-    },
-    {
-     "name": "Garden temperature",
-     "after": "Outside",
-     "tone": "warn",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.unavailable"
-      },
-      {
-       "title": "widget.service.homeassistant.since",
-       "value": 1798434000000,
-       "kind": "since"
-      }
-     ]
-    },
-    {
-     "name": "Kitchen temperature",
-     "after": "Kitchen",
-     "tone": "ok",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "value": 22.6,
-       "unit": "°C",
-       "decimals": 1
-      },
-      {
-       "title": "widget.service.homeassistant.since",
-       "text": " "
-      }
-     ]
-    },
-    {
-     "name": "Living room temperature",
-     "after": "Living room",
-     "tone": "ok",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "value": 21.4,
-       "unit": "°C",
-       "decimals": 1
-      },
-      {
-       "title": "widget.service.homeassistant.since",
-       "text": " "
-      }
-     ]
+     ],
+     "act": {
+      "id": "light",
+      "on": "light.hall",
+      "is": true
+     }
     }
    ],
    "status": {
-    "tone": "warn",
-    "text": "",
-    "facts": [
-     {
-      "label": "widget.service.homeassistant.silent",
-      "value": 2
-     }
-    ]
+    "tone": "ok",
+    "text": "widget.service.homeassistant.all_answer"
    },
    "note": "v2026.12.3",
    "link": "http://192.168.1.8:8123"
@@ -2742,9 +2756,9 @@
   "rooms": {
    "kpis": [
     {
-     "key": "sensor.bed_t",
-     "label": "Bedroom",
-     "value": 19.8,
+     "key": "sensor.living_t",
+     "label": "Living room",
+     "value": 21.4,
      "unit": "°C",
      "decimals": 1,
      "mini": true
@@ -2760,85 +2774,7 @@
    ],
    "rows": [
     {
-     "name": "Bedroom window",
-     "group": "Bedroom",
-     "group_note": {
-      "title": "widget.service.homeassistant.state",
-      "value": 19.8,
-      "unit": "°C",
-      "decimals": 1
-     },
-     "tone": "ok",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.open_state"
-      }
-     ]
-    },
-    {
-     "name": "Bedside lamp",
-     "group": "Bedroom",
-     "tone": "off",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.light_off"
-      }
-     ]
-    },
-    {
-     "name": "Front door",
-     "group": "Hallway",
-     "tone": "ok",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.open_state"
-      }
-     ]
-    },
-    {
-     "name": "Hallway light",
-     "group": "Hallway",
-     "tone": "ok",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.light_on"
-      }
-     ]
-    },
-    {
-     "name": "Kitchen window",
-     "group": "Kitchen",
-     "group_note": {
-      "title": "widget.service.homeassistant.state",
-      "value": 22.6,
-      "unit": "°C",
-      "decimals": 1
-     },
-     "tone": "off",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.closed"
-      }
-     ]
-    },
-    {
-     "name": "Kitchen light",
-     "group": "Kitchen",
-     "tone": "ok",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.light_on"
-      }
-     ]
-    },
-    {
-     "name": "Living room window",
+     "name": "Movie night",
      "group": "Living room",
      "group_note": {
       "title": "widget.service.homeassistant.state",
@@ -2849,10 +2785,15 @@
      "tone": "off",
      "values": [
       {
-       "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.closed"
+       "title": "widget.service.homeassistant.since",
+       "value": 1798376400000,
+       "kind": "since"
       }
-     ]
+     ],
+     "act": {
+      "id": "scene",
+      "on": "scene.movie"
+     }
     },
     {
      "name": "Living room light",
@@ -2863,62 +2804,97 @@
        "title": "widget.service.homeassistant.state",
        "text": "widget.service.homeassistant.light_on"
       }
-     ]
-    },
-    {
-     "name": "Garden gate",
-     "group": "Outside",
-     "tone": "warn",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.unavailable"
-      }
-     ]
-    },
-    {
-     "name": "Garden temperature",
-     "group": "Outside",
-     "tone": "warn",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.unavailable"
-      }
-     ]
-    }
-   ],
-   "status": {
-    "tone": "warn",
-    "text": "",
-    "facts": [
-     {
-      "label": "widget.service.homeassistant.silent",
-      "value": 2
+     ],
+     "act": {
+      "id": "light",
+      "on": "light.living",
+      "is": true
      }
-    ]
-   },
-   "note": "v2026.12.3",
-   "link": "http://192.168.1.8:8123"
-  },
-  "rooms/plain": {
-   "kpis": [
-    {
-     "key": "binary_sensor.bed_window",
-     "label": "Bedroom window",
-     "value": null,
-     "text": "widget.service.homeassistant.open_state",
-     "mini": true
     },
     {
-     "key": "binary_sensor.front",
-     "label": "Front door",
-     "value": null,
-     "text": "widget.service.homeassistant.open_state",
-     "mini": true
-    }
-   ],
-   "rows": [
+     "name": "Living room temperature",
+     "group": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 21.4,
+       "unit": "°C",
+       "decimals": 1
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "group": "Kitchen",
+     "group_note": {
+      "title": "widget.service.homeassistant.state",
+      "value": 22.6,
+      "unit": "°C",
+      "decimals": 1
+     },
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      }
+     ],
+     "act": {
+      "id": "light",
+      "on": "light.kitchen",
+      "is": true
+     }
+    },
+    {
+     "name": "Coffee maker",
+     "group": "Kitchen",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.off"
+      }
+     ],
+     "act": {
+      "id": "plug",
+      "on": "switch.coffee",
+      "is": false
+     }
+    },
+    {
+     "name": "Kitchen window",
+     "group": "Kitchen",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.closed"
+      }
+     ]
+    },
+    {
+     "name": "Bedside lamp",
+     "group": "Bedroom",
+     "group_note": {
+      "title": "widget.service.homeassistant.state",
+      "value": 19.8,
+      "unit": "°C",
+      "decimals": 1
+     },
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_off"
+      }
+     ],
+     "act": {
+      "id": "light",
+      "on": "light.bed",
+      "is": false
+     }
+    },
     {
      "name": "Bedroom window",
      "group": "Bedroom",
@@ -2927,30 +2903,6 @@
       {
        "title": "widget.service.homeassistant.state",
        "text": "widget.service.homeassistant.open_state"
-      }
-     ]
-    },
-    {
-     "name": "Bedside lamp",
-     "group": "Bedroom",
-     "tone": "off",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.light_off"
-      }
-     ]
-    },
-    {
-     "name": "Bedroom temperature",
-     "group": "Bedroom",
-     "tone": "ok",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "value": 19.8,
-       "unit": "°C",
-       "decimals": 1
       }
      ]
     },
@@ -2974,51 +2926,49 @@
        "title": "widget.service.homeassistant.state",
        "text": "widget.service.homeassistant.light_on"
       }
-     ]
+     ],
+     "act": {
+      "id": "light",
+      "on": "light.hall",
+      "is": true
+     }
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.homeassistant.all_answer"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  },
+  "rooms/plain": {
+   "kpis": [
+    {
+     "key": "light.living",
+     "label": "Living room light",
+     "value": null,
+     "text": "widget.service.homeassistant.light_on",
+     "mini": true
     },
     {
-     "name": "Kitchen window",
-     "group": "Kitchen",
-     "tone": "off",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.closed"
-      }
-     ]
-    },
+     "key": "sensor.living_t",
+     "label": "Living room temperature",
+     "value": 21.4,
+     "unit": "°C",
+     "decimals": 1,
+     "mini": true
+    }
+   ],
+   "rows": [
     {
-     "name": "Kitchen light",
-     "group": "Kitchen",
-     "tone": "ok",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.light_on"
-      }
-     ]
-    },
-    {
-     "name": "Kitchen temperature",
-     "group": "Kitchen",
-     "tone": "ok",
-     "values": [
-      {
-       "title": "widget.service.homeassistant.state",
-       "value": 22.6,
-       "unit": "°C",
-       "decimals": 1
-      }
-     ]
-    },
-    {
-     "name": "Living room window",
+     "name": "Movie night",
      "group": "Living room",
      "tone": "off",
      "values": [
       {
-       "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.closed"
+       "title": "widget.service.homeassistant.since",
+       "value": 1798376400000,
+       "kind": "since"
       }
      ]
     },
@@ -3047,37 +2997,86 @@
      ]
     },
     {
-     "name": "Garden gate",
-     "group": "Outside",
-     "tone": "warn",
+     "name": "Kitchen light",
+     "group": "Kitchen",
+     "tone": "ok",
      "values": [
       {
        "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.unavailable"
+       "text": "widget.service.homeassistant.light_on"
       }
      ]
     },
     {
-     "name": "Garden temperature",
-     "group": "Outside",
-     "tone": "warn",
+     "name": "Coffee maker",
+     "group": "Kitchen",
+     "tone": "off",
      "values": [
       {
        "title": "widget.service.homeassistant.state",
-       "text": "widget.service.homeassistant.unavailable"
+       "text": "widget.service.homeassistant.off"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen window",
+     "group": "Kitchen",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.closed"
+      }
+     ]
+    },
+    {
+     "name": "Bedside lamp",
+     "group": "Bedroom",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_off"
+      }
+     ]
+    },
+    {
+     "name": "Bedroom window",
+     "group": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "group": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "group": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
       }
      ]
     }
    ],
    "status": {
-    "tone": "warn",
-    "text": "",
-    "facts": [
-     {
-      "label": "widget.service.homeassistant.silent",
-      "value": 2
-     }
-    ]
+    "tone": "ok",
+    "text": "widget.service.homeassistant.all_answer"
    },
    "note": "v2026.12.3",
    "link": "http://192.168.1.8:8123"

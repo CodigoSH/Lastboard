@@ -26,6 +26,7 @@ type room struct {
 type entry struct {
 	ID       string `json:"ei"`
 	Room     string `json:"ai"`
+	Platform string `json:"pl"` // the integration it is of
 	Device   string `json:"di"`
 	Category *int   `json:"ec"` // its settings and its diagnostics
 	Hidden   bool   `json:"hb"`
@@ -45,6 +46,8 @@ type house struct {
 	rooms   []room
 	entries map[string]entry
 	devices map[string]device
+	// The devices with something that opens, closes or locks.
+	guarded map[string]bool
 }
 
 func (cn conn) readHouse(ctx context.Context) (house, error) {
@@ -53,7 +56,7 @@ func (cn conn) readHouse(ctx context.Context) (house, error) {
 	if err != nil {
 		return house{}, err
 	}
-	h := house{known: true, entries: map[string]entry{}, devices: map[string]device{}}
+	h := house{known: true, entries: map[string]entry{}, devices: map[string]device{}, guarded: map[string]bool{}}
 	var entities struct{ Entities []entry }
 	var devices []device
 	for i, into := range []any{&h.rooms, &entities, &devices} {
@@ -63,6 +66,9 @@ func (cn conn) readHouse(ctx context.Context) (house, error) {
 	}
 	for _, e := range entities.Entities {
 		h.entries[e.ID] = e
+		if d, _, _ := strings.Cut(e.ID, "."); e.Device != "" && slices.Contains(guards, d) {
+			h.guarded[e.Device] = true
+		}
 	}
 	for _, d := range devices {
 		h.devices[d.ID] = d
@@ -334,6 +340,16 @@ func (t *thing) says() (services.RowValue, string) {
 		v.Text, v.Bad = k(key), tone == bad
 		return v, tone
 	}
+	if t.is("scene") && !t.silent() {
+		// What it says is when it was last launched, and nothing when it never was.
+		v.Title = k("since")
+		if at, err := time.Parse(time.RFC3339, t.State); err == nil {
+			v.Value, v.Kind = ms(at), services.KindSince
+		} else {
+			v.Text = " "
+		}
+		return v, off
+	}
 	if t.unsaid() {
 		w := words[t.State]
 		return word(w.key, w.tone)
@@ -413,11 +429,17 @@ func ms(t time.Time) *float64 { return services.Num(float64(t.UnixMilli())) }
 // row is a thing as a list says it.
 func (r *reading) row(t *thing) services.Row {
 	v, tone := t.says()
-	out := services.Row{Name: t.name, Tone: tone, Values: []services.RowValue{v}}
+	out := services.Row{Name: t.name, Tone: tone, Act: r.offers(t), Values: []services.RowValue{v}}
 	if r.shows("room") {
 		out.After = t.room.Name
 	}
-	if r.shows("since") {
+	if t.is("scene") && !t.silent() {
+		// Since when is all it says, and it goes where the others say theirs.
+		out.Values = []services.RowValue{{Title: k("state"), Text: " "}}
+		if r.shows("since") {
+			out.Values = append(out.Values, v)
+		}
+	} else if r.shows("since") {
 		since := services.RowValue{Title: k("since"), Text: " "}
 		// How long a figure has been what it is says nothing: it is always just now.
 		if at, ok := t.at(); ok && v.Value == nil {
@@ -437,7 +459,7 @@ var unseen = []string{"button", "input_button", "scene", "event", "tts", "stt", 
 const maxChoices = 5000
 
 func (r *reading) choices() []services.Choice {
-	order := []string{"light", "switch", "binary_sensor", "cover", "climate", "lock", "alarm_control_panel", "person", "sensor"}
+	order := []string{"light", "switch", "scene", "binary_sensor", "cover", "climate", "lock", "alarm_control_panel", "person", "sensor"}
 	rank := func(t *thing) int {
 		n := slices.Index(order, t.domain())
 		if n < 0 {
@@ -449,13 +471,16 @@ func (r *reading) choices() []services.Choice {
 		return n
 	}
 	list := slices.Clone(r.things)
-	list = slices.DeleteFunc(list, func(t *thing) bool { return slices.Contains(unseen, t.domain()) })
+	list = slices.DeleteFunc(list, func(t *thing) bool { return slices.Contains(unseen, t.domain()) && r.control(t) == "" })
 	slices.SortStableFunc(list, func(a, b *thing) int {
 		return cmp.Or(rank(a)-rank(b), strings.Compare(strings.ToLower(a.name), strings.ToLower(b.name)))
 	})
 	out := []services.Choice{}
 	for _, t := range list[:min(len(list), maxChoices)] {
 		v, _ := t.says()
+		if t.is("scene") {
+			v = services.RowValue{Text: k("scene")}
+		}
 		out = append(out, services.Choice{Value: t.ID, Label: t.name, Note: t.room.Name, Says: &v})
 	}
 	return out

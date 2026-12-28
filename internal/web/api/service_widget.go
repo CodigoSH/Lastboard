@@ -84,7 +84,7 @@ func writeServiceReply(w http.ResponseWriter, out serviceReply) {
 func failure(err error) string {
 	for _, known := range []error{
 		services.ErrUnreachable, services.ErrStarting, services.ErrAuthRequired, services.ErrAuthRejected,
-		services.ErrUnsupported, services.ErrBadURL, services.ErrRefused, services.ErrReadOnly,
+		services.ErrUnsupported, services.ErrBadURL, services.ErrRefused, services.ErrReadOnly, services.ErrNoChange,
 		services.ErrLocalNetwork,
 	} {
 		if errors.Is(err, known) {
@@ -289,7 +289,8 @@ func (h *ServiceWidgetHandler) Choices(w http.ResponseWriter, r *http.Request) {
 }
 
 // POST /api/widget/{id}/service/action — {"action": "pause", "value": "3600000"}.
-// Only an action the service declares, with one of its choices, is done; the
+// One done to the thing of a row says which in "on". Only an action the service
+// declares, with one of its choices, is done; the
 // route itself needs the account's permission to control services.
 func (h *ServiceWidgetHandler) Action(w http.ResponseWriter, r *http.Request) {
 	id, ok := widgetID(r)
@@ -300,6 +301,7 @@ func (h *ServiceWidgetHandler) Action(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 4*1024)
 	var in struct {
 		Action string `json:"action"`
+		On     string `json:"on"`
 		Value  string `json:"value"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
@@ -321,7 +323,7 @@ func (h *ServiceWidgetHandler) Action(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	action, declared := a.Schema().FindAction(in.Action)
-	if !declared || !action.Accepts(in.Value) {
+	if !declared || !action.Accepts(in.Value) || action.Row != (in.On != "") {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
 		return
 	}
@@ -346,7 +348,12 @@ func (h *ServiceWidgetHandler) Action(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer h.acting.finish(id)
-	if err := services.Act(r.Context(), a, cfg, action.ID, in.Value); err != nil {
+	if action.Row {
+		err = services.ActOn(r.Context(), a, cfg, action.ID, in.On, in.Value)
+	} else {
+		err = services.Act(r.Context(), a, cfg, action.ID, in.Value)
+	}
+	if err != nil {
 		writeServiceReply(w, serviceReply{Error: failure(err)})
 		return
 	}

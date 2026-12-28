@@ -28,6 +28,7 @@ func (echo) Schema() services.Schema {
 			{ID: "pause", Label: "x", Confirm: &services.Confirm{Title: "x", Text: "x", Button: "x"}, Choices: []services.Choice{{Value: "60000", Label: "x"}}},
 			{ID: "run", Label: "x", Option: "act_run"},
 			{ID: "filter", Label: "x", Toggle: true},
+			{ID: "lamp", Label: "x", Toggle: true, Row: true},
 		},
 	}
 }
@@ -52,7 +53,9 @@ func (echo) Read(ctx context.Context, c services.Config) (services.View, error) 
 	if json.Unmarshal(r.Body, &body) != nil {
 		return services.View{}, services.ErrUnsupported
 	}
-	return services.View{KPIs: []services.KPI{{Key: "hits", Label: "x", Value: services.Num(body.Hits)}}}, nil
+	is := true
+	return services.View{KPIs: []services.KPI{{Key: "hits", Label: "x", Value: services.Num(body.Hits)}},
+		Rows: []services.Row{{Name: "Lamp", Act: &services.RowAct{ID: "lamp", On: "lamp-1", Is: &is}}}}, nil
 }
 
 // Choices asks the same as Read and offers the number it answers.
@@ -66,8 +69,17 @@ func (e echo) Choices(ctx context.Context, c services.Config) (map[string][]serv
 }
 
 // Act sends POST /act {"action": …, "value": …}; a 410 is the service saying no.
-func (echo) Act(ctx context.Context, c services.Config, action, value string) error {
-	b, _ := json.Marshal(map[string]string{"action": action, "value": value})
+func (e echo) Act(ctx context.Context, c services.Config, action, value string) error {
+	return e.send(ctx, c, map[string]string{"action": action, "value": value})
+}
+
+// ActOn sends the same, with "on".
+func (e echo) ActOn(ctx context.Context, c services.Config, action, on, value string) error {
+	return e.send(ctx, c, map[string]string{"action": action, "on": on, "value": value})
+}
+
+func (echo) send(ctx context.Context, c services.Config, what map[string]string) error {
+	b, _ := json.Marshal(what)
 	r, err := services.Call(ctx, c.URL, services.Request{Method: http.MethodPost, Path: "/act", Body: b,
 		User: "echo", Password: c.Secrets["password"]})
 	if err != nil {

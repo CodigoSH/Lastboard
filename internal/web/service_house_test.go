@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/api"
+	"git.codigosh.com/CodigoSH/Lastboard/internal/web/services/servicetest"
 )
 
 // Who is at home and whether it is locked are not for the guests of a board,
@@ -178,5 +179,25 @@ func TestAGuestIsNotToldWhatIsVisited(t *testing.T) {
 				t.Errorf("%s: %q is for its owner, and for a guest who may: %s %s", view, name, owner, body)
 			}
 		}
+	}
+}
+
+// A guest has nothing to press, whatever a service offers in its rows; its owner
+// still has it after the guest looked.
+func TestAGuestHasNoButtonsInTheRows(t *testing.T) {
+	r := newSharedRig(t)
+	echo := newEchoServer(t)
+	content, _ := json.Marshal(map[string]any{"widgetId": "service", "service": servicetest.ID, "url": echo.URL})
+	r.exec(`UPDATE items SET content = ? WHERE id = ?`, string(content), itService)
+	r.share(r.anaID, true, map[int]bool{itService: true})
+	for range 2 {
+		if own := r.get(r.admin, fmt.Sprintf("/api/widget/%d/service", itService)); !strings.Contains(own, "lamp-1") {
+			t.Fatalf("its owner: %s", own)
+		}
+		code, body := r.widget(r.ana, itService, `{}`)
+		if code != 200 || !strings.Contains(body, "Lamp") {
+			t.Fatalf("a guest: %d %s", code, body)
+		}
+		without(t, body, "lamp-1", `"act"`)
 	}
 }

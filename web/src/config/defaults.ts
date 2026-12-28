@@ -146,7 +146,7 @@ fav(1, 12, 4, 'cloudflare', 'Cloudflare', 'https://dash.cloudflare.com');
 // The house those bookmarks live in, three ways: at a glance, room by room, and its temperatures since yesterday.
 const house = { widgetId: 'service', service: 'homeassistant', icon: 'home-assistant', url: 'http://192.168.1.8:8123', show: {} };
 widget(1, 1, 5, 4, 3, { ...house, title: 'Home', values: {} });
-widget(1, 5, 5, 4, 3, { ...house, title: 'Rooms', values: { view: 'rooms' } });
+widget(1, 5, 5, 4, 3, { ...house, title: 'Rooms', show: { controls: true }, values: { view: 'rooms', entities: JSON.stringify({ order: ['scene.movie', 'light.living', 'sensor.living_t', 'light.kitchen', 'switch.coffee', 'binary_sensor.kitchen_window', 'light.bed', 'binary_sensor.bed_window', 'binary_sensor.front', 'light.hall'] }) } });
 widget(1, 9, 5, 4, 3, { ...house, title: 'Temperatures', values: { view: 'chart' } });
 
 // ── Dashboard 2: Servers ─────────────────────────────────────────────────────

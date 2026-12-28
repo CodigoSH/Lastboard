@@ -2,13 +2,15 @@
 // glance, the entities somebody picked, by room, the past of its sensors, what
 // needs looking at and what is coming, each in a view of its own.
 //
-// Everything is read with a long-lived access token, and nothing is ever
-// changed. An ordinary person's token does: none of this is an administrator's.
+// Everything is read with a long-lived access token. An ordinary person's does:
+// none of this is an administrator's. Nothing is changed unless its owner asks
+// for controls, and then only what controls.go lets through.
 //
 //	GET /api/config                 its version, its time zone, whether it is up
 //	GET /api/states                 every entity the token's person may read
 //	GET /api/history/period/{from}  what some of them said since
 //	GET /api/calendars[/{id}]       the calendars, and what is in one
+//	POST /api/services/{light,switch,scene}/…  a light, a plug, a scene
 //	/api/websocket                  the rooms and what is in each, and the hourly
 //	                                averages: the rest of the API does not say them
 //
@@ -103,6 +105,7 @@ func (adapter) Schema() services.Schema {
 			opt("l_lights", k("lights"), labelRows, viewHome),
 			opt("l_locks", k("locks"), labelRows, viewHome),
 			opt("l_climate", k("climate"), labelRows, viewHome),
+			{Key: "controls", Label: k("controls"), Group: k("group_controls"), Default: false, Views: controlViews},
 			opt("room", k("room"), labelRows, viewHome, viewEntities),
 			opt("since", k("since"), labelRows, viewHome, viewEntities),
 			opt("room_temp", k("room_temp"), labelRows, viewRooms),
@@ -112,6 +115,7 @@ func (adapter) Schema() services.Schema {
 			opt("link", "widget.service.link", foot),
 			{Key: "guests", Label: k("guests"), Group: k("group_guests"), Default: false, Views: []string{viewHome, viewEntities, viewRooms, viewAlerts}},
 		},
+		Actions: controlActions(),
 		Refresh: []int{10, 30, 60, 300}, RefreshDefault: 30,
 	}
 }
@@ -144,9 +148,13 @@ func connect(c services.Config) (conn, error) {
 	return cn, nil
 }
 
+func (cn conn) call(ctx context.Context, q services.Request) (services.Reply, error) {
+	q.Max, q.Header = maxStates, http.Header{"Authorization": {"Bearer " + cn.token}}
+	return services.Call(ctx, cn.base, q)
+}
+
 func (cn conn) get(ctx context.Context, path string, q url.Values, into any) error {
-	a, err := services.Call(ctx, cn.base, services.Request{Path: path, Query: q, Max: maxStates,
-		Header: http.Header{"Authorization": {"Bearer " + cn.token}}})
+	a, err := cn.call(ctx, services.Request{Path: path, Query: q})
 	if err != nil {
 		return err
 	}
@@ -264,6 +272,7 @@ type reading struct {
 	house  house
 	things []*thing
 	byID   map[string]*thing
+	picks  map[string]bool // what its owner chose, once asked
 	view   services.View
 }
 
@@ -341,7 +350,7 @@ func (a adapter) Read(ctx context.Context, c services.Config) (services.View, er
 	return r.view, nil
 }
 
-// Act: there is nothing it does. It reads, and that is all it does.
+// Act: there is nothing it does to the whole house. See ActOn.
 func (adapter) Act(context.Context, services.Config, string, string) error {
 	return services.ErrUnsupported
 }

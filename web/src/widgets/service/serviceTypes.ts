@@ -53,6 +53,8 @@ export interface Action {
     menu?: string;
     duration?: boolean;
     toggle?: boolean;
+    /** Done to the thing of a row, from the row itself. */
+    row?: boolean;
     option?: string;
     confirm?: Confirm;
     busy?: string;
@@ -146,7 +148,10 @@ export interface Row {
     values?: RowValue[];
     /** Said in place of the values. */
     note?: RowValue;
+    act?: RowAct;
 }
+/** What a row offers to do to its thing: a switch, which its first value says in words, or a button. */
+export interface RowAct { id: string; on: string; is?: boolean }
 /** One thing shown by its picture; without one, by its title. */
 export interface Poster { title: string; image?: string; caption?: string; at?: number; link?: string;
     /** Said under the caption in place of `at`, or alone without a caption. */

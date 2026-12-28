@@ -7,7 +7,7 @@ import { eventBus, EVENTS } from '../../services/EventBus';
 import { actOnService, readService, serviceSchema, shortSpan, testService } from '../../services/serviceWidgets';
 import type { Action, Schema, ServiceContent, ServiceReply, View } from '../service/serviceTypes';
 import {
-    bodyHtml, FOOT, Frame, needsConfirm, MORE, pictureMissing, reasonKey, shaped, stateFor, stateHtml, visibleActions, Words,
+    bodyHtml, FOOT, Frame, needsConfirm, MORE, pictureMissing, reasonKey, rowAction, shaped, stateFor, stateHtml, visibleActions, Words,
 } from '../service/serviceView.template';
 import { INFRA_CSS } from '../shell/infraView';
 import { ROWS_CSS } from '../shell/rows';
@@ -65,7 +65,7 @@ class ServiceWidget extends HTMLElement {
     private _loading = true;
     private _open: string | null = null;
     private _unkeys?: () => void;
-    private _busy: { action: string; since: number } | null = null;
+    private _busy: { action: string; since: number; on?: string } | null = null;
     /** Where the pointer is over a chart, as a fraction of its width, so a new reading keeps the tip it had. */
     private _hover: { chart: string; fraction: number } | null = null;
     private _busyTimer: number | undefined;
@@ -358,7 +358,7 @@ class ServiceWidget extends HTMLElement {
             // A redraw replaces the buttons: the one that had the keyboard's focus gets it back.
             const had = this.shadowRoot!.activeElement as HTMLElement | null;
             const chart = focusedChart(this.shadowRoot!);
-            const focused = had?.dataset?.act !== undefined
+            const focused = had?.dataset?.on !== undefined ? `[data-on="${cssEscape(had.dataset.on)}"]` : had?.dataset?.act !== undefined
                 ? `[data-act="${cssEscape(had.dataset.act)}"]${had.dataset.value !== undefined ? `[data-value="${cssEscape(had.dataset.value)}"]` : ':not([data-value])'}`
                 : '';
             this._html = html;
@@ -404,6 +404,10 @@ class ServiceWidget extends HTMLElement {
         const target = (e.target as HTMLElement | null)?.closest?.('[data-act]') as HTMLElement | null;
         if (!target || !this._schema || this._busy || this._acting) return;
         const id = target.dataset.act || '';
+        if (target.dataset.on !== undefined) {
+            void this.run(id, target.dataset.value ?? '', target.dataset.on);
+            return;
+        }
         if (target.closest('.menu')) {
             this._open = null;
             this.draw();
@@ -434,26 +438,30 @@ class ServiceWidget extends HTMLElement {
     };
 
     /** The words an action is said with: whose it is, what was chosen, and when it comes back. */
-    private params(action: Action, value: string): Record<string, string> {
+    private params(action: Action, value: string, name: string): Record<string, string> {
         const choice = action.choices?.find(c => c.value === value);
-        const out: Record<string, string> = { name: this.name(), choice: choice ? i18n.t(choice.label) : '' };
+        const out: Record<string, string> = { name, choice: choice ? i18n.t(choice.label) : '' };
         const ms = Number(value);
         if (action.duration && ms > 0) out.until = WORDS.clock(Date.now() + ms);
         return out;
     }
 
-    private async run(id: string, value: string) {
+    /** Does an action, to the whole service or to the thing `on` of a row. */
+    private async run(id: string, value: string, on?: string) {
         const action = (this._schema?.actions ?? []).find(a => a.id === id);
         if (!action || !this._view || !this._schema) return;
         // Only what the reading offers now, as drawn: a stale click on a button that has gone does nothing.
-        const { buttons, toggles } = visibleActions(this._view, this._schema, this.frame());
-        if (![...buttons, ...toggles].some(a => a.id === id)) return;
+        const frame = this.frame();
+        const row = on === undefined ? undefined : this._view.rows?.find(r => r.act?.on === on && rowAction(r, this._schema!, frame)?.id === id);
+        const { buttons, toggles } = visibleActions(this._view, this._schema, frame);
+        if (on === undefined ? ![...buttons, ...toggles].some(a => a.id === id) : !row) return;
+        const name = row?.name || this.name();
         if (this._acting) return;
         this._acting = true;
         try {
             const confirm = action.confirm;
             if (confirm && needsConfirm(action, value)) {
-                const asked = this.params(action, value);
+                const asked = this.params(action, value, name);
                 const forever = action.duration && Number(value) === 0 && confirm.forever;
                 // The tile does nothing else until the dialog answers, yes or no.
                 const ok = await new Promise<boolean>(resolve => {
@@ -468,12 +476,12 @@ class ServiceWidget extends HTMLElement {
                 if (!ok) return;
             }
             this.stopBusyTimer();
-            this._busy = { action: id, since: Date.now() };
+            this._busy = { action: id, since: Date.now(), on };
             this._busyTimer = window.setInterval(() => this.draw(), 1000);
             this.draw();
             let reply: ServiceReply;
             try {
-                reply = await actOnService(this._itemId, id, value);
+                reply = await actOnService(this._itemId, id, value, on);
             } catch {
                 reply = { ok: false, error: 'unreachable' };
             }
@@ -481,9 +489,9 @@ class ServiceWidget extends HTMLElement {
             this._busy = null;
             if (reply.ok) {
                 // Said with the time it is now: "until" is counted from when it was done, not asked.
-                if (action.done) window.notifier?.show(WORDS.t(action.done, this.params(action, value)), 'success');
+                if (action.done) window.notifier?.show(WORDS.t(action.done, this.params(action, value, name)), 'success');
             } else {
-                window.notifier?.show(i18n.t('widget.service.action_failed', { name: this.name(), reason: i18n.t(reasonKey(reply.error)) }), 'error');
+                window.notifier?.show(i18n.t('widget.service.action_failed', { name, reason: i18n.t(reasonKey(reply.error)) }), 'error');
             }
         } finally {
             this._acting = false;

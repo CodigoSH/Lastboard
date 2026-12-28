@@ -96,6 +96,25 @@ describe('the demo trims a reading as the adapter does', () => {
 });
 
 describe('the demo widgets act for the visit', () => {
+    test('a light of the house is turned off, a scene launched, and the rest stays', async () => {
+        resetDemoServices();
+        const rooms = { service: 'homeassistant', url: 'x', show: { controls: true }, values: { view: 'rooms' } };
+        const row = (v: View, on: string) => v.rows!.find(r => r.act?.on === on)!;
+        const before = demoRead(70, rooms).view!;
+        expect(row(before, 'light.living').act!.is).toBe(true);
+        const now = Date.now();
+        const after = (await demoAct(70, rooms, 'light', 'off', undefined, 'light.living')).view!;
+        expect(row(after, 'light.living')).toMatchObject({ tone: 'off', act: { is: false }, values: [{ text: 'widget.service.homeassistant.light_off' }] });
+        expect(row(after, 'light.kitchen')).toEqual(row(before, 'light.kitchen'));
+        const plug = (await demoAct(70, rooms, 'plug', 'on', undefined, 'switch.coffee')).view!;
+        expect(row(plug, 'switch.coffee')).toMatchObject({ tone: 'ok', values: [{ text: 'widget.service.homeassistant.on' }] });
+        const film = (await demoAct(70, rooms, 'scene', '', undefined, 'scene.movie')).view!;
+        expect(row(film, 'scene.movie').values![0]!.value).toBeGreaterThanOrEqual(now);
+        // Another tile is another house, and one without controls has none.
+        expect(row(demoRead(71, rooms).view!, 'light.living').act!.is).toBe(true);
+        expect(demoRead(70, { ...rooms, show: {} }).view!.rows!.some(r => r.act)).toBe(false);
+    });
+
     beforeEach(resetDemoServices);
     const ag = { service: 'adguard', url: 'http://192.168.1.2:3000' };
     const ms = { service: 'myspeed', url: 'http://192.168.1.2:5216' };

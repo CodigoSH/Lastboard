@@ -54,6 +54,14 @@ type fake struct {
 	deaf     bool // it is behind something that lets no WebSocket through
 	status   int  // answered to everything, when set
 	asked    []string
+	// What it was told to do, and how it takes it (see controls_test.go).
+	did       []string
+	stuck     bool // it says yes, and nothing changes
+	breaks    bool
+	looksOnly bool   // the token's person may only look
+	slow      int    // looks at a thing before it has changed
+	late      int    // the ones left
+	next      func() // the change
 }
 
 func (f *fake) add(id, state string, ago time.Duration, attributes m) m {
@@ -199,6 +207,9 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.Header.Get("Authorization") != "Bearer "+token:
 		http.Error(w, "401: Unauthorized", http.StatusUnauthorized)
 		return
+	case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/api/services/"):
+		f.do(w, r)
+		return
 	case r.Method != http.MethodGet:
 		http.Error(w, "nothing is ever changed", http.StatusTeapot)
 		return
@@ -209,6 +220,11 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		say(m{"version": "2026.12.3", "state": f.state, "time_zone": "Europe/Madrid", "location_name": "Test house", "unit_system": m{"temperature": "°C", "length": "km"}})
 	case p == "/api/states":
 		say(f.states)
+	case strings.HasPrefix(p, "/api/states/"):
+		if f.late--; f.late == 0 {
+			f.next()
+		}
+		say(f.of(strings.TrimPrefix(p, "/api/states/")))
 	case p == "/api/calendars":
 		say(f.names)
 	case strings.HasPrefix(p, "/api/calendars/"):
@@ -784,7 +800,7 @@ func TestARefusedTokenIsNotTriedAgainAndAgain(t *testing.T) {
 
 func TestEveryTextIsTranslated(t *testing.T) {
 	keys := servicetest.Keys(adapter{}.Schema())
-	for _, file := range []string{"homeassistant.go", "house.go", "views.go", "past.go"} {
+	for _, file := range []string{"homeassistant.go", "controls.go", "house.go", "views.go", "past.go"} {
 		src, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)

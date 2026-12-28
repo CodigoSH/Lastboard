@@ -34,6 +34,14 @@ type Chooser interface {
 	Choices(ctx context.Context, c Config) (map[string][]Choice, error)
 }
 
+// RowActor is a service whose rows can be acted on one by one: a light, a list.
+type RowActor interface {
+	// ActOn does an action declared with Action.Row on the thing a row says in its
+	// Act.On. The action and its value are checked before; that this widget may act
+	// on that thing is for the service to check, as on is whatever the browser sent.
+	ActOn(ctx context.Context, c Config, action, on, value string) error
+}
+
 /* ---------------------------------------------------------------------------
  * What a service declares
  * ------------------------------------------------------------------------ */
@@ -167,6 +175,10 @@ type Action struct {
 	// Toggle: the choices are "on" and "off", drawn as a switch in the "⋯" menu,
 	// its state in View.Toggles.
 	Toggle bool `json:"toggle,omitempty"`
+	// Row: it is done to the thing of one row, and drawn at the end of the rows
+	// that offer it (Row.Act), not in the foot. The words of its question may use
+	// {name} for that thing.
+	Row bool `json:"row,omitempty"`
 	// Option: the "what to show" option that shows this button.
 	Option string `json:"option,omitempty"`
 	// Confirm: it takes something away (protection, a schedule), so the page
@@ -390,6 +402,17 @@ type Row struct {
 	Values   []RowValue `json:"values,omitempty"`
 	// Note is said in place of the values.
 	Note *RowValue `json:"note,omitempty"`
+	// Act is what can be done to it from its own row.
+	Act *RowAct `json:"act,omitempty"`
+}
+
+// RowAct is what a row offers to do to its thing: a switch, which its first value
+// says in words, or a button.
+type RowAct struct {
+	ID string `json:"id"` // of an Action declared with Row
+	On string `json:"on"` // the thing, as the service calls it
+	// Is: whether the switch is on; nil for a button.
+	Is *bool `json:"is,omitempty"`
 }
 
 // Poster is one thing shown by its picture: a film, an album.
@@ -517,6 +540,8 @@ var (
 	ErrRefused = errors.New("refused")
 	// The credential reads but may not change anything.
 	ErrReadOnly = errors.New("read_only")
+	// ErrNoChange: the service said yes, and the thing is still as it was.
+	ErrNoChange = errors.New("no_change")
 )
 
 /* ---------------------------------------------------------------------------

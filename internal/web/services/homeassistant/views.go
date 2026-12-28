@@ -158,7 +158,14 @@ func (r *reading) about() (list []*thing, chosen bool) {
 
 // tell has the first two said as figures, for a tile with no room for rows.
 func (r *reading) tell(list []*thing) {
-	for _, t := range list[:min(len(list), 2)] {
+	for _, t := range list {
+		if len(r.view.KPIs) == 2 {
+			return
+		}
+		// A scene says nothing of the house.
+		if t.is("scene") {
+			continue
+		}
 		v, _ := t.says()
 		f := services.KPI{Key: t.ID, Label: t.name, Value: v.Value, Unit: v.Unit, Decimals: v.Decimals, Kind: v.Kind, Mini: true}
 		if v.Value == nil {
@@ -169,13 +176,13 @@ func (r *reading) tell(list []*thing) {
 }
 
 func (r *reading) entitiesView() {
-	list, _ := r.about()
+	list, chosen := r.about()
 	r.tell(list)
 	r.view.Rows = []services.Row{}
 	for _, t := range list {
 		r.view.Rows = append(r.view.Rows, r.row(t))
 	}
-	r.foot(list)
+	r.controlsFoot(list, chosen)
 }
 
 /* ----------------------------------------------------------------- by room */
@@ -229,7 +236,7 @@ func (r *reading) roomsView() {
 				continue
 			}
 			v, tone := t.says()
-			r.view.Rows = append(r.view.Rows, services.Row{Name: t.name, Tone: tone, Group: cmp.Or(at.Name, k("no_room")), Values: []services.RowValue{v}})
+			r.view.Rows = append(r.view.Rows, services.Row{Name: t.name, Tone: tone, Act: r.offers(t), Group: cmp.Or(at.Name, k("no_room")), Values: []services.RowValue{v}})
 		}
 		if temp != nil {
 			v, _ := temp.says()
@@ -247,7 +254,7 @@ func (r *reading) roomsView() {
 		r.say(services.Status{Tone: warn, Text: k("no_rooms")})
 		return
 	}
-	r.foot(list)
+	r.controlsFoot(list, chosen)
 }
 
 /* ------------------------------------------------------------------ alerts */

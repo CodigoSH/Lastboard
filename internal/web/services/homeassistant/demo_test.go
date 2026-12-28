@@ -52,6 +52,8 @@ func demoHouse(t *testing.T) string {
 	light("kitchen", "kitchen", "Kitchen light", "on", 9*minute)
 	light("bed", "bed", "Bedside lamp", "off", 11*hour)
 	light("hall", "hall", "Hallway light", "on", hour)
+	put("kitchen", "switch.coffee", "off", 11*hour, named("Coffee maker"))
+	put("living", "scene.movie", noon.Add(-22*hour).Format(time.RFC3339), 22*hour, named("Movie night", "entity_id", []string{"light.living", "light.kitchen"}))
 	sensor("hall", "front", "Front door", "door", "on", 4*minute)
 	sensor("bed", "bed_window", "Bedroom window", "window", "on", 3*hour)
 	sensor("kitchen", "kitchen_window", "Kitchen window", "window", "off", 26*hour)
@@ -109,11 +111,20 @@ func demoHouse(t *testing.T) string {
 	return url
 }
 
+// demoChosen is what the tiles with controls are about.
+var demoChosen = []string{"scene.movie", "light.living", "sensor.living_t", "light.kitchen", "switch.coffee", "binary_sensor.kitchen_window", "light.bed", "binary_sensor.bed_window", "binary_sensor.front", "light.hall"}
+
 func TestTheDemoShowsWhatTheAdapterMakes(t *testing.T) {
 	url := demoHouse(t)
 	s := adapter{}.Schema()
+	of := func(view string) map[string]string {
+		if slices.Contains(controlViews, view) {
+			return on(url, view, demoChosen...).Values
+		}
+		return map[string]string{"view": view}
+	}
 	see := func(show map[string]bool, view string) services.View {
-		b, _ := json.Marshal(read(t, conf(url, map[string]string{"view": view}, show)))
+		b, _ := json.Marshal(read(t, conf(url, of(view), show)))
 		var v services.View
 		if err := json.Unmarshal([]byte(strings.ReplaceAll(string(b), url, demoURL)), &v); err != nil {
 			t.Fatal(err)
@@ -127,7 +138,7 @@ func TestTheDemoShowsWhatTheAdapterMakes(t *testing.T) {
 	file := demoFile{Anchor: noon.UnixMilli(), Schema: s, States: map[string]services.View{}}
 	cases := []demoCase{}
 	for _, view := range []string{viewHome, viewEntities, viewRooms, viewChart, viewAlerts, viewAgenda} {
-		values := map[string]string{"view": view}
+		values := of(view)
 		file.States[view] = see(all, view)
 		cases = append(cases, demoCase{State: "on", Values: values, View: see(nil, view)})
 		for _, o := range s.Options {

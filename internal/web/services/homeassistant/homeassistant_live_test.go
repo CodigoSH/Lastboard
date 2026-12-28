@@ -65,3 +65,39 @@ func TestAgainstARealServer(t *testing.T) {
 		t.Errorf("a wrong token: %v", err)
 	}
 }
+
+// TestActingOnARealServer turns things on and off, in a Home Assistant made for it:
+// it needs lights, plugs that answer late or not at all, and scenes that open
+// things. It runs only when told to, with the token of somebody who may only look:
+//
+//	LASTBOARD_TEST_HOMEASSISTANT_READER=… (and the two above)
+func TestActingOnARealServer(t *testing.T) {
+	url, reader := os.Getenv("LASTBOARD_TEST_HOMEASSISTANT_URL"), os.Getenv("LASTBOARD_TEST_HOMEASSISTANT_READER")
+	if url == "" || reader == "" {
+		t.Skip("LASTBOARD_TEST_HOMEASSISTANT_READER is not set")
+	}
+	ids := []string{"light.living_room_light", "switch.coffee_maker", "switch.slow_plug", "switch.late_plug", "switch.broken_plug", "scene.movie_night", "scene.come_in", "scene.garage", "lock.front_door", "cover.garage_door"}
+	c := controls(url, viewEntities, ids...)
+	c.Secrets["key"] = os.Getenv("LASTBOARD_TEST_HOMEASSISTANT_KEY")
+	t.Logf("offered: %q", offered(read(t, c)))
+	for _, x := range []struct {
+		action, on, value string
+		want              error
+	}{
+		{actLight, ids[0], "off", nil}, {actLight, ids[0], "on", nil}, {actPlug, ids[1], "on", nil}, {actPlug, ids[1], "off", nil},
+		{actPlug, ids[2], "on", nil}, {actPlug, ids[2], "off", nil}, {actPlug, ids[3], "on", nil}, {actPlug, ids[3], "off", nil},
+		{actPlug, ids[4], "on", services.ErrNoChange}, {actScene, ids[5], "", nil}, {actScene, ids[6], "", services.ErrRefused}, {actScene, ids[7], "", services.ErrRefused},
+		{actLight, ids[8], "on", services.ErrRefused}, {actPlug, ids[9], "on", services.ErrRefused},
+	} {
+		start := time.Now()
+		if err := act(c, x.action, x.on, x.value); !errors.Is(err, x.want) {
+			t.Errorf("%s %s: %v", x.on, x.value, err)
+		}
+		t.Logf("%s %s in %v", x.on, x.value, time.Since(start).Round(time.Millisecond))
+	}
+	c.Secrets["key"] = reader
+	if err := act(c, actLight, ids[0], "off"); !errors.Is(err, services.ErrReadOnly) {
+		t.Errorf("somebody who may only look: %v", err)
+	}
+	read(t, c)
+}

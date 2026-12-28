@@ -1,6 +1,6 @@
 # Service Widget
 
-The Service widget reads a self-hosted service through that service's own API and puts what matters on your board, with its buttons: pause AdGuard Home's protection, see what is open at home from Home Assistant, have your latest photos from Immich on the board, see who is watching what on Jellyfin, start a speed test on MySpeed, see what Pi-hole blocks and pause it, see which backups are late on Proxmox Backup Server. One widget, one service, drawn the same way whichever it is.
+The Service widget reads a self-hosted service through that service's own API and puts what matters on your board, with its buttons: pause AdGuard Home's protection, see what is open at home and turn the lights off from Home Assistant, have your latest photos from Immich on the board, see who is watching what on Jellyfin, start a speed test on MySpeed, see what Pi-hole blocks and pause it, see which backups are late on Proxmox Backup Server. One widget, one service, drawn the same way whichever it is.
 
 ![Service widgets for AdGuard Home and MySpeed](../assets/w-service.png)
 
@@ -11,7 +11,7 @@ In the window that adds a widget each service has a card of its own, beside the 
 | Service | What it reads | What it can do |
 | :--- | :--- | :--- |
 | [AdGuard Home](../services/adguard-home.md) | Queries, blocked share, response time, activity chart, top lists, lists and rules | Pause protection for a while or until you turn it back on; switch safe browsing, parental control and safe search |
-| [Home Assistant](../services/home-assistant.md) | The house at a glance, the entities you choose, by room, a chart of your sensors, what needs looking at, and the calendars | Nothing: it only reads |
+| [Home Assistant](../services/home-assistant.md) | The house at a glance, the entities you choose, by room, a chart of your sensors, what needs looking at, and the calendars | Turn the lights and plugs you choose on and off, launch scenes |
 | [Immich](../services/immich.md) | The latest photos, this day in other years, random ones or your favorites; the albums, how many photos there are and who takes the space, and the server's jobs | Pause and resume the jobs; look for new photos |
 | [Jellyfin](../services/jellyfin.md) | What is playing and how it is sent, what was added lately with its covers, the libraries, and the server itself | Look for new content |
 | [MySpeed](../services/myspeed.md) | The last test, a chart of the period, minimum, average and maximum, tests and failures | Run a test now; pause and resume the automatic tests |
@@ -54,9 +54,9 @@ The **footer** says what the service is doing — *Protection on*, *Automatic te
 
 ## The buttons
 
-Buttons sit in the footer. A button that changes something you would not want changed by accident asks first, saying what will happen and to what: pausing protection says until when it lasts. While the service does it, the footer shows what is under way; when it is done a notice says so, and the tile shows the new state straight away. If the service refuses, the notice says why. A widget does one thing at a time: while a speed test runs, another press on the same widget is refused. A button you chose not to show in the settings is refused too, if asked directly.
+Buttons sit in the footer. What is done to one thing of a list, such as turning on a light of Home Assistant's, is at the end of its row: a switch, or a button. A button that changes something you would not want changed by accident asks first, saying what will happen and to what: pausing protection says until when it lasts. While the service does it, the footer shows what is under way; when it is done a notice says so, and the tile shows the new state straight away. If the service refuses, the notice says why. A widget does one thing at a time: while a speed test runs, another press on the same widget is refused. A button you chose not to show in the settings is refused too, if asked directly.
 
-Buttons are shown only to accounts with the **Control services from their widgets** permission (see [Users](../using/preferences.md#users-administrator-only)), which needs *use API widgets*. Without it the tile shows the same reading with no buttons, and the server refuses the action even if asked directly. A one-row tile has no buttons: there is no footer to put them in.
+Buttons are shown only to accounts with the **Control services from their widgets** permission (see [Users](../using/preferences.md#users-administrator-only)), which needs *use API widgets*. Without it the tile shows the same reading with no buttons, and the server refuses the action even if asked directly. The guests of a shared dashboard never have them. A one-row tile has no buttons: there is no footer to put them in.
 
 ## Credentials
 

@@ -71,6 +71,9 @@ export interface InfraValue {
 
 export interface InfraAction { id: string; label: string; icon: IconName; off?: boolean }
 
+/** What can be done to a thing at the end of its row: a switch, on or off, or a button. */
+export interface InfraControl { id: string; on: string; is?: boolean; label: string; icon?: string; off?: boolean; busy?: boolean }
+
 export interface InfraRow {
     /** What a click asks the page for; '' for a row that is only said. */
     sel: string;
@@ -91,6 +94,7 @@ export interface InfraRow {
     /** Said in place of the readings. */
     note?: string;
     actions: InfraAction[];
+    control?: InfraControl;
     /** What it uses of its memory, for a row drawn with a bar. */
     bar?: { pct: number; title: string;
         /** How far along it is, and not how much it takes: always drawn, and never a warning. */
@@ -177,16 +181,27 @@ function cellHtml(r: InfraRow): string {
 /** How many readings a row has room for beside its name. */
 const valueCount = (w: number): number => (w <= 1 ? 0 : w === 2 ? 1 : w <= 4 ? 2 : 3);
 
-function rowHtml(r: InfraRow, f: InfraFrame, acts: boolean, cols: number[], bars: boolean): string {
+/** While something is being done it is only said to be off, and keeps the keyboard's focus. */
+function controlHtml(c: InfraControl, name: string): string {
+    const isSwitch = c.is !== undefined;
+    const inner = c.busy ? '<span class="spin"></span>' : isSwitch ? `<span class="sw${c.is ? ' on' : ''}"></span>` : `<span class="act ico">${c.icon ?? ''}</span>`;
+    return `<button type="button" class="ctl"${isSwitch ? ` role="switch" aria-checked="${c.is}"` : ''} data-act="${e(c.id)}" data-on="${e(c.on)}" data-value="${isSwitch ? (c.is ? 'off' : 'on') : ''}"`
+        + ` title="${e(c.label)}" aria-label="${e(`${c.label}: ${name}`)}"${c.off ? ' aria-disabled="true"' : ''}>${inner}</button>`;
+}
+
+/** `controls`: some row of the list has one, so the others keep its room and the readings stay in line. */
+function rowHtml(r: InfraRow, f: InfraFrame, acts: boolean, cols: number[], bars: boolean, controls = false): string {
     const barred = f.w >= 3 && (!!r.bar?.along || (bars && viewOf(f) === 'bars'));
-    // The bar takes the room of one reading.
-    const room = Math.max(0, valueCount(f.w) - (barred ? 1 : 0));
+    // The bar takes the room of one reading, and so does a control where there is room for no more.
+    const room = r.control && f.w <= 2 ? 0 : Math.max(0, valueCount(f.w) - (barred ? 1 : 0));
+    // In a narrow tile a switch says by itself what the first reading says in words.
+    const unsaid = r.control?.is !== undefined && f.w <= 3 ? 1 : 0;
     const bar = !barred ? '' : r.bar
         ? `<span class="rb" title="${e(r.bar.title)}"><i style="width:${clampPct(r.bar.pct).toFixed(1)}%;--c:${r.bar.along ? 'var(--accent)' : barColour(r.bar.pct)}"></i></span>`
         : '<span class="rb"></span>';
     const shown = bar + (r.note !== undefined
         ? (room ? `<span class="v note" title="${e(r.note)}">${e(r.note)}</span>` : '')
-        : r.values.slice(0, room).map((v, n) => valueHtml(v, cols[n]!)).join(''));
+        : r.values.slice(0, room).map((v, n) => (n < unsaid ? '' : valueHtml(v, cols[n]!))).join(''));
     const face = r.face ? `<img src="${e(r.face)}" alt="" loading="lazy">` : FALLBACK_ICON;
     const before = r.before && f.w >= 3 ? `<small>${e(r.before)} · </small>` : '';
     const after = r.after && f.w >= 3 ? `<small> · ${e(r.after)}</small>` : '';
@@ -194,6 +209,8 @@ function rowHtml(r: InfraRow, f: InfraFrame, acts: boolean, cols: number[], bars
     const tone = `${r.tone === 'w' ? 'w-row' : r.tone}${barred ? ' barred' : ''}`;
     const inner = `<span class="ic" title="${e(r.said)}">${face}</span><span class="n" title="${e(full)}">${before}${e(r.name) || '—'}${after}</span>${shown}`;
     const line = r.sel ? `<button type="button" class="row ${tone}" data-sel="${e(r.sel)}">${inner}</button>` : `<div class="row ${tone}">${inner}</div>`;
+    if (r.control) return `<div class="line">${line}${controlHtml(r.control, r.name)}</div>`;
+    if (controls && f.w > 2) return `<div class="line">${line}<span class="ctl"></span></div>`;
     if (!acts) return line;
     const buttons = r.actions.map(a => `<button type="button" class="act ico" data-do="${e(a.id)}" data-on="${e(r.sel)}" title="${e(a.label)}" aria-label="${e(`${a.label}: ${r.name}`)}"${a.off || f.busy ? ' disabled' : ''}>`
         + `${f.busy?.sel === r.sel && f.busy.action === a.id ? '<span class="spin"></span>' : icon(a.icon, 10)}</button>`).join('');
@@ -258,7 +275,7 @@ export function infraHtml(s: InfraSpec, f: InfraFrame): string {
     for (const r of rows ?? []) r.values.forEach((v, n) => { cols[n] = Math.max(cols[n] ?? 0, valueLength(v)); });
     const list = !rows ? '' : grid ? `<div class="cells">${rows.map(cellHtml).join('')}</div>`
         : rows.some(r => r.group) ? groupsHtml(rows, f, cols)
-        : `<div class="rows">${rows.map(r => rowHtml(r, f, acts, cols, views.includes('bars'))).join('')}</div>`;
+        : `<div class="rows">${rows.map(r => rowHtml(r, f, acts, cols, views.includes('bars'), rows.some(x => x.control))).join('')}</div>`;
     // The nodes say what the figures would, one by one.
     const head = nodes || !figures ? '' : `<div class="kpis${list ? ' under' : ' mid'}">${figures}</div>`;
     const body = nodes ? `<div class="cols${list ? ' split' : ''}"><div class="side">${nodesHtml(s.nodes, f.t)}</div>${list ? `<div class="side">${list}</div>` : ''}</div>` : list;
@@ -280,6 +297,14 @@ div.row:hover { background: none; }
 /* The icons of the pages wear the class a row's box has here. */
 .act.ico .ic { display: block; width: 12px; height: 12px; border: 0; border-radius: 0; background: none; opacity: 1; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .acts { display: flex; gap: 6px; flex: none; min-width: 54px; justify-content: flex-end; }
+.ctl { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 38px; min-height: 24px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+span.ctl, .ctl[aria-disabled] { cursor: default; }
+.ctl[aria-disabled] :is(.sw, .act) { opacity: .45; }
+.ctl:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius-detail); }
+.ctl .sw { margin: 0; }
+.ctl .sw:not(.on) { background: var(--track); border-color: var(--text-dim); }
+.line:has(.ctl) { padding-inline-end: 8px; }
+.line:has(.ctl) .row { padding-inline-end: 6px; }
 .cols.split { grid-template-columns: 1fr 1.6fr; }
 /* Rows by what they belong to, side by side where there is room. */
 .rows.grouped { padding: 0; }

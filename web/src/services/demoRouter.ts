@@ -194,7 +194,7 @@ export async function demoRequest<T>(url: string, options: RequestInit): Promise
                 let content: any = {};
                 try { content = typeof item?.content === 'string' ? JSON.parse(item.content) : item?.content || {}; } catch { /* not a widget */ }
                 if (!m[2] && method === 'GET') return demoRead(id, content) as any;
-                if (m[2] === '/action' && method === 'POST') return demoAct(id, content, String(body.action || ''), String(body.value ?? '')) as any;
+                if (m[2] === '/action' && method === 'POST') return demoAct(id, content, String(body.action || ''), String(body.value ?? ''), undefined, String(body.on ?? '')) as any;
                 if (m[2] === '/convert' && method === 'POST' && item) {
                     // As the server does: the API widget becomes the service's, in its place, with its title.
                     const { SERVICE_PRESETS } = await import('../widgets/apiServicePresets');

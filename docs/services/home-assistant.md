@@ -1,6 +1,6 @@
 # Home Assistant
 
-The [Service widget](../widgets/service.md) for Home Assistant says how the house is: what is open, which lights are on, who is home, how warm each room is and what has stopped answering. You choose which entities matter, call them what you like and put them in your order. It only reads: nothing in the house can be switched from it.
+The [Service widget](../widgets/service.md) for Home Assistant says how the house is: what is open, which lights are on, who is home, how warm each room is and what has stopped answering. You choose which entities matter, call them what you like and put them in your order. If you ask for it, it also turns the lights and plugs you choose on and off, and launches your scenes.
 
 It has six **views**, and each tile shows one: add the widget again to have two of them on the board.
 
@@ -75,6 +75,30 @@ When there is nothing, the footer says *Nothing needs attention*.
 
 What is in Home Assistant's calendars in the next 7 days: how many today, how many in the week, how long to the next one, and the list.
 
+## Controls
+
+Turn on **Turn on, turn off and launch scenes in the entities you chose**, under **Controls** in **What to show**, and the *Entities* and *By room* views have at the end of each row:
+
+| What you ticked in **Entities** | What it has |
+| :--- | :--- |
+| A light, or a group of lights | A switch |
+| A plug or another switch, or a group of them | A switch. Turning it off asks first, as whatever is plugged into it loses power |
+| A scene | A button that launches it. The row says since when it has been launched |
+
+They are off until you turn them on, and only what you ticked has one: with nothing ticked, the footer says *Choose what can be turned on in the settings*. Something that does not answer has none either, and a tile one row high has no room for them.
+
+**Nothing that opens, closes or locks can be moved from the board:** no locks, alarm, garage doors, gates, blinds or valves, nor a scene that moves one of them. The server checks it each time against what Home Assistant says, whatever the browser asks for. A scene is offered only if everything in it is lights, plugs, fans, heating, media players or humidifiers. One that does not say what it moves is not offered, except those of Philips Hue, which only have lights.
+
+A switch of the same device as a lock, a door or a blind is not offered, nor are the settings of a device, such as a child lock. **What Lastboard cannot know is what a plug feeds:** a relay that opens the garage, and that Home Assistant has as an ordinary switch, looks like any other plug. Do not tick it.
+
+Home Assistant answers that all is well even when a plug did not respond, so Lastboard looks at the thing again, for up to 8 seconds, and tells you if it has not changed.
+
+Who can press them:
+
+- Accounts with the **Control services from their widgets** permission. The others see the same tile without them.
+- Never the guests of a [shared dashboard](../using/dashboards.md).
+- The token's person has to be allowed to control the house. An ordinary user is. One in Home Assistant's read-only group still fills the tile, and pressing a switch says *the credential is read-only*.
+
 ## On a board others see
 
 On a [shared dashboard](../using/dashboards.md), your guests are **not told who is home, whether the doors are locked or whether the alarm is on**, nor what the motion and presence sensors say. Home Assistant's data is trimmed on the server, so none of it reaches their browser. To show it, turn on **Guests also see who is home, the locks and the alarm**, at the end of **What to show**.
@@ -92,6 +116,8 @@ Every 10 seconds, 30 seconds (the default), minute or 5 minutes. The entities ar
 | **Starting up** | Home Assistant is still starting. The tile fills by itself |
 | **Not responding** | It is off or cannot be reached. The last reading stays for a moment, and then this |
 | **Credentials rejected** | The token is wrong or was deleted. The same token is not tried again for 5 minutes, so Home Assistant does not fill with warnings or ban the server |
-| **The rooms could not be read** | The rest is there. Rooms are read over a WebSocket: if there is a proxy in front, it has to let `/api/websocket` through |
+| **it is still as it was** | You pressed a switch and the thing did not change in 8 seconds: it may be out of reach, or unplugged |
+| **the credential is read-only** | You pressed a switch and the token's person may only look |
+| **The rooms could not be read** | The rest is there, but plugs and the scenes of Philips Hue have no controls, as there is no telling what they are part of. Rooms are read over a WebSocket: if there is a proxy in front, it has to let `/api/websocket` through |
 | **No temperature sensors**, **None of the chosen ones measures a figure** | The chart has nothing to draw: choose a sensor in **Entities** |
 | **No calendars** | Home Assistant has none |

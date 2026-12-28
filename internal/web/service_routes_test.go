@@ -161,7 +161,9 @@ func TestAServiceWidgetReadsAndActsForItsOwnerOnly(t *testing.T) {
 
 	// Only what the service declares, with one of its choices.
 	for _, body := range []string{`{"action":"reboot"}`, `{"action":"pause","value":"5"}`, `{"action":"pause"}`, `{"action":"run","value":"x"}`,
-		`{"action":"filter"}`, `{"action":"filter","value":"maybe"}`} {
+		`{"action":"filter"}`, `{"action":"filter","value":"maybe"}`,
+		// One of a row says which, and no other does.
+		`{"action":"lamp","value":"on"}`, `{"action":"lamp","on":"lamp-1"}`, `{"action":"filter","on":"lamp-1","value":"on"}`} {
 		if w := owner(http.MethodPost, act, body); w.Code != http.StatusBadRequest {
 			t.Errorf("%s: %d, want 400", body, w.Code)
 		}
@@ -190,6 +192,17 @@ func TestAServiceWidgetReadsAndActsForItsOwnerOnly(t *testing.T) {
 	}
 	if _, _, acts := echo.seen(); len(acts) != 2 || !strings.Contains(acts[1], `"value":"off"`) {
 		t.Errorf("the service got %v", acts)
+	}
+	// The thing of a row reaches the service by its name, and what was read is forgotten too.
+	serviceReplyOf(t, owner(http.MethodGet, read, ""))
+	if ok, e, _ := serviceReplyOf(t, owner(http.MethodPost, act, `{"action":"lamp","on":"lamp-1","value":"off"}`)); !ok {
+		t.Fatalf("turning the thing of a row off failed: %s", e)
+	}
+	if _, _, acts := echo.seen(); len(acts) != 3 || !strings.Contains(acts[2], `"on":"lamp-1"`) {
+		t.Errorf("the service got %v", acts)
+	}
+	if _, _, hits := serviceReplyOf(t, owner(http.MethodGet, read, "")); hits != 4 {
+		t.Errorf("after an action on a row the widget showed the old reading (hits %v)", hits)
 	}
 }
 

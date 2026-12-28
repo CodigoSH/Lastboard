@@ -40,8 +40,8 @@ export function serviceChoices(body: { id: number; config: Partial<ServiceConten
     return apiService.post<ServiceReply>('/api/widget/service/choices', body);
 }
 
-export function actOnService(itemId: number, action: string, value: string): Promise<ServiceReply> {
-    return apiService.post<ServiceReply>(`/api/widget/${itemId}/service/action`, { action, value });
+export function actOnService(itemId: number, action: string, value: string, on?: string): Promise<ServiceReply> {
+    return apiService.post<ServiceReply>(`/api/widget/${itemId}/service/action`, { action, value, on });
 }
 
 /** A span of time in one short unit, as the widget says it: "34 s", "42 min", "8 h", "2 d". */

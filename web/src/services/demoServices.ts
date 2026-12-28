@@ -34,7 +34,10 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
 /** What a demo widget's service is doing now: its state, a pause's end, its switches. */
-interface Live { state: string; until?: number; toggles: Record<string, boolean>; runEnds?: number }
+interface Live { state: string; until?: number; toggles: Record<string, boolean>; runEnds?: number;
+    /** What was done to the things of its rows. */
+    done?: Record<string, { value: string; at: number }>;
+}
 const live = new Map<number, Live>();
 
 /** The services whose pause can have an end. */
@@ -243,8 +246,24 @@ function trimHouse(file: DemoFile, values: Record<string, string> | undefined, o
             if (!on('since')) r.values = r.values?.slice(0, 1);
         }
     }
+    if (!on('controls')) for (const r of v.rows ?? []) delete r.act;
     if (!on('status')) { v.status.text = ''; delete v.status.facts; }
     return v;
+}
+
+/** What the visitor did to the things of a house, over its reading. */
+function touched(v: View, done: Record<string, { value: string; at: number }>): void {
+    for (const r of v.rows ?? []) {
+        const did = r.act && done[r.act.on];
+        if (!did) continue;
+        if (r.act!.is !== undefined) {
+            const is = did.value === 'on';
+            r.act!.is = is;
+            r.tone = is ? 'ok' : 'off';
+            r.values![0]!.text = `${HA}${r.act!.id === 'light' ? 'light_' : ''}${did.value}`;
+        }
+        for (const x of r.values ?? []) if (x.kind === 'since') x.value = did.at;
+    }
 }
 
 /** An agenda is moved by whole days, so that nobody has the dentist at four in the morning, and what is today is counted again. */
@@ -311,18 +330,21 @@ export function demoRead(itemId: number, c: Partial<ServiceContent>, now = Date.
     if (service === 'adguard') {
         if (v.toggles) for (const id of Object.keys(v.toggles)) v.toggles[id] = !!l.toggles[id];
     }
+    if (l.done) touched(v, l.done);
     return { ok: true, view: v };
 }
 
 /** Does what a demo widget's button asks, and answers with the reading after it. */
 export async function demoAct(itemId: number, c: Partial<ServiceContent>, action: string, value: string,
-    wait: (ms: number) => Promise<void> = ms => new Promise(r => setTimeout(r, ms))): Promise<ServiceReply> {
+    wait: (ms: number) => Promise<void> = ms => new Promise(r => setTimeout(r, ms)), on = ''): Promise<ServiceReply> {
     const service = c.service || '';
     if (!FILES[service]) return { ok: false, error: 'unsupported' };
     const l = liveOf(itemId, service);
     const def = (FILES[service].schema.actions || []).find(a => a.id === action);
     if (!def) return { ok: false, error: 'refused' };
-    if (def.toggle) {
+    if (def.row) {
+        (l.done ??= {})[on] = { value, at: Date.now() };
+    } else if (def.toggle) {
         l.toggles[action] = value === 'on';
     } else if (action === 'pause') {
         l.state = 'paused';

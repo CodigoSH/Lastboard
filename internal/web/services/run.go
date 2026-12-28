@@ -114,6 +114,19 @@ func Together(fs ...func() error) error {
 // Act does an action and forgets every reading of that service at that
 // address, so the widget's next read shows what the action changed.
 func Act(ctx context.Context, a Adapter, c Config, action, value string) error {
+	return act(ctx, a, c, func(ctx context.Context, c Config) error { return a.Act(ctx, c, action, value) })
+}
+
+// ActOn is Act for the thing of one row.
+func ActOn(ctx context.Context, a Adapter, c Config, action, on, value string) error {
+	rows, ok := a.(RowActor)
+	if !ok {
+		return ErrUnsupported
+	}
+	return act(ctx, a, c, func(ctx context.Context, c Config) error { return rows.ActOn(ctx, c, action, on, value) })
+}
+
+func act(ctx context.Context, a Adapter, c Config, do func(context.Context, Config) error) error {
 	base, err := Base(c.URL)
 	if err != nil {
 		return err
@@ -121,7 +134,7 @@ func Act(ctx context.Context, a Adapter, c Config, action, value string) error {
 	c.URL = base
 	ctx, cancel := context.WithTimeout(ctx, ActTimeout)
 	defer cancel()
-	err = a.Act(ctx, c, action, value)
+	err = do(ctx, c)
 	id := a.Schema().ID
 	readCache.Forget(func(k ask) bool { return k.service == id && k.base == base })
 	return err

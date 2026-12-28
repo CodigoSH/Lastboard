@@ -712,3 +712,57 @@ describe('rows that belong to something, and figures that are words', () => {
         expect(value({})).toBe('—');
     });
 });
+
+describe('what can be done from a row', () => {
+    const s: Schema = { ...schema, actions: [...schema.actions!, { id: 'lamp', label: 'Switch', toggle: true, row: true }, { id: 'scene', label: 'Launch', icon: 'play', row: true }] };
+    const says = (text: string) => ({ title: 'State', text });
+    const v = view({
+        kpis: [], charts: [], lists: [], actions: [],
+        rows: [
+            { name: 'Sofa', tone: 'ok', values: [says('is-on'), says('an-hour')], act: { id: 'lamp', on: 'light.sofa', is: true } },
+            { name: 'Desk', tone: 'off', values: [says('is-off')], act: { id: 'lamp', on: 'light."desk', is: false } },
+            { name: 'Film', tone: 'off', values: [says('last-night')], act: { id: 'scene', on: 'scene.film' } },
+            { name: 'Door', tone: 'ok', values: [says('is-open')] },
+            { name: 'Odd', tone: 'ok', act: { id: 'safe', on: 'x' } },
+        ],
+    });
+    const draw = (over: Partial<Frame> = {}) => bodyHtml(v, s, frame({ w: 4, h: 3, ...over }), words);
+    const buttons = (html: string) => [...html.matchAll(/<button[^>]*class="ctl"[^>]*>/g)].map(m => m[0]);
+
+    test('a switch says how it is and asks for the other, and a button only asks', () => {
+        const [sofa, desk, film, ...more] = buttons(draw());
+        expect(more).toEqual([]);
+        expect(sofa).toContain('role="switch" aria-checked="true" data-act="lamp" data-on="light.sofa" data-value="off"');
+        expect(sofa).toContain('aria-label="Switch: Sofa"');
+        expect(desk).toContain('aria-checked="false" data-act="lamp" data-on="light.&quot;desk" data-value="on"');
+        expect(film).toContain('data-act="scene" data-on="scene.film" data-value=""');
+        expect(film).not.toContain('role="switch"');
+    });
+
+    test('only for whoever may act, and never in the foot nor in a tile of one row', () => {
+        expect(buttons(draw({ canAct: false }))).toEqual([]);
+        expect(draw({ canAct: false })).not.toContain('light.sofa');
+        expect(buttons(draw({ h: 1 }))).toEqual([]);
+        expect(footHtml(v, s, frame({ w: 4, h: 3 }), words)).not.toContain('data-act="lamp"');
+    });
+
+    test('where there is little room the switch says what the words said', () => {
+        const read = (over: Partial<Frame>) => [...draw(over).matchAll(/<bdi dir="ltr">([^<]*)</g)].map(m => m[1]!.replace(/[\u2066-\u2069]/g, ''));
+        expect(read({})).toEqual(['is-on', 'an-hour', 'is-off', 'last-night', 'is-open']);
+        expect(read({ w: 3 })).toEqual(['an-hour', 'last-night', 'is-open']);
+        expect(read({ w: 2 })).toEqual(['is-open']);
+        // The rows without one keep its room, so that the readings stay in line, unless there is none to spare.
+        expect(draw().split('<span class="ctl">').length - 1).toBe(2);
+        expect(draw({ w: 2 })).not.toContain('<span class="ctl">');
+    });
+
+    test('while one is being done it turns, and none can be pressed', () => {
+        const html = draw({ busy: { action: 'lamp', since: 0, on: 'light.sofa' } });
+        expect(buttons(html).every(x => x.includes('aria-disabled="true"'))).toBe(true);
+        expect([...html.matchAll(/<button[^>]*class="ctl".*?<\/button>/g)].map(m => m[0].includes('class="spin"'))).toEqual([true, false, false]);
+    });
+
+    test('that nothing changed has words of its own', () => {
+        expect(reasonKey('no_change')).toBe('widget.service.reason_no_change');
+    });
+});
