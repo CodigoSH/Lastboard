@@ -84,6 +84,9 @@ type Field struct {
 	// that group of the "what to show" tab. Without it the field is part of the
 	// connection.
 	Group string `json:"group,omitempty"`
+	// Few: of a list of things, only the ones chosen are shown, and none is to
+	// begin with: there are hundreds. Picked.Order is what was chosen.
+	Few bool `json:"few,omitempty"`
 	// Ask: its choices are the service's to say (see Chooser).
 	Ask bool `json:"ask,omitempty"`
 	// Views: the views it is about, for a service that has several; none is all.
@@ -95,7 +98,8 @@ type Field struct {
 const FieldView = "view"
 
 // Picked is what the owner of a widget made of a list of things. What is new is
-// shown, so only the hidden ones are kept.
+// shown, so only the hidden ones are kept; where a few are chosen (Field.Few),
+// they are the ones in Order.
 type Picked struct {
 	Hidden []string          `json:"hidden,omitempty"`
 	Names  map[string]string `json:"names,omitempty"`
@@ -111,6 +115,8 @@ type Choice struct {
 	Wide bool `json:"wide,omitempty"`
 	// Note: said beside it in a list of things ("VM 100").
 	Note string `json:"note,omitempty"`
+	// Says: how it is now, after the note.
+	Says *RowValue `json:"says,omitempty"`
 }
 
 // Option is one thing the widget can show, switched on or off by its owner.
@@ -215,6 +221,8 @@ type Config struct {
 	Values  map[string]string `json:"values"`
 	Show    map[string]bool   `json:"show"`
 	Secrets map[string]string `json:"-"`
+	// Guest: it is read for somebody the dashboard is shared with, and not for its owner.
+	Guest bool `json:"-"`
 }
 
 // Value is a field's value, or its default.
@@ -280,7 +288,9 @@ type KPI struct {
 	Key   string   `json:"key"`
 	Label string   `json:"label"`
 	Value *float64 `json:"value"` // nil: the service did not say
-	Unit  string   `json:"unit,omitempty"`
+	// Text: what it says, when that is a word and not a number.
+	Text string `json:"text,omitempty"`
+	Unit string `json:"unit,omitempty"`
 	// Kind: what the value is when it is not a plain number.
 	Kind Kind `json:"kind,omitempty"`
 	// Of: the whole the value is counted from ("12/14").
@@ -296,6 +306,8 @@ type KPI struct {
 	// Full: a detail kept for a full tile; a smaller one shows the figures
 	// without it first.
 	Full bool `json:"full,omitempty"`
+	// Mini: only for a tile of one row, where the rows it repeats have no room.
+	Mini bool `json:"mini,omitempty"`
 }
 
 // Chart is a series over time: bars for counts, lines for measurements.
@@ -305,6 +317,9 @@ type Chart struct {
 	Title  string   `json:"title"`
 	Times  []int64  `json:"times"`
 	Series []Series `json:"series"`
+	// Fit: drawn between its lowest and its highest, for what does not count from
+	// zero (a temperature).
+	Fit bool `json:"fit,omitempty"`
 }
 
 // Kind is what a value is, for the page to write it in the reader's language.
@@ -318,6 +333,8 @@ const (
 	KindBytes   Kind = "bytes"   // bytes
 	KindPercent Kind = "percent" // 0 to 100
 	KindTimes   Kind = "times"   // so many times over
+	KindMoment  Kind = "moment"  // a moment, in Unix ms: said as its day and its time
+	KindDay     Kind = "day"     // a whole day, by any moment of it, in Unix ms
 )
 
 // Row is one thing of a list of them: a machine, a task.
@@ -325,6 +342,11 @@ type Row struct {
 	// Label is a translation key; Name is the thing's own name, as it comes.
 	Label string `json:"label,omitempty"`
 	Name  string `json:"name,omitempty"`
+	// Group: what it belongs to, a translation key or its own name. Rows that
+	// follow one another with the same are drawn together under it, with
+	// GroupNote, which the first one has, at its side.
+	Group     string    `json:"group,omitempty"`
+	GroupNote *RowValue `json:"group_note,omitempty"`
 	// Before and After are said small beside the name.
 	Before string `json:"before,omitempty"`
 	After  string `json:"after,omitempty"`
@@ -357,9 +379,13 @@ type RowValue struct {
 	Text  string   `json:"text,omitempty"`
 	Value *float64 `json:"value,omitempty"`
 	// Of: the whole the value is a part of ("47 / 131 min").
-	Of   *float64 `json:"of,omitempty"`
-	Kind Kind     `json:"kind,omitempty"`
-	Bad  bool     `json:"bad,omitempty"`
+	Of *float64 `json:"of,omitempty"`
+	// To: what the value is on its way to ("20 → 21.5 °C").
+	To       *float64 `json:"to,omitempty"`
+	Unit     string   `json:"unit,omitempty"`
+	Decimals int      `json:"decimals,omitempty"`
+	Kind     Kind     `json:"kind,omitempty"`
+	Bad      bool     `json:"bad,omitempty"`
 }
 
 // Series is one line or set of bars, one point per time.

@@ -61,7 +61,7 @@ export const BLOCKS_CSS = `
 /* Rings are taller than the figures beside them that have none. */
 .kpis:has(.ringed) { align-items: center; }
 .mini { flex: 1; display: flex; align-items: center; gap: 12px; padding: 0 14px 6px; }
-.mini .kpi b { font-size: calc(17px * var(--fs, 1)); margin-top: 4px; }
+.mini .kpi b { font-size: calc(17px * var(--fs, 1)); line-height: 1.4; margin-top: 4px; }
 .arrow-dn { color: var(--ok-text); } .arrow-up { color: var(--accent-text); }
 .sep { border-top: 1px solid var(--border); }
 

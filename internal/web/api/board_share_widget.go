@@ -279,7 +279,7 @@ func (h *SharedWidgetHandler) service(ctx context.Context, item dashboard.Item) 
 	if !ok {
 		return sharedService{}, nil
 	}
-	reply, err := h.Service.read(ctx, item.ID, c, a)
+	reply, err := h.Service.read(ctx, item.ID, c, a, true)
 	if err != nil {
 		return nil, err
 	}

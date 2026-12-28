@@ -76,6 +76,10 @@ export interface InfraRow {
     sel: string;
     face: string;
     name: string;
+    /** What it belongs to: rows that follow one another with the same are drawn under it. */
+    group?: string;
+    /** Said at the side of the group's name, by its first row. */
+    groupNote?: string;
     /** Said small before the name ("vm 100") or after it (its host). */
     before?: string;
     after?: string;
@@ -223,6 +227,18 @@ function menuHtml(buttons: InfraButton[], f: InfraFrame): string {
 
 /* ------------------------------------------------------------------ the tile */
 
+/** Rows under what they belong to, in as many columns as there is room for: a name and one reading is what fits in one. */
+function groupsHtml(rows: InfraRow[], f: InfraFrame, cols: number[]): string {
+    const groups: InfraRow[][] = [];
+    for (const r of rows) {
+        const last = groups[groups.length - 1];
+        if (last && last[0]!.group === r.group) last.push(r);
+        else groups.push([r]);
+    }
+    return `<div class="rows grouped"><div>${groups.map(g => `<section><h4><span title="${e(g[0]!.group ?? '')}">${e(g[0]!.group ?? '')}</span>${g[0]!.groupNote ? `<b><bdi dir="ltr">${e(g[0]!.groupNote)}</bdi></b>` : ''}</h4>`
+        + `${g.map(r => rowHtml(r, { ...f, w: Math.min(f.w, 2) }, false, cols, false)).join('')}</section>`).join('')}</div></div>`;
+}
+
 export function infraHtml(s: InfraSpec, f: InfraFrame): string {
     if (s.state !== undefined) return `<div class="w"><div class="state">${e(s.state)}</div></div>`;
     const tier = infraTier(f.w, f.h);
@@ -241,6 +257,7 @@ export function infraHtml(s: InfraSpec, f: InfraFrame): string {
     const cols: number[] = [];
     for (const r of rows ?? []) r.values.forEach((v, n) => { cols[n] = Math.max(cols[n] ?? 0, valueLength(v)); });
     const list = !rows ? '' : grid ? `<div class="cells">${rows.map(cellHtml).join('')}</div>`
+        : rows.some(r => r.group) ? groupsHtml(rows, f, cols)
         : `<div class="rows">${rows.map(r => rowHtml(r, f, acts, cols, views.includes('bars'))).join('')}</div>`;
     // The nodes say what the figures would, one by one.
     const head = nodes || !figures ? '' : `<div class="kpis${list ? ' under' : ' mid'}">${figures}</div>`;
@@ -264,6 +281,13 @@ div.row:hover { background: none; }
 .act.ico .ic { display: block; width: 12px; height: 12px; border: 0; border-radius: 0; background: none; opacity: 1; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .acts { display: flex; gap: 6px; flex: none; min-width: 54px; justify-content: flex-end; }
 .cols.split { grid-template-columns: 1fr 1.6fr; }
+/* Rows by what they belong to, side by side where there is room. */
+.rows.grouped { padding: 0; }
+.rows.grouped > div { columns: 250px; column-gap: 0; column-rule: 1px solid var(--border); }
+.rows.grouped section { break-inside: avoid; padding-block: 8px 4px; }
+.rows.grouped h4 { display: flex; justify-content: space-between; gap: 10px; margin: 0; padding: 0 14px 3px; font: 400 calc(10px * var(--fs, 1))/1.4 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }
+.rows.grouped h4 span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rows.grouped h4 b { flex: none; font-weight: 400; text-transform: none; }
 .side { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .nodes { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
 .nodes li b.bad { color: var(--danger-text); }

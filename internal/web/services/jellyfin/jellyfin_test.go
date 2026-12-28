@@ -595,7 +595,7 @@ func TestScanAndChoices(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s := fmt.Sprint(got["libraries"]); s != "[{mov Movies false 4} {doc Documentaries false 1} {tv Shows false 2} {mus Music false 1}]" {
+	if s := fmt.Sprint(got["libraries"]); s != "[{mov Movies false 4 <nil>} {doc Documentaries false 1 <nil>} {tv Shows false 2 <nil>} {mus Music false 1 <nil>}]" {
 		t.Errorf("choices: %s", s)
 	}
 }

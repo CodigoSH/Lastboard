@@ -11,6 +11,8 @@ import type { Pair } from '../shell/limits';
 export interface Choice { value: string; label: string; wide?: boolean;
     /** Said beside it in a list of things ("VM 100"). */
     note?: string;
+    /** How it is now, after the note. */
+    says?: RowValue;
 }
 
 export interface Field {
@@ -24,6 +26,8 @@ export interface Field {
     optional?: boolean;
     /** A choice about what is shown, drawn in that group of "what to show". */
     group?: string;
+    /** Of a list, only the ones chosen are shown, and none is to begin with. */
+    few?: boolean;
     /** Its choices are the service's to say, once it answers. */
     ask?: boolean;
     /** The views it is about; none is all of them. */
@@ -33,7 +37,7 @@ export interface Field {
 /** The key of the field that says which of its views a service with several shows. */
 export const FIELD_VIEW = 'view';
 
-/** What is made of a list of things: what is new is shown, so only the hidden ones are kept. */
+/** What is made of a list of things: what is new is shown, so only the hidden ones are kept; where a few are chosen, they are the ones in `order`. */
 export interface Picked { hidden?: string[]; names?: Record<string, string>; order?: string[] }
 
 export interface Option { key: string; label: string; group: string; default: boolean; views?: string[] }
@@ -72,6 +76,8 @@ export interface KPI {
     key: string;
     label: string;
     value: number | null;
+    /** What it says, when that is a word and not a number. */
+    text?: string;
     unit?: string;
     kind?: Kind;
     /** The whole it is counted from ("12/14"). */
@@ -82,6 +88,8 @@ export interface KPI {
     share?: number | null;
     /** Only on a full tile: a smaller one shows the figures without it. */
     full?: boolean;
+    /** Only on a tile of one row, where the rows it repeats have no room. */
+    mini?: boolean;
 }
 
 export interface Series { label: string; tone?: string; unit?: string; points: (number | null)[];
@@ -101,7 +109,7 @@ export interface Chart { key: string; kind: 'bars' | 'lines' | string; title: st
     limit?: Pair;
 }
 /** What a value is, to be written in the reader's language: a moment in Unix ms, seconds, bytes, a share of 100, times over. */
-export type Kind = 'since' | 'until' | 'span' | 'minutes' | 'bytes' | 'percent' | 'times';
+export type Kind = 'since' | 'until' | 'span' | 'minutes' | 'bytes' | 'percent' | 'times' | 'moment' | 'day';
 export interface ListItem { label: string; value: number }
 export interface List { key: string; title: string; tone?: string; items: ListItem[];
     /** What a whole bar is, when it is not the highest of the list. */
@@ -111,11 +119,18 @@ export interface List { key: string; title: string; tone?: string; items: ListIt
 export interface RowValue { title: string; text?: string; value?: number; kind?: Kind; bad?: boolean;
     /** The whole the value is a part of. */
     of?: number;
+    /** What the value is on its way to. */
+    to?: number;
+    unit?: string;
+    decimals?: number;
 }
 export interface Row {
     /** A translation key, or the thing's own name. */
     label?: string;
     name?: string;
+    /** What it belongs to: the rows that follow one another with the same are drawn under it, with the note at its side. */
+    group?: string;
+    group_note?: RowValue;
     before?: string;
     after?: string;
     tone: 'ok' | 'warn' | 'bad' | 'off' | string;

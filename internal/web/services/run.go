@@ -24,12 +24,14 @@ const readCacheTTL = 3 * time.Second
 // ask is everything that makes one reading another's: the service, where it
 // is, how it is configured, with which credential, and the reach it is made
 // with — an account that may only reach the internet is not answered with a
-// reading of the local network, and nobody else is answered with its refusal.
+// reading of the local network, and nobody else is answered with its refusal —
+// and whether it is for a guest, who may be told less than the owner.
 type ask struct {
 	service      string
 	base         string
 	config       string
 	internetOnly bool
+	guest        bool
 }
 
 var readCache = util.NewTTLCache[ask, View](readCacheTTL, 256)
@@ -41,7 +43,7 @@ func askFor(ctx context.Context, service, base string, c Config) ask {
 	// Hashed: the key holds the credentials, and a map that is dumped or printed
 	// would show them.
 	sum := sha256.Sum256(b)
-	return ask{service, base, hex.EncodeToString(sum[:]), util.IsInternetOnly(ctx)}
+	return ask{service, base, hex.EncodeToString(sum[:]), util.IsInternetOnly(ctx), c.Guest}
 }
 
 // Read reads a service through the cache.

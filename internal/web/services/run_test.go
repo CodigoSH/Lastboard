@@ -133,3 +133,27 @@ func TestAServiceWithItsOwnCertificateIsRead(t *testing.T) {
 		t.Errorf("answered %q, %v", got.Body, err)
 	}
 }
+
+// whose is an adapter that tells its reader who they are.
+type whose struct{ counting }
+
+func (a *whose) Read(ctx context.Context, c Config) (View, error) {
+	a.reads.Add(1)
+	return View{Note: fmt.Sprint(c.Guest)}, nil
+}
+
+func TestAGuestIsNotGivenTheOwnersReading(t *testing.T) {
+	a := &whose{}
+	owner, guest := cfg("http://192.0.2.10:1/shared"), cfg("http://192.0.2.10:1/shared")
+	guest.Guest = true
+	for range 2 {
+		for c, want := range map[*Config]string{&owner: "false", &guest: "true"} {
+			if v, err := Read(context.Background(), a, *c); err != nil || v.Note != want {
+				t.Errorf("guest %s was answered with %q, %v", want, v.Note, err)
+			}
+		}
+	}
+	if a.reads.Load() != 2 {
+		t.Errorf("%d reads, want one of each", a.reads.Load())
+	}
+}

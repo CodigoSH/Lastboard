@@ -622,3 +622,40 @@ describe('a picture that did not come', () => {
         expect(picture('.other', 'x')).toEqual({ wall: '<img>', img: '<img>' });
     });
 });
+
+describe('rows that belong to something, and figures that are words', () => {
+    const rows = (over: Partial<View>, at: Partial<Frame> = {}) => bodyHtml({ status: { tone: 'ok', text: 'On' }, rows: [], ...over }, schema, frame({ w: 6, h: 3, ...at }), words);
+    const value = (over: object) => rows({ rows: [{ tone: 'ok', name: 'x', values: [{ title: 'T', ...over }] }] }).match(/<bdi dir="ltr">(.*?)<\/bdi>/)![1]!.replace(/[\u2068\u2069]/g, '');
+
+    test('rows are drawn under what they belong to, which says its note once', () => {
+        const html = rows({ rows: [
+            { tone: 'ok', name: 'Lamp', group: 'Kitchen', group_note: { title: 'T', value: 21.4, unit: '°C', decimals: 1 }, values: [{ title: 'T', text: 'on' }] },
+            { tone: 'off', name: 'Window', group: 'Kitchen', values: [{ title: 'T', text: 'closed' }] },
+            { tone: 'ok', name: '<b>Door', group: '<i>Hall', values: [{ title: 'T', text: 'open' }] },
+        ] });
+        expect(html.match(/<section>/g)).toHaveLength(2);
+        expect(html).toContain('<h4><span title="Kitchen">Kitchen</span><b><bdi dir="ltr">21.4 °C</bdi></b></h4>');
+        expect(html.indexOf('Window')).toBeLessThan(html.indexOf('Hall'));
+        expect(html).toContain('&lt;i&gt;Hall');
+        expect(html).not.toContain('<i>Hall');
+        expect(rows({ rows: [{ tone: 'ok', name: 'Lamp' }] })).not.toContain('<section>');
+    });
+    test('a figure can be a word, and one for a tile of one row is only there', () => {
+        const v: Partial<View> = { kpis: [{ key: 'a', label: 'Door', value: null, text: 'open' }, { key: 'b', label: 'Hidden', value: 3, mini: true }], rows: [{ tone: 'ok', name: 'x' }] };
+        expect(rows(v)).toContain('>open<');
+        expect(rows(v)).not.toContain('Hidden');
+        expect(rows(v, { h: 1 })).toContain('Hidden');
+    });
+    test('a reading has its unit, its decimals and what it is on its way to', () => {
+        expect(value({ value: 21.44, unit: '°C', decimals: 1 })).toBe('21.4 °C');
+        expect(value({ value: 9, unit: '%' })).toBe('9%');
+        expect(value({ value: 20, to: 21.5, unit: '°C', decimals: 1 })).toBe('20.0 → 21.5 °C');
+        expect(value({ value: 7, kind: 'moment' })).toBe('d7 c7');
+        expect(value({ value: 7, kind: 'day' })).toBe('d7');
+        // What has words in it reads its own way in a column laid out for figures.
+        const drawn = rows({ rows: [{ tone: 'ok', name: 'x', values: [{ title: 'T', value: 1_060_000, kind: 'until' }] }] });
+        expect(drawn).toContain('<bdi dir="ltr">\u206860s\u2069</bdi>');
+        expect(value({ text: ' ' })).toBe(' ');
+        expect(value({})).toBe('—');
+    });
+});

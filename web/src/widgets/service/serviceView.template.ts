@@ -91,6 +91,8 @@ export function measured(v: number | null | undefined, kind: Kind | undefined, w
         case 'minutes': return { text: words.num(Math.floor(v / 60)), unit: splitUnit(words.span(60))[1] ?? '' };
         case 'bytes': return byteParts(v, words.num);
         case 'percent': return { text: words.num(v, decimals), unit: '%' };
+        case 'moment': return { text: `${words.day(v)} ${words.clock(v)}`, unit: '' };
+        case 'day': return { text: words.day(v), unit: '' };
         case 'times': return { text: words.num(v, 1), unit: '×' };
         default: return { text: words.num(v, decimals), unit: '' };
     }
@@ -118,6 +120,7 @@ function arrowHtml(arrow?: string): string {
 
 /** What a figure says, with its unit apart. */
 function kpiParts(k: KPI, words: Words, now: number): { text: string; unit: string } {
+    if (k.text) return { text: words.t(k.text), unit: '' };
     const { text, unit } = measured(k.value, k.kind, words, now, k.decimals);
     if (k.value === null) return { text, unit };
     return { text: typeof k.of === 'number' ? `${text}/${words.num(k.of)}` : text, unit: k.unit ?? unit };
@@ -494,27 +497,36 @@ export function menuHtml(view: View, schema: Schema, frame: Frame, words: Words)
 const ROW_TONES: Record<string, InfraRow['tone']> = { ok: 'g', warn: 'w', bad: 'r' };
 
 /** What one value of a row says. A column is laid out for figures, left to right: words keep their own way in it. */
-function rowText(v: RowValue, words: Words, now: number): string {
+export function rowText(v: RowValue, words: Words, now: number): string {
     const own = (text: string) => `\u2068${text}\u2069`;
-    const said = typeof v.value !== 'number' ? '' : typeof v.of === 'number' ? `${measured(v.value, v.kind, words, now).text} / ${inOne(v.kind === 'minutes' ? Math.max(60, v.of) : v.of, v.kind, words, now)}` : v.kind === 'since' ? agoText(v.value, words, now) : inOne(v.value, v.kind, words, now);
-    if (!v.text) return !said ? '—' : v.kind === 'since' ? own(said) : said;
+    const one = (value: number) => inOne(value, v.kind, words, now, v.decimals);
+    let said = '';
+    if (typeof v.value === 'number') {
+        if (typeof v.of === 'number') said = `${measured(v.value, v.kind, words, now).text} / ${one(v.kind === 'minutes' ? Math.max(60, v.of) : v.of)}`;
+        else if (v.kind === 'since') said = agoText(v.value, words, now);
+        else said = typeof v.to === 'number' ? `${one(v.value)} → ${one(v.to)}` : one(v.value);
+        if (v.unit) said += v.unit === '%' ? '%' : ` ${v.unit}`;
+    }
+    if (!v.text) return !said ? '—' : ['since', 'until', 'span', 'moment', 'day'].includes(v.kind ?? '') ? own(said) : said;
     return own(words.t(v.text, said ? { time: said } : undefined));
 }
 
 /** A reading made of rows, drawn as the machines of the Proxmox widget and the containers of Docker's are. */
 function rowsHtml(view: View, schema: Schema, frame: Frame, words: Words): string {
+    const mini = tierOf(frame.w, frame.h) === 'mini';
     const row = (r: Row): InfraRow => {
         const values: InfraValue[] = (r.values ?? []).map(v => ({ text: rowText(v, words, frame.now), title: words.t(v.title), bad: v.bad }));
         const note = r.note && rowText(r.note, words, frame.now);
         return {
             sel: '', face: pictureSrc(r.face), actions: [],
+            group: r.group && words.t(r.group), groupNote: r.group_note && rowText(r.group_note, words, frame.now),
             bar: typeof r.progress === 'number' ? { pct: r.progress, title: inOne(Math.round(r.progress), 'percent', words, frame.now), along: true } : undefined,
             name: r.label ? words.t(r.label) : r.name ?? '', before: r.before, after: r.after,
             tone: ROW_TONES[r.tone] ?? 'o', said: note ?? values[0]?.text ?? '', values, note,
         };
     };
     return infraHtml({
-        figures: (view.kpis ?? []).map(k => {
+        figures: (view.kpis ?? []).filter(k => !k.mini || mini).map(k => {
             const { text, unit } = kpiParts(k, words, frame.now);
             const pct = typeof k.share === 'number' ? k.share * 100 : undefined;
             return { label: words.t(k.label), value: text, unit, pct, key: pct === undefined ? undefined : k.key, accent: k.tone === 'accent' };
@@ -522,7 +534,7 @@ function rowsHtml(view: View, schema: Schema, frame: Frame, words: Words): strin
         nodes: [], rows: (view.rows ?? []).map(row), views: ['grid'], foot: null, buttons: [], link: false,
         footer: frame.shows(FOOT) ? footHtml(view, schema, frame, words) : '',
     }, { w: frame.w, h: frame.h, open: null, busy: null, shape: frame.shape, t: words.t })
-        + (tierOf(frame.w, frame.h) === 'mini' ? '' : menuHtml(view, schema, frame, words));
+        + (mini ? '' : menuHtml(view, schema, frame, words));
 }
 
 /** The list columns beside the chart of a full tile: two from six columns, one below. */

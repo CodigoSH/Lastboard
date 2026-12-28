@@ -75,6 +75,25 @@ describe('a list of things to hide, name and order', () => {
         const choices = ['a', 'n', 'b'].map(value => ({ value, label: value }));
         expect(inPickedOrder(choices, { order: ['b', 'a'] }).map(c => c.value)).toEqual(['b', 'a', 'n']);
     });
+    test('of a few to choose, none is ticked to begin with and the ones that are make the order', () => {
+        const choices = three.map(value => ({ value, label: value.toUpperCase() }));
+        const ticked = (html: string) => (html.match(/ checked/g) ?? []).length;
+        expect(ticked(pickRowsHtml(choices, {}, true))).toBe(0);
+        expect(ticked(pickRowsHtml(choices, { order: ['c'] }, true))).toBe(1);
+        expect(ticked(pickRowsHtml(choices, {}))).toBe(3);
+        const none = three.map(k => row(k, false));
+        expect(pickedFrom(none, three, {}, true)).toBe('');
+        // Chosen in the order they came in is chosen all the same.
+        expect(JSON.parse(pickedFrom([row('a'), row('b', true, 'Bee'), row('c', false)], three, {}, true))).toEqual({ names: { b: 'Bee' }, order: ['a', 'b'] });
+        // What does not answer today, and is not on the list, stays chosen.
+        expect(JSON.parse(pickedFrom([row('c'), row('a', false), row('b', false)], three, { order: ['z', 'a'] }, true))).toEqual({ order: ['c', 'z'] });
+        expect(pickedFrom(none, three, { order: ['a'] }, true)).toBe('');
+    });
+    test('a thing says how it is, and is found by its id', () => {
+        const html = pickRowsHtml([{ value: 'light.hall', label: 'Hall', note: 'Downstairs', says: { title: '', value: 21.4, unit: '°C', decimals: 1 } }], {}, true);
+        expect(html).toMatch(/title="Downstairs · 21[.,]4 °C"/);
+        expect(html).toMatch(/data-search="[^"]*light[. ]?hall[^"]*"/);
+    });
     test('what the service calls its things is text', () => {
         const html = pickRowsHtml([{ value: '"><i>', label: '<img src=x>', note: '<u>' }], { hidden: ['"><i>'], names: { '"><i>': '"<s>' } });
         for (const tag of ['<i>', '<img', '<u>', '<s>']) expect(html).not.toContain(tag);

@@ -168,7 +168,7 @@ func (h *ServiceWidgetHandler) Get(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "general.invalid_input", http.StatusBadRequest)
 		return
 	}
-	reply, err := h.read(r.Context(), id, c, a)
+	reply, err := h.read(r.Context(), id, c, a, false)
 	if err != nil {
 		http.Error(w, "general.db_error", http.StatusInternalServerError)
 		return
@@ -176,8 +176,9 @@ func (h *ServiceWidgetHandler) Get(w http.ResponseWriter, r *http.Request) {
 	writeServiceReply(w, reply)
 }
 
-// read asks the widget's service with what is saved of it; an error is the database's.
-func (h *ServiceWidgetHandler) read(ctx context.Context, id int, c serviceContent, a services.Adapter) (serviceReply, error) {
+// read asks the widget's service with what is saved of it, for its owner or for a
+// guest of its dashboard; an error is the database's.
+func (h *ServiceWidgetHandler) read(ctx context.Context, id int, c serviceContent, a services.Adapter, guest bool) (serviceReply, error) {
 	secrets, ok, err := h.stored(id, a.Schema(), c.URL, nil)
 	if err != nil {
 		return serviceReply{}, err
@@ -186,7 +187,7 @@ func (h *ServiceWidgetHandler) read(ctx context.Context, id int, c serviceConten
 		return serviceReply{Error: remoteSecretAgain}, nil
 	}
 	cfg := c.config()
-	cfg.Secrets = secrets
+	cfg.Secrets, cfg.Guest = secrets, guest
 	view, err := services.Read(ctx, a, cfg)
 	if err != nil {
 		return serviceReply{Error: failure(err)}, nil

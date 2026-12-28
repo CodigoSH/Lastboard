@@ -5,7 +5,7 @@ import { listWidgetSecrets } from '../../../services/widgetSecrets';
 import { foldText } from '../../../services/foldText';
 import { bindRowReorder, DRAG_HANDLE } from '../../../services/rowReorder';
 import { serviceChoices, serviceSchemas, shortSpan, testService } from '../../../services/serviceWidgets';
-import { FOOT, stateFor, type Words } from '../../../widgets/service/serviceView.template';
+import { FOOT, rowText, stateFor, type Words } from '../../../widgets/service/serviceView.template';
 import { FIELD_VIEW, type Choice, type Field, type Picked, type Schema, type ServiceContent, type ServiceReply } from '../../../widgets/service/serviceTypes';
 import type { AppSelect } from '../Select/Select';
 
@@ -68,16 +68,21 @@ export function inPickedOrder(choices: Choice[], picked: Picked): Choice[] {
     return choices.map((c, i) => ({ c, at: place.get(c.value) ?? place.size + i })).sort((a, b) => a.at - b.at).map(x => x.c);
 }
 
-/** The rows of a list of things: a handle to arrange by, a tick to show, a name to change. */
-export function pickRowsHtml(choices: Choice[], picked: Picked): string {
+/** The words a list says how a thing is with: a number in the reader's language is all it takes. */
+const listWords = (): Words => ({ t, num: (v, d) => i18n.formatNumber(v, { maximumFractionDigits: d ?? 0, minimumFractionDigits: d ?? 0 }), clock: () => '', day: () => '', date: () => '', span: shortSpan });
+
+/** The rows of a list of things: a handle to arrange by, a tick to show, a name to change. Of a few to choose, only the chosen are ticked. */
+export function pickRowsHtml(choices: Choice[], picked: Picked, few = false): string {
     const drag = esc(t('widget.drag_to_arrange'));
     return inPickedOrder(choices, picked).map(c => {
         const label = esc(t(c.label));
-        return `<div class="docker-container-row" data-key="${esc(c.value)}" data-search="${esc(foldText(`${t(c.label)} ${c.note ?? ''}`))}">`
+        const note = [c.note, c.says && rowText(c.says, listWords(), Date.now())].filter(Boolean).join(' · ');
+        const ticked = few ? picked.order?.includes(c.value) : !picked.hidden?.includes(c.value);
+        return `<div class="docker-container-row" data-key="${esc(c.value)}" data-search="${esc(foldText(`${t(c.label)} ${picked.names?.[c.value] ?? ''} ${note}${few ? ` ${c.value}` : ''}`))}">`
             + `<span class="row-grip" role="button" tabindex="0" aria-label="${drag}" title="${drag}">${DRAG_HANDLE}</span>`
-            + `<input type="checkbox" class="tick" aria-label="${label}"${picked.hidden?.includes(c.value) ? '' : ' checked'} />`
+            + `<input type="checkbox" class="tick" aria-label="${label}"${ticked ? ' checked' : ''} />`
             + `<input type="text" class="docker-label" title="${label}" value="${esc(picked.names?.[c.value] ?? '')}" placeholder="${label}" />`
-            + `<span class="px-machine-meta" title="${esc(c.note ?? '')}">${esc(c.note ?? '')}</span></div>`;
+            + `<span class="px-machine-meta" title="${esc(note)}">${esc(note)}</span></div>`;
     }).join('');
 }
 
@@ -85,13 +90,14 @@ export function pickRowsHtml(choices: Choice[], picked: Picked): string {
  * What to keep of a list, from its rows: what is hidden, what has another name, and the order if it is not
  * the one things come in. What was chosen for the things that are not on the list now (another datastore's) stays.
  */
-export function pickedFrom(rows: { key: string; shown: boolean; name: string }[], natural: string[], before: Picked): string {
+export function pickedFrom(rows: { key: string; shown: boolean; name: string }[], natural: string[], before: Picked, few = false): string {
     const listed = new Set(natural);
     const away = <V>(all: V[] | undefined, key: (v: V) => string) => (all ?? []).filter(v => !listed.has(key(v)));
-    const hidden = [...away(before.hidden, k => k), ...rows.filter(r => !r.shown).map(r => r.key)];
+    const hidden = few ? [] : [...away(before.hidden, k => k), ...rows.filter(r => !r.shown).map(r => r.key)];
     const names = Object.fromEntries([...away(Object.entries(before.names ?? {}), ([k]) => k), ...rows.filter(r => r.name).map(r => [r.key, r.name] as [string, string])]);
     const moved = rows.some((r, i) => r.key !== natural[i]);
-    const order = moved ? [...rows.map(r => r.key), ...away(before.order, k => k)] : away(before.order, k => k);
+    // Of a few to choose, the order is the ones chosen, moved or not.
+    const order = few ? [...rows.filter(r => r.shown).map(r => r.key), ...away(before.order, k => k)] : moved ? [...rows.map(r => r.key), ...away(before.order, k => k)] : away(before.order, k => k);
     const out: Picked = { ...(hidden.length ? { hidden } : {}), ...(Object.keys(names).length ? { names } : {}), ...(order.length ? { order } : {}) };
     return Object.keys(out).length ? JSON.stringify(out) : '';
 }
@@ -207,7 +213,7 @@ function drawChoices(root: ShadowRoot) {
             const list = group?.querySelector<HTMLElement>('.docker-containers');
             if (!group || !list) continue;
             group.hidden = !found?.length;
-            list.innerHTML = found ? pickRowsHtml(found, readPicked(chosen)) : '';
+            list.innerHTML = found ? pickRowsHtml(found, readPicked(chosen), f.few) : '';
             bindRowReorder(list, root, { row: '.docker-container-row', handle: '.row-grip' });
             filterPick(group);
             continue;
@@ -412,7 +418,7 @@ function readContent(root: ShadowRoot, before: ServiceContent): ServiceContent {
             shown: row.querySelector<HTMLInputElement>('.tick')!.checked,
             name: row.querySelector<HTMLInputElement>('.docker-label')!.value.trim(),
         }));
-        const text = pickedFrom(rows, natural, readPicked(st!.kept.values?.[f.key]));
+        const text = pickedFrom(rows, natural, readPicked(st!.kept.values?.[f.key]), f.few);
         if (text) values[f.key] = text; else delete values[f.key];
     }
     const options = new Set((schema?.options ?? []).map(o => o.key));
