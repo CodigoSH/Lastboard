@@ -60,6 +60,7 @@ func (adapter) Schema() services.Schema {
 	}
 	return services.Schema{
 		ID: "adguard", Name: "AdGuard Home", Icon: "adguard-home", URLHint: "http://192.168.1.2:3000",
+		Category: services.CategoryNetwork, About: k("about"),
 		Fields: []services.Field{
 			{Key: "username", Kind: services.FieldText, Label: "auth.username"},
 			{Key: "password", Kind: services.FieldSecret, Label: "auth.password", Hint: k("password_hint")},

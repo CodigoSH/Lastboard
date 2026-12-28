@@ -338,7 +338,7 @@ class ServiceWidget extends HTMLElement {
     private body(): string {
         const now = Date.now();
         if (!this._content.shared && (!this._content.service || !this._content.url || (!this._schema && !this._loading && !this._schemaFailed))) {
-            return stateHtml(stateFor('setup', WORDS, { service: '', now }));
+            return stateHtml(stateFor('setup', WORDS, { service: this._schema?.name || '', now }));
         }
         if (this._view && this._schema) {
             return bodyHtml(this._view, this._schema, this.frame(), WORDS);

@@ -615,7 +615,7 @@ export interface StateWords { title: string; text: string; error: boolean }
 export function stateFor(error: string, words: Words, ctx: { service: string; lastAt?: number; now: number }): StateWords {
     const t = words.t;
     switch (error) {
-        case 'setup': return { title: t('widget.service.setup_title'), text: t('widget.service.setup_text'), error: false };
+        case 'setup': return { title: t('widget.service.setup_title'), text: t(ctx.service ? 'widget.service.setup_address' : 'widget.service.setup_text'), error: false };
         case 'loading': return { title: '', text: t('general.loading'), error: false };
         case 'local_network': return { title: t('widget.service.local_title'), text: t('widget.service.local_text'), error: false };
         case 'starting': return { title: t('widget.service.starting_title'), text: t('widget.service.down_retry'), error: false };

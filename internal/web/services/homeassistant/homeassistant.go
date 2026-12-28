@@ -76,6 +76,7 @@ func (adapter) Schema() services.Schema {
 	}
 	return services.Schema{
 		ID: "homeassistant", Name: "Home Assistant", Icon: "home-assistant", URLHint: "http://192.168.1.8:8123",
+		Category: services.CategoryHome, About: k("about"),
 		Fields: []services.Field{
 			{Key: "key", Kind: services.FieldSecret, Label: k("token"), Hint: k("token_hint")},
 			{Key: "entities", Kind: services.FieldPick, Label: k("entities"), Hint: k("entities_hint"), Ask: true, Few: true},

@@ -974,6 +974,40 @@ dialog[open] {
 }
 
 /* ── Service widget: what the chosen service declares, in groups with a pill like a tile's ── */
+#svc-head:empty {
+    display: none;
+}
+
+.svc-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 15px;
+}
+
+.svc-head b {
+    min-width: 0;
+    font-weight: 600;
+}
+
+.svc-head .icon-container {
+    display: grid;
+    place-items: center;
+    flex: none;
+    box-sizing: border-box;
+    width: 40px;
+    height: 40px;
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.svc-head img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+}
+
 .svc-form {
     display: flex;
     flex-direction: column;

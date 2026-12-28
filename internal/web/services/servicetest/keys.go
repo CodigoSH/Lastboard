@@ -21,7 +21,7 @@ func Keys(s services.Schema, views ...services.View) []string {
 			}
 		}
 	}
-	add(s.TogglesTitle)
+	add(s.About, s.TogglesTitle)
 	for _, f := range s.Fields {
 		add(f.Label, f.Hint, f.Group)
 		for _, c := range f.Choices {

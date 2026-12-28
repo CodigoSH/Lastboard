@@ -63,6 +63,9 @@ export interface Schema {
     id: string;
     name: string;
     icon: string;
+    /** Where it is, and what it says of itself, in the list of widgets to add. */
+    category?: string;
+    about?: string;
     url_hint: string;
     fields: Field[] | null;
     options: Option[] | null;

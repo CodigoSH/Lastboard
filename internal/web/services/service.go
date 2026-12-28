@@ -44,6 +44,9 @@ type Schema struct {
 	ID   string `json:"id"`
 	Name string `json:"name"` // the product's own name, not translated
 	Icon string `json:"icon"` // the icon slug the board uses for it
+	// Where it is and what it says of itself in the list of widgets to add.
+	Category Category `json:"category"`
+	About    string   `json:"about"`
 	// An example address, as the service usually answers.
 	URLHint string   `json:"url_hint"`
 	Fields  []Field  `json:"fields"`
@@ -56,6 +59,19 @@ type Schema struct {
 	// The heading of the "⋯" menu that holds the toggle actions.
 	TogglesTitle string `json:"toggles_title,omitempty"`
 }
+
+// Category is what a service is about: the list of widgets to add is grouped by it.
+type Category string
+
+const (
+	CategoryInfra   Category = "infra"
+	CategoryNetwork Category = "net"
+	CategoryMedia   Category = "media"
+	CategoryHome    Category = "home"
+)
+
+// Categories are the ones the page has a name and a drawing for.
+var Categories = []Category{CategoryInfra, CategoryNetwork, CategoryMedia, CategoryHome}
 
 // FieldKind is how a field is asked for.
 type FieldKind string

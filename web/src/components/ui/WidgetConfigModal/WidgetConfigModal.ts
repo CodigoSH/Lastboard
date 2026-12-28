@@ -881,7 +881,7 @@ class WidgetConfigModal extends HTMLElement {
 
         this.shadowRoot.innerHTML = `
             <style>${css}${lookCss}</style>
-            <dialog class="dialog-base${side ? ' dialog--side' : ''}" id="modal" aria-label="${i18n.t('widget.add_title') || 'Widget'}">
+            <dialog class="dialog-base${side ? ' dialog--side' : ''}" id="modal" aria-label="${i18n.t('widget.config.title')}">
                 <div class="modal-header">
                     <div class="integrated-tabs">
                         <button class="tab-btn active" data-tab="general">${widgetId === 'service' ? i18n.t('widget.service.tab_connection') : i18n.t('general.general')}</button>
@@ -897,7 +897,7 @@ class WidgetConfigModal extends HTMLElement {
                     <div class="content">
                          <!-- TAB: GENERAL -->
                         <div id="tab-general" class="tab-content active">
-                            ${widgetTitleField(this._titleForForm())}${formData.general}
+                            ${widgetId === 'service' ? '<div id="svc-head"></div>' : ''}${widgetTitleField(this._titleForForm())}${formData.general}
                         </div>
 
                         ${formData.show !== undefined ? `<div id="tab-show" class="tab-content">${formData.show}</div>` : ''}

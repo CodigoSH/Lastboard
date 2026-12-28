@@ -71,7 +71,7 @@ describe('buttons, tabs and titles', () => {
 
 /** Figures, codes and addresses. Anything else in the technical face has to be a label in capitals. */
 const TECHNICAL = new Set([
-    'AddBookmarkModal.css .form-group textarea',
+    'AddBookmarkModal.css .form-group textarea', 'AddWidgetModal.css .menu small',
     'DetectServicesModal.css .head__count', 'DetectServicesModal.css .head__sel', 'DetectServicesModal.css .row__addr',
     'DetectServicesModal.css .row__url .addr', 'DetectServicesModal.css .tile--more',
     'MonitorPage.css .mmenu__c input',

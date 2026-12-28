@@ -91,6 +91,7 @@ func (adapter) Schema() services.Schema {
 	}
 	return services.Schema{
 		ID: "jellyfin", Name: "Jellyfin", Icon: "jellyfin", URLHint: "http://192.168.1.7:8096",
+		Category: services.CategoryMedia, About: k("about"),
 		Fields: []services.Field{
 			{Key: "key", Kind: services.FieldSecret, Label: labelKey, Hint: k("key_hint")},
 			{Key: "libraries", Kind: services.FieldPick, Label: k("libraries"), Hint: k("libraries_hint"), Ask: true},

@@ -240,6 +240,8 @@ describe('asking first', () => {
 
 describe('the states', () => {
     test('each cause says what to do, and only the unanswered one says when it was last read', () => {
+        expect(stateFor('setup', words, { service: '', now: 0 }).text).toBe('widget.service.setup_text');
+        expect(stateFor('setup', words, { service: 'X', now: 0 }).text).toBe('widget.service.setup_address');
         expect(stateFor('auth_rejected', words, { service: 'X', now: 0 }).text).toBe('widget.service.settings_text');
         expect(stateFor('secret_again', words, { service: 'X', now: 0 }).text).toBe('error.secret_again');
         expect(stateFor('unsupported', words, { service: 'X', now: 0 }).text).toBe('widget.service.unsupported_text{"service":"X"}');

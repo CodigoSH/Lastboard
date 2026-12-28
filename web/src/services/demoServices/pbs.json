@@ -4,6 +4,8 @@
   "id": "pbs",
   "name": "Proxmox Backup Server",
   "icon": "proxmox-backup-server",
+  "category": "infra",
+  "about": "widget.service.pbs.about",
   "url_hint": "https://192.168.1.6:8007",
   "fields": [
    {

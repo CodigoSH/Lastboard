@@ -24,6 +24,17 @@ afterAll(() => browser.restore());
 const backups = pbs.schema as unknown as Schema;
 const content = (values: Record<string, string> = {}): ServiceContent => ({ widgetId: 'service', service: 'pbs', url: 'https://x', values });
 
+describe('which service it is', () => {
+    test('is said over the form once it is known, and is not asked again', () => {
+        expect(form.serviceHeadHtml(backups)).toContain('<b>Proxmox Backup Server</b>');
+        expect(connectionHtml([backups], backups, content())).not.toContain('svc-service');
+    });
+    test('is asked of a widget that has none', () => {
+        expect(form.serviceHeadHtml(undefined)).toBe('');
+        expect(connectionHtml([backups], undefined, { ...content(), service: undefined })).toContain('id="svc-service"');
+    });
+});
+
 describe('the settings of a service with several views', () => {
     const boxes = (c: ServiceContent) => [...showHtml(backups, c).matchAll(/data-opt="([^"]+)"/g)].map(m => m[1]);
     test('ask only what is about the chosen one', () => {

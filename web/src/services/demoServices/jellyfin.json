@@ -4,6 +4,8 @@
   "id": "jellyfin",
   "name": "Jellyfin",
   "icon": "jellyfin",
+  "category": "media",
+  "about": "widget.service.jellyfin.about",
   "url_hint": "http://192.168.1.7:8096",
   "fields": [
    {

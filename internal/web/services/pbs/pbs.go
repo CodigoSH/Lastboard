@@ -79,6 +79,7 @@ func (adapter) Schema() services.Schema {
 	}
 	return services.Schema{
 		ID: "pbs", Name: "Proxmox Backup Server", Icon: "proxmox-backup-server", URLHint: "https://192.168.1.6:8007",
+		Category: services.CategoryInfra, About: k("about"),
 		Fields: []services.Field{
 			{Key: "token", Kind: services.FieldText, Label: k("token"), Hint: k("token_hint")},
 			{Key: "secret", Kind: services.FieldSecret, Label: k("secret"), Hint: k("secret_hint")},

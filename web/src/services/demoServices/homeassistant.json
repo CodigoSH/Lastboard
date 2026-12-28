@@ -4,6 +4,8 @@
   "id": "homeassistant",
   "name": "Home Assistant",
   "icon": "home-assistant",
+  "category": "home",
+  "about": "widget.service.homeassistant.about",
   "url_hint": "http://192.168.1.8:8123",
   "fields": [
    {

@@ -4,6 +4,8 @@
   "id": "adguard",
   "name": "AdGuard Home",
   "icon": "adguard-home",
+  "category": "net",
+  "about": "widget.service.adguard.about",
   "url_hint": "http://192.168.1.2:3000",
   "fields": [
    {

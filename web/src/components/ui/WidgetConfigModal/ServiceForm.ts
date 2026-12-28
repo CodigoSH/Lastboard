@@ -4,6 +4,7 @@ import { SECRET_MASK, secretChange, secretsPatch, secretsSave, type SecretChange
 import { listWidgetSecrets } from '../../../services/widgetSecrets';
 import { foldText } from '../../../services/foldText';
 import { bindRowReorder, DRAG_HANDLE } from '../../../services/rowReorder';
+import { lettersForLostLogos, serviceLogoHtml } from '../../../services/serviceLogo';
 import { serviceChoices, serviceSchemas, shortSpan, testService } from '../../../services/serviceWidgets';
 import { FOOT, rowText, stateFor, type Words } from '../../../widgets/service/serviceView.template';
 import { FIELD_VIEW, type Choice, type Field, type Picked, type Schema, type ServiceContent, type ServiceReply } from '../../../widgets/service/serviceTypes';
@@ -104,8 +105,9 @@ export function pickedFrom(rows: { key: string; shown: boolean; name: string }[]
 
 export function connectionHtml(schemas: Schema[], schema: Schema | undefined, content: ServiceContent): string {
     const fields = (schema?.fields ?? []).filter(f => !f.group);
-    return `<div class="field-group"><label for="svc-service">${esc(t('widget.service.field_service'))}</label>`
-        + `<app-select id="svc-service" value="${esc(schema?.id ?? '')}"></app-select></div>`
+    // The service was chosen in the list of widgets; only one that has none asks for it.
+    return (schema ? '' : `<div class="field-group"><label for="svc-service">${esc(t('widget.service.field_service'))}</label>`
+        + '<app-select id="svc-service" value=""></app-select></div>')
         + (schema ? `<div class="field-group"><label for="svc-url">${esc(t('widget.service.field_url'))}</label>`
             + `<input type="text" id="svc-url" value="${esc(content.url ?? '')}" placeholder="${esc(schema.url_hint)}" spellcheck="false" autocomplete="off" /></div>`
             + fields.filter(f => !f.ask).map(f => fieldHtml(f, content)).join('')
@@ -114,6 +116,11 @@ export function connectionHtml(schemas: Schema[], schema: Schema | undefined, co
             // What only the service can fill comes after asking it.
             + fields.filter(f => f.ask).map(f => fieldHtml(f, content)).join('')
             : (schemas.length ? '' : `<p class="svc-wait">${esc(t('widget.service.none'))}</p>`));
+}
+
+/** Which service this is: said over the form, as its card says it. */
+export function serviceHeadHtml(schema: Schema | undefined): string {
+    return schema ? `<div class="svc-head">${serviceLogoHtml(schema.icon, schema.name)}<b>${esc(schema.name)}</b></div>` : '';
 }
 
 function segHtml(key: string, choices: { value: string; label: string }[], current: string): string {
@@ -184,11 +191,13 @@ function draw(root: ShadowRoot, content: ServiceContent) {
     const show = root.getElementById('svc-show');
     if (!st || !conn || !show) return;
     conn.innerHTML = connectionHtml(st.schemas, st.schema, content);
+    const head = root.getElementById('svc-head');
+    if (head) head.innerHTML = serviceHeadHtml(st.schema);
     show.innerHTML = showHtml(st.schema, content);
     const select = root.getElementById('svc-service') as AppSelect | null;
     if (select) {
         select.options = [
-            ...(st.schema ? [] : [{ value: '', label: t('widget.service.choose') }]),
+            { value: '', label: t('widget.service.choose') },
             ...st.schemas.map(s => ({ value: s.id, label: s.name })),
         ];
     }
@@ -284,6 +293,7 @@ export function initServiceForm(root: ShadowRoot, itemId: number, content: Servi
     if (!conn) return;
     const st: FormState = { schemas: [], schema: undefined, saved: new Set(), kept: { values: content.values, show: content.show }, choices: null };
     states.set(root, st);
+    lettersForLostLogos(root);
     // An answer for a form that has been drawn again, another widget's among them, is dropped.
     const stale = () => root.getElementById('svc-connection') !== conn;
 

@@ -6,6 +6,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -13,6 +15,7 @@ import (
 
 	"git.codigosh.com/CodigoSH/Lastboard/internal/core/access"
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/api"
+	"git.codigosh.com/CodigoSH/Lastboard/internal/web/services"
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/services/servicetest"
 )
 
@@ -402,5 +405,27 @@ func TestTheChoicesOfAServiceAreForTheOwnerOfItsPassword(t *testing.T) {
 	other(http.MethodPost, "/api/widget/service/choices", body)
 	if _, pws, _ := echo.seen(); len(pws) != 2 || pws[0] != "s3cret" || pws[1] != "" {
 		t.Errorf("the service was sent %q: the owner's password, and none for the other", pws)
+	}
+}
+
+// The list of widgets to add has a card for each service: without a category
+// the page has a name for, or a word on what it shows, it would be a stray one.
+func TestEveryServiceHasItsPlaceInTheListOfWidgets(t *testing.T) {
+	page, err := os.ReadFile("../../web/src/widgets/catalogue.ts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range services.Categories {
+		if !strings.Contains(string(page), "\n    "+string(c)+": '") {
+			t.Errorf("the page has no name for the category %q", c)
+		}
+	}
+	for _, s := range services.Schemas() {
+		if s.ID == "echo" { // the made-up one of these tests
+			continue
+		}
+		if !slices.Contains(services.Categories, s.Category) || s.About == "" || s.Icon == "" {
+			t.Errorf("%s: category %q, about %q, icon %q", s.ID, s.Category, s.About, s.Icon)
+		}
 	}
 }

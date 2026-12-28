@@ -23,6 +23,7 @@ import './components/ui/Notifier/Notifier';
 import './components/ui/IconPicker/IconPicker';
 import './components/ui/AddBookmarkModal/AddBookmarkModal';
 import './components/ui/AddWidgetModal/AddWidgetModal';
+import type { WidgetSelected } from './components/ui/AddWidgetModal/AddWidgetModal';
 import './components/ui/AddDashboardModal/AddDashboardModal';
 import './components/ui/DashboardManagerModal/DashboardManagerModal';
 import './components/ui/WidgetConfigModal/WidgetConfigModal';
@@ -393,7 +394,7 @@ if (topbar) {
 // Widget Selection Handler
 window.addEventListener('widget-selected', async (e: Event) => {
     const customEvent = e as CustomEvent;
-    const widgetDef = customEvent.detail;
+    const { widget: widgetDef, content } = customEvent.detail as WidgetSelected;
 
     const currentState = dashboardStore.getState();
     const items = currentState.items || [];
@@ -413,6 +414,7 @@ window.addEventListener('widget-selected', async (e: Event) => {
         // MUST be stringified for backend compatibility
         content: JSON.stringify({
             widgetId: widgetDef.id,
+            ...content,
             // Default props for specific widgets could go here
             text: (widgetDef.id === 'notepad' || widgetDef.id === 'markdown') ? '' : undefined
         })

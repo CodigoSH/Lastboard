@@ -1,65 +1,159 @@
 :host {
     display: contents;
 }
-/* Wider than the shared default (it is a gallery of widget cards), so it must
-   out-specify .dialog-base from styles/shared.css. */
+
+[hidden] {
+    display: none !important;
+}
+
+/* Wider than the shared default (it is a gallery of cards), so it must out-specify .dialog-base
+   from styles/shared.css. The list scrolls; the search and the foot stay. */
 dialog.dialog-base {
-    padding: 24px;
-    /* The width includes the padding and the border: with the default content-box,
-       95vw plus them was wider than a phone's screen. */
     box-sizing: border-box;
-    width: 680px;
-    max-width: 95vw;
-    /* A short window scrolls the gallery inside the dialog instead of cutting it off. */
-    max-height: 90vh;
-    overflow-y: auto;
+    width: 940px;
+    max-width: calc(100vw - 32px);
+    max-height: min(88vh, 860px);
+    padding: 0;
+    overflow: hidden;
     animation: modalIn 0.3s var(--ease-bounce);
 }
+
+dialog.dialog-base[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+dialog.dialog-base.menu-on {
+    width: 1040px;
+    height: min(88vh, 760px);
+}
+
 @keyframes modalIn {
     from { opacity: 0; transform: scale(0.95) translateY(10px); }
     to { opacity: 1; transform: scale(1) translateY(0); }
-}.header {
+}
+
+.header {
     display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 20px;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 20px 18px 24px;
+    border-bottom: 1px solid var(--border);
 }
-.title-group p {
-    margin: 4px 0 0 0;
+
+.header .modal-title {
+    flex: none;
+}
+
+.search {
+    position: relative;
+    display: block;
+    flex: 1;
+    min-width: 0;
+    max-width: 420px;
+    margin-inline-start: auto;
+}
+
+.search svg {
+    position: absolute;
+    inset-inline-start: 13px;
+    top: 50%;
+    width: 15px;
+    height: 15px;
+    transform: translateY(-50%);
+    stroke: var(--text-dim);
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    pointer-events: none;
+}
+
+.search input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 36px;
+    padding: 0 12px;
+    padding-inline-start: 38px;
+    font: inherit;
+    font-size: 13.5px;
+    color: var(--input-text, var(--text-main));
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: var(--radius);
+    outline: none;
+}
+
+.search input:focus {
+    border-color: var(--input-focus-border, var(--accent));
+    box-shadow: var(--input-focus-shadow, none);
+}
+
+.body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+}
+
+#list {
+    flex: 1;
+    min-width: 0;
+    padding: 20px 24px 24px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+}
+
+section + section {
+    margin-top: 22px;
+}
+
+section h4 {
+    margin: 0 0 10px;
+    font: 400 11px/1.4 var(--font-mono);
+    letter-spacing: .05em;
+    text-transform: uppercase;
     color: var(--text-dim);
-    font-size: 14px;
 }
-/* Two columns on a wide window, one on a narrow one: min() keeps a column from
-   asking for more room than the dialog has. */
+
+/* As many columns as fit: min() keeps one from asking for more room than there is. */
 .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+    grid-auto-rows: 1fr;
+    gap: 10px;
 }
+
 /* A row, not a poster: the icon at the start, the name and what it does beside it. */
 .card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
     width: 100%;
+    min-height: 78px;
+    padding: 11px 12px;
     color: inherit;
+    text-align: start;
     background: var(--card-bg-inactive);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 12px 14px;
+    overflow: hidden;
     cursor: pointer;
     transition: transform 0.2s var(--ease-bounce), background 0.2s, border-color 0.2s, box-shadow 0.2s;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 14px;
-    text-align: start;
-    position: relative;
-    overflow: hidden;
-    box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.05);
 }
+
+/* What Enter adds. */
+.card.first {
+    border-color: rgba(var(--accent-rgb), .55);
+    background: rgba(var(--accent-rgb), .06);
+}
+
 .text {
     display: block;
     min-width: 0;
     z-index: 1;
 }
+
 .card::before {
     content: '';
     position: absolute;
@@ -79,19 +173,25 @@ dialog.dialog-base {
     opacity: 0.12;
 }
 .icon-container {
-    width: 44px;
-    height: 44px;
-    flex-shrink: 0;
-    background: var(--surface-solid);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
     transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
     z-index: 1;
-    box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
 }
+
+.icon-container img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+}
+
 .card:is(:hover, :focus-visible) .icon-container {
     background: var(--accent);
     border-color: #fff;
@@ -118,29 +218,255 @@ dialog.dialog-base {
     stroke: none;
     fill: var(--accent, #3b82f6);
 }
+/* A logo has its own colours: on the accent some of them could not be seen. */
+.card:is(:hover, :focus-visible) .icon-container.logo {
+    background: var(--surface-solid);
+    border-color: var(--accent);
+}
+
 .name {
     display: block;
-    font-weight: 650;
-    font-size: 15px;
     margin-bottom: 2px;
+    font-size: 14px;
+    font-weight: 600;
     color: var(--text-main);
 }
+
 /* Two lines at most: a long description in another language must not make one card taller than its neighbour. */
 .desc {
-    font-size: 12.5px;
-    color: var(--text-dim);
-    line-height: 1.4;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--text-dim);
     overflow: hidden;
 }
-@media (max-width: 480px) {
-    dialog.dialog-base { padding: 18px; }
-    .header { margin-bottom: 16px; }
-    .title-group p { font-size: 13px; }
+
+/* With a menu there are many: an icon and a name each, and what the one pointed at shows is said at the foot. */
+.menu-on .grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+    gap: 8px;
 }
+
+.menu-on .card {
+    min-height: 0;
+    padding: 8px 10px;
+}
+
+.menu-on .icon-container {
+    width: 34px;
+    height: 34px;
+}
+
+.menu-on .icon-container img {
+    width: 20px;
+    height: 20px;
+}
+
+.menu-on .icon-container svg {
+    width: 18px;
+    height: 18px;
+}
+
+.menu-on .name {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 550;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.menu-on .desc {
+    display: none;
+}
+
+.menu {
+    flex: none;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 216px;
+    padding: 16px 0;
+    background: rgba(128, 128, 128, .04);
+    border-inline-end: 1px solid var(--border);
+    overflow-y: auto;
+}
+
+.menu button {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin: 0 8px;
+    padding: 9px 12px;
+    font: inherit;
+    font-size: 13px;
+    text-align: start;
+    color: var(--text-dim);
+    background: none;
+    border: 0;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+}
+
+.menu button span {
+    flex: 1;
+    min-width: 0;
+}
+
+.menu small {
+    font: 400 11px var(--font-mono);
+    opacity: .8;
+}
+
+.menu svg {
+    flex: none;
+    width: 17px;
+    height: 17px;
+}
+
+.menu button:hover {
+    color: var(--text-main);
+    background: var(--surface-hover);
+}
+
+.menu button[aria-pressed="true"] {
+    margin-inline-end: 0;
+    color: var(--text-main);
+    background: var(--surface-active);
+    border-inline-end: 2px solid var(--accent);
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+}
+
+.menu button[aria-pressed="true"] svg {
+    color: var(--accent);
+}
+
+.foot {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 8px 24px;
+    font-size: 12.5px;
+    color: var(--text-dim);
+    border-top: 1px solid var(--border);
+}
+
+#hint {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#hint b {
+    margin-inline-end: 6px;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.link {
+    padding: 4px 0;
+    color: var(--accent-text);
+    text-decoration: none;
+}
+
+.link:hover {
+    text-decoration: underline;
+}
+
+.empty {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    min-height: 260px;
+    text-align: center;
+}
+
+.empty h4 {
+    max-width: 100%;
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.empty p {
+    margin: 0 0 18px;
+    font-size: 13.5px;
+    color: var(--text-dim);
+}
+
+.empty div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.tool {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 14px;
+    font: 600 12.5px var(--font-sans);
+    text-decoration: none;
+    color: var(--text-dim);
+    background: transparent;
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius);
+    cursor: pointer;
+}
+
+.tool.main {
+    color: var(--accent-text);
+    border-color: var(--accent);
+}
+
+/* In a narrow window the menu is a band over the cards. */
+@media (max-width: 900px) {
+    .body {
+        flex-direction: column;
+    }
+
+    .menu {
+        flex-direction: row;
+        width: auto;
+        padding: 8px 12px;
+        border-inline-end: 0;
+        border-bottom: 1px solid var(--border);
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .menu button {
+        margin: 0;
+        padding: 8px 12px;
+        white-space: nowrap;
+    }
+
+    .menu small {
+        display: none;
+    }
+
+    .menu button[aria-pressed="true"] {
+        border: 0;
+        border-radius: var(--radius-pill);
+    }
+}
+
 /* A touch screen has no hover to lift a card for. */
 @media (hover: none) {
     .card:hover { transform: none; }

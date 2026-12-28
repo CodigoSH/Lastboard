@@ -48,6 +48,7 @@ func (adapter) Schema() services.Schema {
 	last, period, foot, actions := k("group_last"), k("group_period"), "widget.service.group_foot", "widget.service.group_actions"
 	return services.Schema{
 		ID: "myspeed", Name: "MySpeed", Icon: "myspeed", URLHint: "http://192.168.1.9:5216",
+		Category: services.CategoryNetwork, About: k("about"),
 		Fields: []services.Field{
 			{Key: "password", Kind: services.FieldSecret, Label: k("password"), Hint: k("password_hint"), Optional: true},
 			{Key: "period", Kind: services.FieldSelect, Label: k("period"), Group: period, Default: "7d",
