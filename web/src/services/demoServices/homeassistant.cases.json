@@ -1,0 +1,7763 @@
+[
+ {
+  "state": "on",
+  "values": {
+   "view": "home"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "lights",
+     "label": "widget.service.homeassistant.lights",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "open",
+     "label": "widget.service.homeassistant.open",
+     "value": 2
+    },
+    {
+     "key": "people",
+     "label": "widget.service.homeassistant.home",
+     "value": 2,
+     "of": 3
+    },
+    {
+     "key": "silent",
+     "label": "widget.service.homeassistant.silent",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Water leak",
+     "after": "Kitchen",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.detected",
+       "bad": true
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455480000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Bedroom window",
+     "after": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798444800000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front lock",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unlocked"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798452000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "after": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455060000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798453080000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Thermostat",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 20.9,
+       "to": 21.5,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Alarm",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.disarmed"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798437600000,
+       "kind": "since"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "Water leak: Kitchen"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "lights": false
+  },
+  "values": {
+   "view": "home"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "open",
+     "label": "widget.service.homeassistant.open",
+     "value": 2
+    },
+    {
+     "key": "people",
+     "label": "widget.service.homeassistant.home",
+     "value": 2,
+     "of": 3
+    },
+    {
+     "key": "silent",
+     "label": "widget.service.homeassistant.silent",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Water leak",
+     "after": "Kitchen",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.detected",
+       "bad": true
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455480000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Bedroom window",
+     "after": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798444800000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front lock",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unlocked"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798452000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "after": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455060000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798453080000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Thermostat",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 20.9,
+       "to": 21.5,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Alarm",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.disarmed"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798437600000,
+       "kind": "since"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "Water leak: Kitchen"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "open": false
+  },
+  "values": {
+   "view": "home"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "lights",
+     "label": "widget.service.homeassistant.lights",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "people",
+     "label": "widget.service.homeassistant.home",
+     "value": 2,
+     "of": 3
+    },
+    {
+     "key": "silent",
+     "label": "widget.service.homeassistant.silent",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Water leak",
+     "after": "Kitchen",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.detected",
+       "bad": true
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455480000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Bedroom window",
+     "after": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798444800000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front lock",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unlocked"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798452000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "after": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455060000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798453080000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Thermostat",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 20.9,
+       "to": 21.5,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Alarm",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.disarmed"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798437600000,
+       "kind": "since"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "Water leak: Kitchen"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "people": false
+  },
+  "values": {
+   "view": "home"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "lights",
+     "label": "widget.service.homeassistant.lights",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "open",
+     "label": "widget.service.homeassistant.open",
+     "value": 2
+    },
+    {
+     "key": "silent",
+     "label": "widget.service.homeassistant.silent",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Water leak",
+     "after": "Kitchen",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.detected",
+       "bad": true
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455480000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Bedroom window",
+     "after": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798444800000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front lock",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unlocked"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798452000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "after": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455060000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798453080000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Thermostat",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 20.9,
+       "to": 21.5,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Alarm",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.disarmed"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798437600000,
+       "kind": "since"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "Water leak: Kitchen"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "silent": false
+  },
+  "values": {
+   "view": "home"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "lights",
+     "label": "widget.service.homeassistant.lights",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "open",
+     "label": "widget.service.homeassistant.open",
+     "value": 2
+    },
+    {
+     "key": "people",
+     "label": "widget.service.homeassistant.home",
+     "value": 2,
+     "of": 3
+    }
+   ],
+   "rows": [
+    {
+     "name": "Water leak",
+     "after": "Kitchen",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.detected",
+       "bad": true
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455480000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Bedroom window",
+     "after": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798444800000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front lock",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unlocked"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798452000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "after": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455060000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798453080000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Thermostat",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 20.9,
+       "to": 21.5,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Alarm",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.disarmed"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798437600000,
+       "kind": "since"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "Water leak: Kitchen"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "l_danger": false
+  },
+  "values": {
+   "view": "home"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "lights",
+     "label": "widget.service.homeassistant.lights",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "open",
+     "label": "widget.service.homeassistant.open",
+     "value": 2
+    },
+    {
+     "key": "people",
+     "label": "widget.service.homeassistant.home",
+     "value": 2,
+     "of": 3
+    },
+    {
+     "key": "silent",
+     "label": "widget.service.homeassistant.silent",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Bedroom window",
+     "after": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798444800000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front lock",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unlocked"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798452000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "after": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455060000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798453080000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Thermostat",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 20.9,
+       "to": 21.5,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Alarm",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.disarmed"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798437600000,
+       "kind": "since"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "Water leak: Kitchen"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "l_open": false
+  },
+  "values": {
+   "view": "home"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "lights",
+     "label": "widget.service.homeassistant.lights",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "open",
+     "label": "widget.service.homeassistant.open",
+     "value": 2
+    },
+    {
+     "key": "people",
+     "label": "widget.service.homeassistant.home",
+     "value": 2,
+     "of": 3
+    },
+    {
+     "key": "silent",
+     "label": "widget.service.homeassistant.silent",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Water leak",
+     "after": "Kitchen",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.detected",
+       "bad": true
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455480000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front lock",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unlocked"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798452000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "after": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455060000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798453080000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Thermostat",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 20.9,
+       "to": 21.5,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Alarm",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.disarmed"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798437600000,
+       "kind": "since"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "Water leak: Kitchen"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "l_lights": false
+  },
+  "values": {
+   "view": "home"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "lights",
+     "label": "widget.service.homeassistant.lights",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "open",
+     "label": "widget.service.homeassistant.open",
+     "value": 2
+    },
+    {
+     "key": "people",
+     "label": "widget.service.homeassistant.home",
+     "value": 2,
+     "of": 3
+    },
+    {
+     "key": "silent",
+     "label": "widget.service.homeassistant.silent",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Water leak",
+     "after": "Kitchen",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.detected",
+       "bad": true
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455480000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Bedroom window",
+     "after": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798444800000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front lock",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unlocked"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Thermostat",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 20.9,
+       "to": 21.5,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Alarm",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.disarmed"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798437600000,
+       "kind": "since"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "Water leak: Kitchen"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "l_locks": false
+  },
+  "values": {
+   "view": "home"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "lights",
+     "label": "widget.service.homeassistant.lights",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "open",
+     "label": "widget.service.homeassistant.open",
+     "value": 2
+    },
+    {
+     "key": "people",
+     "label": "widget.service.homeassistant.home",
+     "value": 2,
+     "of": 3
+    },
+    {
+     "key": "silent",
+     "label": "widget.service.homeassistant.silent",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Water leak",
+     "after": "Kitchen",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.detected",
+       "bad": true
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455480000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Bedroom window",
+     "after": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798444800000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798452000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "after": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455060000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798453080000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Thermostat",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 20.9,
+       "to": 21.5,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "Water leak: Kitchen"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "l_climate": false
+  },
+  "values": {
+   "view": "home"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "lights",
+     "label": "widget.service.homeassistant.lights",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "open",
+     "label": "widget.service.homeassistant.open",
+     "value": 2
+    },
+    {
+     "key": "people",
+     "label": "widget.service.homeassistant.home",
+     "value": 2,
+     "of": 3
+    },
+    {
+     "key": "silent",
+     "label": "widget.service.homeassistant.silent",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Water leak",
+     "after": "Kitchen",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.detected",
+       "bad": true
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455480000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Bedroom window",
+     "after": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798444800000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front lock",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unlocked"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798452000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "after": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455060000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798453080000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Alarm",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.disarmed"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798437600000,
+       "kind": "since"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "Water leak: Kitchen"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "room": false
+  },
+  "values": {
+   "view": "home"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "lights",
+     "label": "widget.service.homeassistant.lights",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "open",
+     "label": "widget.service.homeassistant.open",
+     "value": 2
+    },
+    {
+     "key": "people",
+     "label": "widget.service.homeassistant.home",
+     "value": 2,
+     "of": 3
+    },
+    {
+     "key": "silent",
+     "label": "widget.service.homeassistant.silent",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Water leak",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.detected",
+       "bad": true
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455480000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Bedroom window",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798444800000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front lock",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unlocked"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798452000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455060000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798453080000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Thermostat",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 20.9,
+       "to": 21.5,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Alarm",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.disarmed"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798437600000,
+       "kind": "since"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "Water leak: Kitchen"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "since": false
+  },
+  "values": {
+   "view": "home"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "lights",
+     "label": "widget.service.homeassistant.lights",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "open",
+     "label": "widget.service.homeassistant.open",
+     "value": 2
+    },
+    {
+     "key": "people",
+     "label": "widget.service.homeassistant.home",
+     "value": 2,
+     "of": 3
+    },
+    {
+     "key": "silent",
+     "label": "widget.service.homeassistant.silent",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Water leak",
+     "after": "Kitchen",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.detected",
+       "bad": true
+      }
+     ]
+    },
+    {
+     "name": "Bedroom window",
+     "after": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      }
+     ]
+    },
+    {
+     "name": "Front lock",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unlocked"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "after": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      }
+     ]
+    },
+    {
+     "name": "Thermostat",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 20.9,
+       "to": 21.5,
+       "unit": "°C",
+       "decimals": 1
+      }
+     ]
+    },
+    {
+     "name": "Alarm",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.disarmed"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "Water leak: Kitchen"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "status": false
+  },
+  "values": {
+   "view": "home"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "lights",
+     "label": "widget.service.homeassistant.lights",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "open",
+     "label": "widget.service.homeassistant.open",
+     "value": 2
+    },
+    {
+     "key": "people",
+     "label": "widget.service.homeassistant.home",
+     "value": 2,
+     "of": 3
+    },
+    {
+     "key": "silent",
+     "label": "widget.service.homeassistant.silent",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Water leak",
+     "after": "Kitchen",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.detected",
+       "bad": true
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455480000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Bedroom window",
+     "after": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798444800000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front lock",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unlocked"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798452000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "after": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455060000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798453080000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Thermostat",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 20.9,
+       "to": 21.5,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Alarm",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.disarmed"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798437600000,
+       "kind": "since"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": ""
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "version": false
+  },
+  "values": {
+   "view": "home"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "lights",
+     "label": "widget.service.homeassistant.lights",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "open",
+     "label": "widget.service.homeassistant.open",
+     "value": 2
+    },
+    {
+     "key": "people",
+     "label": "widget.service.homeassistant.home",
+     "value": 2,
+     "of": 3
+    },
+    {
+     "key": "silent",
+     "label": "widget.service.homeassistant.silent",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Water leak",
+     "after": "Kitchen",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.detected",
+       "bad": true
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455480000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Bedroom window",
+     "after": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798444800000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front lock",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unlocked"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798452000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "after": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455060000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798453080000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Thermostat",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 20.9,
+       "to": 21.5,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Alarm",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.disarmed"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798437600000,
+       "kind": "since"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "Water leak: Kitchen"
+   },
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "link": false
+  },
+  "values": {
+   "view": "home"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "lights",
+     "label": "widget.service.homeassistant.lights",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "open",
+     "label": "widget.service.homeassistant.open",
+     "value": 2
+    },
+    {
+     "key": "people",
+     "label": "widget.service.homeassistant.home",
+     "value": 2,
+     "of": 3
+    },
+    {
+     "key": "silent",
+     "label": "widget.service.homeassistant.silent",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Water leak",
+     "after": "Kitchen",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.detected",
+       "bad": true
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455480000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Bedroom window",
+     "after": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798444800000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front lock",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unlocked"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798452000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "after": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455060000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798453080000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Thermostat",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 20.9,
+       "to": 21.5,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Alarm",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.disarmed"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798437600000,
+       "kind": "since"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "Water leak: Kitchen"
+   },
+   "note": "v2026.12.3"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "guests": true
+  },
+  "values": {
+   "view": "home"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "lights",
+     "label": "widget.service.homeassistant.lights",
+     "value": 3,
+     "tone": "accent"
+    },
+    {
+     "key": "open",
+     "label": "widget.service.homeassistant.open",
+     "value": 2
+    },
+    {
+     "key": "people",
+     "label": "widget.service.homeassistant.home",
+     "value": 2,
+     "of": 3
+    },
+    {
+     "key": "silent",
+     "label": "widget.service.homeassistant.silent",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Water leak",
+     "after": "Kitchen",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.detected",
+       "bad": true
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455480000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Bedroom window",
+     "after": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798444800000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front lock",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unlocked"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798452000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "after": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455060000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798453080000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Thermostat",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 20.9,
+       "to": 21.5,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Alarm",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.disarmed"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798437600000,
+       "kind": "since"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "Water leak: Kitchen"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "values": {
+   "view": "entities"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "binary_sensor.bed_window",
+     "label": "Bedroom window",
+     "value": null,
+     "text": "widget.service.homeassistant.open_state",
+     "mini": true
+    },
+    {
+     "key": "binary_sensor.front",
+     "label": "Front door",
+     "value": null,
+     "text": "widget.service.homeassistant.open_state",
+     "mini": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "Bedroom window",
+     "after": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798444800000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Garden gate",
+     "after": "Outside",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798434000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen window",
+     "after": "Kitchen",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.closed"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798362000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Living room window",
+     "after": "Living room",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.closed"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798437600000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Bedside lamp",
+     "after": "Bedroom",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_off"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798416000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798452000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "after": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455060000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798453080000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Bedroom temperature",
+     "after": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 19.8,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Garden temperature",
+     "after": "Outside",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798434000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen temperature",
+     "after": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 22.6,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Living room temperature",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 21.4,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.homeassistant.silent",
+      "value": 2
+     }
+    ]
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "room": false
+  },
+  "values": {
+   "view": "entities"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "binary_sensor.bed_window",
+     "label": "Bedroom window",
+     "value": null,
+     "text": "widget.service.homeassistant.open_state",
+     "mini": true
+    },
+    {
+     "key": "binary_sensor.front",
+     "label": "Front door",
+     "value": null,
+     "text": "widget.service.homeassistant.open_state",
+     "mini": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "Bedroom window",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798444800000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Garden gate",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798434000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen window",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.closed"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798362000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Living room window",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.closed"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798437600000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Bedside lamp",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_off"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798416000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798452000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455060000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798453080000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Bedroom temperature",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 19.8,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Garden temperature",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798434000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen temperature",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 22.6,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Living room temperature",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 21.4,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.homeassistant.silent",
+      "value": 2
+     }
+    ]
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "since": false
+  },
+  "values": {
+   "view": "entities"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "binary_sensor.bed_window",
+     "label": "Bedroom window",
+     "value": null,
+     "text": "widget.service.homeassistant.open_state",
+     "mini": true
+    },
+    {
+     "key": "binary_sensor.front",
+     "label": "Front door",
+     "value": null,
+     "text": "widget.service.homeassistant.open_state",
+     "mini": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "Bedroom window",
+     "after": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      }
+     ]
+    },
+    {
+     "name": "Garden gate",
+     "after": "Outside",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen window",
+     "after": "Kitchen",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.closed"
+      }
+     ]
+    },
+    {
+     "name": "Living room window",
+     "after": "Living room",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.closed"
+      }
+     ]
+    },
+    {
+     "name": "Bedside lamp",
+     "after": "Bedroom",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_off"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "after": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      }
+     ]
+    },
+    {
+     "name": "Bedroom temperature",
+     "after": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 19.8,
+       "unit": "°C",
+       "decimals": 1
+      }
+     ]
+    },
+    {
+     "name": "Garden temperature",
+     "after": "Outside",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen temperature",
+     "after": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 22.6,
+       "unit": "°C",
+       "decimals": 1
+      }
+     ]
+    },
+    {
+     "name": "Living room temperature",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 21.4,
+       "unit": "°C",
+       "decimals": 1
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.homeassistant.silent",
+      "value": 2
+     }
+    ]
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "guests": true
+  },
+  "values": {
+   "view": "entities"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "binary_sensor.bed_window",
+     "label": "Bedroom window",
+     "value": null,
+     "text": "widget.service.homeassistant.open_state",
+     "mini": true
+    },
+    {
+     "key": "binary_sensor.front",
+     "label": "Front door",
+     "value": null,
+     "text": "widget.service.homeassistant.open_state",
+     "mini": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "Bedroom window",
+     "after": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798444800000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455360000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Garden gate",
+     "after": "Outside",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798434000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen window",
+     "after": "Kitchen",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.closed"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798362000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Living room window",
+     "after": "Living room",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.closed"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798437600000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Bedside lamp",
+     "after": "Bedroom",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_off"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798416000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "after": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798452000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "after": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455060000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798453080000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Bedroom temperature",
+     "after": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 19.8,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Garden temperature",
+     "after": "Outside",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798434000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen temperature",
+     "after": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 22.6,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Living room temperature",
+     "after": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 21.4,
+       "unit": "°C",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.homeassistant.silent",
+      "value": 2
+     }
+    ]
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "values": {
+   "view": "rooms"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "sensor.bed_t",
+     "label": "Bedroom",
+     "value": 19.8,
+     "unit": "°C",
+     "decimals": 1,
+     "mini": true
+    },
+    {
+     "key": "sensor.kitchen_t",
+     "label": "Kitchen",
+     "value": 22.6,
+     "unit": "°C",
+     "decimals": 1,
+     "mini": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "Bedroom window",
+     "group": "Bedroom",
+     "group_note": {
+      "title": "widget.service.homeassistant.state",
+      "value": 19.8,
+      "unit": "°C",
+      "decimals": 1
+     },
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      }
+     ]
+    },
+    {
+     "name": "Bedside lamp",
+     "group": "Bedroom",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_off"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "group": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "group": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen window",
+     "group": "Kitchen",
+     "group_note": {
+      "title": "widget.service.homeassistant.state",
+      "value": 22.6,
+      "unit": "°C",
+      "decimals": 1
+     },
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.closed"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "group": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      }
+     ]
+    },
+    {
+     "name": "Living room window",
+     "group": "Living room",
+     "group_note": {
+      "title": "widget.service.homeassistant.state",
+      "value": 21.4,
+      "unit": "°C",
+      "decimals": 1
+     },
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.closed"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "group": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      }
+     ]
+    },
+    {
+     "name": "Garden gate",
+     "group": "Outside",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      }
+     ]
+    },
+    {
+     "name": "Garden temperature",
+     "group": "Outside",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.homeassistant.silent",
+      "value": 2
+     }
+    ]
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "room_temp": false
+  },
+  "values": {
+   "view": "rooms"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "binary_sensor.bed_window",
+     "label": "Bedroom window",
+     "value": null,
+     "text": "widget.service.homeassistant.open_state",
+     "mini": true
+    },
+    {
+     "key": "binary_sensor.front",
+     "label": "Front door",
+     "value": null,
+     "text": "widget.service.homeassistant.open_state",
+     "mini": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "Bedroom window",
+     "group": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      }
+     ]
+    },
+    {
+     "name": "Bedside lamp",
+     "group": "Bedroom",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_off"
+      }
+     ]
+    },
+    {
+     "name": "Bedroom temperature",
+     "group": "Bedroom",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 19.8,
+       "unit": "°C",
+       "decimals": 1
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "group": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "group": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen window",
+     "group": "Kitchen",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.closed"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "group": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen temperature",
+     "group": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 22.6,
+       "unit": "°C",
+       "decimals": 1
+      }
+     ]
+    },
+    {
+     "name": "Living room window",
+     "group": "Living room",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.closed"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "group": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      }
+     ]
+    },
+    {
+     "name": "Living room temperature",
+     "group": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "value": 21.4,
+       "unit": "°C",
+       "decimals": 1
+      }
+     ]
+    },
+    {
+     "name": "Garden gate",
+     "group": "Outside",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      }
+     ]
+    },
+    {
+     "name": "Garden temperature",
+     "group": "Outside",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.homeassistant.silent",
+      "value": 2
+     }
+    ]
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "guests": true
+  },
+  "values": {
+   "view": "rooms"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "sensor.bed_t",
+     "label": "Bedroom",
+     "value": 19.8,
+     "unit": "°C",
+     "decimals": 1,
+     "mini": true
+    },
+    {
+     "key": "sensor.kitchen_t",
+     "label": "Kitchen",
+     "value": 22.6,
+     "unit": "°C",
+     "decimals": 1,
+     "mini": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "Bedroom window",
+     "group": "Bedroom",
+     "group_note": {
+      "title": "widget.service.homeassistant.state",
+      "value": 19.8,
+      "unit": "°C",
+      "decimals": 1
+     },
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      }
+     ]
+    },
+    {
+     "name": "Bedside lamp",
+     "group": "Bedroom",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_off"
+      }
+     ]
+    },
+    {
+     "name": "Front door",
+     "group": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.open_state"
+      }
+     ]
+    },
+    {
+     "name": "Hallway light",
+     "group": "Hallway",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen window",
+     "group": "Kitchen",
+     "group_note": {
+      "title": "widget.service.homeassistant.state",
+      "value": 22.6,
+      "unit": "°C",
+      "decimals": 1
+     },
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.closed"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen light",
+     "group": "Kitchen",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      }
+     ]
+    },
+    {
+     "name": "Living room window",
+     "group": "Living room",
+     "group_note": {
+      "title": "widget.service.homeassistant.state",
+      "value": 21.4,
+      "unit": "°C",
+      "decimals": 1
+     },
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.closed"
+      }
+     ]
+    },
+    {
+     "name": "Living room light",
+     "group": "Living room",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.light_on"
+      }
+     ]
+    },
+    {
+     "name": "Garden gate",
+     "group": "Outside",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      }
+     ]
+    },
+    {
+     "name": "Garden temperature",
+     "group": "Outside",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.homeassistant.silent",
+      "value": 2
+     }
+    ]
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "values": {
+   "view": "chart"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "sensor.bed_t",
+     "label": "Bedroom temperature",
+     "value": 19.8,
+     "unit": "°C",
+     "decimals": 1
+    },
+    {
+     "key": "sensor.kitchen_t",
+     "label": "Kitchen temperature",
+     "value": 22.6,
+     "unit": "°C",
+     "decimals": 1
+    },
+    {
+     "key": "sensor.living_t",
+     "label": "Living room temperature",
+     "value": 21.4,
+     "unit": "°C",
+     "decimals": 1
+    }
+   ],
+   "charts": [
+    {
+     "key": "history",
+     "kind": "lines",
+     "title": "widget.service.myspeed.last_24h",
+     "times": [
+      1798369200000,
+      1798370100000,
+      1798371000000,
+      1798371900000,
+      1798372800000,
+      1798373700000,
+      1798374600000,
+      1798375500000,
+      1798376400000,
+      1798377300000,
+      1798378200000,
+      1798379100000,
+      1798380000000,
+      1798380900000,
+      1798381800000,
+      1798382700000,
+      1798383600000,
+      1798384500000,
+      1798385400000,
+      1798386300000,
+      1798387200000,
+      1798388100000,
+      1798389000000,
+      1798389900000,
+      1798390800000,
+      1798391700000,
+      1798392600000,
+      1798393500000,
+      1798394400000,
+      1798395300000,
+      1798396200000,
+      1798397100000,
+      1798398000000,
+      1798398900000,
+      1798399800000,
+      1798400700000,
+      1798401600000,
+      1798402500000,
+      1798403400000,
+      1798404300000,
+      1798405200000,
+      1798406100000,
+      1798407000000,
+      1798407900000,
+      1798408800000,
+      1798409700000,
+      1798410600000,
+      1798411500000,
+      1798412400000,
+      1798413300000,
+      1798414200000,
+      1798415100000,
+      1798416000000,
+      1798416900000,
+      1798417800000,
+      1798418700000,
+      1798419600000,
+      1798420500000,
+      1798421400000,
+      1798422300000,
+      1798423200000,
+      1798424100000,
+      1798425000000,
+      1798425900000,
+      1798426800000,
+      1798427700000,
+      1798428600000,
+      1798429500000,
+      1798430400000,
+      1798431300000,
+      1798432200000,
+      1798433100000,
+      1798434000000,
+      1798434900000,
+      1798435800000,
+      1798436700000,
+      1798437600000,
+      1798438500000,
+      1798439400000,
+      1798440300000,
+      1798441200000,
+      1798442100000,
+      1798443000000,
+      1798443900000,
+      1798444800000,
+      1798445700000,
+      1798446600000,
+      1798447500000,
+      1798448400000,
+      1798449300000,
+      1798450200000,
+      1798451100000,
+      1798452000000,
+      1798452900000,
+      1798453800000,
+      1798454700000,
+      1798455600000
+     ],
+     "series": [
+      {
+       "label": "Bedroom temperature",
+       "tone": "accent",
+       "of": "sensor.bed_t",
+       "unit": "°C",
+       "points": [
+        20,
+        20.1,
+        20.1,
+        20,
+        20,
+        20,
+        19.9,
+        19.9,
+        19.9,
+        19.8,
+        19.9,
+        19.9,
+        19.9,
+        19.9,
+        20,
+        20,
+        20,
+        20,
+        20,
+        19.9,
+        19.8,
+        19.7,
+        19.6,
+        19.4,
+        19.3,
+        19.1,
+        18.9,
+        18.7,
+        18.6,
+        18.4,
+        18.3,
+        18.2,
+        18.1,
+        18.1,
+        18,
+        18,
+        17.9,
+        17.9,
+        17.8,
+        17.7,
+        17.6,
+        17.5,
+        17.4,
+        17.3,
+        17.1,
+        17,
+        16.8,
+        16.7,
+        16.5,
+        16.4,
+        16.4,
+        16.3,
+        16.3,
+        16.4,
+        16.4,
+        16.5,
+        16.5,
+        16.6,
+        16.7,
+        16.8,
+        16.8,
+        16.9,
+        16.9,
+        16.9,
+        16.9,
+        16.9,
+        16.9,
+        16.9,
+        16.9,
+        17,
+        17,
+        17.1,
+        17.2,
+        17.4,
+        17.5,
+        17.7,
+        17.9,
+        18.1,
+        18.3,
+        18.5,
+        18.6,
+        18.8,
+        18.9,
+        19,
+        19,
+        19.1,
+        19.1,
+        19.2,
+        19.2,
+        19.2,
+        19.3,
+        19.3,
+        19.4,
+        19.5,
+        19.6,
+        19.7,
+        19.8
+       ]
+      },
+      {
+       "label": "Kitchen temperature",
+       "tone": "ram",
+       "of": "sensor.kitchen_t",
+       "unit": "°C",
+       "points": [
+        22.9,
+        23,
+        23.1,
+        23.2,
+        23.2,
+        23.2,
+        23.2,
+        23.2,
+        23.2,
+        23.2,
+        23.1,
+        23.1,
+        23.1,
+        23.2,
+        23.2,
+        23.3,
+        23.3,
+        23.4,
+        23.5,
+        23.5,
+        23.6,
+        23.6,
+        23.6,
+        23.5,
+        23.5,
+        23.4,
+        23.3,
+        23.1,
+        23,
+        22.9,
+        22.7,
+        22.6,
+        22.5,
+        22.4,
+        22.3,
+        22.2,
+        22.2,
+        22.2,
+        22.1,
+        22.1,
+        22.1,
+        22.1,
+        22,
+        21.9,
+        21.8,
+        21.7,
+        21.6,
+        21.4,
+        21.3,
+        21.1,
+        21,
+        20.8,
+        20.7,
+        20.6,
+        20.6,
+        20.5,
+        20.5,
+        20.5,
+        20.6,
+        20.6,
+        20.7,
+        20.7,
+        20.8,
+        20.8,
+        20.8,
+        20.8,
+        20.8,
+        20.8,
+        20.7,
+        20.7,
+        20.6,
+        20.6,
+        20.6,
+        20.6,
+        20.7,
+        20.7,
+        20.8,
+        20.9,
+        21.1,
+        21.2,
+        21.4,
+        21.6,
+        21.7,
+        21.9,
+        22,
+        22.1,
+        22.2,
+        22.2,
+        22.3,
+        22.3,
+        22.3,
+        22.3,
+        22.4,
+        22.4,
+        22.4,
+        22.5,
+        22.6
+       ]
+      },
+      {
+       "label": "Living room temperature",
+       "tone": "temp",
+       "of": "sensor.living_t",
+       "unit": "°C",
+       "points": [
+        21.5,
+        21.6,
+        21.8,
+        21.9,
+        22,
+        22.1,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.3,
+        22.3,
+        22.4,
+        22.5,
+        22.6,
+        22.7,
+        22.8,
+        22.8,
+        22.8,
+        22.8,
+        22.8,
+        22.8,
+        22.7,
+        22.6,
+        22.5,
+        22.4,
+        22.3,
+        22.2,
+        22.1,
+        22,
+        21.9,
+        21.9,
+        21.9,
+        21.9,
+        21.9,
+        21.9,
+        21.9,
+        21.9,
+        21.9,
+        21.8,
+        21.8,
+        21.7,
+        21.6,
+        21.4,
+        21.3,
+        21.1,
+        21,
+        20.9,
+        20.7,
+        20.6,
+        20.6,
+        20.5,
+        20.5,
+        20.5,
+        20.5,
+        20.6,
+        20.6,
+        20.6,
+        20.7,
+        20.7,
+        20.7,
+        20.7,
+        20.6,
+        20.6,
+        20.5,
+        20.4,
+        20.4,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.4,
+        20.5,
+        20.6,
+        20.8,
+        20.9,
+        21,
+        21.1,
+        21.2,
+        21.3,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4
+       ]
+      }
+     ],
+     "fit": true
+    }
+   ],
+   "table": {
+    "key": "minmax",
+    "columns": [
+     "widget.service.myspeed.min",
+     "widget.service.myspeed.avg",
+     "widget.service.myspeed.max"
+    ],
+    "rows": [
+     {
+      "label": "Bedroom temperature",
+      "unit": "°C",
+      "decimals": 1,
+      "values": [
+       16.3,
+       18.317708333333332,
+       20.1
+      ]
+     },
+     {
+      "label": "Kitchen temperature",
+      "unit": "°C",
+      "decimals": 1,
+      "values": [
+       20.5,
+       22.017708333333335,
+       23.6
+      ]
+     },
+     {
+      "label": "Living room temperature",
+      "unit": "°C",
+      "decimals": 1,
+      "values": [
+       20.3,
+       21.516666666666666,
+       22.8
+      ]
+     }
+    ]
+   },
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.homeassistant.all_answer"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "now": false
+  },
+  "values": {
+   "view": "chart"
+  },
+  "view": {
+   "charts": [
+    {
+     "key": "history",
+     "kind": "lines",
+     "title": "widget.service.myspeed.last_24h",
+     "times": [
+      1798369200000,
+      1798370100000,
+      1798371000000,
+      1798371900000,
+      1798372800000,
+      1798373700000,
+      1798374600000,
+      1798375500000,
+      1798376400000,
+      1798377300000,
+      1798378200000,
+      1798379100000,
+      1798380000000,
+      1798380900000,
+      1798381800000,
+      1798382700000,
+      1798383600000,
+      1798384500000,
+      1798385400000,
+      1798386300000,
+      1798387200000,
+      1798388100000,
+      1798389000000,
+      1798389900000,
+      1798390800000,
+      1798391700000,
+      1798392600000,
+      1798393500000,
+      1798394400000,
+      1798395300000,
+      1798396200000,
+      1798397100000,
+      1798398000000,
+      1798398900000,
+      1798399800000,
+      1798400700000,
+      1798401600000,
+      1798402500000,
+      1798403400000,
+      1798404300000,
+      1798405200000,
+      1798406100000,
+      1798407000000,
+      1798407900000,
+      1798408800000,
+      1798409700000,
+      1798410600000,
+      1798411500000,
+      1798412400000,
+      1798413300000,
+      1798414200000,
+      1798415100000,
+      1798416000000,
+      1798416900000,
+      1798417800000,
+      1798418700000,
+      1798419600000,
+      1798420500000,
+      1798421400000,
+      1798422300000,
+      1798423200000,
+      1798424100000,
+      1798425000000,
+      1798425900000,
+      1798426800000,
+      1798427700000,
+      1798428600000,
+      1798429500000,
+      1798430400000,
+      1798431300000,
+      1798432200000,
+      1798433100000,
+      1798434000000,
+      1798434900000,
+      1798435800000,
+      1798436700000,
+      1798437600000,
+      1798438500000,
+      1798439400000,
+      1798440300000,
+      1798441200000,
+      1798442100000,
+      1798443000000,
+      1798443900000,
+      1798444800000,
+      1798445700000,
+      1798446600000,
+      1798447500000,
+      1798448400000,
+      1798449300000,
+      1798450200000,
+      1798451100000,
+      1798452000000,
+      1798452900000,
+      1798453800000,
+      1798454700000,
+      1798455600000
+     ],
+     "series": [
+      {
+       "label": "Bedroom temperature",
+       "tone": "accent",
+       "of": "sensor.bed_t",
+       "unit": "°C",
+       "points": [
+        20,
+        20.1,
+        20.1,
+        20,
+        20,
+        20,
+        19.9,
+        19.9,
+        19.9,
+        19.8,
+        19.9,
+        19.9,
+        19.9,
+        19.9,
+        20,
+        20,
+        20,
+        20,
+        20,
+        19.9,
+        19.8,
+        19.7,
+        19.6,
+        19.4,
+        19.3,
+        19.1,
+        18.9,
+        18.7,
+        18.6,
+        18.4,
+        18.3,
+        18.2,
+        18.1,
+        18.1,
+        18,
+        18,
+        17.9,
+        17.9,
+        17.8,
+        17.7,
+        17.6,
+        17.5,
+        17.4,
+        17.3,
+        17.1,
+        17,
+        16.8,
+        16.7,
+        16.5,
+        16.4,
+        16.4,
+        16.3,
+        16.3,
+        16.4,
+        16.4,
+        16.5,
+        16.5,
+        16.6,
+        16.7,
+        16.8,
+        16.8,
+        16.9,
+        16.9,
+        16.9,
+        16.9,
+        16.9,
+        16.9,
+        16.9,
+        16.9,
+        17,
+        17,
+        17.1,
+        17.2,
+        17.4,
+        17.5,
+        17.7,
+        17.9,
+        18.1,
+        18.3,
+        18.5,
+        18.6,
+        18.8,
+        18.9,
+        19,
+        19,
+        19.1,
+        19.1,
+        19.2,
+        19.2,
+        19.2,
+        19.3,
+        19.3,
+        19.4,
+        19.5,
+        19.6,
+        19.7,
+        19.8
+       ]
+      },
+      {
+       "label": "Kitchen temperature",
+       "tone": "ram",
+       "of": "sensor.kitchen_t",
+       "unit": "°C",
+       "points": [
+        22.9,
+        23,
+        23.1,
+        23.2,
+        23.2,
+        23.2,
+        23.2,
+        23.2,
+        23.2,
+        23.2,
+        23.1,
+        23.1,
+        23.1,
+        23.2,
+        23.2,
+        23.3,
+        23.3,
+        23.4,
+        23.5,
+        23.5,
+        23.6,
+        23.6,
+        23.6,
+        23.5,
+        23.5,
+        23.4,
+        23.3,
+        23.1,
+        23,
+        22.9,
+        22.7,
+        22.6,
+        22.5,
+        22.4,
+        22.3,
+        22.2,
+        22.2,
+        22.2,
+        22.1,
+        22.1,
+        22.1,
+        22.1,
+        22,
+        21.9,
+        21.8,
+        21.7,
+        21.6,
+        21.4,
+        21.3,
+        21.1,
+        21,
+        20.8,
+        20.7,
+        20.6,
+        20.6,
+        20.5,
+        20.5,
+        20.5,
+        20.6,
+        20.6,
+        20.7,
+        20.7,
+        20.8,
+        20.8,
+        20.8,
+        20.8,
+        20.8,
+        20.8,
+        20.7,
+        20.7,
+        20.6,
+        20.6,
+        20.6,
+        20.6,
+        20.7,
+        20.7,
+        20.8,
+        20.9,
+        21.1,
+        21.2,
+        21.4,
+        21.6,
+        21.7,
+        21.9,
+        22,
+        22.1,
+        22.2,
+        22.2,
+        22.3,
+        22.3,
+        22.3,
+        22.3,
+        22.4,
+        22.4,
+        22.4,
+        22.5,
+        22.6
+       ]
+      },
+      {
+       "label": "Living room temperature",
+       "tone": "temp",
+       "of": "sensor.living_t",
+       "unit": "°C",
+       "points": [
+        21.5,
+        21.6,
+        21.8,
+        21.9,
+        22,
+        22.1,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.3,
+        22.3,
+        22.4,
+        22.5,
+        22.6,
+        22.7,
+        22.8,
+        22.8,
+        22.8,
+        22.8,
+        22.8,
+        22.8,
+        22.7,
+        22.6,
+        22.5,
+        22.4,
+        22.3,
+        22.2,
+        22.1,
+        22,
+        21.9,
+        21.9,
+        21.9,
+        21.9,
+        21.9,
+        21.9,
+        21.9,
+        21.9,
+        21.9,
+        21.8,
+        21.8,
+        21.7,
+        21.6,
+        21.4,
+        21.3,
+        21.1,
+        21,
+        20.9,
+        20.7,
+        20.6,
+        20.6,
+        20.5,
+        20.5,
+        20.5,
+        20.5,
+        20.6,
+        20.6,
+        20.6,
+        20.7,
+        20.7,
+        20.7,
+        20.7,
+        20.6,
+        20.6,
+        20.5,
+        20.4,
+        20.4,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.4,
+        20.5,
+        20.6,
+        20.8,
+        20.9,
+        21,
+        21.1,
+        21.2,
+        21.3,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4
+       ]
+      }
+     ],
+     "fit": true
+    }
+   ],
+   "table": {
+    "key": "minmax",
+    "columns": [
+     "widget.service.myspeed.min",
+     "widget.service.myspeed.avg",
+     "widget.service.myspeed.max"
+    ],
+    "rows": [
+     {
+      "label": "Bedroom temperature",
+      "unit": "°C",
+      "decimals": 1,
+      "values": [
+       16.3,
+       18.317708333333332,
+       20.1
+      ]
+     },
+     {
+      "label": "Kitchen temperature",
+      "unit": "°C",
+      "decimals": 1,
+      "values": [
+       20.5,
+       22.017708333333335,
+       23.6
+      ]
+     },
+     {
+      "label": "Living room temperature",
+      "unit": "°C",
+      "decimals": 1,
+      "values": [
+       20.3,
+       21.516666666666666,
+       22.8
+      ]
+     }
+    ]
+   },
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.homeassistant.all_answer"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "table": false
+  },
+  "values": {
+   "view": "chart"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "sensor.bed_t",
+     "label": "Bedroom temperature",
+     "value": 19.8,
+     "unit": "°C",
+     "decimals": 1
+    },
+    {
+     "key": "sensor.kitchen_t",
+     "label": "Kitchen temperature",
+     "value": 22.6,
+     "unit": "°C",
+     "decimals": 1
+    },
+    {
+     "key": "sensor.living_t",
+     "label": "Living room temperature",
+     "value": 21.4,
+     "unit": "°C",
+     "decimals": 1
+    }
+   ],
+   "charts": [
+    {
+     "key": "history",
+     "kind": "lines",
+     "title": "widget.service.myspeed.last_24h",
+     "times": [
+      1798369200000,
+      1798370100000,
+      1798371000000,
+      1798371900000,
+      1798372800000,
+      1798373700000,
+      1798374600000,
+      1798375500000,
+      1798376400000,
+      1798377300000,
+      1798378200000,
+      1798379100000,
+      1798380000000,
+      1798380900000,
+      1798381800000,
+      1798382700000,
+      1798383600000,
+      1798384500000,
+      1798385400000,
+      1798386300000,
+      1798387200000,
+      1798388100000,
+      1798389000000,
+      1798389900000,
+      1798390800000,
+      1798391700000,
+      1798392600000,
+      1798393500000,
+      1798394400000,
+      1798395300000,
+      1798396200000,
+      1798397100000,
+      1798398000000,
+      1798398900000,
+      1798399800000,
+      1798400700000,
+      1798401600000,
+      1798402500000,
+      1798403400000,
+      1798404300000,
+      1798405200000,
+      1798406100000,
+      1798407000000,
+      1798407900000,
+      1798408800000,
+      1798409700000,
+      1798410600000,
+      1798411500000,
+      1798412400000,
+      1798413300000,
+      1798414200000,
+      1798415100000,
+      1798416000000,
+      1798416900000,
+      1798417800000,
+      1798418700000,
+      1798419600000,
+      1798420500000,
+      1798421400000,
+      1798422300000,
+      1798423200000,
+      1798424100000,
+      1798425000000,
+      1798425900000,
+      1798426800000,
+      1798427700000,
+      1798428600000,
+      1798429500000,
+      1798430400000,
+      1798431300000,
+      1798432200000,
+      1798433100000,
+      1798434000000,
+      1798434900000,
+      1798435800000,
+      1798436700000,
+      1798437600000,
+      1798438500000,
+      1798439400000,
+      1798440300000,
+      1798441200000,
+      1798442100000,
+      1798443000000,
+      1798443900000,
+      1798444800000,
+      1798445700000,
+      1798446600000,
+      1798447500000,
+      1798448400000,
+      1798449300000,
+      1798450200000,
+      1798451100000,
+      1798452000000,
+      1798452900000,
+      1798453800000,
+      1798454700000,
+      1798455600000
+     ],
+     "series": [
+      {
+       "label": "Bedroom temperature",
+       "tone": "accent",
+       "of": "sensor.bed_t",
+       "unit": "°C",
+       "points": [
+        20,
+        20.1,
+        20.1,
+        20,
+        20,
+        20,
+        19.9,
+        19.9,
+        19.9,
+        19.8,
+        19.9,
+        19.9,
+        19.9,
+        19.9,
+        20,
+        20,
+        20,
+        20,
+        20,
+        19.9,
+        19.8,
+        19.7,
+        19.6,
+        19.4,
+        19.3,
+        19.1,
+        18.9,
+        18.7,
+        18.6,
+        18.4,
+        18.3,
+        18.2,
+        18.1,
+        18.1,
+        18,
+        18,
+        17.9,
+        17.9,
+        17.8,
+        17.7,
+        17.6,
+        17.5,
+        17.4,
+        17.3,
+        17.1,
+        17,
+        16.8,
+        16.7,
+        16.5,
+        16.4,
+        16.4,
+        16.3,
+        16.3,
+        16.4,
+        16.4,
+        16.5,
+        16.5,
+        16.6,
+        16.7,
+        16.8,
+        16.8,
+        16.9,
+        16.9,
+        16.9,
+        16.9,
+        16.9,
+        16.9,
+        16.9,
+        16.9,
+        17,
+        17,
+        17.1,
+        17.2,
+        17.4,
+        17.5,
+        17.7,
+        17.9,
+        18.1,
+        18.3,
+        18.5,
+        18.6,
+        18.8,
+        18.9,
+        19,
+        19,
+        19.1,
+        19.1,
+        19.2,
+        19.2,
+        19.2,
+        19.3,
+        19.3,
+        19.4,
+        19.5,
+        19.6,
+        19.7,
+        19.8
+       ]
+      },
+      {
+       "label": "Kitchen temperature",
+       "tone": "ram",
+       "of": "sensor.kitchen_t",
+       "unit": "°C",
+       "points": [
+        22.9,
+        23,
+        23.1,
+        23.2,
+        23.2,
+        23.2,
+        23.2,
+        23.2,
+        23.2,
+        23.2,
+        23.1,
+        23.1,
+        23.1,
+        23.2,
+        23.2,
+        23.3,
+        23.3,
+        23.4,
+        23.5,
+        23.5,
+        23.6,
+        23.6,
+        23.6,
+        23.5,
+        23.5,
+        23.4,
+        23.3,
+        23.1,
+        23,
+        22.9,
+        22.7,
+        22.6,
+        22.5,
+        22.4,
+        22.3,
+        22.2,
+        22.2,
+        22.2,
+        22.1,
+        22.1,
+        22.1,
+        22.1,
+        22,
+        21.9,
+        21.8,
+        21.7,
+        21.6,
+        21.4,
+        21.3,
+        21.1,
+        21,
+        20.8,
+        20.7,
+        20.6,
+        20.6,
+        20.5,
+        20.5,
+        20.5,
+        20.6,
+        20.6,
+        20.7,
+        20.7,
+        20.8,
+        20.8,
+        20.8,
+        20.8,
+        20.8,
+        20.8,
+        20.7,
+        20.7,
+        20.6,
+        20.6,
+        20.6,
+        20.6,
+        20.7,
+        20.7,
+        20.8,
+        20.9,
+        21.1,
+        21.2,
+        21.4,
+        21.6,
+        21.7,
+        21.9,
+        22,
+        22.1,
+        22.2,
+        22.2,
+        22.3,
+        22.3,
+        22.3,
+        22.3,
+        22.4,
+        22.4,
+        22.4,
+        22.5,
+        22.6
+       ]
+      },
+      {
+       "label": "Living room temperature",
+       "tone": "temp",
+       "of": "sensor.living_t",
+       "unit": "°C",
+       "points": [
+        21.5,
+        21.6,
+        21.8,
+        21.9,
+        22,
+        22.1,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.3,
+        22.3,
+        22.4,
+        22.5,
+        22.6,
+        22.7,
+        22.8,
+        22.8,
+        22.8,
+        22.8,
+        22.8,
+        22.8,
+        22.7,
+        22.6,
+        22.5,
+        22.4,
+        22.3,
+        22.2,
+        22.1,
+        22,
+        21.9,
+        21.9,
+        21.9,
+        21.9,
+        21.9,
+        21.9,
+        21.9,
+        21.9,
+        21.9,
+        21.8,
+        21.8,
+        21.7,
+        21.6,
+        21.4,
+        21.3,
+        21.1,
+        21,
+        20.9,
+        20.7,
+        20.6,
+        20.6,
+        20.5,
+        20.5,
+        20.5,
+        20.5,
+        20.6,
+        20.6,
+        20.6,
+        20.7,
+        20.7,
+        20.7,
+        20.7,
+        20.6,
+        20.6,
+        20.5,
+        20.4,
+        20.4,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.4,
+        20.5,
+        20.6,
+        20.8,
+        20.9,
+        21,
+        21.1,
+        21.2,
+        21.3,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4
+       ]
+      }
+     ],
+     "fit": true
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.homeassistant.all_answer"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "values": {
+   "view": "alerts"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "silent",
+     "label": "widget.service.homeassistant.silent",
+     "value": 2,
+     "tone": "accent"
+    },
+    {
+     "key": "battery",
+     "label": "widget.service.homeassistant.battery",
+     "value": 2
+    },
+    {
+     "key": "updates",
+     "label": "widget.service.pbs.updates",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Water leak",
+     "after": "Kitchen",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.detected",
+       "bad": true
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455480000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Garden gate",
+     "after": "Outside",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798434000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Garden temperature",
+     "after": "Outside",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798434000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Door sensor battery",
+     "after": "Hallway",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.battery",
+       "value": 9,
+       "unit": "%"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Remote battery",
+     "after": "Living room",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.battery",
+       "value": 14,
+       "unit": "%"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Coffee plug",
+     "after": "Kitchen",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.new_version",
+       "text": "1.4.2"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Home Assistant Core",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.new_version",
+       "text": "2027.1.0"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "Water leak: Kitchen"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "silent": false
+  },
+  "values": {
+   "view": "alerts"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "battery",
+     "label": "widget.service.homeassistant.battery",
+     "value": 2
+    },
+    {
+     "key": "updates",
+     "label": "widget.service.pbs.updates",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Water leak",
+     "after": "Kitchen",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.detected",
+       "bad": true
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455480000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Door sensor battery",
+     "after": "Hallway",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.battery",
+       "value": 9,
+       "unit": "%"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Remote battery",
+     "after": "Living room",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.battery",
+       "value": 14,
+       "unit": "%"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Coffee plug",
+     "after": "Kitchen",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.new_version",
+       "text": "1.4.2"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Home Assistant Core",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.new_version",
+       "text": "2027.1.0"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "Water leak: Kitchen"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "battery": false
+  },
+  "values": {
+   "view": "alerts"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "silent",
+     "label": "widget.service.homeassistant.silent",
+     "value": 2,
+     "tone": "accent"
+    },
+    {
+     "key": "updates",
+     "label": "widget.service.pbs.updates",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Water leak",
+     "after": "Kitchen",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.detected",
+       "bad": true
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455480000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Garden gate",
+     "after": "Outside",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798434000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Garden temperature",
+     "after": "Outside",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798434000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Coffee plug",
+     "after": "Kitchen",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.new_version",
+       "text": "1.4.2"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Home Assistant Core",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.new_version",
+       "text": "2027.1.0"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "Water leak: Kitchen"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "updates": false
+  },
+  "values": {
+   "view": "alerts"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "silent",
+     "label": "widget.service.homeassistant.silent",
+     "value": 2,
+     "tone": "accent"
+    },
+    {
+     "key": "battery",
+     "label": "widget.service.homeassistant.battery",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Water leak",
+     "after": "Kitchen",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.detected",
+       "bad": true
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455480000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Garden gate",
+     "after": "Outside",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798434000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Garden temperature",
+     "after": "Outside",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798434000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Door sensor battery",
+     "after": "Hallway",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.battery",
+       "value": 9,
+       "unit": "%"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Remote battery",
+     "after": "Living room",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.battery",
+       "value": 14,
+       "unit": "%"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "Water leak: Kitchen"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "show": {
+   "guests": true
+  },
+  "values": {
+   "view": "alerts"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "silent",
+     "label": "widget.service.homeassistant.silent",
+     "value": 2,
+     "tone": "accent"
+    },
+    {
+     "key": "battery",
+     "label": "widget.service.homeassistant.battery",
+     "value": 2
+    },
+    {
+     "key": "updates",
+     "label": "widget.service.pbs.updates",
+     "value": 2
+    }
+   ],
+   "rows": [
+    {
+     "name": "Water leak",
+     "after": "Kitchen",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.detected",
+       "bad": true
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798455480000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Garden gate",
+     "after": "Outside",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798434000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Garden temperature",
+     "after": "Outside",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.state",
+       "text": "widget.service.homeassistant.unavailable"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "value": 1798434000000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "Door sensor battery",
+     "after": "Hallway",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.battery",
+       "value": 9,
+       "unit": "%"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Remote battery",
+     "after": "Living room",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.battery",
+       "value": 14,
+       "unit": "%"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Coffee plug",
+     "after": "Kitchen",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.new_version",
+       "text": "1.4.2"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    },
+    {
+     "name": "Home Assistant Core",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.new_version",
+       "text": "2027.1.0"
+      },
+      {
+       "title": "widget.service.homeassistant.since",
+       "text": " "
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "Water leak: Kitchen"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "values": {
+   "view": "agenda"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "today",
+     "label": "widget.service.today",
+     "value": 2
+    },
+    {
+     "key": "week",
+     "label": "widget.service.myspeed.days_7",
+     "value": 6
+    },
+    {
+     "key": "next",
+     "label": "widget.service.pbs.next",
+     "value": 1798482600000,
+     "kind": "until"
+    }
+   ],
+   "rows": [
+    {
+     "name": "Recycling out",
+     "after": "Bins",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.starts",
+       "value": 1798482600000,
+       "kind": "moment"
+      },
+      {
+       "title": "widget.service.homeassistant.until",
+       "value": 1798482600000,
+       "kind": "until"
+      }
+     ]
+    },
+    {
+     "name": "Dinner with Marta",
+     "after": "Family",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.starts",
+       "value": 1798488000000,
+       "kind": "moment"
+      },
+      {
+       "title": "widget.service.homeassistant.until",
+       "value": 1798488000000,
+       "kind": "until"
+      }
+     ]
+    },
+    {
+     "name": "Dentist",
+     "after": "Family",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.starts",
+       "value": 1798538400000,
+       "kind": "moment"
+      },
+      {
+       "title": "widget.service.homeassistant.until",
+       "value": 1798538400000,
+       "kind": "until"
+      }
+     ]
+    },
+    {
+     "name": "Boiler service",
+     "after": "Home",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.starts",
+       "value": 1798617600000,
+       "kind": "moment"
+      },
+      {
+       "title": "widget.service.homeassistant.until",
+       "value": 1798617600000,
+       "kind": "until"
+      }
+     ]
+    },
+    {
+     "name": "Paper and card out",
+     "after": "Bins",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.starts",
+       "value": 1798741800000,
+       "kind": "moment"
+      },
+      {
+       "title": "widget.service.homeassistant.until",
+       "value": 1798741800000,
+       "kind": "until"
+      }
+     ]
+    },
+    {
+     "name": "Leo's birthday",
+     "after": "Family",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.homeassistant.starts",
+       "value": 1798905600000,
+       "kind": "moment"
+      },
+      {
+       "title": "widget.service.homeassistant.until",
+       "value": 1798905600000,
+       "kind": "until"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.homeassistant.calendars",
+      "value": 3
+     }
+    ]
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "values": {
+   "span": "6",
+   "view": "chart"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "sensor.bed_t",
+     "label": "Bedroom temperature",
+     "value": 19.8,
+     "unit": "°C",
+     "decimals": 1
+    },
+    {
+     "key": "sensor.kitchen_t",
+     "label": "Kitchen temperature",
+     "value": 22.6,
+     "unit": "°C",
+     "decimals": 1
+    },
+    {
+     "key": "sensor.living_t",
+     "label": "Living room temperature",
+     "value": 21.4,
+     "unit": "°C",
+     "decimals": 1
+    }
+   ],
+   "charts": [
+    {
+     "key": "history",
+     "kind": "lines",
+     "title": "widget.service.homeassistant.last_6h",
+     "times": [
+      1798434000000,
+      1798434225000,
+      1798434450000,
+      1798434675000,
+      1798434900000,
+      1798435125000,
+      1798435350000,
+      1798435575000,
+      1798435800000,
+      1798436025000,
+      1798436250000,
+      1798436475000,
+      1798436700000,
+      1798436925000,
+      1798437150000,
+      1798437375000,
+      1798437600000,
+      1798437825000,
+      1798438050000,
+      1798438275000,
+      1798438500000,
+      1798438725000,
+      1798438950000,
+      1798439175000,
+      1798439400000,
+      1798439625000,
+      1798439850000,
+      1798440075000,
+      1798440300000,
+      1798440525000,
+      1798440750000,
+      1798440975000,
+      1798441200000,
+      1798441425000,
+      1798441650000,
+      1798441875000,
+      1798442100000,
+      1798442325000,
+      1798442550000,
+      1798442775000,
+      1798443000000,
+      1798443225000,
+      1798443450000,
+      1798443675000,
+      1798443900000,
+      1798444125000,
+      1798444350000,
+      1798444575000,
+      1798444800000,
+      1798445025000,
+      1798445250000,
+      1798445475000,
+      1798445700000,
+      1798445925000,
+      1798446150000,
+      1798446375000,
+      1798446600000,
+      1798446825000,
+      1798447050000,
+      1798447275000,
+      1798447500000,
+      1798447725000,
+      1798447950000,
+      1798448175000,
+      1798448400000,
+      1798448625000,
+      1798448850000,
+      1798449075000,
+      1798449300000,
+      1798449525000,
+      1798449750000,
+      1798449975000,
+      1798450200000,
+      1798450425000,
+      1798450650000,
+      1798450875000,
+      1798451100000,
+      1798451325000,
+      1798451550000,
+      1798451775000,
+      1798452000000,
+      1798452225000,
+      1798452450000,
+      1798452675000,
+      1798452900000,
+      1798453125000,
+      1798453350000,
+      1798453575000,
+      1798453800000,
+      1798454025000,
+      1798454250000,
+      1798454475000,
+      1798454700000,
+      1798454925000,
+      1798455150000,
+      1798455375000,
+      1798455600000
+     ],
+     "series": [
+      {
+       "label": "Bedroom temperature",
+       "tone": "accent",
+       "of": "sensor.bed_t",
+       "unit": "°C",
+       "points": [
+        17.2,
+        17.2,
+        17.2,
+        17.2,
+        17.4,
+        17.4,
+        17.4,
+        17.4,
+        17.5,
+        17.5,
+        17.5,
+        17.5,
+        17.7,
+        17.7,
+        17.7,
+        17.7,
+        17.9,
+        17.9,
+        17.9,
+        17.9,
+        18.1,
+        18.1,
+        18.1,
+        18.1,
+        18.3,
+        18.3,
+        18.3,
+        18.3,
+        18.5,
+        18.5,
+        18.5,
+        18.5,
+        18.6,
+        18.6,
+        18.6,
+        18.6,
+        18.8,
+        18.8,
+        18.8,
+        18.8,
+        18.9,
+        18.9,
+        18.9,
+        18.9,
+        19,
+        19,
+        19,
+        19,
+        19,
+        19,
+        19,
+        19,
+        19.1,
+        19.1,
+        19.1,
+        19.1,
+        19.1,
+        19.1,
+        19.1,
+        19.1,
+        19.2,
+        19.2,
+        19.2,
+        19.2,
+        19.2,
+        19.2,
+        19.2,
+        19.2,
+        19.2,
+        19.2,
+        19.2,
+        19.2,
+        19.3,
+        19.3,
+        19.3,
+        19.3,
+        19.3,
+        19.3,
+        19.3,
+        19.3,
+        19.4,
+        19.4,
+        19.4,
+        19.4,
+        19.5,
+        19.5,
+        19.5,
+        19.5,
+        19.6,
+        19.6,
+        19.6,
+        19.6,
+        19.7,
+        19.7,
+        19.7,
+        19.7,
+        19.8
+       ]
+      },
+      {
+       "label": "Kitchen temperature",
+       "tone": "ram",
+       "of": "sensor.kitchen_t",
+       "unit": "°C",
+       "points": [
+        20.6,
+        20.6,
+        20.6,
+        20.6,
+        20.6,
+        20.6,
+        20.6,
+        20.6,
+        20.7,
+        20.7,
+        20.7,
+        20.7,
+        20.7,
+        20.7,
+        20.7,
+        20.7,
+        20.8,
+        20.8,
+        20.8,
+        20.8,
+        20.9,
+        20.9,
+        20.9,
+        20.9,
+        21.1,
+        21.1,
+        21.1,
+        21.1,
+        21.2,
+        21.2,
+        21.2,
+        21.2,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.6,
+        21.6,
+        21.6,
+        21.6,
+        21.7,
+        21.7,
+        21.7,
+        21.7,
+        21.9,
+        21.9,
+        21.9,
+        21.9,
+        22,
+        22,
+        22,
+        22,
+        22.1,
+        22.1,
+        22.1,
+        22.1,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.2,
+        22.3,
+        22.3,
+        22.3,
+        22.3,
+        22.3,
+        22.3,
+        22.3,
+        22.3,
+        22.3,
+        22.3,
+        22.3,
+        22.3,
+        22.3,
+        22.3,
+        22.3,
+        22.3,
+        22.4,
+        22.4,
+        22.4,
+        22.4,
+        22.4,
+        22.4,
+        22.4,
+        22.4,
+        22.4,
+        22.4,
+        22.4,
+        22.4,
+        22.5,
+        22.5,
+        22.5,
+        22.5,
+        22.6
+       ]
+      },
+      {
+       "label": "Living room temperature",
+       "tone": "temp",
+       "of": "sensor.living_t",
+       "unit": "°C",
+       "points": [
+        20.4,
+        20.4,
+        20.4,
+        20.4,
+        20.4,
+        20.4,
+        20.4,
+        20.4,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.3,
+        20.4,
+        20.4,
+        20.4,
+        20.4,
+        20.5,
+        20.5,
+        20.5,
+        20.5,
+        20.6,
+        20.6,
+        20.6,
+        20.6,
+        20.8,
+        20.8,
+        20.8,
+        20.8,
+        20.9,
+        20.9,
+        20.9,
+        20.9,
+        21,
+        21,
+        21,
+        21,
+        21.1,
+        21.1,
+        21.1,
+        21.1,
+        21.2,
+        21.2,
+        21.2,
+        21.2,
+        21.3,
+        21.3,
+        21.3,
+        21.3,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4
+       ]
+      }
+     ],
+     "fit": true
+    }
+   ],
+   "table": {
+    "key": "minmax",
+    "columns": [
+     "widget.service.myspeed.min",
+     "widget.service.myspeed.avg",
+     "widget.service.myspeed.max"
+    ],
+    "rows": [
+     {
+      "label": "Bedroom temperature",
+      "unit": "°C",
+      "decimals": 1,
+      "values": [
+       16.3,
+       18.729166666666668,
+       20.1
+      ]
+     },
+     {
+      "label": "Kitchen temperature",
+      "unit": "°C",
+      "decimals": 1,
+      "values": [
+       20.5,
+       21.691666666666666,
+       23.6
+      ]
+     },
+     {
+      "label": "Living room temperature",
+      "unit": "°C",
+      "decimals": 1,
+      "values": [
+       20.3,
+       20.841666666666665,
+       22.8
+      ]
+     }
+    ]
+   },
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.homeassistant.all_answer"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ },
+ {
+  "state": "on",
+  "values": {
+   "span": "168",
+   "view": "chart"
+  },
+  "view": {
+   "kpis": [
+    {
+     "key": "sensor.bed_t",
+     "label": "Bedroom temperature",
+     "value": 19.8,
+     "unit": "°C",
+     "decimals": 1
+    },
+    {
+     "key": "sensor.kitchen_t",
+     "label": "Kitchen temperature",
+     "value": 22.6,
+     "unit": "°C",
+     "decimals": 1
+    },
+    {
+     "key": "sensor.living_t",
+     "label": "Living room temperature",
+     "value": 21.4,
+     "unit": "°C",
+     "decimals": 1
+    }
+   ],
+   "charts": [
+    {
+     "key": "history",
+     "kind": "lines",
+     "title": "widget.service.myspeed.days_7",
+     "times": [
+      1797850800000,
+      1797854400000,
+      1797858000000,
+      1797861600000,
+      1797865200000,
+      1797868800000,
+      1797872400000,
+      1797876000000,
+      1797879600000,
+      1797883200000,
+      1797886800000,
+      1797890400000,
+      1797894000000,
+      1797897600000,
+      1797901200000,
+      1797904800000,
+      1797908400000,
+      1797912000000,
+      1797915600000,
+      1797919200000,
+      1797922800000,
+      1797926400000,
+      1797930000000,
+      1797933600000,
+      1797937200000,
+      1797940800000,
+      1797944400000,
+      1797948000000,
+      1797951600000,
+      1797955200000,
+      1797958800000,
+      1797962400000,
+      1797966000000,
+      1797969600000,
+      1797973200000,
+      1797976800000,
+      1797980400000,
+      1797984000000,
+      1797987600000,
+      1797991200000,
+      1797994800000,
+      1797998400000,
+      1798002000000,
+      1798005600000,
+      1798009200000,
+      1798012800000,
+      1798016400000,
+      1798020000000,
+      1798023600000,
+      1798027200000,
+      1798030800000,
+      1798034400000,
+      1798038000000,
+      1798041600000,
+      1798045200000,
+      1798048800000,
+      1798052400000,
+      1798056000000,
+      1798059600000,
+      1798063200000,
+      1798066800000,
+      1798070400000,
+      1798074000000,
+      1798077600000,
+      1798081200000,
+      1798084800000,
+      1798088400000,
+      1798092000000,
+      1798095600000,
+      1798099200000,
+      1798102800000,
+      1798106400000,
+      1798110000000,
+      1798113600000,
+      1798117200000,
+      1798120800000,
+      1798124400000,
+      1798128000000,
+      1798131600000,
+      1798135200000,
+      1798138800000,
+      1798142400000,
+      1798146000000,
+      1798149600000,
+      1798153200000,
+      1798156800000,
+      1798160400000,
+      1798164000000,
+      1798167600000,
+      1798171200000,
+      1798174800000,
+      1798178400000,
+      1798182000000,
+      1798185600000,
+      1798189200000,
+      1798192800000,
+      1798196400000,
+      1798200000000,
+      1798203600000,
+      1798207200000,
+      1798210800000,
+      1798214400000,
+      1798218000000,
+      1798221600000,
+      1798225200000,
+      1798228800000,
+      1798232400000,
+      1798236000000,
+      1798239600000,
+      1798243200000,
+      1798246800000,
+      1798250400000,
+      1798254000000,
+      1798257600000,
+      1798261200000,
+      1798264800000,
+      1798268400000,
+      1798272000000,
+      1798275600000,
+      1798279200000,
+      1798282800000,
+      1798286400000,
+      1798290000000,
+      1798293600000,
+      1798297200000,
+      1798300800000,
+      1798304400000,
+      1798308000000,
+      1798311600000,
+      1798315200000,
+      1798318800000,
+      1798322400000,
+      1798326000000,
+      1798329600000,
+      1798333200000,
+      1798336800000,
+      1798340400000,
+      1798344000000,
+      1798347600000,
+      1798351200000,
+      1798354800000,
+      1798358400000,
+      1798362000000,
+      1798365600000,
+      1798369200000,
+      1798372800000,
+      1798376400000,
+      1798380000000,
+      1798383600000,
+      1798387200000,
+      1798390800000,
+      1798394400000,
+      1798398000000,
+      1798401600000,
+      1798405200000,
+      1798408800000,
+      1798412400000,
+      1798416000000,
+      1798419600000,
+      1798423200000,
+      1798426800000,
+      1798430400000,
+      1798434000000,
+      1798437600000,
+      1798441200000,
+      1798444800000,
+      1798448400000,
+      1798452000000,
+      1798455600000
+     ],
+     "series": [
+      {
+       "label": "Bedroom temperature",
+       "tone": "accent",
+       "of": "sensor.bed_t",
+       "unit": "°C",
+       "points": [
+        null,
+        16.9,
+        17,
+        17.1,
+        17.4,
+        17.7,
+        18,
+        18.4,
+        18.8,
+        19.1,
+        19.4,
+        19.7,
+        19.8,
+        19.9,
+        19.9,
+        19.7,
+        19.5,
+        19.2,
+        18.9,
+        18.6,
+        18.2,
+        17.9,
+        17.6,
+        17.4,
+        17.3,
+        17.2,
+        17.3,
+        17.5,
+        17.7,
+        18,
+        18.3,
+        18.7,
+        19.1,
+        19.4,
+        19.7,
+        20,
+        20.1,
+        20.2,
+        20.1,
+        20,
+        19.8,
+        19.5,
+        19.1,
+        18.8,
+        18.4,
+        18.1,
+        17.8,
+        17.6,
+        17.4,
+        17.4,
+        17.4,
+        17.6,
+        17.8,
+        18.1,
+        18.4,
+        18.8,
+        19.2,
+        19.5,
+        19.8,
+        20,
+        20.1,
+        20.2,
+        20.1,
+        20,
+        19.7,
+        19.4,
+        19.1,
+        18.7,
+        18.4,
+        18,
+        17.7,
+        17.5,
+        17.3,
+        17.3,
+        17.3,
+        17.4,
+        17.6,
+        17.9,
+        18.2,
+        18.6,
+        18.9,
+        19.3,
+        19.5,
+        19.8,
+        19.9,
+        19.9,
+        19.8,
+        19.7,
+        19.5,
+        19.1,
+        18.8,
+        18.4,
+        18,
+        17.7,
+        17.4,
+        17.1,
+        17,
+        16.9,
+        17,
+        17.1,
+        17.3,
+        17.6,
+        17.9,
+        18.2,
+        18.6,
+        18.9,
+        19.2,
+        19.4,
+        19.5,
+        19.5,
+        19.5,
+        19.3,
+        19.1,
+        18.8,
+        18.4,
+        18,
+        17.7,
+        17.3,
+        17,
+        16.8,
+        16.6,
+        16.6,
+        16.6,
+        16.7,
+        16.9,
+        17.2,
+        17.5,
+        17.9,
+        18.3,
+        18.6,
+        18.9,
+        19.1,
+        19.2,
+        19.3,
+        19.2,
+        19,
+        18.8,
+        18.5,
+        18.2,
+        17.8,
+        17.5,
+        17.1,
+        16.8,
+        16.6,
+        16.5,
+        16.4,
+        16.4,
+        16.6,
+        16.8,
+        17.1,
+        17.4,
+        17.8,
+        18.2,
+        18.5,
+        18.8,
+        19,
+        19.2,
+        19.2,
+        19.2,
+        19,
+        18.8,
+        18.5,
+        18.2,
+        17.9,
+        17.5,
+        17.2,
+        16.9,
+        16.7,
+        16.6
+       ]
+      },
+      {
+       "label": "Kitchen temperature",
+       "tone": "ram",
+       "of": "sensor.kitchen_t",
+       "unit": "°C",
+       "points": [
+        null,
+        20.9,
+        21,
+        21.1,
+        21.4,
+        21.7,
+        22,
+        22.4,
+        22.7,
+        23.1,
+        23.4,
+        23.6,
+        23.7,
+        23.8,
+        23.7,
+        23.6,
+        23.4,
+        23.1,
+        22.8,
+        22.4,
+        22,
+        21.7,
+        21.4,
+        21.2,
+        21,
+        21,
+        21,
+        21.2,
+        21.4,
+        21.7,
+        22,
+        22.4,
+        22.7,
+        23,
+        23.3,
+        23.5,
+        23.7,
+        23.7,
+        23.7,
+        23.5,
+        23.3,
+        23,
+        22.6,
+        22.3,
+        21.9,
+        21.5,
+        21.2,
+        21,
+        20.8,
+        20.8,
+        20.8,
+        20.9,
+        21.1,
+        21.4,
+        21.7,
+        22.1,
+        22.4,
+        22.8,
+        23,
+        23.2,
+        23.4,
+        23.4,
+        23.3,
+        23.2,
+        22.9,
+        22.6,
+        22.3,
+        21.9,
+        21.5,
+        21.2,
+        20.9,
+        20.6,
+        20.5,
+        20.4,
+        20.4,
+        20.6,
+        20.8,
+        21,
+        21.4,
+        21.7,
+        22.1,
+        22.4,
+        22.7,
+        22.9,
+        23,
+        23,
+        23,
+        22.8,
+        22.6,
+        22.3,
+        21.9,
+        21.6,
+        21.2,
+        20.8,
+        20.5,
+        20.3,
+        20.1,
+        20.1,
+        20.1,
+        20.3,
+        20.5,
+        20.8,
+        21.1,
+        21.4,
+        21.8,
+        22.1,
+        22.4,
+        22.6,
+        22.8,
+        22.8,
+        22.8,
+        22.6,
+        22.4,
+        22.1,
+        21.8,
+        21.4,
+        21,
+        20.7,
+        20.4,
+        20.2,
+        20.1,
+        20,
+        20.1,
+        20.2,
+        20.4,
+        20.7,
+        21.1,
+        21.4,
+        21.8,
+        22.1,
+        22.4,
+        22.7,
+        22.8,
+        22.9,
+        22.8,
+        22.7,
+        22.5,
+        22.2,
+        21.9,
+        21.5,
+        21.2,
+        20.9,
+        20.6,
+        20.4,
+        20.2,
+        20.2,
+        20.3,
+        20.4,
+        20.7,
+        21,
+        21.3,
+        21.7,
+        22.1,
+        22.4,
+        22.7,
+        23,
+        23.1,
+        23.2,
+        23.1,
+        23,
+        22.8,
+        22.5,
+        22.2,
+        21.9,
+        21.5,
+        21.2,
+        20.9,
+        20.7,
+        20.6
+       ]
+      },
+      {
+       "label": "Living room temperature",
+       "tone": "temp",
+       "of": "sensor.living_t",
+       "unit": "°C",
+       "points": [
+        null,
+        20.5,
+        20.5,
+        20.6,
+        20.8,
+        21.1,
+        21.5,
+        21.8,
+        22.2,
+        22.5,
+        22.8,
+        23,
+        23.1,
+        23.1,
+        23.1,
+        22.9,
+        22.7,
+        22.4,
+        22,
+        21.7,
+        21.3,
+        20.9,
+        20.6,
+        20.4,
+        20.2,
+        20.2,
+        20.2,
+        20.3,
+        20.5,
+        20.8,
+        21.1,
+        21.5,
+        21.8,
+        22.2,
+        22.4,
+        22.6,
+        22.8,
+        22.8,
+        22.7,
+        22.6,
+        22.3,
+        22,
+        21.7,
+        21.3,
+        20.9,
+        20.6,
+        20.3,
+        20,
+        19.9,
+        19.8,
+        19.8,
+        20,
+        20.2,
+        20.4,
+        20.8,
+        21.1,
+        21.5,
+        21.8,
+        22.1,
+        22.3,
+        22.4,
+        22.4,
+        22.4,
+        22.2,
+        22,
+        21.7,
+        21.4,
+        21,
+        20.6,
+        20.3,
+        20,
+        19.7,
+        19.6,
+        19.5,
+        19.6,
+        19.7,
+        19.9,
+        20.2,
+        20.6,
+        20.9,
+        21.3,
+        21.6,
+        21.9,
+        22.1,
+        22.3,
+        22.3,
+        22.3,
+        22.1,
+        21.9,
+        21.6,
+        21.3,
+        20.9,
+        20.6,
+        20.2,
+        19.9,
+        19.7,
+        19.6,
+        19.5,
+        19.6,
+        19.7,
+        20,
+        20.3,
+        20.6,
+        21,
+        21.4,
+        21.7,
+        22,
+        22.2,
+        22.4,
+        22.4,
+        22.4,
+        22.3,
+        22.1,
+        21.8,
+        21.5,
+        21.1,
+        20.8,
+        20.4,
+        20.2,
+        20,
+        19.8,
+        19.8,
+        19.9,
+        20,
+        20.3,
+        20.6,
+        20.9,
+        21.3,
+        21.7,
+        22,
+        22.3,
+        22.6,
+        22.7,
+        22.8,
+        22.8,
+        22.6,
+        22.4,
+        22.2,
+        21.8,
+        21.5,
+        21.1,
+        20.8,
+        20.5,
+        20.3,
+        20.2,
+        20.2,
+        20.2,
+        20.4,
+        20.6,
+        20.9,
+        21.3,
+        21.7,
+        22,
+        22.4,
+        22.7,
+        22.9,
+        23.1,
+        23.1,
+        23.1,
+        23,
+        22.8,
+        22.5,
+        22.2,
+        21.8,
+        21.5,
+        21.1,
+        20.8,
+        20.6,
+        20.5
+       ]
+      }
+     ],
+     "fit": true
+    }
+   ],
+   "table": {
+    "key": "minmax",
+    "columns": [
+     "widget.service.myspeed.min",
+     "widget.service.myspeed.avg",
+     "widget.service.myspeed.max"
+    ],
+    "rows": [
+     {
+      "label": "Bedroom temperature",
+      "unit": "°C",
+      "decimals": 1,
+      "values": [
+       16.1,
+       18.332142857142856,
+       20.6
+      ]
+     },
+     {
+      "label": "Kitchen temperature",
+      "unit": "°C",
+      "decimals": 1,
+      "values": [
+       19.7,
+       21.85833333333333,
+       24.2
+      ]
+     },
+     {
+      "label": "Living room temperature",
+      "unit": "°C",
+      "decimals": 1,
+      "values": [
+       19.2,
+       21.323809523809526,
+       23.5
+      ]
+     }
+    ]
+   },
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.homeassistant.all_answer"
+   },
+   "note": "v2026.12.3",
+   "link": "http://192.168.1.8:8123"
+  }
+ }
+]

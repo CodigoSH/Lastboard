@@ -96,7 +96,7 @@ const fav = (dash: number, x: number, y: number, name: string, label: string, ur
 
 // ── Dashboard 1: Home ────────────────────────────────────────────────────────
 // Widgets at their real sizes; a couple of curated sections plus a few loose
-// bookmarks. Fits ~4 rows (no scroll).
+// bookmarks, and the house itself under them.
 
 widget(1, 1, 1, 4, 2, { widgetId: 'markdown', text: WELCOME_MD });
 widget(1, 5, 1, 3, 2, { widgetId: 'weather', city: 'Madrid', latitude: 40.4168, longitude: -3.7038, showForecast: true, forecastDays: 6 });
@@ -142,6 +142,12 @@ fav(1, 11, 3, 'google', 'Google', 'https://google.com');
 fav(1, 12, 3, 'youtube', 'YouTube', 'https://youtube.com');
 fav(1, 11, 4, 'gmail', 'Gmail', 'https://mail.google.com');
 fav(1, 12, 4, 'cloudflare', 'Cloudflare', 'https://dash.cloudflare.com');
+
+// The house those bookmarks live in, three ways: at a glance, room by room, and its temperatures since yesterday.
+const house = { widgetId: 'service', service: 'homeassistant', icon: 'home-assistant', url: 'http://192.168.1.8:8123', show: {} };
+widget(1, 1, 5, 4, 3, { ...house, title: 'Home', values: {} });
+widget(1, 5, 5, 4, 3, { ...house, title: 'Rooms', values: { view: 'rooms' } });
+widget(1, 9, 5, 4, 3, { ...house, title: 'Temperatures', values: { view: 'chart' } });
 
 // ── Dashboard 2: Servers ─────────────────────────────────────────────────────
 // What runs: containers, the hypervisor under them, their health. Five full rows.

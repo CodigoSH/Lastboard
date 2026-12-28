@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { demoAct, demoRead, demoSchemas, resetDemoServices, shift, trim } from './demoServices';
 import adguardCases from './demoServices/adguard.cases.json';
+import homeassistantCases from './demoServices/homeassistant.cases.json';
 import jellyfinCases from './demoServices/jellyfin.cases.json';
 import myspeedCases from './demoServices/myspeed.cases.json';
 import pbsCases from './demoServices/pbs.cases.json';
@@ -24,6 +25,7 @@ function timeless(x: unknown): unknown {
 
 const SERVICES: [string, string, Case[]][] = [
     ['adguard', 'http://192.168.1.2:3000', adguardCases as unknown as Case[]],
+    ['homeassistant', 'http://192.168.1.8:8123', homeassistantCases as unknown as Case[]],
     ['jellyfin', 'http://192.168.1.7:8096', jellyfinCases as unknown as Case[]],
     ['myspeed', 'http://192.168.1.2:5216', myspeedCases as unknown as Case[]],
     ['pbs', 'https://192.168.1.5:8007', pbsCases as unknown as Case[]],
@@ -67,8 +69,23 @@ describe('the demo trims a reading as the adapter does', () => {
         expect(v.posters!.map(p => p.at)).toEqual([later, undefined]);
     });
 
+    test('an agenda keeps its hours, starts within a day and says again what is today', () => {
+        const at = (hour: number) => new Date(2027, 4, 11, hour, 30).getTime();
+        for (const now of [at(1), at(9), at(20), at(23)]) {
+            const v = demoRead(90, { service: 'homeassistant', url: 'x', values: { view: 'agenda' } }, now).view!;
+            const starts = v.rows!.map(r => r.values![0]!.value!);
+            expect(starts.every(s => s >= now)).toBe(true);
+            expect(starts[0]! - now).toBeLessThanOrEqual(86_400_000);
+            expect(new Date(starts[0]!).getUTCHours()).toBe(18);
+            expect(v.rows!.map(r => r.values![1]!.value!)).toEqual(starts);
+            const today = starts.filter(s => new Date(s).toDateString() === new Date(now).toDateString()).length;
+            expect(v.kpis!.map(k => k.value)).toEqual([today, 6, starts[0]!]);
+            expect(v.rows!.filter(r => r.tone === 'ok').length).toBe(today);
+        }
+    });
+
     test('the settings are the services the demo has', () => {
-        expect(demoSchemas().map(s => s.id).sort()).toEqual(['adguard', 'jellyfin', 'myspeed', 'pbs']);
+        expect(demoSchemas().map(s => s.id).sort()).toEqual(['adguard', 'homeassistant', 'jellyfin', 'myspeed', 'pbs']);
     });
 });
 

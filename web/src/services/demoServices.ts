@@ -9,8 +9,9 @@
  * each choice. Pausing, the switches and a test run really happen, for as long
  * as the visit lasts.
  */
-import type { Schema, ServiceContent, ServiceReply, View } from '../widgets/service/serviceTypes';
+import type { Row, Schema, ServiceContent, ServiceReply, View } from '../widgets/service/serviceTypes';
 import adguard from './demoServices/adguard.json';
+import homeassistant from './demoServices/homeassistant.json';
 import jellyfin from './demoServices/jellyfin.json';
 import myspeed from './demoServices/myspeed.json';
 import pbs from './demoServices/pbs.json';
@@ -19,6 +20,7 @@ export interface DemoFile { anchor: number; schema: Schema; states: Record<strin
 
 const FILES: Record<string, DemoFile> = {
     adguard: adguard as unknown as DemoFile,
+    homeassistant: homeassistant as unknown as DemoFile,
     jellyfin: jellyfin as unknown as DemoFile,
     myspeed: myspeed as unknown as DemoFile,
     pbs: pbs as unknown as DemoFile,
@@ -89,6 +91,8 @@ export function trim(service: string, state: string, show: Record<string, boolea
         v = trimBackups(file, values, on);
     } else if (service === 'jellyfin') {
         v = trimMedia(file, values, on);
+    } else if (service === 'homeassistant') {
+        v = trimHouse(file, values, on);
     } else {
         v = structuredClone(file.states[state]);
         const rows = parseInt(valueOf(s, values, 'rows'), 10) || 5;
@@ -164,6 +168,51 @@ function trimMedia(file: DemoFile, values: Record<string, string> | undefined, o
     return v;
 }
 
+const HA = 'widget.service.homeassistant.';
+/** Which option lists each thing of the summary, by what its row says; what says none of these is the heating. */
+const HOUSE_OPTIONS: Record<string, string> = {
+    detected: 'l_danger', open_state: 'l_open', unlocked: 'l_locks', disarmed: 'l_locks', light_on: 'l_lights',
+};
+
+/** A house's reading, which is another in each of its views. */
+function trimHouse(file: DemoFile, values: Record<string, string> | undefined, on: (key: string) => boolean): View {
+    const view = valueOf(file.schema, values, 'view');
+    const name = view === 'rooms' && !on('room_temp') ? 'rooms/plain' : view === 'chart' ? `chart/${valueOf(file.schema, values, 'span')}` : view;
+    const v: View = structuredClone(file.states[name] ?? file.states[view] ?? file.states.home!);
+    const known = new Set((file.schema.options || []).map(o => o.key));
+    v.kpis = view === 'chart' ? (on('now') ? v.kpis : []) : v.kpis?.filter(k => !known.has(k.key) || on(k.key));
+    if (!on('table')) v.table = undefined;
+    const says = (r: Row) => (r.values?.[0]?.text ?? '').replace(HA, '');
+    if (view === 'home') v.rows = v.rows?.filter(r => on(HOUSE_OPTIONS[says(r)] ?? 'l_climate'));
+    if (view === 'alerts') {
+        const about = (r: Row) => (says(r) === 'unavailable' ? 'silent' : r.values?.[0]?.title === `${HA}battery` ? 'battery' : r.tone === 'off' ? 'updates' : '');
+        v.rows = v.rows?.filter(r => !about(r) || on(about(r)));
+    }
+    if (view === 'home' || view === 'entities') {
+        for (const r of v.rows ?? []) {
+            if (!on('room')) delete r.after;
+            if (!on('since')) r.values = r.values?.slice(0, 1);
+        }
+    }
+    if (!on('status')) { v.status.text = ''; delete v.status.facts; }
+    return v;
+}
+
+/** An agenda is moved by whole days, so that nobody has the dentist at four in the morning, and what is today is counted again. */
+function shiftAgenda(v: View, now: number): void {
+    const starts = (v.rows ?? []).map(r => r.values?.[0]?.value ?? 0);
+    const days = Math.ceil((now - Math.min(...starts)) / DAY) * DAY;
+    const midnight = new Date(now).setHours(24, 0, 0, 0);
+    for (const r of v.rows ?? []) {
+        for (const x of r.values ?? []) x.value! += days;
+        r.tone = r.values![0]!.value! < midnight ? 'ok' : 'off';
+    }
+    for (const k of v.kpis ?? []) {
+        if (k.key === 'today') k.value = starts.filter(s => s + days < midnight).length;
+        if (k.key === 'next') k.value = Math.min(...starts) + days;
+    }
+}
+
 /** Moves a reading made at anchor to now, in whole hours so the bars keep their hours. */
 export function shift(v: View, anchor: number, now: number): View {
     const delta = Math.round((now - anchor) / HOUR) * HOUR;
@@ -172,6 +221,10 @@ export function shift(v: View, anchor: number, now: number): View {
     v.charts = v.charts?.map(c => ({ ...c, times: c.times.map(t => t + (c.times[1]! - c.times[0]! >= DAY ? days : delta)) }));
     if (!v.charts) delete v.charts;
     if (v.status.at) v.status.at += delta;
+    if (v.rows?.[0]?.values?.[0]?.kind === 'moment') {
+        shiftAgenda(v, now);
+        return v;
+    }
     for (const p of v.posters ?? []) if (p.at) p.at += delta;
     for (const x of [...(v.kpis ?? []), ...(v.rows ?? []).flatMap(r => [...(r.values ?? []), ...(r.note ? [r.note] : [])])]) {
         if ((x.kind === 'since' || x.kind === 'until') && typeof x.value === 'number') x.value += delta;
