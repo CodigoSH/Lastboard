@@ -53,3 +53,40 @@ describe('the list of machines with a hypervisor that could not be read', () => 
         });
     }
 });
+
+describe('choosing a hypervisor', () => {
+    const at = (id: string) => ({ id, name: id, cluster: false, caps: { read: true, power: false }, nodes: [{ name: `n-${id}`, cores: 4, threads: 8, cpu: 1, mem: 1, disk: 1, mem_total: 10, mem_used: 1, disk_total: 10, disk_used: 1, uptime: 1, status: 'online' }], guests: [], stores: [] });
+    const { apiService } = require('../../../services/apiService');
+    const get = apiService.get;
+    afterAll(() => { apiService.get = get; });
+    const opened = () => {
+        const page = new Page();
+        page.hosts = [at('a'), at('b')];
+        page.hasAttribute = () => true;
+        page.paintAll = page.paintBody = () => {};
+        return page;
+    };
+    const answer = (url: string) => ({ nodes: ['a', 'b'].filter(h => url.includes(`n-${h}`)).map(h => ({ host: h, node: `n-${h}`, cpu: h === 'a' ? [1, 1] : [2, 2], mem: [3, 3] })) });
+
+    test('asks for its curve at once', async () => {
+        const page = opened(), asked: string[] = [];
+        apiService.get = async (url: string) => { asked.push(url); return answer(url); };
+        page.setHost('b');
+        await new Promise(r => setTimeout(r));
+        expect(asked).toHaveLength(1);
+        expect(page.curve).toEqual([2, 2]);
+    });
+    test('and is not left without it when another curve was still on its way', async () => {
+        const page = opened(), waiting: (() => void)[] = [];
+        apiService.get = (url: string) => new Promise(r => waiting.push(() => r(answer(url))));
+        const first = page.loadCurve();
+        page.setHost('b');
+        expect(waiting).toHaveLength(1);
+        waiting[0]!();
+        await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+        waiting[1]?.();
+        await Promise.race([first, new Promise(r => setTimeout(r, 200))]);
+        expect(waiting).toHaveLength(2);
+        expect(page.curve).toEqual([2, 2]);
+    });
+});

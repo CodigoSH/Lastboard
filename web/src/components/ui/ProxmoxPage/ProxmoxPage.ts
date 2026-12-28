@@ -461,7 +461,7 @@ class ProxmoxPage extends HTMLElement {
         const value = el.value;
         // The select closes itself right after it says it changed; painting waits for that.
         queueMicrotask(() => {
-            if (el.id === 'hp-host') { this.hostFilter = value; this.paintAll(); }
+            if (el.id === 'hp-host') { this.setHost(value); }
             else if (el.id === 'inv-sort') {
                 if (isSortKey(value)) { this.sort = value; writePref(SORT_KEY, value); this.paintInventory(); }
             } else if (el.id === 'node-pick') {
@@ -503,7 +503,7 @@ class ProxmoxPage extends HTMLElement {
         if (range) { this.setRange(range.dataset.range as Range); return; }
 
         const hostf = el.closest<HTMLElement>('[data-hostf]');
-        if (hostf) { this.hostFilter = hostf.dataset.hostf || 'all'; this.paintAll(); return; }
+        if (hostf) { this.setHost(hostf.dataset.hostf || 'all'); return; }
 
         const filter = el.closest<HTMLElement>('[data-filter]');
         if (filter && isStatusFilter(filter.dataset.filter)) { this.status = filter.dataset.filter; this.paintTools(); this.paintInventory(); return; }
@@ -544,7 +544,7 @@ class ProxmoxPage extends HTMLElement {
     };
 
     private go(kind: string, hostId: string, ref: string) {
-        if (kind === 'host') { this.hostFilter = hostId; this.paintAll(); return; }
+        if (kind === 'host') { this.setHost(hostId); return; }
         if (kind === 'guest' || kind === 'node' || kind === 'store') this.choose({ kind, hostId, ref });
     }
 
@@ -660,6 +660,13 @@ class ProxmoxPage extends HTMLElement {
         this.paintAll();
     }
 
+    /** Another host, or all of them: its curve is asked for now, not when the page next reads. */
+    private setHost(id: string) {
+        this.hostFilter = id;
+        this.paintAll();
+        void this.loadCurve();
+    }
+
     /** A different range: what was drawn over the old one is asked again over the new. */
     private setRange(range: Range) {
         if (range === this.range || !RANGES.some(r => r.id === range)) return;
@@ -770,7 +777,7 @@ class ProxmoxPage extends HTMLElement {
      * reads them together and leaves out the ones that do not answer.
      * Kept for a few minutes: the curve is a day long and does not move in fifteen seconds.
      */
-    private async loadCurve() {
+    private async loadCurve(): Promise<void> {
         const scopeKey = `${this.hostFilter}|${this.range}`;
         const nodes = fleetNodes(this.scope());
         if (!nodes.length) return;
@@ -790,7 +797,9 @@ class ProxmoxPage extends HTMLElement {
             }
         } catch { /* a curve that will not come leaves the rest of the page alone */ }
         this.curveBusy = false;
-        if (`${this.hostFilter}|${this.range}` !== scopeKey || !this.hasAttribute('open')) return;
+        if (!this.hasAttribute('open')) return;
+        // Another host or range was chosen meanwhile, and was turned away because this one was still out.
+        if (`${this.hostFilter}|${this.range}` !== scopeKey) return this.loadCurve();
         this.curve = weightedSeries(cpu);
         this.curveMem = weightedSeries(mem);
         this.curveKey = key;
