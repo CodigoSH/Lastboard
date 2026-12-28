@@ -6,7 +6,7 @@ The Service widget reads a self-hosted service through that service's own API an
 
 ## Services it knows
 
-The list of widgets to add has no card for AdGuard Home, Home Assistant, Jellyfin, MySpeed or Proxmox Backup Server: they are not widgets of their own. They are **services** of this one. Add a **Service** widget and choose the service in its settings; each service has its own page below, in the *Services* section of these docs.
+In the window that adds a widget each service has a card of its own, beside the other widgets: look for **Jellyfin**, not for *Service*. They are all drawn by this widget and set up the same way, which is what this page tells; what each one reads and the credential it needs is on its own page.
 
 | Service | What it reads | What it can do |
 | :--- | :--- | :--- |
@@ -16,17 +16,19 @@ The list of widgets to add has no card for AdGuard Home, Home Assistant, Jellyfi
 | [MySpeed](../services/myspeed.md) | The last test, a chart of the period, minimum, average and maximum, tests and failures | Run a test now; pause and resume the automatic tests |
 | [Proxmox Backup Server](../services/proxmox-backup-server.md) | Late and failed backups, each machine's last one, the space of every datastore, the server's tasks, and the server itself | Verify the backups |
 
-For anything else, the [API widget](api.md) reads any JSON endpoint.
+For anything else, the [API widget](api.md) reads any JSON endpoint, and **Missing a service? Ask for it**, at the foot of that window, is where to ask for one.
 
 ## Adding one
 
-Add a widget and pick **Service**. The settings open on three tabs.
+Add a widget and pick the service: type part of its name in the search, or part of what it does (*backups*, *network*), and press **Enter** to add the first one found. Its settings open on three tabs, with the service's name and logo over the first.
 
 ![Service widget settings](../assets/w-p-service.png)
 
-**Connection.** The tile's **title**, shown on its top border. Then choose the service, type its **address** (`http://192.168.1.2:3000`: the scheme, host and port, no path and no user name or password in it) and the credential the service asks for. **Test** reads the service once with what you typed and says *Connected* with its name and version, or what went wrong. Nothing is saved until you press **Save**.
+**Connection.** The tile's **title**, shown on its top border, which starts as the service's name. Then type the service's **address** (`http://192.168.1.2:3000`: the scheme, host and port, no path and no user name or password in it) and the credential the service asks for. **Test** reads the service once with what you typed and says *Connected* with its name and version, or what went wrong. Nothing is saved until you press **Save**.
 
 A few settings are filled by the service itself, such as the datastores of a backup server, the libraries of a media server or the entities of a house: they are under **Test**, and have something to choose from once the service has answered.
+
+A widget keeps the service it was added for. For another one, add another widget.
 
 **What to show.** Every block of the tile has a switch, grouped as the tile is: figures, chart, lists, footer and actions. Some services add a choice of their own here, such as how many rows a list has or which period a chart covers. A service with too much for one tile has a **View** here, first of all: it says which part of the service this tile is, and the switches under it are that view's. Add the widget again for another view. **Refresh every** sets how often the widget reads the service again.
 
@@ -68,7 +70,7 @@ The tile says what it is and where to fix it, instead of empty figures:
 
 | The tile says | Meaning |
 | :--- | :--- |
-| **Not set up** | No service or address yet. Open the settings. |
+| **Not set up** | No address yet. Open the settings. A widget an earlier version left with no service chosen asks for it there too. |
 | **Credentials needed** / **Credentials rejected** | The service wants a credential, or did not accept the one saved. Check it in the settings. |
 | **Invalid address** | The address is not `http://` or `https://` with a host, or has a user name or password in it: the credential has its own field. |
 | **Not responding** | The service did not answer. The tile says how long ago the last reading was, and keeps trying. |

@@ -232,6 +232,8 @@ See [Headers](headers.md) for HSTS in detail.
   `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox` and
   `nosniff`, so an SVG opened directly can't execute anything. See
   [Where icons are stored](../getting-started/bookmarks.md#where-icons-are-stored).
+  The logos of the services in the window that adds a widget are not stored: your browser asks the icon
+  CDN for all of them when the window opens, whichever you run.
 - **Credentials you enter** — a Docker agent token, an API widget key, a Service widget's user name and password, a notification token —
   are stored with the thing that uses them and sent only to the address you configured. A saved
   secret (a Proxmox secret, a Docker agent token, a notification token, an API widget key or
