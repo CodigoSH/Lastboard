@@ -4,7 +4,7 @@ import { stateLevel, stateKey, type ContainerStats, type DockerDetail, type Host
 import { attentionReason, niceMax, type DiskTotals, type AttentionItem, type AttentionReason, type DockerTotals, type LinkOf, type ProjectRow } from '../../../services/dockerOverview';
 import type { UnitGroup } from '../../../services/infraUnits';
 import {
-    amount, amountOf, attentionRowsHtml, bareHtml, barHtml, bookmarkMarkHtml, boxHtml, calmHtml, chartHtml, dotHtml, faceEditHtml, faceHtml, footHtml,
+    amount, amountOf, attentionRowsHtml, bareHtml, barHtml, bookmarkMarkHtml, boxHtml, cellsHtml, calmHtml, chartHtml, dotHtml, faceEditHtml, faceHtml, footHtml,
     heroHtml, icon, kvHtml, LINE_1, LINE_2, metersHtml, panelButtonHtml, panelHeadHtml, sayHtml, symbolHtml, techHtml, threeHtml,
     type AttentionRow, type FigSpec, type T, type Tone,
 } from '../infra/infra.template';
@@ -180,6 +180,7 @@ function hostRowHtml(h: HostRows, o: OverviewData, t: T, fmt: Fmt): string {
     return `<button type="button" class="row row--meters" data-hostcard="${e(h.host.id)}" title="${e(runningOf(upCount(h.containers), h.containers.length, t, fmt))}">${dotHtml(h.error ? 'bad' : 'ok')}<span class="row__t"><b>${e(h.host.name)}</b><span>${h.host.url ? `${tech(h.host.url)} · ` : ''}${e(where)}</span></span>${right}</button>`;
 }
 
+/** In the order of the Proxmox overview: how it goes and what needs a look, the hosts, and then the projects. */
 export function overviewHtml(o: OverviewData, t: T, fmt: Fmt): string {
     const tt = o.totals;
     const showHost = o.hosts.length > 1;
@@ -217,18 +218,19 @@ export function overviewHtml(o: OverviewData, t: T, fmt: Fmt): string {
     ]);
 
     const projects = o.projects.length
-        ? o.projects.map(p => projectRowHtml(p, o.hosts.filter(h => h.host.id === p.host.id).flatMap(h => h.containers.filter(c => c.Project === p.name)), o, showHost, t, fmt)).join('')
+        ? cellsHtml(o.projects.map(p => projectRowHtml(p, o.hosts.filter(h => h.host.id === p.host.id).flatMap(h => h.containers.filter(c => c.Project === p.name)), o, showHost, t, fmt)), true)
         : calmHtml(t('dockerpage.no_projects'));
     const chart = chartHtml('session', cap
         ? [{ name: t('widget.telemetry.cpu'), color: LINE_1 }, { name: t('widget.telemetry.ram'), color: LINE_2 }]
         : [{ name: t('dockerpage.cores_in_use'), color: LINE_1 }, { name: t('dockerpage.mem_of_limit'), color: LINE_2 }],
-    `<span class="chip">${e(cap1(t('dockerpage.live')))}</span>`, o.chart, t('dockerpage.collecting'));
+    `<span class="chip" title="${e(t('dockerpage.session_history'))}">${e(cap1(t('dockerpage.live')))}</span>`, o.chart, t('dockerpage.collecting'));
     const foot = o.disk.state === 'ready'
         ? footHtml(`${t('dockerpage.unused')}: ${fmt.bytes(o.disk.totals.unused)}`, t('infra.view_storage'), 'data-act="disk-more"')
         : `<span>${e(t(o.disk.state === 'measuring' ? 'dockerpage.storage_measuring' : 'dockerpage.storage_old'))}</span>`;
 
-    return `${hero}<div class="cols">${boxHtml(t('dockerpage.projects'), projects)}${boxHtml(t('dockerpage.attention'), attentionRowsHtml(rows, t))}</div>
-        <div class="cols">${boxHtml(t('dockerpage.session_history'), chart)}${boxHtml(t('docker.hosts'), o.hosts.map(h => hostRowHtml(h, o, t, fmt)).join(''), foot)}</div>`;
+    return `${hero}<div class="cols">${boxHtml(t('infra.usage'), chart)}${boxHtml(t('dockerpage.attention'), attentionRowsHtml(rows, t))}</div>
+        ${boxHtml(t('docker.hosts'), cellsHtml(o.hosts.map(h => hostRowHtml(h, o, t, fmt))), foot)}
+        ${boxHtml(t('dockerpage.projects'), projects)}`;
 }
 
 // ── The inventory ──────────────────────────────────────────────────────────

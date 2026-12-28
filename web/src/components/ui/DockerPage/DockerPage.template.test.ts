@@ -435,3 +435,14 @@ describe('the containers beside the log', () => {
         expect(logListHtml([], '', t)).toContain('infra.no_match');
     });
 });
+
+/** The names of the boxes of a page, in the order they are read. */
+const boxes = (html: string): string[] => [...html.matchAll(/<h3 class="pill">([^<]*)<\/h3>/g)].map(m => m[1]!);
+
+test('the boxes of the overview go in the order of the Proxmox one, with the hosts where it has its nodes', () => {
+    const rows: HostRows[] = [{ host, loaded: true, containers: [ctr({ Project: 'media' })] }, { host: { ...host, id: 'h2' }, loaded: true, containers: [] }];
+    const html = overview(rows);
+    expect(boxes(html)).toEqual(['[infra.usage]', '[dockerpage.attention]', '[docker.hosts]', '[dockerpage.projects]']);
+    expect(html.split('<div class="cells">')[1]!.split('</section>')[0]!.match(/data-hostcard=/g)).toHaveLength(2);
+    expect(html).toContain('<div class="cells cells--wide"><button type="button" class="row row--meters" data-project="media"');
+});

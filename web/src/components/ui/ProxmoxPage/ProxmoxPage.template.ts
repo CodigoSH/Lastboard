@@ -5,7 +5,7 @@ import {
     guestRam, type AttentionItem, type FleetNode, type FleetStore, type FleetTotals,
 } from '../../../services/proxmoxOverview';
 import {
-    amount, amountOf, attentionRowsHtml, bareHtml, barHtml, bookmarkMarkHtml, boxHtml, calmHtml, chartHtml, dotHtml, faceEditHtml, faceHtml, footHtml,
+    amount, amountOf, attentionRowsHtml, bareHtml, barHtml, bookmarkMarkHtml, boxHtml, cellsHtml, calmHtml, chartHtml, dotHtml, faceEditHtml, faceHtml, footHtml,
     heroHtml, icon, kvHtml, levelDot, LINE_1, LINE_2, metersHtml, meterLevel, panelButtonHtml, panelHeadHtml, sayHtml, symbolHtml, techHtml, threeHtml,
     type AttentionRow, type T, type Tone,
 } from '../infra/infra.template';
@@ -113,6 +113,7 @@ export function storeWideHtml(s: FleetStore, t: T, fmt: Fmt): string {
         <span class="row__r row__r--s">${pctHtml(s.percent, fmt)}</span></button>`;
 }
 
+/** The three overviews are read alike: how it goes and what needs a look, the machines it runs on, and then the detail. */
 export function overviewHtml(o: OverviewData, t: T, fmt: Fmt): string {
     const tt = o.totals;
     const showHost = o.hosts.length > 1;
@@ -146,16 +147,18 @@ export function overviewHtml(o: OverviewData, t: T, fmt: Fmt): string {
         } : { label: t('proxmox.storage'), value: '—' },
     ]);
 
-    const nodes = o.nodes.length ? o.nodes.map(n => nodeRowHtml(n, showHost, t, fmt)).join('') : calmHtml(t(o.hosts.length ? 'dockerpage.none' : 'proxmox.not_configured'));
+    const nodes = o.nodes.length ? cellsHtml(o.nodes.map(n => nodeRowHtml(n, showHost, t, fmt))) : calmHtml(t(o.hosts.length ? 'dockerpage.none' : 'proxmox.not_configured'));
     const fullest = o.stores.toSorted((a, b) => b.percent - a.percent).slice(0, 4);
     const stores = fullest.length
         ? boxHtml(t('proxmox.storage'), fullest.map(s => storeRowHtml(s, showHost, t, fmt)).join(''), footHtml('', t('infra.view_storage'), 'data-totab="storage"'))
         : boxHtml(t('proxmox.storage'), calmHtml(t('dockerpage.none')));
     const chart = chartHtml('fleet', [{ name: cpuWord(t), color: LINE_1 }, { name: ramWord(t), color: LINE_2 }], o.ranges, o.chart, t('dockerpage.collecting'));
 
-    return `${hero}<div class="cols">${boxHtml(t('proxmox.nodes'), nodes)}${boxHtml(t('dockerpage.attention'), attentionRowsHtml(rows, t))}</div>
-        <div class="cols">${boxHtml(t('infra.usage'), chart)}${stores}</div>
-        ${o.tasks ? boxHtml(t('proxmoxpage.latest_tasks'), '<div id="ov-tasks"></div>', footHtml('', t('monitorpage.view_all'), 'data-totab="tasks"')) : ''}`;
+    const tasks = o.tasks ? boxHtml(t('proxmoxpage.latest_tasks'), '<div id="ov-tasks"></div>', footHtml('', t('monitorpage.view_all'), 'data-totab="tasks"')) : '';
+
+    return `${hero}<div class="cols">${boxHtml(t('infra.usage'), chart)}${boxHtml(t('dockerpage.attention'), attentionRowsHtml(rows, t))}</div>
+        ${boxHtml(t('proxmox.nodes'), nodes)}
+        ${tasks ? `<div class="cols cols--even">${tasks}${stores}</div>` : stores}`;
 }
 
 // ── The inventory of machines ──────────────────────────────────────────────

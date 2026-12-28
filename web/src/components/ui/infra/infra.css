@@ -187,6 +187,13 @@ button.row:focus-visible { outline-offset: -2px; }
 .foot { margin-block-start: auto; min-height: 46px; padding-block: 6px; padding-inline: 18px 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-block-start: 1px solid var(--card-border); font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .foot > span { min-width: 0; }
 
+/* The rows of a box across the page, side by side while they fit: the machines, with their meters under the name, and longer rows in two columns. */
+.cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); overflow: hidden; border-end-start-radius: inherit; border-end-end-radius: inherit; }
+.cells--wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); }
+.cells > .row { border: 0; box-shadow: 1px 0 0 var(--card-border), 0 1px 0 var(--card-border); }
+.cells:not(.cells--wide) > .row:not(:only-child) { flex-wrap: wrap; align-content: center; row-gap: 11px; padding-block: 13px; }
+.cells:not(.cells--wide) > .row:not(:only-child) .mm { order: 5; flex: 1 1 100%; }
+
 /* A quiet box: nothing to look at, or nothing to show. */
 .calm { flex: 1; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 34px 20px; text-align: center; color: var(--text-dim); }
 .calm > .ic { margin-block-end: 6px; color: var(--ok); }

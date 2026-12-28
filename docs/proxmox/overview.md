@@ -103,7 +103,7 @@ It opens with **how everything stands, in one sentence**: that everything is run
 - **RAM** — what the nodes use together against what they have, and what is free.
 - **Storage** — what all the stores hold together against what fits in them, and what is free.
 
-Under them, the **Nodes**, each with its CPU, memory and disk, and **Needs attention**, worst first:
+Under them, a chart of the CPU and the memory over the last hour, 24 hours or 7 days (move the pointer over it to read a value) and, beside it, **Needs attention**, worst first:
 
 - a hypervisor that did not answer;
 - a stopped machine that serves a bookmark of yours, which is an outage — your service is not answering — and is named: **This stops responding: Plex**;
@@ -113,7 +113,7 @@ Under them, the **Nodes**, each with its CPU, memory and disk, and **Needs atten
 
 A machine somebody turned off, with no bookmark depending on it, is not an alarm: it is under **Stopped** in the Machines tab. Choosing an item opens it. When there is nothing to list the box says everything is running as it should.
 
-Below, a chart of the CPU and the memory over the last hour, 24 hours or 7 days (move the pointer over it to read a value), the four fullest **stores** and the **latest tasks** of all the nodes in view.
+Then the **Nodes**, side by side, each with its CPU, memory and disk and, last, the **latest tasks** of all the nodes in view beside the four fullest **stores**.
 
 Two figures are weighted rather than averaged, and deliberately: a node of 8 cores at 12% and one of 32 at 78% average to a number that describes neither, so the CPU — the figure and the curve alike — is weighted by cores. The curve costs one request per node, which is what the endpoint answers; it is kept for five minutes.
 

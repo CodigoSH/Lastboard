@@ -164,7 +164,7 @@ describe('the overview', () => {
     });
     test('shows the four fullest stores, the fullest first', () => {
         const stores = [10, 60, 30, 97, 50].map(percent => store({ name: `s${percent}`, percent }));
-        const box = overview([host({ stores })]).split('infra.usage')[1]!;
+        const box = overview([host({ stores })]).split('<h3 class="pill">[proxmox.storage]')[1]!;
         expect([...box.matchAll(/data-ref="(s\d+)"/g)].map(m => m[1])).toEqual(['s97', 's60', 's50', 's30']);
     });
 });
@@ -200,5 +200,26 @@ describe('the bookmark of a machine', () => {
     test('the facts name it, or say there is none', () => {
         expect(guestSummaryHtml(drawer(view(guest(), { link: 'photos' })), t, fmt)).toContain('<b>photos</b>');
         expect(guestSummaryHtml(drawer(view(guest())), t, fmt)).toContain('[infra.no_bookmark]');
+    });
+});
+
+/** The names of the boxes of a page, in the order they are read. */
+const boxes = (html: string): string[] => [...html.matchAll(/<h3 class="pill">([^<]*)<\/h3>/g)].map(m => m[1]!);
+
+describe('the boxes of the overview', () => {
+    const usage = '[infra.usage]', attention = '[dockerpage.attention]', nodes = '[proxmox.nodes]', tasks = '[proxmoxpage.latest_tasks]', storage = '[proxmox.storage]';
+    test('the chart beside what needs attention, the nodes, and the tasks beside the storage', () => {
+        const html = overview([host()], noLinks, { tasks: true });
+        expect(boxes(html)).toEqual([usage, attention, nodes, tasks, storage]);
+        expect(boxes(html.split('class="cols cols--even"')[1]!)).toEqual([tasks, storage]);
+    });
+    test('without the tasks, the storage has the line to itself', () => {
+        const html = overview([host()]);
+        expect(boxes(html)).toEqual([usage, attention, nodes, storage]);
+        expect(html).not.toContain('cols--even');
+    });
+    test('the nodes are side by side', () => {
+        const html = overview([host({ nodes: [node(), node({ name: 'pve2' })] })]);
+        expect(html.split('<div class="cells">')[1]!.split('</div></section>')[0]!.match(/data-go="node"/g)).toHaveLength(2);
     });
 });

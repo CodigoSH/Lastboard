@@ -162,6 +162,9 @@ export function boxHtml(title: string, body: string, foot = '', cls = ''): strin
     return `<section class="box${cls ? ' ' + cls : ''}"><h3 class="pill">${e(title)}</h3><div class="box__b">${body}${foot ? `<div class="foot">${foot}</div>` : ''}</div></section>`;
 }
 
+/** Rows side by side while they fit: machines or, `wide`, longer rows in two columns. */
+export const cellsHtml = (rows: string[], wide = false): string => `<div class="cells${wide ? ' cells--wide' : ''}">${rows.join('')}</div>`;
+
 /** The same box where the tab already says what is in it. */
 export const bareHtml = (body: string): string => `<section class="box box--bare"><div class="box__b">${body}</div></section>`;
 
