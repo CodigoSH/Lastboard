@@ -2,6 +2,8 @@
 
 The [Service widget](../widgets/service.md) for Home Assistant says how the house is: what is open, which lights are on, who is home, how warm each room is and what has stopped answering. You choose which entities matter, call them what you like and put them in your order. If you ask for it, it also turns the lights and plugs you choose on and off, and launches your scenes.
 
+![Home Assistant widgets: the summary of the house and a chart of its temperatures](../assets/w-homeassistant.png)
+
 It has six **views**, and each tile shows one: add the widget again to have two of them on the board.
 
 ## Connecting
@@ -76,6 +78,8 @@ When there is nothing, the footer says *Nothing needs attention*.
 What is in Home Assistant's calendars in the next 7 days: how many today, how many in the week, how long to the next one, and the list.
 
 ## Controls
+
+![Home Assistant widget by room, with a switch for each light and plug and a button for the scene](../assets/w-homeassistant-controls.png)
 
 Turn on **Turn on, turn off and launch scenes in the entities you chose**, under **Controls** in **What to show**, and the *Entities* and *By room* views have at the end of each row:
 

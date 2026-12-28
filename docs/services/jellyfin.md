@@ -2,6 +2,8 @@
 
 The [Service widget](../widgets/service.md) for Jellyfin says who is watching what and whether the server has to convert it, shows the covers of what was added lately, and tells how the libraries and the server are. It only reads, unless you turn on its one button, and it never controls what somebody is playing.
 
+![Jellyfin widgets: what is playing and what was added lately](../assets/w-jellyfin.png)
+
 It has five **views**, and each tile shows one: add the widget again to have two of them on the board.
 
 ## Connecting

@@ -2,6 +2,8 @@
 
 The [Service widget](../widgets/service.md) for Immich shows your photos on the board — the latest, this day in other years, any at random or your favorites — with your albums, how many photos there are and how the server is doing. It only reads, but for two buttons that you allow in the key.
 
+![Immich widgets: the latest photos, this day in other years and the summary](../assets/w-immich.png)
+
 It has four **views**, and each tile shows one: add the widget again to have two of them on the board.
 
 ## Connecting

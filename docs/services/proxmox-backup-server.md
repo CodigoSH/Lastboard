@@ -2,6 +2,8 @@
 
 The [Service widget](../widgets/service.md) for Proxmox Backup Server says whether your backups are up to date, which ones failed, and how much room is left, without opening the server. It only reads, unless you turn on its one button.
 
+![Proxmox Backup Server widgets: the summary and the machines](../assets/w-pbs.png)
+
 It has five **views**, and each tile shows one: add the widget again to have two of them on the board.
 
 ## Connecting

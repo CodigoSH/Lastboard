@@ -2,6 +2,8 @@
 
 The [Service widget](../widgets/service.md) for qBittorrent shows how fast it is going, what is downloading, what is being shared and what went wrong, and lets you pause and resume, everything or one download, and slow it all down.
 
+![qBittorrent widgets: the summary and the downloads](../assets/w-qbittorrent.png)
+
 It was made with **qBittorrent 5.3**. Earlier versions that sign in with a user and a password should work too, but have not been tried.
 
 ## Connect it

@@ -7,6 +7,8 @@
  *
  * Docker, Proxmox and the services the status page watches are invented: the
  * rig serves them itself, so a run never touches anybody's real containers.
+ * The other service widgets are photographed in the demo, whose readings the
+ * adapters themselves made of invented services.
  *
  * Why this exists: the screenshots used to be taken by hand, one at a time,
  * over months. They ended up at sixteen different widths, all at 1x — a 313px
@@ -48,10 +50,16 @@ const SERVICES_PORT = Number(process.env.SERVICES_PORT || 8212); // the services
 const DEAD_PORT = Number(process.env.DEAD_PORT || 8213);         // nothing listens here: the one service that is down
 const ADGUARD_PORT = Number(process.env.ADGUARD_PORT || 8214);   // a stand-in AdGuard Home
 const MYSPEED_PORT = Number(process.env.MYSPEED_PORT || 8215);   // a stand-in MySpeed
+const DEMO_PORT = Number(process.env.DEMO_PORT || 8216);         // the same program as a demo, for the services with no stand-in here
+const DEMO_APP = `http://localhost:${DEMO_PORT}/demo`;
 /** The port a machine of the stand-in hypervisor answers on: its VMID above this. */
 const ANSWER_BASE = 18000;
 const WORK = join(tmpdir(), 'lastboard-docs-shots');
 const BIN = './bin/lastboard';
+
+/** A service tile of the demo: where it goes on the board, its service, its name and its settings. */
+type DemoTile = { at: [x: number, y: number, w: number, h: number]; service: string; icon?: string; title: string;
+    url: string; values?: Record<string, string>; show?: Record<string, boolean> };
 
 type Shot = {
     /** File name without extension, as referenced from the docs. */
@@ -97,6 +105,8 @@ type Shot = {
      * next time a tile is added.
      */
     fitHeight?: boolean;
+    /** Taken in the demo instead, on a board that holds these service tiles and nothing else. */
+    demo?: DemoTile[];
     /**
      * Gives one widget another size or look for this picture alone. A starter
      * tile is small on purpose, and a close-up of it shows little of what the
@@ -219,6 +229,22 @@ const serviceTiles = (...titles: string[]) =>
         } };
     })()`;
 
+/** One picture of the demo's service tiles, framed together. */
+const demoShot = (name: string, tiles: DemoTile[]): Shot => ({
+    name, exhibit: true, demo: tiles, clip: serviceTiles(...tiles.map((t) => t.title)), pad: 0, dpr: 3, h: 1300, wait: 1500,
+});
+
+const IMMICH = { service: 'immich', url: 'http://192.168.1.9:2283' };
+const PIHOLE = { service: 'pihole', icon: 'pi-hole', url: 'http://192.168.1.3' };
+const HOUSE = { service: 'homeassistant', icon: 'home-assistant', url: 'http://192.168.1.8:8123' };
+const SONARR = { service: 'sonarr', url: 'http://192.168.1.7:8989' };
+const RADARR = { service: 'radarr', url: 'http://192.168.1.7:7878' };
+const TORRENTS = { service: 'qbittorrent', url: 'http://192.168.1.7:8080' };
+const JELLYFIN = { service: 'jellyfin', url: 'http://192.168.1.7:8096' };
+const BACKUPS = { service: 'pbs', icon: 'proxmox-backup-server', url: 'https://192.168.1.5:8007' };
+/** What somebody ticked in Entities, in their order. */
+const ENTITIES = JSON.stringify({ order: ['scene.movie', 'light.living', 'sensor.living_t', 'light.kitchen', 'switch.coffee', 'binary_sensor.kitchen_window', 'light.bed', 'binary_sensor.bed_window', 'binary_sensor.front', 'light.hall'] });
+
 const tile = (widgetTag: string) =>
     `(() => {
         const el = document.querySelector('bookmark-grid').shadowRoot.querySelector('${widgetTag}');
@@ -328,6 +354,37 @@ const SHOTS: Shot[] = [
     { name: 'w-service', exhibit: true, clip: serviceTiles('AdGuard', 'Internet'), pad: 0, dpr: 2, h: 2300, wait: 2500 },
     { name: 'w-adguard', exhibit: true, clip: serviceTiles('AdGuard'), pad: 0, dpr: 3, h: 2300, wait: 2500 },
     { name: 'w-myspeed', exhibit: true, clip: serviceTiles('Internet'), pad: 0, dpr: 3, h: 2300, wait: 2500 },
+
+    demoShot('w-immich', [
+        { ...IMMICH, at: [1, 1, 6, 2], title: 'Latest photos', values: { view: 'photos' } },
+        { ...IMMICH, at: [1, 3, 3, 2], title: 'On this day', values: { view: 'photos', which: 'today' } },
+        { ...IMMICH, at: [4, 3, 3, 2], title: 'Immich' },
+    ]),
+    demoShot('w-pihole', [{ ...PIHOLE, at: [1, 1, 6, 3], title: 'Pi-hole' }]),
+    demoShot('w-pihole-server', [{ ...PIHOLE, at: [1, 1, 6, 2], title: 'Lists and server', values: { view: 'server' } }]),
+    demoShot('w-homeassistant', [
+        { ...HOUSE, at: [1, 1, 6, 3], title: 'Home' },
+        { ...HOUSE, at: [1, 4, 6, 2], title: 'Temperatures', values: { view: 'chart' } },
+    ]),
+    demoShot('w-homeassistant-controls', [{ ...HOUSE, at: [1, 1, 6, 2], title: 'Rooms', values: { view: 'rooms', entities: ENTITIES }, show: { controls: true } }]),
+    demoShot('w-sonarr-radarr', [
+        { ...SONARR, at: [1, 1, 3, 2], title: 'This week', values: { view: 'next' } },
+        { ...RADARR, at: [4, 1, 3, 2], title: 'Radarr' },
+        { ...SONARR, at: [1, 3, 3, 2], title: 'Coming episodes', values: { view: 'covers' } },
+        { ...RADARR, at: [4, 3, 3, 2], title: 'Coming movies', values: { view: 'covers' } },
+    ]),
+    demoShot('w-qbittorrent', [
+        { ...TORRENTS, at: [1, 1, 6, 2], title: 'qBittorrent' },
+        { ...TORRENTS, at: [1, 3, 6, 2], title: 'Torrents', values: { view: 'downloads' } },
+    ]),
+    demoShot('w-jellyfin', [
+        { ...JELLYFIN, at: [1, 1, 6, 2], title: 'Now playing', values: { view: 'playing' } },
+        { ...JELLYFIN, at: [1, 3, 6, 2], title: 'Recently added', values: { view: 'recent' } },
+    ]),
+    demoShot('w-pbs', [
+        { ...BACKUPS, at: [1, 1, 6, 2], title: 'Backups' },
+        { ...BACKUPS, at: [1, 3, 6, 2], title: 'Backed up machines', values: { view: 'machines' } },
+    ]),
 
     // ── Docker, when a Docker-compatible API is available ───────────────
     { name: 'w-docker', exhibit: true, clip: tile('widget-docker'), pad: 0, dpr: 4, h: 1300, wait: 2500 },
@@ -1498,6 +1555,12 @@ async function main() {
         env: { ...process.env, DB_FILE: join(WORK, 'shots.db'), PORT: String(PORT) },
         stdio: 'ignore', detached: false,
     }));
+    if (wanted.some((s) => s.demo)) {
+        procs.push(spawn(BIN, [], {
+            env: { ...process.env, DB_FILE: join(WORK, 'demo.db'), PORT: String(DEMO_PORT), DEMO_ONLY: 'true' }, stdio: 'ignore',
+        }));
+        await waitFor(DEMO_APP);
+    }
     await waitFor(APP);
 
     // Two of them, because the summary only exists with more than one, and it
@@ -1704,6 +1767,26 @@ function dress(d: NonNullable<Shot['dress']>): () => void {
     };
 }
 
+/** Leaves the demo's first board with these tiles alone. The demo keeps it in the browser, so it is put there. */
+async function fillDemo(tiles: DemoTile[]) {
+    await cdp('Page.navigate', { url: DEMO_APP });
+    await sleep(1200);
+    const items = tiles.map(({ at: [x, y, w, h], service, icon, title, url, values, show }, i) => ({
+        id: 9000 + i, dashboard_id: 1, type: 'widget', x, y, w, h,
+        content: JSON.stringify({ widgetId: 'service', service, icon: icon ?? service, title, url, values: values ?? {}, show: show ?? {} }),
+    }));
+    await evaluate(`
+        const key = (what) => {
+            const found = Object.keys(localStorage).find((k) => k.startsWith('lastboard_demo_' + what + '_'));
+            if (!found) throw new Error('the demo keeps no ' + what + ' in the browser');
+            return found;
+        };
+        const user = JSON.parse(localStorage.getItem(key('user')));
+        user.accent_color = user.preferences.accent_color = '${ACCENT}';
+        localStorage.setItem(key('user'), JSON.stringify(user));
+        localStorage.setItem(key('items'), ${JSON.stringify(JSON.stringify(items))});`);
+}
+
 async function capture(shot: Shot) {
     const undress = shot.dress ? dress(shot.dress) : undefined;
     try {
@@ -1720,7 +1803,8 @@ async function capture(shot: Shot) {
         // tiles with the labels clipped.
         await cdp('Emulation.setTouchEmulationEnabled', { enabled: phone, maxTouchPoints: phone ? 5 : 0 });
         await cdp('Emulation.setEmitTouchEventsForMouse', { enabled: phone, configuration: phone ? 'mobile' : 'desktop' });
-        await cdp('Page.navigate', { url: APP });
+        if (shot.demo) await fillDemo(shot.demo);
+        await cdp('Page.navigate', { url: shot.demo ? DEMO_APP : APP });
         await sleep(1200);
         await waitForImages();
         // A widget that failed to reach its service draws a retry button. That is

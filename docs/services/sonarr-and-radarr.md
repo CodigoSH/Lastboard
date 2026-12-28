@@ -2,6 +2,8 @@
 
 The [Service widget](../widgets/service.md) for Sonarr and for Radarr shows what comes out next, what is being downloaded, what is missing and what went wrong, and lets you search for it from the board. They are two services, each with its own card in the window that adds a widget, and work the same way: Sonarr with series and episodes, Radarr with movies.
 
+![Sonarr and Radarr widgets: what is upcoming, the summary and the covers](../assets/w-sonarr-radarr.png)
+
 It was made with **Sonarr 4** and **Radarr 7**, and reads version 3 of their API.
 
 ## Connect it

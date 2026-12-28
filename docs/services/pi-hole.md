@@ -2,6 +2,8 @@
 
 The [Service widget](../widgets/service.md) for Pi-hole shows what your network asks for and how much of it is blocked, how the lists and the server are, and lets you pause the blocking or update the lists from the board.
 
+![Pi-hole widget](../assets/w-pihole.png)
+
 It needs **Pi-hole 6** or later. Version 5 had another API and is not read.
 
 ## Connecting
@@ -41,6 +43,8 @@ The figures are Pi-hole's own, of the last 24 hours.
 If Pi-hole's own privacy level hides the domains or the devices, those lists are left out and the footer says *Pi-hole hides the names*.
 
 ### Lists and server
+
+![Pi-hole widget on its Lists and server view](../assets/w-pihole-server.png)
 
 | Block | Shown by default | What it is |
 | :--- | :--- | :--- |
