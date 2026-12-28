@@ -371,7 +371,7 @@ export function chartHtml(chart: Chart, words: Words, withAxis: boolean, shape?:
     // Its limits are drawn, and reach into its scale, only where its owner asked for the line.
     const c = shape?.threshold === 'on' ? shaped(chart, shape) : { ...shaped(chart, shape), limit: undefined };
     const as = drawnAs(c);
-    const legend = [...c.series, ...(c.under ? [c.under] : [])].map(s => `<span class="lg" style="--c:${colour(s.tone)}">${e(words.t(s.label))}</span>`).join('');
+    const legend = [...c.series, ...(c.under ? [c.under] : [])].map(s => `<span class="lg" dir="auto" style="--c:${colour(s.tone)}">${e(words.t(s.label))}</span>`).join('');
     const marks = thresholdSvg(c);
     const svg = underSvg(c) + marks + (as === 'bars' ? barsSvg(c) : as === 'steps' ? stepsSvg(c) : as === 'heat' ? heatSvg(c) : linesSvg(c, shape?.smooth === 'on'));
     const axis = withAxis ? axisLabels(c.times, words, c.ahead) : [];

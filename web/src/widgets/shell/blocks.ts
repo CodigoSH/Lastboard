@@ -69,7 +69,10 @@ export const BLOCKS_CSS = `
 /* With no foot under it, off the edge of the tile. */
 .w > .chart:last-child, .w > .cols:last-child .chart { padding-bottom: calc(12px * var(--air, 1)); }
 .chart .head { display: flex; justify-content: space-between; gap: 10px; font: 400 calc(9.5px * var(--fs, 1))/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 6px; white-space: nowrap; }
-.chart .head > span:last-child { display: flex; gap: 10px; }
+.chart .head > span:first-child { flex: none; }
+.chart .head > span:last-child { display: flex; gap: 10px; min-width: 0; }
+/* Names that do not fit are shortened, each with its colour. The padding is room for the accents of a line this tight. */
+.chart .head .lg { min-width: 2em; overflow: hidden; text-overflow: ellipsis; padding-block: 3px; margin-block: -3px; }
 .lg::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-inline-end: 4px; vertical-align: -1px; background: var(--c); }
 .chart .plot { flex: 1; min-height: 0; position: relative; display: flex; direction: ltr; }
 .chart svg { flex: 1; min-height: 0; width: 100%; display: block; }

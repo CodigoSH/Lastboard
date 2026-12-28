@@ -6,6 +6,7 @@ import {
 } from './serviceView.template';
 import type { Kind, Schema, View } from './serviceTypes';
 import { chartStep } from '../shell/chartPointer';
+import { BLOCKS_CSS } from '../shell/blocks';
 
 const words: Words = {
     t: (key, params) => (params ? `${key}${JSON.stringify(params)}` : key),
@@ -289,6 +290,14 @@ describe('pointing at a chart', () => {
         // A bar is reached at its middle, a line's point on it.
         expect(chartStep(bars as any, null, 'Home')).toBe(0.125);
         expect(chartStep(lines as any, null, 'End')).toBe(1);
+    });
+
+    // Three long names in three columns ran over the edge of the tile.
+    test('the names of the lines are shortened where they do not fit, each from its own end', () => {
+        const html = chartHtml(lines as any, words, false);
+        expect(html.match(/class="lg" dir="auto"/g)).toHaveLength(lines.series.length);
+        expect(BLOCKS_CSS).toMatch(/\.chart \.head > span:last-child \{[^}]*min-width: 0/);
+        expect(BLOCKS_CSS).toMatch(/\.chart \.head \.lg \{[^}]*overflow: hidden; text-overflow: ellipsis/);
     });
 
     test('a chart takes the keyboard, and is named by its title', () => {
