@@ -58,6 +58,7 @@ var mayReachTheNetwork = map[string]string{
 	// The service widgets (AdGuard Home, MySpeed…): every adapter talks through
 	// this one file, to the address the widget's owner typed.
 	"internal/web/services/client.go": "service widgets, against the service their owner configured",
+	"internal/web/services/socket.go": "the same service, over the WebSocket where it says what its other API does not",
 
 	// The user's own Docker daemon, over a unix socket or their own host.
 	"internal/web/api/docker_client.go": "the Docker widget, against the user's own daemon",
