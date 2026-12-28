@@ -1,0 +1,1638 @@
+{
+ "anchor": 1798455600000,
+ "schema": {
+  "id": "qbittorrent",
+  "name": "qBittorrent",
+  "icon": "qbittorrent",
+  "category": "media",
+  "about": "widget.service.qbittorrent.about",
+  "url_hint": "http://192.168.1.2:8080",
+  "fields": [
+   {
+    "key": "key",
+    "kind": "secret",
+    "label": "widget.api.key_apikey",
+    "hint": "widget.service.qbittorrent.key_hint",
+    "optional": true
+   },
+   {
+    "key": "username",
+    "kind": "text",
+    "label": "auth.username",
+    "optional": true
+   },
+   {
+    "key": "password",
+    "kind": "secret",
+    "label": "auth.password",
+    "hint": "widget.service.qbittorrent.password_hint",
+    "optional": true
+   },
+   {
+    "key": "categories",
+    "kind": "pick",
+    "label": "widget.service.qbittorrent.categories",
+    "hint": "widget.service.qbittorrent.categories_hint",
+    "plain": true,
+    "ask": true
+   },
+   {
+    "key": "view",
+    "kind": "select",
+    "label": "widget.service.pbs.view",
+    "default": "summary",
+    "choices": [
+     {
+      "value": "summary",
+      "label": "widget.service.pbs.view_summary"
+     },
+     {
+      "value": "downloads",
+      "label": "widget.service.arr.downloads"
+     },
+     {
+      "value": "sharing",
+      "label": "widget.service.qbittorrent.sharing"
+     }
+    ],
+    "group": "widget.service.pbs.view"
+   }
+  ],
+  "options": [
+   {
+    "key": "down",
+    "label": "widget.service.qbittorrent.down_option",
+    "group": "widget.service.group_figures",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "up",
+    "label": "widget.service.qbittorrent.up_option",
+    "group": "widget.service.group_figures",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "downloading",
+    "label": "widget.service.arr.downloading",
+    "group": "widget.service.group_figures",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "sharing",
+    "label": "widget.service.qbittorrent.sharing",
+    "group": "widget.service.group_figures",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "free",
+    "label": "widget.api.label.freespace",
+    "group": "widget.service.group_figures",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "ratio",
+    "label": "widget.service.qbittorrent.ratio_option",
+    "group": "widget.service.group_figures",
+    "default": false,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "session",
+    "label": "widget.service.qbittorrent.session_option",
+    "group": "widget.service.group_figures",
+    "default": false,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "attention",
+    "label": "widget.service.arr.attention",
+    "group": "widget.service.pbs.group_rows",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "queue",
+    "label": "widget.service.arr.downloads",
+    "group": "widget.service.pbs.group_rows",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "shared",
+    "label": "widget.service.qbittorrent.shared_option",
+    "group": "widget.service.pbs.group_rows",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "speed",
+    "label": "widget.service.qbittorrent.speed",
+    "group": "widget.service.pbs.group_rows",
+    "default": true,
+    "views": [
+     "downloads",
+     "sharing"
+    ]
+   },
+   {
+    "key": "weight",
+    "label": "widget.service.pbs.size",
+    "group": "widget.service.pbs.group_rows",
+    "default": false,
+    "views": [
+     "downloads"
+    ]
+   },
+   {
+    "key": "sent",
+    "label": "widget.service.qbittorrent.sent_option",
+    "group": "widget.service.pbs.group_rows",
+    "default": true,
+    "views": [
+     "sharing"
+    ]
+   },
+   {
+    "key": "still",
+    "label": "widget.service.qbittorrent.still_option",
+    "group": "widget.service.pbs.group_rows",
+    "default": true,
+    "views": [
+     "sharing"
+    ]
+   },
+   {
+    "key": "guests",
+    "label": "widget.service.qbittorrent.guests",
+    "group": "widget.service.jellyfin.group_privacy",
+    "default": false
+   },
+   {
+    "key": "status",
+    "label": "widget.service.pbs.status_option",
+    "group": "widget.service.group_foot",
+    "default": true
+   },
+   {
+    "key": "version",
+    "label": "widget.service.version",
+    "group": "widget.service.group_foot",
+    "default": true
+   },
+   {
+    "key": "link",
+    "label": "widget.service.link",
+    "group": "widget.service.group_foot",
+    "default": true
+   },
+   {
+    "key": "act_all",
+    "label": "widget.service.qbittorrent.all_option",
+    "group": "widget.service.group_actions",
+    "default": true,
+    "views": [
+     "summary",
+     "downloads"
+    ]
+   },
+   {
+    "key": "act_one",
+    "label": "widget.service.qbittorrent.one_option",
+    "group": "widget.service.group_actions",
+    "default": true,
+    "views": [
+     "downloads"
+    ]
+   },
+   {
+    "key": "act_limits",
+    "label": "widget.service.qbittorrent.limits",
+    "group": "widget.service.group_actions",
+    "default": true,
+    "views": [
+     "summary",
+     "downloads"
+    ]
+   }
+  ],
+  "actions": [
+   {
+    "id": "pause",
+    "label": "widget.service.qbittorrent.pause_all",
+    "icon": "pause",
+    "option": "act_all",
+    "confirm": {
+     "title": "widget.service.qbittorrent.pause_title",
+     "text": "widget.service.qbittorrent.pause_text",
+     "button": "widget.service.qbittorrent.pause_all"
+    },
+    "busy": "widget.service.myspeed.pausing"
+   },
+   {
+    "id": "resume",
+    "label": "widget.service.qbittorrent.resume_all",
+    "icon": "play",
+    "accent": true,
+    "option": "act_all",
+    "busy": "widget.service.myspeed.resuming"
+   },
+   {
+    "id": "limits",
+    "label": "widget.service.qbittorrent.limits",
+    "toggle": true,
+    "option": "act_limits",
+    "busy": "widget.service.adguard.switching"
+   },
+   {
+    "id": "stop",
+    "label": "widget.service.myspeed.pause",
+    "icon": "pause",
+    "row": true,
+    "option": "act_one",
+    "busy": "widget.service.myspeed.pausing"
+   },
+   {
+    "id": "start",
+    "label": "widget.service.myspeed.resume",
+    "icon": "play",
+    "row": true,
+    "option": "act_one",
+    "busy": "widget.service.myspeed.resuming"
+   }
+  ],
+  "refresh": [
+   10,
+   30,
+   60,
+   300
+  ],
+  "refresh_default": 30,
+  "toggles_title": "widget.service.qbittorrent.speed"
+ },
+ "states": {
+  "on/downloads": {
+   "kpis": [
+    {
+     "key": "fast",
+     "label": "widget.service.myspeed.down",
+     "value": 18.7,
+     "unit": "MB/s",
+     "decimals": 1,
+     "arrow": "down",
+     "mini": true
+    },
+    {
+     "key": "count",
+     "label": "widget.service.arr.downloading",
+     "value": 3,
+     "mini": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "Harbour Lights S03E05",
+     "after": "No space left on device",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.error",
+       "bad": true
+      }
+     ],
+     "act": {
+      "id": "start",
+      "on": "0000000000000000000000000000000000000001"
+     }
+    },
+    {
+     "name": "Fedora Workstation 43",
+     "tone": "ok",
+     "progress": 82,
+     "values": [
+      {
+       "title": "widget.service.arr.left",
+       "value": 41,
+       "kind": "span"
+      },
+      {
+       "title": "widget.service.qbittorrent.speed",
+       "value": 11.4,
+       "unit": "MB/s",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.pbs.size",
+       "value": 2600000000,
+       "kind": "bytes"
+      }
+     ],
+     "act": {
+      "id": "stop",
+      "on": "0000000000000000000000000000000000000002"
+     }
+    },
+    {
+     "name": "The Cartographer (2026)",
+     "tone": "ok",
+     "progress": 56.00000000000001,
+     "values": [
+      {
+       "title": "widget.service.arr.left",
+       "value": 674,
+       "kind": "span"
+      },
+      {
+       "title": "widget.service.qbittorrent.speed",
+       "value": 6.1,
+       "unit": "MB/s",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.pbs.size",
+       "value": 9800000000,
+       "kind": "bytes"
+      }
+     ],
+     "act": {
+      "id": "stop",
+      "on": "0000000000000000000000000000000000000003"
+     }
+    },
+    {
+     "name": "Tidewater field recordings",
+     "tone": "ok",
+     "progress": 9,
+     "values": [
+      {
+       "title": "widget.service.arr.left",
+       "value": 36500,
+       "kind": "span"
+      },
+      {
+       "title": "widget.service.qbittorrent.speed",
+       "value": 1.2,
+       "unit": "MB/s",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.pbs.size",
+       "value": 48200000000,
+       "kind": "bytes"
+      }
+     ],
+     "act": {
+      "id": "stop",
+      "on": "0000000000000000000000000000000000000004"
+     }
+    },
+    {
+     "name": "Signal Hill (2025)",
+     "tone": "off",
+     "progress": 12,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.qbittorrent.no_sources"
+      },
+      {
+       "title": "widget.service.pbs.size",
+       "value": 7500000000,
+       "kind": "bytes"
+      }
+     ],
+     "act": {
+      "id": "stop",
+      "on": "0000000000000000000000000000000000000005"
+     }
+    },
+    {
+     "name": "Debian 13 netinst",
+     "tone": "off",
+     "progress": 0,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.arr.queued"
+      },
+      {
+       "title": "widget.service.pbs.size",
+       "value": 700000000,
+       "kind": "bytes"
+      }
+     ],
+     "act": {
+      "id": "stop",
+      "on": "0000000000000000000000000000000000000006"
+     }
+    },
+    {
+     "name": "Kitchen Wars S06E01",
+     "tone": "off",
+     "progress": 54,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.paused"
+      },
+      {
+       "title": "widget.service.pbs.size",
+       "value": 1500000000,
+       "kind": "bytes"
+      }
+     ],
+     "act": {
+      "id": "start",
+      "on": "0000000000000000000000000000000000000007"
+     }
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.arr.attention",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v5.3.2",
+   "actions": [
+    "pause",
+    "limits"
+   ],
+   "toggles": {
+    "limits": false
+   },
+   "link": "http://192.168.1.7:8080"
+  },
+  "on/sharing": {
+   "kpis": [
+    {
+     "key": "fast",
+     "label": "widget.service.myspeed.up",
+     "value": 3.6,
+     "unit": "MB/s",
+     "decimals": 1,
+     "arrow": "up",
+     "mini": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "Ubuntu 26.04 Desktop",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.qbittorrent.ratio",
+       "value": 3.42,
+       "decimals": 2
+      },
+      {
+       "title": "widget.service.qbittorrent.speed",
+       "value": 2.3,
+       "unit": "MB/s",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.qbittorrent.sent",
+       "value": 20500000000,
+       "kind": "bytes"
+      }
+     ]
+    },
+    {
+     "name": "Static S02E07",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.qbittorrent.ratio",
+       "value": 1.18,
+       "decimals": 2
+      },
+      {
+       "title": "widget.service.qbittorrent.speed",
+       "value": 0.9,
+       "unit": "MB/s",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.qbittorrent.sent",
+       "value": 2800000000,
+       "kind": "bytes"
+      }
+     ]
+    },
+    {
+     "name": "Arch Linux 2026.12.01",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.qbittorrent.ratio",
+       "value": 8.07,
+       "decimals": 2
+      },
+      {
+       "title": "widget.service.qbittorrent.speed",
+       "value": 0.4,
+       "unit": "MB/s",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.qbittorrent.sent",
+       "value": 10500000000,
+       "kind": "bytes"
+      }
+     ]
+    },
+    {
+     "name": "The Glass Coast (2025)",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.qbittorrent.ratio",
+       "value": 0.64,
+       "decimals": 2
+      },
+      {
+       "title": "widget.service.qbittorrent.speed",
+       "value": 0,
+       "unit": "MB/s",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.qbittorrent.sent",
+       "value": 6500000000,
+       "kind": "bytes"
+      }
+     ]
+    },
+    {
+     "name": "Big Buck Bunny",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.qbittorrent.ratio",
+       "value": 2.05,
+       "decimals": 2
+      },
+      {
+       "title": "widget.service.qbittorrent.speed",
+       "value": 0,
+       "unit": "MB/s",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.qbittorrent.sent",
+       "value": 1400000000,
+       "kind": "bytes"
+      }
+     ]
+    },
+    {
+     "name": "Kitsune Days S02",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.qbittorrent.ratio",
+       "value": 1.31,
+       "decimals": 2
+      },
+      {
+       "title": "widget.service.qbittorrent.speed",
+       "value": 0,
+       "unit": "MB/s",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.qbittorrent.sent",
+       "value": 26100000000,
+       "kind": "bytes"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.qbittorrent.sharing",
+      "value": 6
+     }
+    ]
+   },
+   "note": "v5.3.2",
+   "link": "http://192.168.1.7:8080"
+  },
+  "on/summary": {
+   "kpis": [
+    {
+     "key": "down",
+     "label": "widget.service.myspeed.down",
+     "value": 18.7,
+     "unit": "MB/s",
+     "decimals": 1,
+     "arrow": "down"
+    },
+    {
+     "key": "up",
+     "label": "widget.service.myspeed.up",
+     "value": 3.6,
+     "unit": "MB/s",
+     "decimals": 1,
+     "arrow": "up"
+    },
+    {
+     "key": "downloading",
+     "label": "widget.service.arr.downloading",
+     "value": 3,
+     "of": 6
+    },
+    {
+     "key": "sharing",
+     "label": "widget.service.qbittorrent.sharing",
+     "value": 3,
+     "of": 6,
+     "full": true
+    },
+    {
+     "key": "free",
+     "label": "widget.service.pbs.space_free",
+     "value": 633000000000,
+     "kind": "bytes",
+     "full": true
+    },
+    {
+     "key": "ratio",
+     "label": "widget.service.qbittorrent.ratio",
+     "value": 1.62,
+     "decimals": 2,
+     "full": true
+    },
+    {
+     "key": "session",
+     "label": "widget.service.qbittorrent.session_in",
+     "value": 214000000000,
+     "kind": "bytes",
+     "full": true
+    },
+    {
+     "key": "session",
+     "label": "widget.service.qbittorrent.session_out",
+     "value": 96400000000,
+     "kind": "bytes",
+     "full": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "Harbour Lights S03E05",
+     "group": "widget.service.arr.attention",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.error",
+       "bad": true
+      }
+     ]
+    },
+    {
+     "name": "Fedora Workstation 43",
+     "group": "widget.service.arr.downloading",
+     "tone": "ok",
+     "progress": 82,
+     "values": [
+      {
+       "title": "widget.service.arr.left",
+       "value": 41,
+       "kind": "span"
+      }
+     ]
+    },
+    {
+     "name": "The Cartographer (2026)",
+     "group": "widget.service.arr.downloading",
+     "tone": "ok",
+     "progress": 56.00000000000001,
+     "values": [
+      {
+       "title": "widget.service.arr.left",
+       "value": 674,
+       "kind": "span"
+      }
+     ]
+    },
+    {
+     "name": "Tidewater field recordings",
+     "group": "widget.service.arr.downloading",
+     "tone": "ok",
+     "progress": 9,
+     "values": [
+      {
+       "title": "widget.service.arr.left",
+       "value": 36500,
+       "kind": "span"
+      }
+     ]
+    },
+    {
+     "name": "Signal Hill (2025)",
+     "group": "widget.service.arr.downloading",
+     "tone": "off",
+     "progress": 12,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.qbittorrent.no_sources"
+      }
+     ]
+    },
+    {
+     "name": "Debian 13 netinst",
+     "group": "widget.service.arr.downloading",
+     "tone": "off",
+     "progress": 0,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.arr.queued"
+      }
+     ]
+    },
+    {
+     "name": "Ubuntu 26.04 Desktop",
+     "group": "widget.service.qbittorrent.sharing",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.qbittorrent.speed",
+       "value": 2.3,
+       "unit": "MB/s",
+       "decimals": 1
+      }
+     ]
+    },
+    {
+     "name": "Static S02E07",
+     "group": "widget.service.qbittorrent.sharing",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.qbittorrent.speed",
+       "value": 0.9,
+       "unit": "MB/s",
+       "decimals": 1
+      }
+     ]
+    },
+    {
+     "name": "Arch Linux 2026.12.01",
+     "group": "widget.service.qbittorrent.sharing",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.qbittorrent.speed",
+       "value": 0.4,
+       "unit": "MB/s",
+       "decimals": 1
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.arr.attention",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v5.3.2",
+   "actions": [
+    "pause",
+    "limits"
+   ],
+   "toggles": {
+    "limits": false
+   },
+   "link": "http://192.168.1.7:8080"
+  },
+  "on/summary/plain": {
+   "kpis": [
+    {
+     "key": "down",
+     "label": "widget.service.myspeed.down",
+     "value": 18.7,
+     "unit": "MB/s",
+     "decimals": 1,
+     "arrow": "down"
+    },
+    {
+     "key": "up",
+     "label": "widget.service.myspeed.up",
+     "value": 3.6,
+     "unit": "MB/s",
+     "decimals": 1,
+     "arrow": "up"
+    },
+    {
+     "key": "downloading",
+     "label": "widget.service.arr.downloading",
+     "value": 3,
+     "of": 6
+    },
+    {
+     "key": "sharing",
+     "label": "widget.service.qbittorrent.sharing",
+     "value": 3,
+     "of": 6,
+     "full": true
+    },
+    {
+     "key": "free",
+     "label": "widget.service.pbs.space_free",
+     "value": 633000000000,
+     "kind": "bytes",
+     "full": true
+    },
+    {
+     "key": "ratio",
+     "label": "widget.service.qbittorrent.ratio",
+     "value": 1.62,
+     "decimals": 2,
+     "full": true
+    },
+    {
+     "key": "session",
+     "label": "widget.service.qbittorrent.session_in",
+     "value": 214000000000,
+     "kind": "bytes",
+     "full": true
+    },
+    {
+     "key": "session",
+     "label": "widget.service.qbittorrent.session_out",
+     "value": 96400000000,
+     "kind": "bytes",
+     "full": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "Harbour Lights S03E05",
+     "group": "widget.service.arr.downloading",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.error",
+       "bad": true
+      }
+     ]
+    },
+    {
+     "name": "Fedora Workstation 43",
+     "group": "widget.service.arr.downloading",
+     "tone": "ok",
+     "progress": 82,
+     "values": [
+      {
+       "title": "widget.service.arr.left",
+       "value": 41,
+       "kind": "span"
+      }
+     ]
+    },
+    {
+     "name": "The Cartographer (2026)",
+     "group": "widget.service.arr.downloading",
+     "tone": "ok",
+     "progress": 56.00000000000001,
+     "values": [
+      {
+       "title": "widget.service.arr.left",
+       "value": 674,
+       "kind": "span"
+      }
+     ]
+    },
+    {
+     "name": "Tidewater field recordings",
+     "group": "widget.service.arr.downloading",
+     "tone": "ok",
+     "progress": 9,
+     "values": [
+      {
+       "title": "widget.service.arr.left",
+       "value": 36500,
+       "kind": "span"
+      }
+     ]
+    },
+    {
+     "name": "Signal Hill (2025)",
+     "group": "widget.service.arr.downloading",
+     "tone": "off",
+     "progress": 12,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.qbittorrent.no_sources"
+      }
+     ]
+    },
+    {
+     "name": "Debian 13 netinst",
+     "group": "widget.service.arr.downloading",
+     "tone": "off",
+     "progress": 0,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.arr.queued"
+      }
+     ]
+    },
+    {
+     "name": "Ubuntu 26.04 Desktop",
+     "group": "widget.service.qbittorrent.sharing",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.qbittorrent.speed",
+       "value": 2.3,
+       "unit": "MB/s",
+       "decimals": 1
+      }
+     ]
+    },
+    {
+     "name": "Static S02E07",
+     "group": "widget.service.qbittorrent.sharing",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.qbittorrent.speed",
+       "value": 0.9,
+       "unit": "MB/s",
+       "decimals": 1
+      }
+     ]
+    },
+    {
+     "name": "Arch Linux 2026.12.01",
+     "group": "widget.service.qbittorrent.sharing",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.qbittorrent.speed",
+       "value": 0.4,
+       "unit": "MB/s",
+       "decimals": 1
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.arr.attention",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v5.3.2",
+   "actions": [
+    "pause",
+    "limits"
+   ],
+   "toggles": {
+    "limits": false
+   },
+   "link": "http://192.168.1.7:8080"
+  },
+  "paused/downloads": {
+   "kpis": [
+    {
+     "key": "fast",
+     "label": "widget.service.myspeed.down",
+     "value": 0,
+     "unit": "MB/s",
+     "decimals": 1,
+     "arrow": "down",
+     "mini": true
+    },
+    {
+     "key": "count",
+     "label": "widget.service.arr.downloading",
+     "value": 0,
+     "mini": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "Harbour Lights S03E05",
+     "after": "No space left on device",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.error",
+       "bad": true
+      }
+     ]
+    },
+    {
+     "name": "Fedora Workstation 43",
+     "tone": "off",
+     "progress": 82,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.paused"
+      },
+      {
+       "title": "widget.service.pbs.size",
+       "value": 2600000000,
+       "kind": "bytes"
+      }
+     ]
+    },
+    {
+     "name": "The Cartographer (2026)",
+     "tone": "off",
+     "progress": 56.00000000000001,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.paused"
+      },
+      {
+       "title": "widget.service.pbs.size",
+       "value": 9800000000,
+       "kind": "bytes"
+      }
+     ]
+    },
+    {
+     "name": "Tidewater field recordings",
+     "tone": "off",
+     "progress": 9,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.paused"
+      },
+      {
+       "title": "widget.service.pbs.size",
+       "value": 48200000000,
+       "kind": "bytes"
+      }
+     ]
+    },
+    {
+     "name": "Signal Hill (2025)",
+     "tone": "off",
+     "progress": 12,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.paused"
+      },
+      {
+       "title": "widget.service.pbs.size",
+       "value": 7500000000,
+       "kind": "bytes"
+      }
+     ]
+    },
+    {
+     "name": "Debian 13 netinst",
+     "tone": "off",
+     "progress": 0,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.paused"
+      },
+      {
+       "title": "widget.service.pbs.size",
+       "value": 700000000,
+       "kind": "bytes"
+      }
+     ]
+    },
+    {
+     "name": "Kitchen Wars S06E01",
+     "tone": "off",
+     "progress": 54,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.paused"
+      },
+      {
+       "title": "widget.service.pbs.size",
+       "value": 1500000000,
+       "kind": "bytes"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "widget.service.qbittorrent.all_paused"
+   },
+   "note": "v5.3.2",
+   "actions": [
+    "resume",
+    "limits"
+   ],
+   "toggles": {
+    "limits": false
+   },
+   "link": "http://192.168.1.7:8080"
+  },
+  "paused/sharing": {
+   "kpis": [
+    {
+     "key": "fast",
+     "label": "widget.service.myspeed.up",
+     "value": 0,
+     "unit": "MB/s",
+     "decimals": 1,
+     "arrow": "up",
+     "mini": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "Arch Linux 2026.12.01",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.qbittorrent.ratio",
+       "value": 8.07,
+       "decimals": 2
+      },
+      {
+       "title": "widget.service.qbittorrent.speed",
+       "value": 0,
+       "unit": "MB/s",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.qbittorrent.sent",
+       "value": 10500000000,
+       "kind": "bytes"
+      }
+     ]
+    },
+    {
+     "name": "Static S02E07",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.qbittorrent.ratio",
+       "value": 1.18,
+       "decimals": 2
+      },
+      {
+       "title": "widget.service.qbittorrent.speed",
+       "value": 0,
+       "unit": "MB/s",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.qbittorrent.sent",
+       "value": 2800000000,
+       "kind": "bytes"
+      }
+     ]
+    },
+    {
+     "name": "Ubuntu 26.04 Desktop",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.qbittorrent.ratio",
+       "value": 3.42,
+       "decimals": 2
+      },
+      {
+       "title": "widget.service.qbittorrent.speed",
+       "value": 0,
+       "unit": "MB/s",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.qbittorrent.sent",
+       "value": 20500000000,
+       "kind": "bytes"
+      }
+     ]
+    },
+    {
+     "name": "The Glass Coast (2025)",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.qbittorrent.ratio",
+       "value": 0.64,
+       "decimals": 2
+      },
+      {
+       "title": "widget.service.qbittorrent.speed",
+       "value": 0,
+       "unit": "MB/s",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.qbittorrent.sent",
+       "value": 6500000000,
+       "kind": "bytes"
+      }
+     ]
+    },
+    {
+     "name": "Big Buck Bunny",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.qbittorrent.ratio",
+       "value": 2.05,
+       "decimals": 2
+      },
+      {
+       "title": "widget.service.qbittorrent.speed",
+       "value": 0,
+       "unit": "MB/s",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.qbittorrent.sent",
+       "value": 1400000000,
+       "kind": "bytes"
+      }
+     ]
+    },
+    {
+     "name": "Kitsune Days S02",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.qbittorrent.ratio",
+       "value": 1.31,
+       "decimals": 2
+      },
+      {
+       "title": "widget.service.qbittorrent.speed",
+       "value": 0,
+       "unit": "MB/s",
+       "decimals": 1
+      },
+      {
+       "title": "widget.service.qbittorrent.sent",
+       "value": 26100000000,
+       "kind": "bytes"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "widget.service.qbittorrent.all_paused"
+   },
+   "note": "v5.3.2",
+   "link": "http://192.168.1.7:8080"
+  },
+  "paused/summary": {
+   "kpis": [
+    {
+     "key": "down",
+     "label": "widget.service.myspeed.down",
+     "value": 0,
+     "unit": "MB/s",
+     "decimals": 1,
+     "arrow": "down"
+    },
+    {
+     "key": "up",
+     "label": "widget.service.myspeed.up",
+     "value": 0,
+     "unit": "MB/s",
+     "decimals": 1,
+     "arrow": "up"
+    },
+    {
+     "key": "downloading",
+     "label": "widget.service.arr.downloading",
+     "value": 0,
+     "of": 6
+    },
+    {
+     "key": "sharing",
+     "label": "widget.service.qbittorrent.sharing",
+     "value": 0,
+     "of": 6,
+     "full": true
+    },
+    {
+     "key": "free",
+     "label": "widget.service.pbs.space_free",
+     "value": 633000000000,
+     "kind": "bytes",
+     "full": true
+    },
+    {
+     "key": "ratio",
+     "label": "widget.service.qbittorrent.ratio",
+     "value": 1.62,
+     "decimals": 2,
+     "full": true
+    },
+    {
+     "key": "session",
+     "label": "widget.service.qbittorrent.session_in",
+     "value": 214000000000,
+     "kind": "bytes",
+     "full": true
+    },
+    {
+     "key": "session",
+     "label": "widget.service.qbittorrent.session_out",
+     "value": 96400000000,
+     "kind": "bytes",
+     "full": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "Harbour Lights S03E05",
+     "group": "widget.service.arr.attention",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.error",
+       "bad": true
+      }
+     ]
+    },
+    {
+     "name": "Fedora Workstation 43",
+     "group": "widget.service.arr.downloading",
+     "tone": "off",
+     "progress": 82,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.paused"
+      }
+     ]
+    },
+    {
+     "name": "The Cartographer (2026)",
+     "group": "widget.service.arr.downloading",
+     "tone": "off",
+     "progress": 56.00000000000001,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.paused"
+      }
+     ]
+    },
+    {
+     "name": "Tidewater field recordings",
+     "group": "widget.service.arr.downloading",
+     "tone": "off",
+     "progress": 9,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.paused"
+      }
+     ]
+    },
+    {
+     "name": "Signal Hill (2025)",
+     "group": "widget.service.arr.downloading",
+     "tone": "off",
+     "progress": 12,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.paused"
+      }
+     ]
+    },
+    {
+     "name": "Debian 13 netinst",
+     "group": "widget.service.arr.downloading",
+     "tone": "off",
+     "progress": 0,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.paused"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "widget.service.qbittorrent.all_paused"
+   },
+   "note": "v5.3.2",
+   "actions": [
+    "resume",
+    "limits"
+   ],
+   "toggles": {
+    "limits": false
+   },
+   "link": "http://192.168.1.7:8080"
+  },
+  "paused/summary/plain": {
+   "kpis": [
+    {
+     "key": "down",
+     "label": "widget.service.myspeed.down",
+     "value": 0,
+     "unit": "MB/s",
+     "decimals": 1,
+     "arrow": "down"
+    },
+    {
+     "key": "up",
+     "label": "widget.service.myspeed.up",
+     "value": 0,
+     "unit": "MB/s",
+     "decimals": 1,
+     "arrow": "up"
+    },
+    {
+     "key": "downloading",
+     "label": "widget.service.arr.downloading",
+     "value": 0,
+     "of": 6
+    },
+    {
+     "key": "sharing",
+     "label": "widget.service.qbittorrent.sharing",
+     "value": 0,
+     "of": 6,
+     "full": true
+    },
+    {
+     "key": "free",
+     "label": "widget.service.pbs.space_free",
+     "value": 633000000000,
+     "kind": "bytes",
+     "full": true
+    },
+    {
+     "key": "ratio",
+     "label": "widget.service.qbittorrent.ratio",
+     "value": 1.62,
+     "decimals": 2,
+     "full": true
+    },
+    {
+     "key": "session",
+     "label": "widget.service.qbittorrent.session_in",
+     "value": 214000000000,
+     "kind": "bytes",
+     "full": true
+    },
+    {
+     "key": "session",
+     "label": "widget.service.qbittorrent.session_out",
+     "value": 96400000000,
+     "kind": "bytes",
+     "full": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "Harbour Lights S03E05",
+     "group": "widget.service.arr.downloading",
+     "tone": "bad",
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.error",
+       "bad": true
+      }
+     ]
+    },
+    {
+     "name": "Fedora Workstation 43",
+     "group": "widget.service.arr.downloading",
+     "tone": "off",
+     "progress": 82,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.paused"
+      }
+     ]
+    },
+    {
+     "name": "The Cartographer (2026)",
+     "group": "widget.service.arr.downloading",
+     "tone": "off",
+     "progress": 56.00000000000001,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.paused"
+      }
+     ]
+    },
+    {
+     "name": "Tidewater field recordings",
+     "group": "widget.service.arr.downloading",
+     "tone": "off",
+     "progress": 9,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.paused"
+      }
+     ]
+    },
+    {
+     "name": "Signal Hill (2025)",
+     "group": "widget.service.arr.downloading",
+     "tone": "off",
+     "progress": 12,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.paused"
+      }
+     ]
+    },
+    {
+     "name": "Debian 13 netinst",
+     "group": "widget.service.arr.downloading",
+     "tone": "off",
+     "progress": 0,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.homeassistant.paused"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "widget.service.qbittorrent.all_paused"
+   },
+   "note": "v5.3.2",
+   "actions": [
+    "resume",
+    "limits"
+   ],
+   "toggles": {
+    "limits": false
+   },
+   "link": "http://192.168.1.7:8080"
+  }
+ }
+}

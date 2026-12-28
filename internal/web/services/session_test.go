@@ -155,3 +155,54 @@ func TestAWrongCredentialIsTriedOnce(t *testing.T) {
 		}
 	}
 }
+
+// Where a few wrong passwords shut the door, one is tried less and less often, and
+// how many times it was is not forgotten with the session.
+func TestAWrongPasswordIsTriedLessAndLess(t *testing.T) {
+	s := Sessions{Patience: 5 * time.Minute}
+	ctx := context.Background()
+	tried, fail := 0, ErrAuthRejected
+	login := func(context.Context) (string, error) { tried++; return "s", fail }
+	use := func(string) error { return nil }
+	try := func(password string) { _ = s.With(ctx, "u", password, login, use) }
+	after := func(ago time.Duration) {
+		for _, e := range s.open {
+			e.refused, e.used = time.Now().Add(-ago), time.Now().Add(-ago)
+		}
+	}
+	for n, wait := range []time.Duration{5 * time.Minute, time.Hour, 12 * time.Hour, 144 * time.Hour} {
+		try("wrong")
+		if tried != n+1 {
+			t.Fatalf("time %d: tried %d", n+1, tried)
+		}
+		after(wait - time.Minute)
+		try("wrong")
+		if tried != n+1 {
+			t.Fatalf("tried again before %v", wait)
+		}
+		after(wait + time.Minute)
+	}
+	// Another password is another matter, and so is this one once it is good.
+	try("another")
+	if tried != 5 {
+		t.Error("the one put right had to wait", tried)
+	}
+	fail = nil
+	try("wrong")
+	if err := s.With(ctx, "u", "wrong", login, use); err != nil || tried != 6 {
+		t.Error("once it is good", err, tried)
+	}
+	for _, e := range s.open {
+		e.used = time.Now().Add(-2 * sessionIdle)
+	}
+	try("new")
+	if len(s.open) != 2 { // the new one and the one that is wrong
+		t.Errorf("%d are kept", len(s.open))
+	}
+	if d := wait(time.Minute, 1000); d < wrongKept || d > 12*wrongKept {
+		t.Error("after a thousand", d)
+	}
+	if wait(0, 3) != refusedFor {
+		t.Error("where the times are not counted")
+	}
+}

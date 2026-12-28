@@ -111,6 +111,9 @@ type Field struct {
 	// Few: of a list of things, only the ones chosen are shown, and none is to
 	// begin with: there are hundreds. Picked.Order is what was chosen.
 	Few bool `json:"few,omitempty"`
+	// Plain: which of a list of things, and nothing else: neither their order nor
+	// their names are the widget's.
+	Plain bool `json:"plain,omitempty"`
 	// Ask: its choices are the service's to say (see Chooser).
 	Ask bool `json:"ask,omitempty"`
 	// Views: the views it is about, for a service that has several; none is all.

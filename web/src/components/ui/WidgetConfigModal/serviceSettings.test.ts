@@ -92,6 +92,10 @@ describe('a list of things to hide, name and order', () => {
         expect(ticked(pickRowsHtml(choices, {}, true))).toBe(0);
         expect(ticked(pickRowsHtml(choices, { order: ['c'] }, true))).toBe(1);
         expect(ticked(pickRowsHtml(choices, {}))).toBe(3);
+        // A plain one has only the tick.
+        const plain = pickRowsHtml(choices, { hidden: ['b'] }, false, true);
+        expect([ticked(plain), plain.includes('row-grip'), (plain.match(/ readonly /g) ?? []).length]).toEqual([2, false, 3]);
+        expect(pickRowsHtml(choices, {})).not.toContain('readonly');
         const none = three.map(k => row(k, false));
         expect(pickedFrom(none, three, {}, true)).toBe('');
         // Chosen in the order they came in is chosen all the same.

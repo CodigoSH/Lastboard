@@ -301,6 +301,12 @@ widget(4, 1, 9, 4, 2, { ...series, title: 'This week', values: { view: 'next' } 
 widget(4, 5, 9, 5, 2, { ...films, title: 'Coming movies', values: { view: 'covers' } });
 widget(4, 10, 9, 3, 2, { ...films, title: 'Radarr', values: {} });
 
+// What brings them in: how fast, what is being shared, and the buttons that slow it down.
+const torrents = { widgetId: 'service', service: 'qbittorrent', icon: 'qbittorrent', url: 'http://192.168.1.7:8080', show: {} };
+widget(4, 1, 11, 4, 3, { ...torrents, title: 'qBittorrent', values: {} });
+widget(4, 5, 11, 5, 3, { ...torrents, title: 'Torrents', values: { view: 'downloads' } });
+widget(4, 10, 11, 3, 3, { ...torrents, title: 'Sharing', values: { view: 'sharing' } });
+
 // ── Dashboard 5: Styles ──────────────────────────────────────────────────────
 // The same widgets drawn other ways, so that Personalize is seen before it is found.
 widget(5, 1, 1, 2, 2, { widgetId: 'clock', city: 'Madrid', timezone: 'Europe/Madrid', showSeconds: true, showDate: true, showCity: true, ...styled('tinted', { view: 'analog' }) });

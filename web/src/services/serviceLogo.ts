@@ -20,6 +20,7 @@ export const SERVICE_LOGOS: Record<string, { light?: true }> = {
     myspeed: {},
     'pi-hole': {},
     'proxmox-backup-server': { light: true },
+    qbittorrent: {},
     radarr: { light: true },
     sonarr: {},
 };

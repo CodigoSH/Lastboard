@@ -51,7 +51,7 @@ Write one of these in the address or in a header value, where the service expect
 | `{{key\|url}}` | The key, encoded for an address | `…?apikey={{key\|url}}` |
 | `{{key\|base64}}` | The key in Base64 | `Authorization` = `Basic {{key\|base64}}`, with `user:password` as the key |
 
-> Services that authenticate with a login session rather than a token or API key (for example qBittorrent, Deluge, or UniFi) can only be read if their API also accepts a header or a key in the address.
+> Services that authenticate with a login session rather than a token or API key (for example Deluge or UniFi) can only be read if their API also accepts a header or a key in the address. qBittorrent does in the versions that have an API key (`Authorization` = `Bearer {{key}}`), and has a [widget of its own](../services/qbittorrent.md) that works with a password too.
 
 > **List mode needs a nested array.** The **List array** field takes a path to an array *inside* the response object, so an endpoint that answers with a **top-level array** (Portainer's `/api/endpoints`, for example) can't be shown as a list — there is no path to point at. If the API offers an alternative endpoint that wraps its array in an object, use that one; otherwise the endpoint only works in metric mode with indexed paths such as `[0].name`.
 
@@ -135,7 +135,7 @@ A missing value renders as `—`.
 
 Change the address to your service's, put your credential in **API Key**, and copy the rest.
 
-> **Some services have a widget of their own.** AdGuard Home, Home Assistant, Immich, Jellyfin, MySpeed, Pi-hole, Proxmox Backup Server, Radarr and Sonarr are added as a [Service widget](service.md), which reads more of them and can control them from the board. Proxmox VE has the [Proxmox widget](proxmox.md) and [its page](../proxmox/overview.md).
+> **Some services have a widget of their own.** AdGuard Home, Home Assistant, Immich, Jellyfin, MySpeed, Pi-hole, Proxmox Backup Server, qBittorrent, Radarr and Sonarr are added as a [Service widget](service.md), which reads more of them and can control them from the board. Proxmox VE has the [Proxmox widget](proxmox.md) and [its page](../proxmox/overview.md).
 
 ### Bazarr
 

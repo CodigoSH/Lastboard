@@ -17,6 +17,7 @@ import jellyfin from './demoServices/jellyfin.json';
 import myspeed from './demoServices/myspeed.json';
 import pbs from './demoServices/pbs.json';
 import pihole from './demoServices/pihole.json';
+import qbittorrent from './demoServices/qbittorrent.json';
 import radarr from './demoServices/radarr.json';
 import sonarr from './demoServices/sonarr.json';
 
@@ -30,6 +31,7 @@ const FILES: Record<string, DemoFile> = {
     myspeed: myspeed as unknown as DemoFile,
     pbs: pbs as unknown as DemoFile,
     pihole: pihole as unknown as DemoFile,
+    qbittorrent: qbittorrent as unknown as DemoFile,
     radarr: radarr as unknown as DemoFile,
     sonarr: sonarr as unknown as DemoFile,
 };
@@ -116,6 +118,8 @@ export function trim(service: string, state: string, show: Record<string, boolea
         v = trimHouse(file, values, on);
     } else if (service === 'pihole') {
         v = trimDns(file, state, values, on);
+    } else if (service === 'qbittorrent') {
+        v = trimTorrents(file, state, values, on);
     } else if (ARR.has(service)) {
         v = trimReleases(file, values, on);
     } else {
@@ -255,6 +259,63 @@ function trimReleases(file: DemoFile, values: Record<string, string> | undefined
     return v;
 }
 
+const QB = 'widget.service.qbittorrent.';
+
+/** What is downloaded and shared, which is another reading in each view and while everything is paused. */
+function trimTorrents(file: DemoFile, state: string, values: Record<string, string> | undefined, on: (key: string) => boolean): View {
+    const view = valueOf(file.schema, values, 'view');
+    const name = view === 'summary' && !on('attention') ? 'summary/plain' : view;
+    const v: View = structuredClone(file.states[`${state}/${name}`] ?? file.states['on/summary']!);
+    if (view === 'summary') {
+        v.kpis = v.kpis?.filter(k => on(k.key));
+        const lists: Record<string, string> = { 'widget.service.arr.attention': 'attention', 'widget.service.arr.downloading': 'queue', [`${QB}sharing`]: 'shared' };
+        v.rows = v.rows?.filter(r => on(lists[r.group!]!));
+        if (!v.rows?.length) delete v.rows;
+    } else {
+        // Of a row, a speed has its unit and what is left are amounts of data.
+        const bytes = view === 'downloads' ? 'weight' : 'sent';
+        v.rows = v.rows?.filter(r => view === 'downloads' || r.tone === 'ok' || on('still'));
+        for (const r of v.rows ?? []) {
+            r.values = r.values?.filter(x => (x.unit ? on('speed') : x.kind !== 'bytes' || on(bytes)));
+            if (!on('act_one')) delete r.act;
+        }
+    }
+    if (!on('status')) { v.status.text = ''; delete v.status.facts; }
+    v.actions = v.actions?.filter(a => on(a === 'limits' ? 'act_limits' : 'act_all'));
+    if (!on('act_limits')) v.toggles = {};
+    return v;
+}
+
+/** What the visitor stopped, started again or slowed down, over its reading. */
+function torrentsAfter(v: View, l: Live, view: string, foot: boolean): void {
+    if (v.toggles && 'limits' in v.toggles) v.toggles.limits = !!l.toggles.limits;
+    if (l.toggles.limits && l.state === 'on' && foot && view !== 'sharing') {
+        v.status.text = `${QB}limited`;
+        delete v.status.facts;
+    }
+    if (view !== 'downloads' || !l.done) return;
+    for (const r of v.rows ?? []) {
+        const did = r.act && l.done[r.act.on];
+        if (!did || did.value === (r.act!.id === 'stop' ? 'start' : 'stop')) continue;
+        const stopped = did.value === 'stop';
+        r.act!.id = stopped ? 'start' : 'stop';
+        r.tone = stopped ? 'off' : 'ok';
+        delete r.after;
+        const { title } = r.values![0]!;
+        r.values = [{ title, text: stopped ? 'widget.service.homeassistant.paused' : 'widget.service.arr.coming_in' }, ...r.values!.slice(1).filter(x => !x.unit)];
+    }
+    // The figures over the rows are what those still coming in add up to.
+    const all = FILES.qbittorrent!.states['on/downloads']!.rows!;
+    const [fast, count] = v.kpis!;
+    fast!.value = all.reduce((sum, r) => sum + (l.done![r.act?.on ?? '']?.value === 'stop' ? 0 : r.values!.find(x => x.unit)?.value ?? 0), 0);
+    count!.value = v.rows!.filter(r => r.tone === 'ok').length;
+    const bad = v.rows!.filter(r => r.tone === 'bad').length;
+    if (v.status.facts) {
+        if (bad) v.status.facts[0]!.value = bad;
+        else v.status = { tone: 'ok', text: 'attention.all_good' };
+    }
+}
+
 const HA = 'widget.service.homeassistant.';
 /** Which option lists each thing of the summary, by what its row says; what says none of these is the heating. */
 const HOUSE_OPTIONS: Record<string, string> = {
@@ -380,7 +441,8 @@ export function demoRead(itemId: number, c: Partial<ServiceContent>, now = Date.
     if (service === 'adguard') {
         if (v.toggles) for (const id of Object.keys(v.toggles)) v.toggles[id] = !!l.toggles[id];
     }
-    if (l.done) touched(v, l.done);
+    if (service === 'qbittorrent') torrentsAfter(v, l, valueOf(file.schema, c.values, 'view'), shows(file.schema, c.show, 'status'));
+    else if (l.done) touched(v, l.done);
     return { ok: true, view: v };
 }
 
@@ -396,7 +458,7 @@ export async function demoAct(itemId: number, c: Partial<ServiceContent>, action
         // It finds nothing in a demo, and says that it was asked.
         await wait(DEMO_SEARCH_MS);
     } else if (def.row) {
-        (l.done ??= {})[on] = { value, at: Date.now() };
+        (l.done ??= {})[on] = { value: service === 'qbittorrent' ? action : value, at: Date.now() };
     } else if (def.toggle) {
         l.toggles[action] = value === 'on';
     } else if (action === 'pause') {

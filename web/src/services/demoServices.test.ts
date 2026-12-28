@@ -7,6 +7,7 @@ import jellyfinCases from './demoServices/jellyfin.cases.json';
 import myspeedCases from './demoServices/myspeed.cases.json';
 import pbsCases from './demoServices/pbs.cases.json';
 import piholeCases from './demoServices/pihole.cases.json';
+import qbittorrentCases from './demoServices/qbittorrent.cases.json';
 import radarrCases from './demoServices/radarr.cases.json';
 import sonarrCases from './demoServices/sonarr.cases.json';
 import type { View } from '../widgets/service/serviceTypes';
@@ -35,6 +36,7 @@ const SERVICES: [string, string, Case[]][] = [
     ['myspeed', 'http://192.168.1.2:5216', myspeedCases as unknown as Case[]],
     ['pbs', 'https://192.168.1.5:8007', pbsCases as unknown as Case[]],
     ['pihole', 'http://192.168.1.3', piholeCases as unknown as Case[]],
+    ['qbittorrent', 'http://192.168.1.7:8080', qbittorrentCases as unknown as Case[]],
     ['radarr', 'http://192.168.1.7:7878', radarrCases as unknown as Case[]],
     ['sonarr', 'http://192.168.1.7:8989', sonarrCases as unknown as Case[]],
 ];
@@ -112,7 +114,7 @@ describe('the demo trims a reading as the adapter does', () => {
     });
 
     test('the settings are the services the demo has', () => {
-        expect(demoSchemas().map(s => s.id).sort()).toEqual(['adguard', 'homeassistant', 'immich', 'jellyfin', 'myspeed', 'pbs', 'pihole', 'radarr', 'sonarr']);
+        expect(demoSchemas().map(s => s.id).sort()).toEqual(['adguard', 'homeassistant', 'immich', 'jellyfin', 'myspeed', 'pbs', 'pihole', 'qbittorrent', 'radarr', 'sonarr']);
     });
 });
 
@@ -201,5 +203,37 @@ describe('the demo widgets act for the visit', () => {
     test('what is not one of the service\'s buttons does nothing', async () => {
         expect((await demoAct(7, ag, 'reboot', '', none)).ok).toBe(false);
         expect(demoRead(8, { service: 'nope' }).ok).toBe(false);
+    });
+});
+
+describe('the demo\'s downloads', () => {
+    beforeEach(resetDemoServices);
+    const c = { service: 'qbittorrent', url: 'x', values: { view: 'downloads' } };
+    const act = (action: string, value = '', on = '') => demoAct(7, c, action, value, async () => {}, on).then(r => r.view!);
+    const named = (v: View, name: string) => v.rows!.find(r => r.name!.startsWith(name))!;
+
+    test('one is stopped and started again, and the figures follow', async () => {
+        const first = demoRead(7, c).view!;
+        expect(first.kpis!.map(k => +k.value!.toFixed(1))).toEqual([18.7, 3]);
+        const fedora = named(first, 'Fedora');
+        let v = await act('stop', '', fedora.act!.on);
+        expect(named(v, 'Fedora')).toMatchObject({ tone: 'off', act: { id: 'start' }, values: [{ text: 'widget.service.homeassistant.paused' }] });
+        expect(v.kpis!.map(k => +k.value!.toFixed(1))).toEqual([7.3, 2]);
+        v = await act('start', '', fedora.act!.on);
+        expect(named(v, 'Fedora')).toEqual(fedora);
+        // What failed is tried again, and nothing is wrong any more.
+        v = await act('start', '', named(v, 'Harbour').act!.on);
+        expect([named(v, 'Harbour').tone, named(v, 'Harbour').after, v.status.text]).toEqual(['ok', undefined, 'attention.all_good']);
+    });
+
+    test('everything is paused and resumed, and slowed down', async () => {
+        let v = await act('pause');
+        expect([v.status.text, v.actions![0], v.rows!.some(r => r.act)]).toEqual(['widget.service.qbittorrent.all_paused', 'resume', false]);
+        v = await act('resume');
+        expect(v.actions![0]).toBe('pause');
+        v = await act('limits', 'on');
+        expect([v.toggles, v.status.text]).toEqual([{ limits: true }, 'widget.service.qbittorrent.limited']);
+        v = await act('limits', 'off');
+        expect([v.toggles, v.status.text]).toEqual([{ limits: false }, demoRead(8, c).view!.status.text]);
     });
 });

@@ -820,6 +820,15 @@ dialog[open] {
     transition: background 0.15s;
 }
 
+/* One with nothing to arrange. */
+.docker-container-row.plain {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.docker-container-row.plain .docker-label {
+    pointer-events: none;
+}
+
 /* A narrow list, such as the one beside the hosts, stacks the name and what it is instead of cutting both. */
 @container (max-width: 380px) {
     .docker-container-row {
@@ -832,6 +841,12 @@ dialog[open] {
     .docker-container-row .px-machine-meta {
         grid-column: 3 / -1;
         padding-block: 0 4px;
+    }
+    .docker-container-row.plain {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+    .docker-container-row.plain .px-machine-meta {
+        grid-column: 2 / -1;
     }
 }
 

@@ -37,6 +37,7 @@ import (
 	_ "git.codigosh.com/CodigoSH/Lastboard/internal/web/services/myspeed"
 	_ "git.codigosh.com/CodigoSH/Lastboard/internal/web/services/pbs"
 	_ "git.codigosh.com/CodigoSH/Lastboard/internal/web/services/pihole"
+	_ "git.codigosh.com/CodigoSH/Lastboard/internal/web/services/qbittorrent"
 )
 
 // nonceCtxKey carries the per-request CSP nonce through the request context.

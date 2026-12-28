@@ -254,3 +254,49 @@ func TestAGuestHasNoButtonsInTheRows(t *testing.T) {
 		without(t, body, "lamp-1", `"act"`)
 	}
 }
+
+// Nor are the names of what somebody downloads and shares.
+func TestAGuestIsNotToldWhichTorrents(t *testing.T) {
+	r := newSharedRig(t)
+	qb := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
+		if q.Header.Get("Authorization") != "Bearer the-key" {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		io.WriteString(w, map[string]string{
+			"/api/v2/app/version": "v5.3.2",
+			"/api/v2/log/main":    `[{"message":"Torrent: \"Private Loss\". Reason: \"x error: Private reason\""}]`,
+			"/api/v2/sync/maindata": `{"categories":{"Private category":{}},"server_state":{"dl_info_speed":44040192,"connection_status":"connected","session_state":false},"torrents":{
+				"a":{"name":"Private Loss","state":"error"},
+				"b":{"name":"Private Download","state":"downloading","dlspeed":44040192,"eta":60},
+				"c":{"name":"Private Share","state":"uploading","progress":1,"upspeed":2097152}}}`,
+		}[q.URL.Path])
+	}))
+	defer qb.Close()
+	save := func(view string, show map[string]bool) {
+		t.Helper()
+		content, _ := json.Marshal(map[string]any{"widgetId": "service", "service": "qbittorrent", "url": qb.URL, "show": show, "values": map[string]string{"view": view}})
+		r.exec(`UPDATE items SET content = ? WHERE id = ?`, string(content), itService)
+	}
+	save("summary", nil)
+	if err := api.NewWidgetSecrets(r.srv.DB).Apply(itService, map[string]string{"key": "the-key"}, nil, qb.URL); err != nil {
+		t.Fatal(err)
+	}
+	r.share(r.anaID, true, map[int]bool{itService: true})
+	for view, x := range map[string]struct{ public, private string }{
+		"summary": {`"value":42`, "Private Loss"}, "downloads": {`"notice"`, "Private reason"}, "sharing": {`"notice"`, "Private Share"},
+	} {
+		save(view, nil)
+		code, body := r.widget(r.ana, itService, `{}`)
+		if code != 200 || !strings.Contains(body, x.public) {
+			t.Fatalf("%s, a guest: %d %s", view, code, body)
+		}
+		without(t, body, "Private", qb.URL, "the-key", `"act"`, `"actions":["`, `"facts"`, `"tone":"warn"`)
+		save(view, map[string]bool{"guests": true})
+		_, body = r.widget(r.ana, itService, `{}`)
+		without(t, body, "Private category", qb.URL, "the-key", `"act"`, `"actions":["`)
+		if !strings.Contains(body, x.private) {
+			t.Errorf("%s: %q is for a guest who may: %s", view, x.private, body)
+		}
+	}
+}

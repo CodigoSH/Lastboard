@@ -28,6 +28,8 @@ export interface Field {
     group?: string;
     /** Of a list, only the ones chosen are shown, and none is to begin with. */
     few?: boolean;
+    /** Which of a list of things, and neither their order nor their names. */
+    plain?: boolean;
     /** Its choices are the service's to say, once it answers. */
     ask?: boolean;
     /** The views it is about; none is all of them. */

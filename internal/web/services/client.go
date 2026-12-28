@@ -52,8 +52,8 @@ type Request struct {
 	Path   string // "/control/stats"
 	Query  url.Values
 	Header http.Header
-	// Body is sent as JSON when set. A call without a body sends no
-	// Content-Type: some services refuse an empty JSON body.
+	// Body is sent as JSON when set, unless Header says it is something else. A call
+	// without a body sends no Content-Type: some services refuse an empty JSON body.
 	Body []byte
 	// User and Password, for Basic authentication.
 	User, Password string
@@ -64,6 +64,7 @@ type Request struct {
 // Reply is what the service answered.
 type Reply struct {
 	Status int
+	Header http.Header
 	Body   []byte
 }
 
@@ -113,7 +114,7 @@ func Call(ctx context.Context, base string, r Request) (Reply, error) {
 		}
 	}
 	req.Header.Set("Accept", "application/json")
-	if r.Body != nil {
+	if r.Body != nil && req.Header.Get("Content-Type") == "" {
 		req.Header.Set("Content-Type", "application/json")
 	}
 	if r.User != "" || r.Password != "" {
@@ -137,5 +138,5 @@ func Call(ctx context.Context, base string, r Request) (Reply, error) {
 	if len(b) > limit {
 		return Reply{}, ErrUnsupported
 	}
-	return Reply{Status: resp.StatusCode, Body: b}, nil
+	return Reply{Status: resp.StatusCode, Header: resp.Header, Body: b}, nil
 }

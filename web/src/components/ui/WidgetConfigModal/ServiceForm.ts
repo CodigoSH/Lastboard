@@ -72,17 +72,17 @@ export function inPickedOrder(choices: Choice[], picked: Picked): Choice[] {
 /** The words a list says how a thing is with: a number in the reader's language is all it takes. */
 const listWords = (): Words => ({ t, num: (v, d) => i18n.formatNumber(v, { maximumFractionDigits: d ?? 0, minimumFractionDigits: d ?? 0 }), clock: () => '', day: () => '', date: () => '', span: shortSpan });
 
-/** The rows of a list of things: a handle to arrange by, a tick to show, a name to change. Of a few to choose, only the chosen are ticked. */
-export function pickRowsHtml(choices: Choice[], picked: Picked, few = false): string {
+/** The rows of a list of things: a handle to arrange by, a tick to show, a name to change; a plain one only has the tick. Of a few to choose, only the chosen are ticked. */
+export function pickRowsHtml(choices: Choice[], picked: Picked, few = false, plain = false): string {
     const drag = esc(t('widget.drag_to_arrange'));
     return inPickedOrder(choices, picked).map(c => {
         const label = esc(t(c.label));
         const note = [c.note, c.says && rowText(c.says, listWords(), Date.now())].filter(Boolean).join(' · ');
         const ticked = few ? picked.order?.includes(c.value) : !picked.hidden?.includes(c.value);
-        return `<div class="docker-container-row" data-key="${esc(c.value)}" data-search="${esc(foldText(`${t(c.label)} ${picked.names?.[c.value] ?? ''} ${note}${few ? ` ${c.value}` : ''}`))}">`
-            + `<span class="row-grip" role="button" tabindex="0" aria-label="${drag}" title="${drag}">${DRAG_HANDLE}</span>`
+        return `<div class="docker-container-row${plain ? ' plain' : ''}" data-key="${esc(c.value)}" data-search="${esc(foldText(`${t(c.label)} ${picked.names?.[c.value] ?? ''} ${note}${few ? ` ${c.value}` : ''}`))}">`
+            + (plain ? '' : `<span class="row-grip" role="button" tabindex="0" aria-label="${drag}" title="${drag}">${DRAG_HANDLE}</span>`)
             + `<input type="checkbox" class="tick" aria-label="${label}"${ticked ? ' checked' : ''} />`
-            + `<input type="text" class="docker-label" title="${label}" value="${esc(picked.names?.[c.value] ?? '')}" placeholder="${label}" />`
+            + `<input type="text" class="docker-label" title="${label}" value="${esc(picked.names?.[c.value] ?? '')}" placeholder="${label}"${plain ? ' readonly tabindex="-1"' : ''} />`
             + `<span class="px-machine-meta" title="${esc(note)}">${esc(note)}</span></div>`;
     }).join('');
 }
@@ -222,7 +222,7 @@ function drawChoices(root: ShadowRoot) {
             const list = group?.querySelector<HTMLElement>('.docker-containers');
             if (!group || !list) continue;
             group.hidden = !found?.length;
-            list.innerHTML = found ? pickRowsHtml(found, readPicked(chosen), f.few) : '';
+            list.innerHTML = found ? pickRowsHtml(found, readPicked(chosen), f.few, f.plain) : '';
             bindRowReorder(list, root, { row: '.docker-container-row', handle: '.row-grip' });
             filterPick(group);
             continue;

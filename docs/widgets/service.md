@@ -1,6 +1,6 @@
 # Service Widget
 
-The Service widget reads a self-hosted service through that service's own API and puts what matters on your board, with its buttons: pause AdGuard Home's protection, see what is open at home and turn the lights off from Home Assistant, have your latest photos from Immich on the board, see who is watching what on Jellyfin, start a speed test on MySpeed, see what Pi-hole blocks and pause it, see which backups are late on Proxmox Backup Server, know what Sonarr and Radarr are downloading and search for what is missing. One widget, one service, drawn the same way whichever it is.
+The Service widget reads a self-hosted service through that service's own API and puts what matters on your board, with its buttons: pause AdGuard Home's protection, see what is open at home and turn the lights off from Home Assistant, have your latest photos from Immich on the board, see who is watching what on Jellyfin, start a speed test on MySpeed, see what Pi-hole blocks and pause it, see which backups are late on Proxmox Backup Server, pause the torrents of qBittorrent, know what Sonarr and Radarr are downloading and search for what is missing. One widget, one service, drawn the same way whichever it is.
 
 ![Service widgets for AdGuard Home and MySpeed](../assets/w-service.png)
 
@@ -17,6 +17,7 @@ In the window that adds a widget each service has a card of its own, beside the 
 | [MySpeed](../services/myspeed.md) | The last test, a chart of the period, minimum, average and maximum, tests and failures | Run a test now; pause and resume the automatic tests |
 | [Pi-hole](../services/pi-hole.md) | Queries, blocked share, activity chart, the domains and the devices that stand out; or the state of its lists, its warnings and the server | Pause the blocking for a while or until you turn it back on; update the lists |
 | [Proxmox Backup Server](../services/proxmox-backup-server.md) | Late and failed backups, each machine's last one, the space of every datastore, the server's tasks, and the server itself | Verify the backups |
+| [qBittorrent](../services/qbittorrent.md) | How fast it goes, what is downloading and what is shared, what went wrong and why, and the free space | Pause and resume everything or one download; turn the alternative speed limits on and off |
 | [Radarr](../services/sonarr-and-radarr.md) | What movies come out, with their covers, what is downloading, what is missing and what went wrong | Check for new releases; search for one missing movie or for all |
 | [Sonarr](../services/sonarr-and-radarr.md) | What episodes come next, with the covers of their series, what is downloading, what is missing and what went wrong | Check for new releases; search for one missing episode or for all |
 
