@@ -367,9 +367,11 @@ async function runTest(root: ShadowRoot, itemId: number, content: ServiceContent
     }
     if (root.getElementById('svc-test-result') !== result) return;
     if (reply.ok) {
-        const note = reply.view?.note;
-        result.className = 'svc-ok';
-        result.textContent = `✓ ${t('widget.service.test_ok', { service: note ? `${st.schema.name} ${note}` : st.schema.name })}`;
+        const { note, notice } = reply.view ?? {};
+        // It answered, and the tile would say why there is nothing to show.
+        result.className = notice ? 'svc-bad' : 'svc-ok';
+        result.textContent = notice ? `${t(notice.title)} · ${t(notice.text, { name: notice.name ?? '' })}`
+            : `✓ ${t('widget.service.test_ok', { service: note ? `${st.schema.name} ${note}` : st.schema.name })}`;
         void askChoices(root, itemId, content);
     } else {
         const words: Words = { t, num: v => i18n.formatNumber(v), clock: () => '', day: () => '', date: () => '', span: shortSpan };
