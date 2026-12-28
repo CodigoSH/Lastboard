@@ -2,7 +2,8 @@ import { escapeHtml } from './escape';
 import { resolveIconUrl } from './iconUrl';
 
 /**
- * The logos of the services the Service widget reads. They ship with the board,
+ * The logos of the services the Service widget reads and, in the window that
+ * adds a widget, of what the Proxmox and Docker ones connect to. They ship with the board,
  * so neither the window that adds a widget nor a widget's pill asks anybody else
  * for them. The files are named as the icon a widget stores, so the widgets that
  * were already on a board have them too.
@@ -12,6 +13,7 @@ export const SERVICE_LOGO_BASE = '/images/services/';
 /** Each logo, and whether it is partly black and has a light one for a dark board. */
 export const SERVICE_LOGOS: Record<string, { light?: true }> = {
     'adguard-home': {},
+    docker: {},
     'home-assistant': {},
     jellyfin: {},
     myspeed: {},

@@ -260,7 +260,7 @@ Special thanks to everyone supporting our mission.
 - **Interface icons**:
   - Feather Icons (MIT - https://github.com/feathericons/feather)
   - Material Design Icons (Apache 2.0 - https://github.com/google/material-design-icons)
-- **Icon set in the picker** (CC BY 4.0, searched on jsDelivr and then stored by your own instance, not bundled), **and the logos of the services** the Service widget reads, which do ship with Lastboard:
+- **Icon set in the picker** (CC BY 4.0, searched on jsDelivr and then stored by your own instance, not bundled), **and the logos of Docker, Proxmox and the services** the Service widget reads, which do ship with Lastboard:
   - Selfhst Icons (CC BY 4.0 - https://github.com/selfhst/icons)
 - **Weather data**: Open-Meteo (CC BY 4.0 - https://open-meteo.com)
 

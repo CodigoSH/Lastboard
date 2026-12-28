@@ -2,12 +2,14 @@ import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { SERVICE_LOGOS, serviceIconHtml, serviceIconUrl } from './serviceLogo';
 import { demoSchemas } from './demoServices';
+import { WIDGET_REGISTRY } from '../widgets/registry';
 
 const dir = 'web/public/images/services/';
 
 describe('the logos of the services', () => {
-    test('are there for every service, so none is asked for elsewhere', () => {
-        expect(demoSchemas().map(s => s.icon).sort()).toEqual(Object.keys(SERVICE_LOGOS).sort());
+    test('are there for every service and every widget that shows one, so none is asked for elsewhere', () => {
+        const wanted = new Set([...demoSchemas().map(s => s.icon), ...WIDGET_REGISTRY.flatMap(w => w.logo ?? [])]);
+        expect([...wanted].sort()).toEqual(Object.keys(SERVICE_LOGOS).sort());
     });
     test('are the files that ship, and no other', () => {
         const wanted = Object.entries(SERVICE_LOGOS).flatMap(([name, l]) => [`${name}.webp`, ...(l.light ? [`${name}-light.webp`] : [])]);

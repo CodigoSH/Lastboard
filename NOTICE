@@ -57,8 +57,8 @@ THIRD-PARTY COMPONENTS
 
    selfhst/icons                  CC BY 4.0     Copyright (c) selfh.st
    - https://github.com/selfhst/icons
-   The logos of the services the Service widget reads, unchanged except for
-   the name of the file. The names and logos belong to their owners and are
+   The logos of Docker, Proxmox and the services the Service widget reads,
+   unchanged except for the name of the file. The names and logos belong to their owners and are
    shown only to say which service is which.
 
 3. Icons you pick from a provider

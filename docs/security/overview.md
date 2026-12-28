@@ -232,8 +232,8 @@ See [Headers](headers.md) for HSTS in detail.
   `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox` and
   `nosniff`, so an SVG opened directly can't execute anything. See
   [Where icons are stored](../getting-started/bookmarks.md#where-icons-are-stored).
-  The logos of the services the Service widget reads ship with Lastboard, so those are not asked
-  for anywhere either.
+  The logos in the window that adds a widget and on the Service widgets ship with Lastboard, so
+  those are not asked for anywhere either.
 - **Credentials you enter** — a Docker agent token, an API widget key, a Service widget's user name and password, a notification token —
   are stored with the thing that uses them and sent only to the address you configured. A saved
   secret (a Proxmox secret, a Docker agent token, a notification token, an API widget key or

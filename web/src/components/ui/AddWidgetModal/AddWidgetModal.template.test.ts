@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { addWidgetTemplate, listHtml } from './AddWidgetModal.template';
 import type { Entry } from '../../../widgets/catalogue';
+import { WIDGET_REGISTRY } from '../../../widgets/registry';
 
 const t = (key: string, params?: Record<string, string>) => key + (params ? JSON.stringify(params) : '');
 const entry = (id: string, category: string, extra: Partial<Entry> = {}): Entry =>
@@ -31,6 +32,12 @@ describe('the list', () => {
         expect(without).not.toContain('widget.add.none_text');
         expect(without).not.toContain('data-id="api"');
         expect(without).toContain('widget.add.ask');
+    });
+    test('has the logo of what a widget connects to, and the board\'s own drawing for the rest', () => {
+        const of = (id: string) => listHtml([{ ...entry(id, 'infra'), widget: WIDGET_REGISTRY.find(w => w.id === id)! }], look, t);
+        expect(of('docker')).toContain('src="/images/services/docker.webp"');
+        expect(of('proxmox')).toContain('src="/images/services/proxmox-backup-server.webp"');
+        for (const id of ['clock', 'telemetry', 'monitor', 'api']) expect(of(id)).not.toContain('<img');
     });
     test('escapes what a service says of itself', () => {
         const odd = entry('service:x', 'net', { name: '"<i>', about: '<script>', service: { icon: '"><x' } as Entry['service'] });
