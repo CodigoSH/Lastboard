@@ -12,8 +12,3 @@ This means:
 - **We do not accept pull requests** from outside the team at this time.
 - **Issues and bug reports are welcome.** If you find something broken or have a feature idea, contact [Support](https://support.codigosh.com/codigosh/lastboard) — we read everything.
 
-## Join the Team
-
-> **Coming soon.** We are working on a formal process for developers who want to actively contribute to Lastboard as part of the CodigoSH development team.
-
-If you are interested in joining, stay tuned to our [Forgejo](https://git.codigosh.com/CodigoSH/Lastboard) for announcements.
