@@ -21,6 +21,7 @@ describe('the logos of the services', () => {
     });
     test('are served from here, by the name a widget has stored since before', () => {
         expect(serviceIconUrl('jellyfin')).toBe('/images/services/jellyfin.webp');
+        expect(serviceIconUrl('immich')).toBe('/images/services/immich.webp');
         expect(serviceIconHtml('jellyfin', 'x')).toBe('<img class="x" src="/images/services/jellyfin.webp" alt="" draggable="false">');
     });
     test('have a light one for a dark board when they are partly black', () => {

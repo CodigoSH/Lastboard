@@ -66,3 +66,64 @@ func TestAGuestIsNotToldWhoIsHome(t *testing.T) {
 		t.Errorf("its owner wants them told: %s", body)
 	}
 }
+
+// The photos of a house, its albums and the names of who lives there are not for
+// the guests of a board unless its owner says so; and then they come without the
+// key, or a word of where they are.
+func TestAGuestIsNotShownThePhotos(t *testing.T) {
+	r := newSharedRig(t)
+	photos := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
+		if q.Header.Get("X-Api-Key") != "photo-key" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		switch q.URL.Path {
+		case "/api/server/version":
+			io.WriteString(w, `{"major":4,"minor":0,"patch":1}`)
+		case "/api/api-keys/me":
+			io.WriteString(w, `{"permissions":["asset.read","asset.view","album.read"]}`)
+		case "/api/search/metadata":
+			io.WriteString(w, `{"assets":{"items":[{"id":"p1","originalFileName":"Ana at home.jpg","thumbhash":"x","visibility":"timeline","localDateTime":"2026-12-28T10:00:00.000Z"}]}}`)
+		case "/api/albums":
+			io.WriteString(w, `[{"id":"a1","albumName":"Our wedding","assetCount":3,"albumThumbnailAssetId":"p1"}]`)
+		case "/api/assets/p1/thumbnail":
+			io.WriteString(w, "RIFF\x00\x00\x00\x00WEBPVP8 ")
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer photos.Close()
+	save := func(view string, show map[string]bool) {
+		t.Helper()
+		content, _ := json.Marshal(map[string]any{"widgetId": "service", "service": "immich", "url": photos.URL, "show": show, "values": map[string]string{"view": view}})
+		r.exec(`UPDATE items SET content = ? WHERE id = ?`, string(content), itService)
+	}
+	save("photos", nil)
+	if err := api.NewWidgetSecrets(r.srv.DB).Apply(itService, map[string]string{"key": "photo-key"}, nil, photos.URL); err != nil {
+		t.Fatal(err)
+	}
+	r.share(r.anaID, true, map[int]bool{itService: true})
+	for view, name := range map[string]string{"photos": "Ana at home", "albums": "Our wedding"} {
+		save(view, nil)
+		// Its owner looks first: what is kept of their reading is not the guest's.
+		if owner := r.get(r.admin, fmt.Sprintf("/api/widget/%d/service", itService)); !strings.Contains(owner, name) {
+			t.Fatalf("%s, its owner: %s", view, owner)
+		}
+		code, body := r.widget(r.ana, itService, `{}`)
+		if code != 200 || !strings.Contains(body, "widget.service.immich.guest") {
+			t.Fatalf("%s, a guest: %d %s", view, code, body)
+		}
+		without(t, body, name, "/api/service/picture/", photos.URL, "photo-key")
+
+		save(view, map[string]bool{"guests": true})
+		_, body = r.widget(r.ana, itService, `{}`)
+		without(t, body, photos.URL, "photo-key", "p1")
+		at := strings.Index(body, "/api/service/picture/")
+		if at < 0 || !strings.Contains(body, name) {
+			t.Fatalf("%s, a guest who may: %s", view, body)
+		}
+		if w := r.ana("GET", body[at:at+strings.IndexByte(body[at:], '"')], ""); w.Code != 200 || w.Header().Get("Content-Type") != "image/webp" {
+			t.Errorf("%s, a guest's photo: %d %v", view, w.Code, w.Header())
+		}
+	}
+}

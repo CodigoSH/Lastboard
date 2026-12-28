@@ -15,6 +15,7 @@ export const SERVICE_LOGOS: Record<string, { light?: true }> = {
     'adguard-home': {},
     docker: {},
     'home-assistant': {},
+    immich: {},
     jellyfin: {},
     myspeed: {},
     'proxmox-backup-server': { light: true },

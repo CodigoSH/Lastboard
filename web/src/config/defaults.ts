@@ -289,6 +289,12 @@ widget(4, 10, 5, 3, 2, {
     countdown: { at: '2026-01-01T00:00', yearly: true }, look: { view: 'countdown' },
 });
 
+// The photo library: its latest photos, this day in other years, and how much there is.
+const photos = { widgetId: 'service', service: 'immich', icon: 'immich', url: 'http://192.168.1.9:2283', show: {} };
+widget(4, 1, 7, 6, 2, { ...photos, title: 'Latest photos', values: { view: 'photos' } });
+widget(4, 7, 7, 3, 2, { ...photos, title: 'On this day', values: { view: 'photos', which: 'today' } });
+widget(4, 10, 7, 3, 2, { ...photos, title: 'Immich', values: {} });
+
 // ── Dashboard 5: Styles ──────────────────────────────────────────────────────
 // The same widgets drawn other ways, so that Personalize is seen before it is found.
 widget(5, 1, 1, 2, 2, { widgetId: 'clock', city: 'Madrid', timezone: 'Europe/Madrid', showSeconds: true, showDate: true, showCity: true, ...styled('tinted', { view: 'analog' }) });

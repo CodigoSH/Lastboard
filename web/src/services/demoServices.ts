@@ -12,6 +12,7 @@
 import type { Row, Schema, ServiceContent, ServiceReply, View } from '../widgets/service/serviceTypes';
 import adguard from './demoServices/adguard.json';
 import homeassistant from './demoServices/homeassistant.json';
+import immich from './demoServices/immich.json';
 import jellyfin from './demoServices/jellyfin.json';
 import myspeed from './demoServices/myspeed.json';
 import pbs from './demoServices/pbs.json';
@@ -21,6 +22,7 @@ export interface DemoFile { anchor: number; schema: Schema; states: Record<strin
 const FILES: Record<string, DemoFile> = {
     adguard: adguard as unknown as DemoFile,
     homeassistant: homeassistant as unknown as DemoFile,
+    immich: immich as unknown as DemoFile,
     jellyfin: jellyfin as unknown as DemoFile,
     myspeed: myspeed as unknown as DemoFile,
     pbs: pbs as unknown as DemoFile,
@@ -91,6 +93,8 @@ export function trim(service: string, state: string, show: Record<string, boolea
         v = trimBackups(file, values, on);
     } else if (service === 'jellyfin') {
         v = trimMedia(file, values, on);
+    } else if (service === 'immich') {
+        v = trimPhotos(file, state, values, on);
     } else if (service === 'homeassistant') {
         v = trimHouse(file, values, on);
     } else {
@@ -168,6 +172,29 @@ function trimMedia(file: DemoFile, values: Record<string, string> | undefined, o
     return v;
 }
 
+/** A photo library's reading, which is another in each of its views and while its work is paused. */
+function trimPhotos(file: DemoFile, state: string, values: Record<string, string> | undefined, on: (key: string) => boolean): View {
+    const view = valueOf(file.schema, values, 'view');
+    const name = view === 'photos' ? `photos/${valueOf(file.schema, values, 'which')}` : view === 'summary' && valueOf(file.schema, values, 'whose') === 'all' ? 'summary/all' : view;
+    const v: View = structuredClone(file.states[name] ?? file.states.summary!);
+    const paused = state === 'paused' ? file.states[`paused/${view}`] : undefined;
+    if (paused) Object.assign(v, structuredClone({ status: paused.status, actions: paused.actions, rows: paused.rows }));
+    if (!v.posters) v.kpis = v.kpis?.filter(k => on(k.key));
+    v.charts = v.charts?.filter(c => on(c.key));
+    v.lists = v.lists?.filter(l => on(l.key));
+    // A library has a name of its own, and what is idle is a kind of work.
+    v.rows = v.rows?.filter(r => (r.name ? on('libraries') : r.tone !== 'off' || on('idle')));
+    if (!v.rows) delete v.rows;
+    const captions = on(view === 'albums' ? 'count' : 'caption');
+    v.posters = v.posters?.map(({ caption, says, link, ...p }) => ({
+        ...p, ...(captions && caption ? { caption } : {}), ...(captions && says ? { says } : {}), ...(on('links') ? { link } : {}),
+    }));
+    if (!v.posters) delete v.posters;
+    if (!on('status')) { v.status.text = ''; delete v.status.facts; delete v.status.at; }
+    v.actions = v.actions?.filter(a => on(a === 'scan' ? 'act_scan' : 'act_jobs'));
+    return v;
+}
+
 const HA = 'widget.service.homeassistant.';
 /** Which option lists each thing of the summary, by what its row says; what says none of these is the heating. */
 const HOUSE_OPTIONS: Record<string, string> = {
@@ -225,7 +252,11 @@ export function shift(v: View, anchor: number, now: number): View {
         shiftAgenda(v, now);
         return v;
     }
-    for (const p of v.posters ?? []) if (p.at) p.at += delta;
+    for (const p of v.posters ?? []) {
+        if (p.at) p.at += delta;
+        // The day a photo was taken: a late one follows the visit, and an old one stays in its year.
+        if (p.says?.kind === 'date' && anchor - p.says.value! < 90 * DAY) p.says.value! += days;
+    }
     for (const x of [...(v.kpis ?? []), ...(v.rows ?? []).flatMap(r => [...(r.values ?? []), ...(r.note ? [r.note] : [])])]) {
         if ((x.kind === 'since' || x.kind === 'until') && typeof x.value === 'number') x.value += delta;
     }

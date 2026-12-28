@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import { demoAct, demoRead, demoSchemas, resetDemoServices, shift, trim } from './demoServices';
 import adguardCases from './demoServices/adguard.cases.json';
 import homeassistantCases from './demoServices/homeassistant.cases.json';
+import immichCases from './demoServices/immich.cases.json';
 import jellyfinCases from './demoServices/jellyfin.cases.json';
 import myspeedCases from './demoServices/myspeed.cases.json';
 import pbsCases from './demoServices/pbs.cases.json';
@@ -26,6 +27,7 @@ function timeless(x: unknown): unknown {
 const SERVICES: [string, string, Case[]][] = [
     ['adguard', 'http://192.168.1.2:3000', adguardCases as unknown as Case[]],
     ['homeassistant', 'http://192.168.1.8:8123', homeassistantCases as unknown as Case[]],
+    ['immich', 'http://192.168.1.9:2283', immichCases as unknown as Case[]],
     ['jellyfin', 'http://192.168.1.7:8096', jellyfinCases as unknown as Case[]],
     ['myspeed', 'http://192.168.1.2:5216', myspeedCases as unknown as Case[]],
     ['pbs', 'https://192.168.1.5:8007', pbsCases as unknown as Case[]],
@@ -58,7 +60,7 @@ describe('the demo trims a reading as the adapter does', () => {
             kpis: [{ key: 'a', label: '', value: noon, kind: 'since' }, { key: 'b', label: '', value: 5, kind: 'span' }],
             rows: [{ tone: 'bad', note: { title: '', value: noon, kind: 'since' } }, { tone: 'ok', values: [{ title: '', value: noon, kind: 'until' }, { title: '', value: 7 }] }],
             charts: [{ key: 'x', kind: 'bars', title: '', times: [noon - DAY, noon], series: [] }],
-            posters: [{ title: 'a', at: noon }, { title: 'b' }],
+            posters: [{ title: 'a', at: noon }, { title: 'b' }, { title: 'c', says: { title: '', kind: 'date', value: noon } }, { title: 'd', says: { title: '', kind: 'date', value: noon - 400 * DAY } }],
         };
         const later = noon + 3 * DAY + 11 * 3_600_000;
         shift(v, noon, later);
@@ -66,7 +68,9 @@ describe('the demo trims a reading as the adapter does', () => {
         expect(v.rows![0].note!.value).toBe(later);
         expect(v.rows![1].values!.map(x => x.value)).toEqual([later, 7]);
         expect(v.charts![0].times).toEqual([noon + 2 * DAY, noon + 3 * DAY]);
-        expect(v.posters!.map(p => p.at)).toEqual([later, undefined]);
+        expect(v.posters!.map(p => p.at)).toEqual([later, undefined, undefined, undefined]);
+        // A photo is of the day it was taken; an old one stays where it was.
+        expect(v.posters!.map(p => p.says?.value)).toEqual([undefined, undefined, noon + 3 * DAY, noon - 400 * DAY]);
     });
 
     test('an agenda keeps its hours, starts within a day and says again what is today', () => {
@@ -85,7 +89,7 @@ describe('the demo trims a reading as the adapter does', () => {
     });
 
     test('the settings are the services the demo has', () => {
-        expect(demoSchemas().map(s => s.id).sort()).toEqual(['adguard', 'homeassistant', 'jellyfin', 'myspeed', 'pbs']);
+        expect(demoSchemas().map(s => s.id).sort()).toEqual(['adguard', 'homeassistant', 'immich', 'jellyfin', 'myspeed', 'pbs']);
     });
 });
 
@@ -106,6 +110,16 @@ describe('the demo widgets act for the visit', () => {
         expect(forever.status.until).toBeUndefined();
         expect(demoRead(2, ag, Date.now() + 86_400_000).view!.status.tone).toBe('warn');
         expect((await demoAct(2, ag, 'resume', '', none)).view!.status.tone).toBe('ok');
+    });
+
+    test('paused photo work says so in every view that shows it, and goes on', async () => {
+        const server = { service: 'immich', url: 'x', values: { view: 'server' } };
+        const v = (await demoAct(9, server, 'pause', '', none)).view!;
+        expect(v.status.tone).toBe('warn');
+        expect(v.actions).toEqual(['resume', 'scan']);
+        expect(v.rows!.some(r => r.values![0]!.text === 'docker.state_paused')).toBe(true);
+        expect(demoRead(9, { ...server, values: { view: 'photos' } }).view!.status.tone).toBe('ok');
+        expect((await demoAct(9, server, 'resume', '', none)).view!.actions).toEqual(['pause', 'scan']);
     });
 
     test('a switch stays where it was put, for that widget only', async () => {

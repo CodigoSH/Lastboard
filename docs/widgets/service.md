@@ -1,6 +1,6 @@
 # Service Widget
 
-The Service widget reads a self-hosted service through that service's own API and puts what matters on your board, with its buttons: pause AdGuard Home's protection, see what is open at home from Home Assistant, see who is watching what on Jellyfin, start a speed test on MySpeed, see which backups are late on Proxmox Backup Server. One widget, one service, drawn the same way whichever it is.
+The Service widget reads a self-hosted service through that service's own API and puts what matters on your board, with its buttons: pause AdGuard Home's protection, see what is open at home from Home Assistant, have your latest photos from Immich on the board, see who is watching what on Jellyfin, start a speed test on MySpeed, see which backups are late on Proxmox Backup Server. One widget, one service, drawn the same way whichever it is.
 
 ![Service widgets for AdGuard Home and MySpeed](../assets/w-service.png)
 
@@ -12,6 +12,7 @@ In the window that adds a widget each service has a card of its own, beside the 
 | :--- | :--- | :--- |
 | [AdGuard Home](../services/adguard-home.md) | Queries, blocked share, response time, activity chart, top lists, lists and rules | Pause protection for a while or until you turn it back on; switch safe browsing, parental control and safe search |
 | [Home Assistant](../services/home-assistant.md) | The house at a glance, the entities you choose, by room, a chart of your sensors, what needs looking at, and the calendars | Nothing: it only reads |
+| [Immich](../services/immich.md) | The latest photos, this day in other years, random ones or your favorites; the albums, how many photos there are and who takes the space, and the server's jobs | Pause and resume the jobs; look for new photos |
 | [Jellyfin](../services/jellyfin.md) | What is playing and how it is sent, what was added lately with its covers, the libraries, and the server itself | Look for new content |
 | [MySpeed](../services/myspeed.md) | The last test, a chart of the period, minimum, average and maximum, tests and failures | Run a test now; pause and resume the automatic tests |
 | [Proxmox Backup Server](../services/proxmox-backup-server.md) | Late and failed backups, each machine's last one, the space of every datastore, the server's tasks, and the server itself | Verify the backups |
@@ -26,7 +27,7 @@ Add a widget and pick the service: type part of its name in the search, or part 
 
 **Connection.** The tile's **title**, shown on its top border, which starts as the service's name. Then type the service's **address** (`http://192.168.1.2:3000`: the scheme, host and port, no path and no user name or password in it) and the credential the service asks for. **Test** reads the service once with what you typed and says *Connected* with its name and version, or what went wrong. Nothing is saved until you press **Save**.
 
-A few settings are filled by the service itself, such as the datastores of a backup server, the libraries of a media server or the entities of a house: they are under **Test**, and have something to choose from once the service has answered.
+A few settings are filled by the service itself, such as the datastores of a backup server, the libraries of a media server, the albums of a photo library or the entities of a house: they are under **Test**, and have something to choose from once the service has answered.
 
 A widget keeps the service it was added for. For another one, add another widget.
 
@@ -44,7 +45,7 @@ The tile adapts to its size, not to the window:
 
 A view that is a list of things, such as the machines of a backup server, has its rows under the figures instead, with as many values as fit in its width; the rest of the rows are a scroll away.
 
-A view of **covers** shows as many whole ones as fit.
+A view of **covers** or **photos** shows as many whole ones as fit.
 
 Point at a **chart** — or touch it — to read it: a mark follows the pointer and a box beside it says when that bar or point is from and the value of each line in it, with its unit. A dash means there was no reading then, such as a speed test that failed. With the keyboard, **Tab** to the chart shows its latest reading, the **arrow keys** move one bar or point at a time, **Home** and **End** go to the first and the last, and **Esc** hides the box; a screen reader reads the box as it changes.
 

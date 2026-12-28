@@ -176,6 +176,8 @@ Fields   State = state
 
 ### Immich
 
+The [Service widget](service.md) reads much more of it, and shows the photos: see [Immich](../services/immich.md). For the totals alone:
+
 Key: an API key with the `asset.statistics` permission.
 
 ```

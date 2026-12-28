@@ -31,6 +31,7 @@ import (
 	// The services a service widget can read and control: each registers itself.
 	_ "git.codigosh.com/CodigoSH/Lastboard/internal/web/services/adguard"
 	_ "git.codigosh.com/CodigoSH/Lastboard/internal/web/services/homeassistant"
+	_ "git.codigosh.com/CodigoSH/Lastboard/internal/web/services/immich"
 	_ "git.codigosh.com/CodigoSH/Lastboard/internal/web/services/jellyfin"
 	_ "git.codigosh.com/CodigoSH/Lastboard/internal/web/services/myspeed"
 	_ "git.codigosh.com/CodigoSH/Lastboard/internal/web/services/pbs"
