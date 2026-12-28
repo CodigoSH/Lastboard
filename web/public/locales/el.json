@@ -1507,6 +1507,7 @@
   "widget.service.immich.resume_done": "{name}: οι εργασίες συνεχίζονται",
   "widget.service.immich.scan": "Εύρεση φωτογραφιών",
   "widget.service.immich.newest": "Τελευταία φωτογραφία",
+  "widget.service.immich.newest_albums": "Τελευταία φωτογραφία των επιλεγμένων άλμπουμ",
   "widget.service.immich.no_photos": "Καμία φωτογραφία για εμφάνιση",
   "widget.service.immich.no_memories": "Καμία ανάμνηση σήμερα: τυχαίες φωτογραφίες",
   "widget.service.immich.years": "Χρονιές με αναμνήσεις",

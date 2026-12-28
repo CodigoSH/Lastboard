@@ -1507,6 +1507,7 @@
   "widget.service.immich.resume_done": "{name}: zadania wznowione",
   "widget.service.immich.scan": "Szukaj zdjęć",
   "widget.service.immich.newest": "Najnowsze zdjęcie",
+  "widget.service.immich.newest_albums": "Najnowsze zdjęcie z zaznaczonych albumów",
   "widget.service.immich.no_photos": "Brak zdjęć do pokazania",
   "widget.service.immich.no_memories": "Dziś brak wspomnień: losowe zdjęcia",
   "widget.service.immich.years": "Lata ze wspomnieniami",

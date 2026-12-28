@@ -1507,6 +1507,7 @@
   "widget.service.immich.resume_done": "{name}: trabajos reanudados",
   "widget.service.immich.scan": "Buscar fotos",
   "widget.service.immich.newest": "Última foto",
+  "widget.service.immich.newest_albums": "Última foto de los álbumes marcados",
   "widget.service.immich.no_photos": "No hay fotos que enseñar",
   "widget.service.immich.no_memories": "Hoy no hay recuerdos: fotos al azar",
   "widget.service.immich.years": "Años con recuerdos",

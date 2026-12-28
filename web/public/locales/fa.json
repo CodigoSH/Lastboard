@@ -1507,6 +1507,7 @@
   "widget.service.immich.resume_done": "{name}: کارها از سر گرفته شدند",
   "widget.service.immich.scan": "یافتن عکس‌ها",
   "widget.service.immich.newest": "آخرین عکس",
+  "widget.service.immich.newest_albums": "آخرین عکس آلبوم‌های انتخاب‌شده",
   "widget.service.immich.no_photos": "عکسی برای نمایش نیست",
   "widget.service.immich.no_memories": "امروز خاطره‌ای نیست: عکس‌های تصادفی",
   "widget.service.immich.years": "سال‌های دارای خاطره",

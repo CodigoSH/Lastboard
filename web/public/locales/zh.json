@@ -1507,6 +1507,7 @@
   "widget.service.immich.resume_done": "{name}：任务已恢复",
   "widget.service.immich.scan": "查找照片",
   "widget.service.immich.newest": "最新照片",
+  "widget.service.immich.newest_albums": "所选相册中的最新照片",
   "widget.service.immich.no_photos": "没有可显示的照片",
   "widget.service.immich.no_memories": "今天没有回忆：随机照片",
   "widget.service.immich.years": "有回忆的年份",

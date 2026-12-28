@@ -1507,6 +1507,7 @@
   "widget.service.immich.resume_done": "{name}: Aufgaben fortgesetzt",
   "widget.service.immich.scan": "Fotos suchen",
   "widget.service.immich.newest": "Neuestes Foto",
+  "widget.service.immich.newest_albums": "Neuestes Foto der gewählten Alben",
   "widget.service.immich.no_photos": "Keine Fotos zum Anzeigen",
   "widget.service.immich.no_memories": "Keine Erinnerungen heute: zufällige Fotos",
   "widget.service.immich.years": "Jahre mit Erinnerungen",

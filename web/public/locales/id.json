@@ -1507,6 +1507,7 @@
   "widget.service.immich.resume_done": "{name}: tugas dilanjutkan",
   "widget.service.immich.scan": "Cari foto",
   "widget.service.immich.newest": "Foto terbaru",
+  "widget.service.immich.newest_albums": "Foto terbaru di album yang dicentang",
   "widget.service.immich.no_photos": "Tidak ada foto untuk ditampilkan",
   "widget.service.immich.no_memories": "Tidak ada kenangan hari ini: foto acak",
   "widget.service.immich.years": "Tahun dengan kenangan",

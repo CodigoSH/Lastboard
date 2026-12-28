@@ -1507,6 +1507,7 @@
   "widget.service.immich.resume_done": "{name}: задачи возобновлены",
   "widget.service.immich.scan": "Искать фото",
   "widget.service.immich.newest": "Последнее фото",
+  "widget.service.immich.newest_albums": "Последнее фото в отмеченных альбомах",
   "widget.service.immich.no_photos": "Нет фото для показа",
   "widget.service.immich.no_memories": "Сегодня нет воспоминаний: случайные фото",
   "widget.service.immich.years": "Годы с воспоминаниями",

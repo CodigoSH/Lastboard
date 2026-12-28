@@ -1507,6 +1507,7 @@
   "widget.service.immich.resume_done": "{name}: attività riprese",
   "widget.service.immich.scan": "Cerca foto",
   "widget.service.immich.newest": "Ultima foto",
+  "widget.service.immich.newest_albums": "Ultima foto degli album selezionati",
   "widget.service.immich.no_photos": "Nessuna foto da mostrare",
   "widget.service.immich.no_memories": "Nessun ricordo oggi: foto a caso",
   "widget.service.immich.years": "Anni con ricordi",

@@ -72,7 +72,7 @@ Choose the **View** in **What to show**. The switches under it are those of that
 
 Your photos, as many whole ones as fit in the tile and forty at most. **Which photos** chooses them:
 
-- **Recent** — by the day they were taken, the latest first. The footer says how long ago that was.
+- **Recent** — by the day they were taken, the latest first. The footer says how long ago that was. With albums checked, it is the latest photo *in those albums*, which can be older than the latest you have, and the footer says so.
 - **On this day** — what was taken this day in other years, one of each year in turn, with its year. When there is none, the tile has random photos and the footer says so.
 - **Random** — others at each refresh.
 - **Favorites** — the ones you marked, the latest first.

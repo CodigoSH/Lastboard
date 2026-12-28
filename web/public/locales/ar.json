@@ -1507,6 +1507,7 @@
   "widget.service.immich.resume_done": "{name}: استؤنفت المهام",
   "widget.service.immich.scan": "البحث عن صور",
   "widget.service.immich.newest": "أحدث صورة",
+  "widget.service.immich.newest_albums": "أحدث صورة في الألبومات المحدّدة",
   "widget.service.immich.no_photos": "لا صور لعرضها",
   "widget.service.immich.no_memories": "لا ذكريات اليوم: صور عشوائية",
   "widget.service.immich.years": "سنوات فيها ذكريات",

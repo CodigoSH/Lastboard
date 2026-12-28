@@ -1507,6 +1507,7 @@
   "widget.service.immich.resume_done": "{name}: काम फिर शुरू हुए",
   "widget.service.immich.scan": "फ़ोटो खोजें",
   "widget.service.immich.newest": "नवीनतम फ़ोटो",
+  "widget.service.immich.newest_albums": "चुने गए एल्बमों की नवीनतम फ़ोटो",
   "widget.service.immich.no_photos": "दिखाने के लिए कोई फ़ोटो नहीं",
   "widget.service.immich.no_memories": "आज कोई याद नहीं: बेतरतीब फ़ोटो",
   "widget.service.immich.years": "यादों वाले साल",

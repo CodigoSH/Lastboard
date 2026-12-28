@@ -1507,6 +1507,7 @@
   "widget.service.immich.resume_done": "{name}: taken hervat",
   "widget.service.immich.scan": "Foto’s zoeken",
   "widget.service.immich.newest": "Nieuwste foto",
+  "widget.service.immich.newest_albums": "Nieuwste foto in de aangevinkte albums",
   "widget.service.immich.no_photos": "Geen foto’s om te tonen",
   "widget.service.immich.no_memories": "Geen herinneringen vandaag: willekeurige foto’s",
   "widget.service.immich.years": "Jaren met herinneringen",

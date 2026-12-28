@@ -422,7 +422,8 @@ func TestPhotos(t *testing.T) {
 		t.Errorf("without date nor link: %+v", p)
 	}
 
-	is(t, "of one album", titles(see(recent, nil, `{"order":["sea"]}`)), "p1 p2")
+	v = see(recent, nil, `{"order":["sea"]}`)
+	is(t, "of one album, and the foot says so", titles(v)+" "+v.Status.Text, "p1 p2 "+k("newest_albums"))
 	is(t, "of either of two", titles(see(recent, nil, `{"order":["sea","snow"]}`)), "p1 p2 p3")
 	is(t, "one of them is gone", titles(see(random, nil, `{"order":["gone","snow"]}`)), "p3 p2")
 	v = see(recent, nil, `{"order":["gone"]}`)

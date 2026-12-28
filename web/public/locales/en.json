@@ -1507,6 +1507,7 @@
   "widget.service.immich.resume_done": "{name}: jobs resumed",
   "widget.service.immich.scan": "Scan for photos",
   "widget.service.immich.newest": "Latest photo",
+  "widget.service.immich.newest_albums": "Latest photo in the checked albums",
   "widget.service.immich.no_photos": "No photos to show",
   "widget.service.immich.no_memories": "Nothing on this day: random photos",
   "widget.service.immich.years": "Years with memories",

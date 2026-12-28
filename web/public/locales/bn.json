@@ -1507,6 +1507,7 @@
   "widget.service.immich.resume_done": "{name}: কাজ আবার চালু হয়েছে",
   "widget.service.immich.scan": "ছবি খুঁজুন",
   "widget.service.immich.newest": "সর্বশেষ ছবি",
+  "widget.service.immich.newest_albums": "বাছা অ্যালবামগুলোর সর্বশেষ ছবি",
   "widget.service.immich.no_photos": "দেখানোর মতো ছবি নেই",
   "widget.service.immich.no_memories": "আজ কোনো স্মৃতি নেই: এলোমেলো ছবি",
   "widget.service.immich.years": "স্মৃতি থাকা বছর",

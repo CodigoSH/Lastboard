@@ -178,6 +178,10 @@ func (r *reading) search(ctx context.Context, which string) ([]services.Poster, 
 	switch {
 	case which == recent:
 		foot = services.Status{Tone: "ok", Text: k("newest"), At: list[0].FileCreatedAt.UnixMilli()}
+		if len(albums) > 0 {
+			// It may be older than the latest of the account.
+			foot.Text = k("newest_albums")
+		}
 	case which == favorite && total.Total > 0:
 		foot = services.Status{Tone: "ok", Facts: []services.Fact{{Label: k("favorites"), Value: total.Total}}}
 	case which == favorite:

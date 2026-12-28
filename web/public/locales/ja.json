@@ -1507,6 +1507,7 @@
   "widget.service.immich.resume_done": "{name}：ジョブを再開しました",
   "widget.service.immich.scan": "写真を探す",
   "widget.service.immich.newest": "最新の写真",
+  "widget.service.immich.newest_albums": "選んだアルバムの最新の写真",
   "widget.service.immich.no_photos": "表示する写真がありません",
   "widget.service.immich.no_memories": "今日の思い出なし：ランダムな写真",
   "widget.service.immich.years": "思い出のある年",

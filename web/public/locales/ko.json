@@ -1507,6 +1507,7 @@
   "widget.service.immich.resume_done": "{name}: 작업이 재개됨",
   "widget.service.immich.scan": "사진 찾기",
   "widget.service.immich.newest": "최근 사진",
+  "widget.service.immich.newest_albums": "선택한 앨범의 최근 사진",
   "widget.service.immich.no_photos": "표시할 사진이 없음",
   "widget.service.immich.no_memories": "오늘은 추억 없음: 무작위 사진",
   "widget.service.immich.years": "추억이 있는 해",

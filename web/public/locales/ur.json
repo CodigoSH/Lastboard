@@ -1507,6 +1507,7 @@
   "widget.service.immich.resume_done": "{name}: کام دوبارہ چل پڑے",
   "widget.service.immich.scan": "تصاویر تلاش کریں",
   "widget.service.immich.newest": "تازہ ترین تصویر",
+  "widget.service.immich.newest_albums": "منتخب البمز کی تازہ ترین تصویر",
   "widget.service.immich.no_photos": "دکھانے کو کوئی تصویر نہیں",
   "widget.service.immich.no_memories": "آج کوئی یاد نہیں: بے ترتیب تصاویر",
   "widget.service.immich.years": "یادوں والے سال",

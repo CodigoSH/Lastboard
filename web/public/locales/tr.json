@@ -1507,6 +1507,7 @@
   "widget.service.immich.resume_done": "{name}: görevler sürdürüldü",
   "widget.service.immich.scan": "Fotoğraf ara",
   "widget.service.immich.newest": "Son fotoğraf",
+  "widget.service.immich.newest_albums": "Seçilen albümlerdeki son fotoğraf",
   "widget.service.immich.no_photos": "Gösterilecek fotoğraf yok",
   "widget.service.immich.no_memories": "Bugün anı yok: rastgele fotoğraflar",
   "widget.service.immich.years": "Anı olan yıllar",
