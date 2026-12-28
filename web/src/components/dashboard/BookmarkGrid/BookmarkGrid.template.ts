@@ -7,7 +7,7 @@ import { i18n } from '../../../services/i18n';
 import { escapeHtml as esc, safeBorderWidth, safeColor, safeUrl } from '../../../services/escape';
 import { accessAllows, widgetAllowed } from '../../../services/access';
 import { statusCorner } from '../../../services/bookmarkContent';
-import { resolveIconUrl } from '../../../services/iconUrl';
+import { serviceIconHtml, serviceIconUrl } from '../../../services/serviceLogo';
 import { userStore } from '../../../store/userStore';
 import { insideStyle, itemStyle, readLook, tileClass, tileStyle } from '../../../services/widgetLook';
 import { cleanWidgetTitle, widgetTakesPill } from '../../../services/widgetTitle';
@@ -53,9 +53,9 @@ const cardControl = (id: number, isEditing: boolean, selecting: boolean, selecte
 /** A service widget wears its service's icon on its pill, before the name: a provider icon name or an
  *  address the board loads images from; anything else draws no icon. */
 const pillIcon = (widgetId: string, data: any) => {
-    const icon = resolveIconUrl(widgetId === 'service' && typeof data?.icon === 'string' ? data.icon : '');
+    if (widgetId !== 'service' || typeof data?.icon !== 'string') return '';
     // A path on this board, or https: a "//host" address would be another site's, whatever scheme the page has.
-    return /^(https:\/\/|\/(?!\/))/.test(icon) ? `<img class="widget-title__icon" src="${esc(icon)}" alt="" draggable="false">` : '';
+    return /^(https:\/\/|\/(?!\/))/.test(serviceIconUrl(data.icon)) ? serviceIconHtml(data.icon, 'widget-title__icon') : '';
 };
 
 /**

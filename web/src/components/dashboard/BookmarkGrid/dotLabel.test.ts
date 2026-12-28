@@ -84,6 +84,9 @@ describe('the icon on a service widget pill', () => {
     test('an address on this board is drawn', () => {
         expect(pill('/api/icon/a.png')).toContain('class="widget-title__icon"');
     });
+    test('a service\'s own logo is served from here', () => {
+        expect(pill('adguard-home')).toContain('class="widget-title__icon" src="/images/services/adguard-home.webp"');
+    });
     test('a protocol-relative address is not', () => {
         expect(pill('//evil.test/a.png')).not.toContain('widget-title__icon');
     });

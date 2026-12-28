@@ -6,7 +6,6 @@ import { offeredWidgets, widgetAllowed } from '../../../services/access';
 import { escapeHtml } from '../../../services/escape';
 import { i18n } from '../../../services/i18n';
 import { isEnter } from '../../../services/imeKeys';
-import { lettersForLostLogos } from '../../../services/serviceLogo';
 import { serviceSchemas } from '../../../services/serviceWidgets';
 import { userStore } from '../../../store/userStore';
 import { adoptSharedStyles } from '../../../services/sharedStyles';
@@ -31,7 +30,6 @@ class AddWidgetModal extends HTMLElement {
         super();
         this.attachShadow({ mode: 'open' });
         adoptSharedStyles(this.shadowRoot);
-        lettersForLostLogos(this.shadowRoot!);
     }
 
     async open() {

@@ -134,6 +134,9 @@
     --night-band: rgba(99, 102, 241, .14);
     /* The colours the browser draws its own controls in, such as the calendar of a date field. */
     --scheme: light;
+    /* Which of a logo's two drawings is seen (services/serviceLogo.ts). */
+    --logo-by-day: inline;
+    --logo-by-night: none;
 
     /* Overlays & Shadows */
     --overlay-bg: rgba(0, 0, 0, 0.25);
@@ -273,6 +276,8 @@
     --face-lo: #151515;
     --night-band: linear-gradient(90deg, rgba(30, 41, 99, .55), rgba(30, 41, 99, .35));
     --scheme: dark;
+    --logo-by-day: none;
+    --logo-by-night: inline;
 
     /* Overlays & Shadows - Darker in dark mode */
     --overlay-bg: rgba(0, 0, 0, 0.6);

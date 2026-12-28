@@ -544,9 +544,8 @@ function titled(card: HTMLElement, content: Record<string, unknown>, itemId: num
         pill!.innerHTML = `<span class="widget-title__name">${esc(name)}</span>${PLACES_CHEVRON}`;
         return;
     }
-    const icon = pill!.querySelector('img');
-    pill!.textContent = name;
-    if (icon) pill!.prepend(icon);
+    // A logo may be two images, one for each theme.
+    pill!.replaceChildren(...pill!.querySelectorAll('img'), name);
 }
 
 /**

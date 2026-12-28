@@ -2,13 +2,14 @@ import { dashboardStore } from '../store/dashboardStore';
 import { i18n } from './i18n';
 import { iconForEdit, resolveIconUrl } from './iconUrl';
 import { saveErrorMessage } from './saveError';
+import { serviceIconUrl } from './serviceLogo';
 
 /** What a notice calls a bookmark, a section or a widget, and its icon if it has one. */
 function nameAndPicture(content: unknown): { title?: string; image?: string } {
     try {
         const c = typeof content === 'string' ? JSON.parse(content) : content;
         const name = c?.label || c?.title;
-        return { title: typeof name === 'string' ? name : undefined, image: resolveIconUrl(iconForEdit(c)) || undefined };
+        return { title: typeof name === 'string' ? name : undefined, image: (c?.widgetId === 'service' ? serviceIconUrl(iconForEdit(c)) : resolveIconUrl(iconForEdit(c))) || undefined };
     } catch {
         return {}; // Unreadable content only costs the notice its name.
     }

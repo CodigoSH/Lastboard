@@ -49,7 +49,7 @@ function menuHtml(entries: Entry[], t: T): string {
 
 function cardHtml(x: Entry, first: boolean): string {
     return `<button type="button" class="card${first ? ' first' : ''}" data-id="${esc(x.id)}">`
-        + (x.service ? serviceLogoHtml(x.service.icon, x.name) : `<span class="icon-container">${x.widget.icon}</span>`)
+        + (x.service ? serviceLogoHtml(x.service.icon) : `<span class="icon-container">${x.widget.icon}</span>`)
         + `<span class="text"><span class="name">${esc(x.name)}</span><span class="desc">${esc(x.about)}</span></span></button>`;
 }
 

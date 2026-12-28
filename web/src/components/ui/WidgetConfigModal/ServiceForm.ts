@@ -4,7 +4,7 @@ import { SECRET_MASK, secretChange, secretsPatch, secretsSave, type SecretChange
 import { listWidgetSecrets } from '../../../services/widgetSecrets';
 import { foldText } from '../../../services/foldText';
 import { bindRowReorder, DRAG_HANDLE } from '../../../services/rowReorder';
-import { lettersForLostLogos, serviceLogoHtml } from '../../../services/serviceLogo';
+import { serviceLogoHtml } from '../../../services/serviceLogo';
 import { serviceChoices, serviceSchemas, shortSpan, testService } from '../../../services/serviceWidgets';
 import { FOOT, rowText, stateFor, type Words } from '../../../widgets/service/serviceView.template';
 import { FIELD_VIEW, type Choice, type Field, type Picked, type Schema, type ServiceContent, type ServiceReply } from '../../../widgets/service/serviceTypes';
@@ -120,7 +120,7 @@ export function connectionHtml(schemas: Schema[], schema: Schema | undefined, co
 
 /** Which service this is: said over the form, as its card says it. */
 export function serviceHeadHtml(schema: Schema | undefined): string {
-    return schema ? `<div class="svc-head">${serviceLogoHtml(schema.icon, schema.name)}<b>${esc(schema.name)}</b></div>` : '';
+    return schema ? `<div class="svc-head">${serviceLogoHtml(schema.icon)}<b>${esc(schema.name)}</b></div>` : '';
 }
 
 function segHtml(key: string, choices: { value: string; label: string }[], current: string): string {
@@ -293,7 +293,6 @@ export function initServiceForm(root: ShadowRoot, itemId: number, content: Servi
     if (!conn) return;
     const st: FormState = { schemas: [], schema: undefined, saved: new Set(), kept: { values: content.values, show: content.show }, choices: null };
     states.set(root, st);
-    lettersForLostLogos(root);
     // An answer for a form that has been drawn again, another widget's among them, is dropped.
     const stale = () => root.getElementById('svc-connection') !== conn;
 
