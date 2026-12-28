@@ -161,7 +161,7 @@ type Option struct {
 type Action struct {
 	ID    string `json:"id"`
 	Label string `json:"label"`
-	// Icon: "pause" or "play".
+	// Icon: "pause", "play" or "search".
 	Icon string `json:"icon,omitempty"`
 	// Accent: it gives something back (turns protection on again), so it wears
 	// the accent.
@@ -393,6 +393,8 @@ type Row struct {
 	// Before and After are said small beside the name.
 	Before string `json:"before,omitempty"`
 	After  string `json:"after,omitempty"`
+	// Mark is said after them: a translation key, of something that is so of this row.
+	Mark string `json:"mark,omitempty"`
 	// Face is a small picture of it (see Picture).
 	Face string `json:"face,omitempty"`
 	// Tone: "ok", "warn", "bad", or "off" for what is neither.
@@ -542,6 +544,8 @@ var (
 	ErrReadOnly = errors.New("read_only")
 	// ErrNoChange: the service said yes, and the thing is still as it was.
 	ErrNoChange = errors.New("no_change")
+	// ErrNothing: a search went well and found nothing to download.
+	ErrNothing = errors.New("nothing_found")
 )
 
 /* ---------------------------------------------------------------------------

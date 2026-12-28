@@ -140,6 +140,8 @@ export interface Row {
     group_note?: RowValue;
     before?: string;
     after?: string;
+    /** Said after them: a translation key. */
+    mark?: string;
     tone: 'ok' | 'warn' | 'bad' | 'off' | string;
     /** A small picture of it. */
     face?: string;

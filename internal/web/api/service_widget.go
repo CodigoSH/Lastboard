@@ -85,6 +85,7 @@ func failure(err error) string {
 	for _, known := range []error{
 		services.ErrUnreachable, services.ErrStarting, services.ErrAuthRequired, services.ErrAuthRejected,
 		services.ErrUnsupported, services.ErrBadURL, services.ErrRefused, services.ErrReadOnly, services.ErrNoChange,
+		services.ErrNothing,
 		services.ErrLocalNetwork,
 	} {
 		if errors.Is(err, known) {

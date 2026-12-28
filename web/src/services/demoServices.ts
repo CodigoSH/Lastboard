@@ -17,6 +17,8 @@ import jellyfin from './demoServices/jellyfin.json';
 import myspeed from './demoServices/myspeed.json';
 import pbs from './demoServices/pbs.json';
 import pihole from './demoServices/pihole.json';
+import radarr from './demoServices/radarr.json';
+import sonarr from './demoServices/sonarr.json';
 
 export interface DemoFile { anchor: number; schema: Schema; states: Record<string, View> }
 
@@ -28,6 +30,8 @@ const FILES: Record<string, DemoFile> = {
     myspeed: myspeed as unknown as DemoFile,
     pbs: pbs as unknown as DemoFile,
     pihole: pihole as unknown as DemoFile,
+    radarr: radarr as unknown as DemoFile,
+    sonarr: sonarr as unknown as DemoFile,
 };
 
 const HOUR = 3_600_000;
@@ -43,8 +47,13 @@ const live = new Map<number, Live>();
 /** The services whose pause can have an end. */
 const TIMED = new Set(['adguard', 'pihole']);
 
+/** The two that look after what comes out, which are read alike. */
+const ARR = new Set(['sonarr', 'radarr']);
+
 /** How long the demo's speed test takes: long enough to see it run, not the half minute a real one does. */
 export const DEMO_RUN_MS = 6000;
+/** And a search, long enough to see that it is being done. */
+const DEMO_SEARCH_MS = 1500;
 
 export function demoSchemas(): Schema[] {
     return Object.values(FILES).map(f => f.schema);
@@ -107,6 +116,8 @@ export function trim(service: string, state: string, show: Record<string, boolea
         v = trimHouse(file, values, on);
     } else if (service === 'pihole') {
         v = trimDns(file, state, values, on);
+    } else if (ARR.has(service)) {
+        v = trimReleases(file, values, on);
     } else {
         v = structuredClone(file.states[state]);
         const rows = parseInt(valueOf(s, values, 'rows'), 10) || 5;
@@ -220,6 +231,30 @@ function trimDns(file: DemoFile, state: string, values: Record<string, string> |
     return v;
 }
 
+/** What comes out, is downloaded and is missing, which is another reading in each view. */
+function trimReleases(file: DemoFile, values: Record<string, string> | undefined, on: (key: string) => boolean): View {
+    const view = valueOf(file.schema, values, 'view');
+    const more = view === 'next' ? valueOf(file.schema, values, 'days') : view === 'covers' ? valueOf(file.schema, values, 'covers') : '';
+    const name = view === 'summary' && !on('attention') ? 'summary/plain' : more ? `${view}/${more}` : view;
+    const v: View = structuredClone(file.states[name] ?? file.states.summary!);
+    if (view === 'summary') {
+        v.kpis = v.kpis?.filter(k => on(k.key));
+        const lists: Record<string, string> = { attention: 'attention', downloading: 'queue', next: 'next' };
+        v.rows = v.rows?.filter(r => on(lists[r.group!.replace('widget.service.arr.', '')]!));
+        if (!v.rows?.length) delete v.rows;
+    }
+    for (const r of v.rows ?? []) {
+        if (!on('faces')) delete r.face;
+        if (!on('have')) delete r.mark;
+        if (!on('act_search')) delete r.act;
+        if (view === 'queue' && !on('weight')) r.values = r.values?.slice(0, 1);
+    }
+    if (!on('caption')) for (const p of v.posters ?? []) { delete p.caption; delete p.says; delete p.at; }
+    if (!on('status')) { v.status.text = ''; delete v.status.facts; delete v.status.name; }
+    v.actions = v.actions?.filter(a => on(a === 'feeds' ? 'act_feeds' : 'act_search'));
+    return v;
+}
+
 const HA = 'widget.service.homeassistant.';
 /** Which option lists each thing of the summary, by what its row says; what says none of these is the heating. */
 const HOUSE_OPTIONS: Record<string, string> = {
@@ -281,8 +316,23 @@ function shiftAgenda(v: View, now: number): void {
     }
 }
 
+/** What comes out is moved by the days there are from one date to the other, so that today's is today's at any time of the visit. */
+function shiftReleases(v: View, anchor: number, now: number): void {
+    const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(anchor).setHours(0, 0, 0, 0)) / DAY) * DAY;
+    const says = (v.posters ?? []).flatMap(p => (p.says ? [p.says] : []));
+    for (const x of [...(v.kpis ?? []), ...(v.rows ?? []).flatMap(r => r.values ?? []), ...says]) {
+        if ((x.kind === 'moment' || x.kind === 'date') && typeof x.value === 'number') x.value += days;
+        if (x.kind === 'since' && typeof x.value === 'number') x.value += now - anchor;
+    }
+    for (const p of v.posters ?? []) if (p.at) p.at += now - anchor;
+}
+
 /** Moves a reading made at anchor to now, in whole hours so the bars keep their hours. */
-export function shift(v: View, anchor: number, now: number): View {
+export function shift(v: View, anchor: number, now: number, service = ''): View {
+    if (ARR.has(service)) {
+        shiftReleases(v, anchor, now);
+        return v;
+    }
     const delta = Math.round((now - anchor) / HOUR) * HOUR;
     // A bar for each day stays on its day.
     const days = Math.round((now - anchor) / DAY) * DAY;
@@ -323,7 +373,7 @@ export function demoRead(itemId: number, c: Partial<ServiceContent>, now = Date.
     // A pause with an end, or a run, is over by itself.
     if (l.until && l.until <= now) { l.state = 'on'; l.until = undefined; }
     if (l.runEnds && l.runEnds <= now) { l.state = 'idle'; l.runEnds = undefined; }
-    const v = shift(trim(service, l.state, c.show, c.values, c.url || ''), file.anchor, now);
+    const v = shift(trim(service, l.state, c.show, c.values, c.url || ''), file.anchor, now, service);
     if (l.state === 'paused' && TIMED.has(service)) {
         if (l.until) v.status.until = l.until; else delete v.status.until;
     }
@@ -342,7 +392,10 @@ export async function demoAct(itemId: number, c: Partial<ServiceContent>, action
     const l = liveOf(itemId, service);
     const def = (FILES[service].schema.actions || []).find(a => a.id === action);
     if (!def) return { ok: false, error: 'refused' };
-    if (def.row) {
+    if (ARR.has(service)) {
+        // It finds nothing in a demo, and says that it was asked.
+        await wait(DEMO_SEARCH_MS);
+    } else if (def.row) {
         (l.done ??= {})[on] = { value, at: Date.now() };
     } else if (def.toggle) {
         l.toggles[action] = value === 'on';

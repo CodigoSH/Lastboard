@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/api"
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/services/servicetest"
@@ -178,6 +179,58 @@ func TestAGuestIsNotToldWhatIsVisited(t *testing.T) {
 			if !strings.Contains(owner, name) || !strings.Contains(body, name) {
 				t.Errorf("%s: %q is for its owner, and for a guest who may: %s %s", view, name, owner, body)
 			}
+		}
+	}
+}
+
+// What is downloaded in a house and what it lacks is not for the guests of a
+// board unless its owner says so; what is coming is.
+func TestAGuestIsNotToldWhatIsDownloaded(t *testing.T) {
+	r := newSharedRig(t)
+	today := time.Now().UTC().Format("2006-01-02T15:04:05Z")
+	arr := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
+		if q.Header.Get("X-Api-Key") != "the-key" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		series := func(name string) string { return `"series":{"id":1,"title":"` + name + `"}` }
+		io.WriteString(w, map[string]string{
+			"/api/v3/system/status":  `{"appName":"Sonarr","version":"4.0.20"}`,
+			"/api/v3/queue":          `{"records":[{"id":1,"title":"x","status":"downloading",` + series("Private Series") + `}]}`,
+			"/api/v3/health":         `[{"source":"x","type":"error","message":"Private warning"}]`,
+			"/api/v3/calendar":       `[{"id":2,"title":"One","hasFile":true,"airDateUtc":"` + today + `",` + series("Coming Series") + `}]`,
+			"/api/v3/wanted/missing": `{"totalRecords":4321,"records":[{"id":3,"title":"Two",` + series("Private Lack") + `}]}`,
+			"/api/v3/history":        `{"records":[{"date":"` + today + `",` + series("Private Import") + `}]}`,
+			"/api/v3/series":         `[]`,
+			"/api/v3/rootfolder":     `[]`,
+		}[strings.TrimSuffix(q.URL.Path, "/")])
+	}))
+	defer arr.Close()
+	save := func(view string, show map[string]bool) {
+		t.Helper()
+		content, _ := json.Marshal(map[string]any{"widgetId": "service", "service": "sonarr", "url": arr.URL, "show": show, "values": map[string]string{"view": view, "covers": "recent"}})
+		r.exec(`UPDATE items SET content = ? WHERE id = ?`, string(content), itService)
+	}
+	save("summary", nil)
+	if err := api.NewWidgetSecrets(r.srv.DB).Apply(itService, map[string]string{"key": "the-key"}, nil, arr.URL); err != nil {
+		t.Fatal(err)
+	}
+	r.share(r.anaID, true, map[int]bool{itService: true})
+	for view, x := range map[string]struct{ public, private string }{
+		"summary": {"Coming Series", "Private Series"}, "next": {"Coming Series", "arr.downloaded"},
+		"queue": {`"notice"`, "Private Series"}, "missing": {`"notice"`, "Private Lack"}, "covers": {`"notice"`, "Private Import"},
+	} {
+		save(view, nil)
+		code, body := r.widget(r.ana, itService, `{}`)
+		if code != 200 || !strings.Contains(body, x.public) {
+			t.Fatalf("%s, a guest: %d %s", view, code, body)
+		}
+		without(t, body, "Private", "arr.downloaded", arr.URL, "the-key", `"act"`, `"actions":["`)
+		save(view, map[string]bool{"guests": true})
+		_, body = r.widget(r.ana, itService, `{}`)
+		without(t, body, arr.URL, "the-key", `"act"`, `"actions":["`)
+		if !strings.Contains(body, x.private) {
+			t.Errorf("%s: %q is for a guest who may: %s", view, x.private, body)
 		}
 	}
 }

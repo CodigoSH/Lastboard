@@ -490,6 +490,9 @@ class ServiceWidget extends HTMLElement {
             if (reply.ok) {
                 // Said with the time it is now: "until" is counted from when it was done, not asked.
                 if (action.done) window.notifier?.show(WORDS.t(action.done, this.params(action, value, name)), 'success');
+            } else if (reply.error === 'nothing_found') {
+                // It did what it was asked: a search that finds nothing is not a failure.
+                window.notifier?.show(i18n.t('widget.service.nothing_found', { name }), 'info');
             } else {
                 window.notifier?.show(i18n.t('widget.service.action_failed', { name, reason: i18n.t(reasonKey(reply.error)) }), 'error');
             }

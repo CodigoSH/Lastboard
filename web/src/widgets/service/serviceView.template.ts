@@ -438,6 +438,7 @@ export function visibleActions(view: View, schema: Schema, frame: Frame): { butt
 const ICONS: Record<string, string> = {
     pause: '<svg viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><rect x="1.5" y="1" width="2.4" height="8" rx=".6"/><rect x="6.1" y="1" width="2.4" height="8" rx=".6"/></svg>',
     play: '<svg viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M2 1.2v7.6L8.6 5z"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
 };
 
 function buttonHtml(a: Action, frame: Frame, words: Words): string {
@@ -533,7 +534,7 @@ function rowsHtml(view: View, schema: Schema, frame: Frame, words: Words): strin
             sel: '', face: pictureSrc(r.face), actions: [], control: rowControl(r, schema, frame, words),
             group: r.group && words.t(r.group), groupNote: r.group_note && rowText(r.group_note, words, frame.now),
             bar: typeof r.progress === 'number' ? { pct: r.progress, title: inOne(Math.round(r.progress), 'percent', words, frame.now), along: true } : undefined,
-            name: r.label ? words.t(r.label, { name: r.name ?? '' }) : r.name ?? '', before: r.before, after: r.after,
+            name: r.label ? words.t(r.label, { name: r.name ?? '' }) : r.name ?? '', before: r.before, after: [r.after, r.mark && words.t(r.mark)].filter(Boolean).join(' · '),
             tone: ROW_TONES[r.tone] ?? 'o', said: note ?? values[0]?.text ?? '', values, note,
         };
     };

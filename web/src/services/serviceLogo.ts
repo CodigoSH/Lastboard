@@ -20,6 +20,8 @@ export const SERVICE_LOGOS: Record<string, { light?: true }> = {
     myspeed: {},
     'pi-hole': {},
     'proxmox-backup-server': { light: true },
+    radarr: { light: true },
+    sonarr: {},
 };
 
 /** Where a service widget's icon is: a logo that ships with the board, or whatever else was stored. */

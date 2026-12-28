@@ -135,7 +135,7 @@ A missing value renders as `—`.
 
 Change the address to your service's, put your credential in **API Key**, and copy the rest.
 
-> **Some services have a widget of their own.** AdGuard Home, Home Assistant, Immich, Jellyfin, MySpeed, Pi-hole and Proxmox Backup Server are added as a [Service widget](service.md), which reads more of them and can control them from the board. Proxmox VE has the [Proxmox widget](proxmox.md) and [its page](../proxmox/overview.md).
+> **Some services have a widget of their own.** AdGuard Home, Home Assistant, Immich, Jellyfin, MySpeed, Pi-hole, Proxmox Backup Server, Radarr and Sonarr are added as a [Service widget](service.md), which reads more of them and can control them from the board. Proxmox VE has the [Proxmox widget](proxmox.md) and [its page](../proxmox/overview.md).
 
 ### Bazarr
 
@@ -260,6 +260,8 @@ Header   X-Api-Key = {{key}}
 Fields   Queue = totalRecords | number
 ```
 
+It counts the failed downloads too. The [Service widget](../services/sonarr-and-radarr.md) reads the queue itself, what comes out and what is missing.
+
 ### SABnzbd
 
 Key: the API key.
@@ -279,6 +281,8 @@ URL      http://10.0.0.8:8989/api/v3/queue?pageSize=1
 Header   X-Api-Key = {{key}}
 Fields   Queue = totalRecords | number
 ```
+
+A whole season counts as many times as it has episodes, and the failed downloads count too. The [Service widget](../services/sonarr-and-radarr.md) reads the queue itself, what comes out and what is missing.
 
 ### Speedtest Tracker
 

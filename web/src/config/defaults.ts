@@ -265,12 +265,10 @@ bookmark(4, downloads, 2, 2, 'qbittorrent', 'qBittorrent', 'https://www.qbittorr
 bookmark(4, downloads, 3, 2, 'sabnzbd', 'SABnzbd', 'https://sabnzbd.org');
 bookmark(4, downloads, 4, 2, 'transmission', 'Transmission', 'https://transmissionbt.com');
 
-/** A list an API answers with, as the API widget shows it. */
-const apiList = (title: string, url: string, arrayPath: string, mappings: { label: string; path: string }[]) =>
-    ({ widgetId: 'api', preset: '', title, url, method: 'GET', headers: {}, viewMode: 'list', arrayPath, mappings, refreshSec: 120 });
-
-widget(4, 9, 1, 4, 2, apiList('Download queue', 'http://10.0.0.8:8989/api/v3/queue', 'records',
-    [{ label: 'Title', path: 'title' }, { label: 'Status', path: 'status' }]));
+// What those download, what is coming and what went wrong.
+const series = { widgetId: 'service', service: 'sonarr', icon: 'sonarr', url: 'http://192.168.1.7:8989', show: {} };
+const films = { widgetId: 'service', service: 'radarr', icon: 'radarr', url: 'http://192.168.1.7:7878', show: {} };
+widget(4, 9, 1, 4, 2, { ...series, title: 'Downloads', values: { view: 'queue' } });
 
 const shelves = section(4, 1, 3, 3, 2, 'Photos & books');
 bookmark(4, shelves, 1, 1, 'immich', 'Immich', 'https://immich.app');
@@ -299,6 +297,9 @@ const photos = { widgetId: 'service', service: 'immich', icon: 'immich', url: 'h
 widget(4, 1, 7, 6, 2, { ...photos, title: 'Latest photos', values: { view: 'photos' } });
 widget(4, 7, 7, 3, 2, { ...photos, title: 'On this day', values: { view: 'photos', which: 'today' } });
 widget(4, 10, 7, 3, 2, { ...photos, title: 'Immich', values: {} });
+widget(4, 1, 9, 4, 2, { ...series, title: 'This week', values: { view: 'next' } });
+widget(4, 5, 9, 5, 2, { ...films, title: 'Coming movies', values: { view: 'covers' } });
+widget(4, 10, 9, 3, 2, { ...films, title: 'Radarr', values: {} });
 
 // ── Dashboard 5: Styles ──────────────────────────────────────────────────────
 // The same widgets drawn other ways, so that Personalize is seen before it is found.

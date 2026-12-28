@@ -1,6 +1,6 @@
 # Service Widget
 
-The Service widget reads a self-hosted service through that service's own API and puts what matters on your board, with its buttons: pause AdGuard Home's protection, see what is open at home and turn the lights off from Home Assistant, have your latest photos from Immich on the board, see who is watching what on Jellyfin, start a speed test on MySpeed, see what Pi-hole blocks and pause it, see which backups are late on Proxmox Backup Server. One widget, one service, drawn the same way whichever it is.
+The Service widget reads a self-hosted service through that service's own API and puts what matters on your board, with its buttons: pause AdGuard Home's protection, see what is open at home and turn the lights off from Home Assistant, have your latest photos from Immich on the board, see who is watching what on Jellyfin, start a speed test on MySpeed, see what Pi-hole blocks and pause it, see which backups are late on Proxmox Backup Server, know what Sonarr and Radarr are downloading and search for what is missing. One widget, one service, drawn the same way whichever it is.
 
 ![Service widgets for AdGuard Home and MySpeed](../assets/w-service.png)
 
@@ -17,6 +17,8 @@ In the window that adds a widget each service has a card of its own, beside the 
 | [MySpeed](../services/myspeed.md) | The last test, a chart of the period, minimum, average and maximum, tests and failures | Run a test now; pause and resume the automatic tests |
 | [Pi-hole](../services/pi-hole.md) | Queries, blocked share, activity chart, the domains and the devices that stand out; or the state of its lists, its warnings and the server | Pause the blocking for a while or until you turn it back on; update the lists |
 | [Proxmox Backup Server](../services/proxmox-backup-server.md) | Late and failed backups, each machine's last one, the space of every datastore, the server's tasks, and the server itself | Verify the backups |
+| [Radarr](../services/sonarr-and-radarr.md) | What movies come out, with their covers, what is downloading, what is missing and what went wrong | Check for new releases; search for one missing movie or for all |
+| [Sonarr](../services/sonarr-and-radarr.md) | What episodes come next, with the covers of their series, what is downloading, what is missing and what went wrong | Check for new releases; search for one missing episode or for all |
 
 For anything else, the [API widget](api.md) reads any JSON endpoint, and **Missing a service? Ask for it**, at the foot of that window, is where to ask for one.
 
@@ -26,7 +28,7 @@ Add a widget and pick the service: type part of its name in the search, or part 
 
 ![Service widget settings](../assets/w-p-service.png)
 
-**Connection.** The tile's **title**, shown on its top border, which starts as the service's name. Then type the service's **address** (`http://192.168.1.2:3000`: the scheme, host and port, no path and no user name or password in it) and the credential the service asks for. **Test** reads the service once with what you typed and says *Connected* with its name and version, or what went wrong. Nothing is saved until you press **Save**.
+**Connection.** The tile's **title**, shown on its top border, which starts as the service's name. Then type the service's **address** (`http://192.168.1.2:3000`: the scheme, host and port, a path only if the service is served under one, and no user name or password in it) and the credential the service asks for. **Test** reads the service once with what you typed and says *Connected* with its name and version, or what went wrong. Nothing is saved until you press **Save**.
 
 A few settings are filled by the service itself, such as the datastores of a backup server, the libraries of a media server, the albums of a photo library or the entities of a house: they are under **Test**, and have something to choose from once the service has answered.
 

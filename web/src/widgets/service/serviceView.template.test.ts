@@ -756,6 +756,19 @@ describe('what can be done from a row', () => {
         expect(draw({ w: 2 })).not.toContain('<span class="ctl">');
     });
 
+    test('a button is drawn with the icon of its action', () => {
+        const search: Schema = { ...s, actions: s.actions!.map(x => (x.id === 'scene' ? { ...x, icon: 'search' } : x)) };
+        expect(draw()).not.toContain('<circle cx="11" cy="11" r="7"/>');
+        expect(bodyHtml(v, search, frame({ w: 4, h: 3 }), words)).toContain('<circle cx="11" cy="11" r="7"/>');
+    });
+
+    test('a row says its mark after the rest, in the words of the language', () => {
+        const marked = view({ kpis: [], charts: [], lists: [], actions: [], rows: [{ name: 'Orbit', after: 'S2 E8', mark: 'state', tone: 'ok', values: [says('a')] }, { name: 'Coast', mark: 'state', tone: 'ok', values: [says('b')] }] });
+        const html = bodyHtml(marked, s, frame({ w: 4, h: 3 }), { ...words, t: (k, p) => (k === 'state' ? 'downloaded' : words.t(k, p)) });
+        expect(html).toContain('S2 E8 · downloaded');
+        expect(html.split('downloaded').length - 1).toBeGreaterThanOrEqual(2);
+    });
+
     test('while one is being done it turns, and none can be pressed', () => {
         const html = draw({ busy: { action: 'lamp', since: 0, on: 'light.sofa' } });
         expect(buttons(html).every(x => x.includes('aria-disabled="true"'))).toBe(true);

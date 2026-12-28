@@ -7,6 +7,8 @@ import jellyfinCases from './demoServices/jellyfin.cases.json';
 import myspeedCases from './demoServices/myspeed.cases.json';
 import pbsCases from './demoServices/pbs.cases.json';
 import piholeCases from './demoServices/pihole.cases.json';
+import radarrCases from './demoServices/radarr.cases.json';
+import sonarrCases from './demoServices/sonarr.cases.json';
 import type { View } from '../widgets/service/serviceTypes';
 
 interface Case { state: string; show?: Record<string, boolean>; values?: Record<string, string>; view: View }
@@ -33,6 +35,8 @@ const SERVICES: [string, string, Case[]][] = [
     ['myspeed', 'http://192.168.1.2:5216', myspeedCases as unknown as Case[]],
     ['pbs', 'https://192.168.1.5:8007', pbsCases as unknown as Case[]],
     ['pihole', 'http://192.168.1.3', piholeCases as unknown as Case[]],
+    ['radarr', 'http://192.168.1.7:7878', radarrCases as unknown as Case[]],
+    ['sonarr', 'http://192.168.1.7:8989', sonarrCases as unknown as Case[]],
 ];
 
 describe('the demo trims a reading as the adapter does', () => {
@@ -90,8 +94,25 @@ describe('the demo trims a reading as the adapter does', () => {
         }
     });
 
+    test('what comes out today comes out on the day of the visit, at any time of it, and what is downloaded was before', () => {
+        for (const hour of [0, 9, 23]) {
+            const now = new Date(2027, 2, 14, hour, 30).getTime();
+            const next = demoRead(91, { service: 'radarr', url: 'x', values: { view: 'next', days: '30' } }, now).view!;
+            const first = next.rows![0]!.values![0]!.value!;
+            expect(Math.round((new Date(first).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000)).toBe(2);
+            expect(next.kpis![0]!.value).toBe(first);
+            const covers = demoRead(92, { service: 'sonarr', url: 'x', values: { view: 'covers' } }, now).view!;
+            expect(new Date(covers.posters![0]!.says!.value! - 43_200_000).getTime()).toBeLessThan(now + 86_400_000);
+            const recent = demoRead(93, { service: 'sonarr', url: 'x', values: { view: 'covers', covers: 'recent' } }, now).view!;
+            expect(now - recent.posters![0]!.at!).toBe(3 * 3_600_000);
+            expect(now - recent.kpis![0]!.value!).toBe(3 * 3_600_000);
+            const lost = demoRead(94, { service: 'sonarr', url: 'x', values: { view: 'missing' } }, now).view!;
+            expect(lost.rows!.every(r => r.values![0]!.value! < now)).toBe(true);
+        }
+    });
+
     test('the settings are the services the demo has', () => {
-        expect(demoSchemas().map(s => s.id).sort()).toEqual(['adguard', 'homeassistant', 'immich', 'jellyfin', 'myspeed', 'pbs', 'pihole']);
+        expect(demoSchemas().map(s => s.id).sort()).toEqual(['adguard', 'homeassistant', 'immich', 'jellyfin', 'myspeed', 'pbs', 'pihole', 'radarr', 'sonarr']);
     });
 });
 

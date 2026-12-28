@@ -1,0 +1,1092 @@
+{
+ "anchor": 1798460400000,
+ "schema": {
+  "id": "radarr",
+  "name": "Radarr",
+  "icon": "radarr",
+  "category": "media",
+  "about": "widget.service.arr.about_movies",
+  "url_hint": "http://192.168.1.2:7878",
+  "fields": [
+   {
+    "key": "key",
+    "kind": "secret",
+    "label": "widget.api.key_apikey",
+    "hint": "widget.service.arr.key_hint"
+   },
+   {
+    "key": "view",
+    "kind": "select",
+    "label": "widget.service.pbs.view",
+    "default": "summary",
+    "choices": [
+     {
+      "value": "summary",
+      "label": "widget.service.pbs.view_summary"
+     },
+     {
+      "value": "next",
+      "label": "widget.service.arr.next"
+     },
+     {
+      "value": "covers",
+      "label": "widget.service.jellyfin.group_covers"
+     },
+     {
+      "value": "queue",
+      "label": "widget.service.arr.downloads"
+     },
+     {
+      "value": "missing",
+      "label": "widget.service.arr.missing_view"
+     }
+    ],
+    "group": "widget.service.pbs.view"
+   },
+   {
+    "key": "days",
+    "kind": "select",
+    "label": "widget.service.arr.days",
+    "default": "30",
+    "choices": [
+     {
+      "value": "7",
+      "label": "7"
+     },
+     {
+      "value": "14",
+      "label": "14"
+     },
+     {
+      "value": "30",
+      "label": "30"
+     }
+    ],
+    "group": "widget.service.pbs.group_rows",
+    "views": [
+     "next"
+    ]
+   },
+   {
+    "key": "covers",
+    "kind": "select",
+    "label": "widget.service.arr.which",
+    "default": "next",
+    "choices": [
+     {
+      "value": "next",
+      "label": "widget.service.arr.next"
+     },
+     {
+      "value": "recent",
+      "label": "widget.service.arr.recent"
+     }
+    ],
+    "group": "widget.service.jellyfin.group_covers",
+    "views": [
+     "covers"
+    ]
+   }
+  ],
+  "options": [
+   {
+    "key": "downloading",
+    "label": "widget.service.arr.downloading",
+    "group": "widget.service.group_figures",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "missing",
+    "label": "widget.service.arr.missing_view",
+    "group": "widget.service.group_figures",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "week",
+    "label": "widget.service.jellyfin.week",
+    "group": "widget.service.group_figures",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "library",
+    "label": "widget.service.jellyfin.movies",
+    "group": "widget.service.group_figures",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "size",
+    "label": "widget.service.arr.size_option",
+    "group": "widget.service.group_figures",
+    "default": false,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "free",
+    "label": "widget.api.label.freespace",
+    "group": "widget.service.group_figures",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "attention",
+    "label": "widget.service.arr.attention",
+    "group": "widget.service.pbs.group_rows",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "queue",
+    "label": "widget.service.arr.downloads",
+    "group": "widget.service.pbs.group_rows",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "next",
+    "label": "widget.service.arr.next",
+    "group": "widget.service.pbs.group_rows",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "faces",
+    "label": "widget.service.arr.faces",
+    "group": "widget.service.pbs.group_rows",
+    "default": true,
+    "views": [
+     "summary",
+     "next",
+     "queue",
+     "missing"
+    ]
+   },
+   {
+    "key": "have",
+    "label": "widget.service.arr.have",
+    "group": "widget.service.pbs.group_rows",
+    "default": true,
+    "views": [
+     "next"
+    ]
+   },
+   {
+    "key": "weight",
+    "label": "widget.service.pbs.size",
+    "group": "widget.service.pbs.group_rows",
+    "default": true,
+    "views": [
+     "queue"
+    ]
+   },
+   {
+    "key": "caption",
+    "label": "widget.service.arr.caption",
+    "group": "widget.service.jellyfin.group_covers",
+    "default": true,
+    "views": [
+     "covers"
+    ]
+   },
+   {
+    "key": "guests",
+    "label": "widget.service.arr.guests",
+    "group": "widget.service.jellyfin.group_privacy",
+    "default": false
+   },
+   {
+    "key": "status",
+    "label": "widget.service.pbs.status_option",
+    "group": "widget.service.group_foot",
+    "default": true
+   },
+   {
+    "key": "version",
+    "label": "widget.service.version",
+    "group": "widget.service.group_foot",
+    "default": true
+   },
+   {
+    "key": "link",
+    "label": "widget.service.link",
+    "group": "widget.service.group_foot",
+    "default": true
+   },
+   {
+    "key": "act_feeds",
+    "label": "widget.service.arr.feeds",
+    "group": "widget.service.group_actions",
+    "default": true,
+    "views": [
+     "summary",
+     "queue"
+    ]
+   },
+   {
+    "key": "act_search",
+    "label": "widget.service.arr.search_option",
+    "group": "widget.service.group_actions",
+    "default": true,
+    "views": [
+     "missing"
+    ]
+   }
+  ],
+  "actions": [
+   {
+    "id": "feeds",
+    "label": "widget.service.arr.feeds",
+    "icon": "play",
+    "option": "act_feeds",
+    "busy": "widget.service.arr.feeds_busy"
+   },
+   {
+    "id": "search_all",
+    "label": "widget.service.arr.search_all",
+    "icon": "search",
+    "option": "act_search",
+    "confirm": {
+     "title": "widget.service.arr.search_all_title",
+     "text": "widget.service.arr.search_all_text_movies",
+     "button": "widget.service.arr.search_all"
+    },
+    "busy": "widget.service.arr.searching",
+    "done": "widget.service.arr.search_done"
+   },
+   {
+    "id": "search",
+    "label": "widget.service.arr.search",
+    "icon": "search",
+    "row": true,
+    "option": "act_search",
+    "busy": "widget.service.arr.searching",
+    "done": "widget.service.arr.search_done"
+   }
+  ],
+  "refresh": [
+   30,
+   60,
+   300
+  ],
+  "refresh_default": 60
+ },
+ "states": {
+  "covers/next": {
+   "kpis": [
+    {
+     "key": "soonest",
+     "label": "widget.service.arr.soonest",
+     "value": 1798632000000,
+     "kind": "date",
+     "mini": true
+    }
+   ],
+   "posters": [
+    {
+     "title": "Hollow Sun",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM0NTdiOWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYjJiM2EiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkhPTExPVyBTVU48L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "Hollow Sun",
+     "says": {
+      "title": "widget.service.pbs.when",
+      "value": 1798632000000,
+      "kind": "date"
+     }
+    },
+    {
+     "title": "Seven Winters",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMyYTlkOGYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxNDMzMmYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlNFVkVOPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5XSU5URVJTPC90ZXh0PjwvZz48L3N2Zz4=",
+     "caption": "Seven Winters",
+     "says": {
+      "title": "widget.service.pbs.when",
+      "value": 1799236800000,
+      "kind": "date"
+     }
+    },
+    {
+     "title": "Low Country",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM0NTdiOWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYjJiM2EiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkxPVyBDT1VOVFJZPC90ZXh0PjwvZz48L3N2Zz4=",
+     "caption": "Low Country",
+     "says": {
+      "title": "widget.service.pbs.when",
+      "value": 1799496000000,
+      "kind": "date"
+     }
+    },
+    {
+     "title": "The Glass Coast",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNjMTEyMWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyYjAzMDYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlRIRSBHTEFTUzwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+Q09BU1Q8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "The Glass Coast",
+     "says": {
+      "title": "widget.service.pbs.when",
+      "value": 1799841600000,
+      "kind": "date"
+     }
+    },
+    {
+     "title": "Spring Tide",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM1MmI3ODgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODFjMTUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlNQUklORyBUSURFPC90ZXh0PjwvZz48L3N2Zz4=",
+     "caption": "Spring Tide",
+     "says": {
+      "title": "widget.service.pbs.when",
+      "value": 1800619200000,
+      "kind": "date"
+     }
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "attention.all_good"
+   },
+   "note": "v4.0.20",
+   "link": "http://192.168.1.7:7878"
+  },
+  "covers/recent": {
+   "kpis": [
+    {
+     "key": "newest",
+     "label": "widget.service.jellyfin.newest",
+     "value": 1798442400000,
+     "kind": "since",
+     "mini": true
+    }
+   ],
+   "posters": [
+    {
+     "title": "Copper Sky",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM1MmI3ODgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODFjMTUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkNPUFBFUiBTS1k8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "Copper Sky",
+     "at": 1798442400000
+    },
+    {
+     "title": "The Glass Coast",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNjMTEyMWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyYjAzMDYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlRIRSBHTEFTUzwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+Q09BU1Q8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "The Glass Coast",
+     "at": 1798363200000
+    },
+    {
+     "title": "The Quiet Mile",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMyYTlkOGYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxNDMzMmYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjEwNSIgcj0iNTIiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjgiLz48cGF0aCBkPSJNMCAxOTBMNjAgMTMwTDExMCAxODBMMTYwIDEyMEwyMDAgMTY1VjMwMEgwWiIgZmlsbC1vcGFjaXR5PSIuNDUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlRIRSBRVUlFVDwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+TUlMRTwvdGV4dD48L2c+PC9zdmc+",
+     "caption": "The Quiet Mile",
+     "at": 1798284000000
+    },
+    {
+     "title": "Red Thread",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMwMDc3YjYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwMzA0NWUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlJFRCBUSFJFQUQ8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "Red Thread",
+     "at": 1798204800000
+    },
+    {
+     "title": "First Snow",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNjMTEyMWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyYjAzMDYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkZJUlNUIFNOT1c8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "First Snow",
+     "at": 1798125600000
+    },
+    {
+     "title": "Second Draft",
+     "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjEwNSIgcj0iNTIiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjgiLz48cGF0aCBkPSJNMCAxOTBMNjAgMTMwTDExMCAxODBMMTYwIDEyMEwyMDAgMTY1VjMwMEgwWiIgZmlsbC1vcGFjaXR5PSIuNDUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlNFQ09ORDwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+RFJBRlQ8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "caption": "Second Draft",
+     "at": 1798046400000
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "attention.all_good"
+   },
+   "note": "v4.0.20",
+   "link": "http://192.168.1.7:7878"
+  },
+  "missing": {
+   "kpis": [
+    {
+     "key": "count",
+     "label": "widget.service.arr.missing",
+     "value": 5,
+     "mini": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "The Last Tram",
+     "after": "2026",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNkZGExNWUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM2YjNlMTIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+VEhFIExBU1Q8L3RleHQ+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlRSQU08L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.arr.since",
+       "value": 1798070400000,
+       "kind": "since"
+      }
+     ],
+     "act": {
+      "id": "search",
+      "on": "6"
+     }
+    },
+    {
+     "name": "The Cartographer",
+     "after": "2026",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMwMDc3YjYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwMzA0NWUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+VEhFPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5DQVJUT0dSQVBIRVI8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.arr.since",
+       "value": 1793232000000,
+       "kind": "since"
+      }
+     ],
+     "act": {
+      "id": "search",
+      "on": "7"
+     }
+    },
+    {
+     "name": "Signal Hill",
+     "after": "2025",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlNJR05BTCBISUxMPC90ZXh0PjwvZz48L3N2Zz4=",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.arr.since",
+       "value": 1791504000000,
+       "kind": "since"
+      }
+     ],
+     "act": {
+      "id": "search",
+      "on": "8"
+     }
+    },
+    {
+     "name": "Paper Boats",
+     "after": "2024",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YjJjYmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMDAwMmIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI3MCI+UEFQRVIgQk9BVFM8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.arr.since",
+       "value": 1763856000000,
+       "kind": "since"
+      }
+     ],
+     "act": {
+      "id": "search",
+      "on": "9"
+     }
+    },
+    {
+     "name": "A Winter Garden",
+     "after": "2019",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMyYTlkOGYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxNDMzMmYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjEwNSIgcj0iNTIiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjgiLz48cGF0aCBkPSJNMCAxOTBMNjAgMTMwTDExMCAxODBMMTYwIDEyMEwyMDAgMTY1VjMwMEgwWiIgZmlsbC1vcGFjaXR5PSIuNDUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPkEgV0lOVEVSPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5HQVJERU48L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.arr.since",
+       "value": 1720656000000,
+       "kind": "since"
+      }
+     ],
+     "act": {
+      "id": "search",
+      "on": "10"
+     }
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.arr.missing",
+      "value": 5
+     }
+    ]
+   },
+   "note": "v4.0.20",
+   "actions": [
+    "search_all"
+   ],
+   "link": "http://192.168.1.7:7878"
+  },
+  "next/14": {
+   "kpis": [
+    {
+     "key": "soonest",
+     "label": "widget.service.arr.soonest",
+     "value": 1798632000000,
+     "kind": "date",
+     "mini": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "Hollow Sun",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM0NTdiOWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYjJiM2EiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkhPTExPVyBTVU48L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1798632000000,
+       "kind": "date"
+      },
+      {
+       "title": "widget.service.arr.where",
+       "text": "widget.service.arr.digital"
+      }
+     ]
+    },
+    {
+     "name": "Seven Winters",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMyYTlkOGYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxNDMzMmYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlNFVkVOPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5XSU5URVJTPC90ZXh0PjwvZz48L3N2Zz4=",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1799236800000,
+       "kind": "date"
+      },
+      {
+       "title": "widget.service.arr.where",
+       "text": "widget.service.arr.digital"
+      }
+     ]
+    },
+    {
+     "name": "Low Country",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM0NTdiOWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYjJiM2EiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkxPVyBDT1VOVFJZPC90ZXh0PjwvZz48L3N2Zz4=",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1799496000000,
+       "kind": "date"
+      },
+      {
+       "title": "widget.service.arr.where",
+       "text": "widget.service.arr.digital"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.arr.ahead_14",
+      "value": 3
+     }
+    ]
+   },
+   "note": "v4.0.20",
+   "link": "http://192.168.1.7:7878"
+  },
+  "next/30": {
+   "kpis": [
+    {
+     "key": "soonest",
+     "label": "widget.service.arr.soonest",
+     "value": 1798632000000,
+     "kind": "date",
+     "mini": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "Hollow Sun",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM0NTdiOWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYjJiM2EiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkhPTExPVyBTVU48L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1798632000000,
+       "kind": "date"
+      },
+      {
+       "title": "widget.service.arr.where",
+       "text": "widget.service.arr.digital"
+      }
+     ]
+    },
+    {
+     "name": "Seven Winters",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMyYTlkOGYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxNDMzMmYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlNFVkVOPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5XSU5URVJTPC90ZXh0PjwvZz48L3N2Zz4=",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1799236800000,
+       "kind": "date"
+      },
+      {
+       "title": "widget.service.arr.where",
+       "text": "widget.service.arr.digital"
+      }
+     ]
+    },
+    {
+     "name": "Low Country",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM0NTdiOWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYjJiM2EiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkxPVyBDT1VOVFJZPC90ZXh0PjwvZz48L3N2Zz4=",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1799496000000,
+       "kind": "date"
+      },
+      {
+       "title": "widget.service.arr.where",
+       "text": "widget.service.arr.digital"
+      }
+     ]
+    },
+    {
+     "name": "The Glass Coast",
+     "mark": "widget.service.arr.downloaded",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNjMTEyMWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyYjAzMDYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlRIRSBHTEFTUzwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+Q09BU1Q8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1799841600000,
+       "kind": "date"
+      },
+      {
+       "title": "widget.service.arr.where",
+       "text": "widget.service.arr.disc"
+      }
+     ]
+    },
+    {
+     "name": "Spring Tide",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM1MmI3ODgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODFjMTUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlNQUklORyBUSURFPC90ZXh0PjwvZz48L3N2Zz4=",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1800619200000,
+       "kind": "date"
+      },
+      {
+       "title": "widget.service.arr.where",
+       "text": "widget.service.arr.cinemas"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.arr.ahead_30",
+      "value": 5
+     }
+    ]
+   },
+   "note": "v4.0.20",
+   "link": "http://192.168.1.7:7878"
+  },
+  "next/7": {
+   "kpis": [
+    {
+     "key": "soonest",
+     "label": "widget.service.arr.soonest",
+     "value": 1798632000000,
+     "kind": "date",
+     "mini": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "Hollow Sun",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM0NTdiOWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYjJiM2EiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkhPTExPVyBTVU48L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1798632000000,
+       "kind": "date"
+      },
+      {
+       "title": "widget.service.arr.where",
+       "text": "widget.service.arr.digital"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "",
+    "facts": [
+     {
+      "label": "widget.service.arr.ahead_7",
+      "value": 1
+     }
+    ]
+   },
+   "note": "v4.0.20",
+   "link": "http://192.168.1.7:7878"
+  },
+  "queue": {
+   "kpis": [
+    {
+     "key": "count",
+     "label": "widget.service.arr.downloading",
+     "value": 2,
+     "mini": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "The Cartographer",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMwMDc3YjYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwMzA0NWUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+VEhFPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5DQVJUT0dSQVBIRVI8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "ok",
+     "progress": 56.12244897959184,
+     "values": [
+      {
+       "title": "widget.service.arr.left",
+       "value": 1290,
+       "kind": "span"
+      },
+      {
+       "title": "widget.service.pbs.size",
+       "value": 9800000000,
+       "kind": "bytes"
+      }
+     ]
+    },
+    {
+     "name": "Signal Hill",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlNJR05BTCBISUxMPC90ZXh0PjwvZz48L3N2Zz4=",
+     "tone": "off",
+     "progress": 0,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.arr.queued"
+      },
+      {
+       "title": "widget.service.pbs.size",
+       "value": 7500000000,
+       "kind": "bytes"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "attention.all_good"
+   },
+   "note": "v4.0.20",
+   "actions": [
+    "feeds"
+   ],
+   "link": "http://192.168.1.7:7878"
+  },
+  "summary": {
+   "kpis": [
+    {
+     "key": "downloading",
+     "label": "widget.service.arr.downloading",
+     "value": 2
+    },
+    {
+     "key": "missing",
+     "label": "widget.service.arr.missing",
+     "value": 5
+    },
+    {
+     "key": "week",
+     "label": "widget.service.jellyfin.week",
+     "value": 1
+    },
+    {
+     "key": "library",
+     "label": "widget.service.jellyfin.movies",
+     "value": 412,
+     "full": true
+    },
+    {
+     "key": "size",
+     "label": "widget.service.pbs.space_used",
+     "value": 4110600000000,
+     "kind": "bytes",
+     "full": true
+    },
+    {
+     "key": "free",
+     "label": "widget.service.pbs.space_free",
+     "value": 633000000000,
+     "kind": "bytes",
+     "full": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "The Cartographer",
+     "group": "widget.service.arr.downloading",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMwMDc3YjYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwMzA0NWUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+VEhFPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5DQVJUT0dSQVBIRVI8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "ok",
+     "progress": 56.12244897959184,
+     "values": [
+      {
+       "title": "widget.service.arr.left",
+       "value": 1290,
+       "kind": "span"
+      }
+     ]
+    },
+    {
+     "name": "Signal Hill",
+     "group": "widget.service.arr.downloading",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlNJR05BTCBISUxMPC90ZXh0PjwvZz48L3N2Zz4=",
+     "tone": "off",
+     "progress": 0,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.arr.queued"
+      }
+     ]
+    },
+    {
+     "name": "Hollow Sun",
+     "group": "widget.service.arr.next",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM0NTdiOWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYjJiM2EiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkhPTExPVyBTVU48L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1798632000000,
+       "kind": "date"
+      }
+     ]
+    },
+    {
+     "name": "Seven Winters",
+     "group": "widget.service.arr.next",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMyYTlkOGYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxNDMzMmYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlNFVkVOPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5XSU5URVJTPC90ZXh0PjwvZz48L3N2Zz4=",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1799236800000,
+       "kind": "date"
+      }
+     ]
+    },
+    {
+     "name": "Low Country",
+     "group": "widget.service.arr.next",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM0NTdiOWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYjJiM2EiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkxPVyBDT1VOVFJZPC90ZXh0PjwvZz48L3N2Zz4=",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1799496000000,
+       "kind": "date"
+      }
+     ]
+    },
+    {
+     "name": "The Glass Coast",
+     "group": "widget.service.arr.next",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNjMTEyMWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyYjAzMDYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlRIRSBHTEFTUzwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+Q09BU1Q8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1799841600000,
+       "kind": "date"
+      }
+     ]
+    },
+    {
+     "name": "Spring Tide",
+     "group": "widget.service.arr.next",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM1MmI3ODgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODFjMTUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlNQUklORyBUSURFPC90ZXh0PjwvZz48L3N2Zz4=",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1800619200000,
+       "kind": "date"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "attention.all_good"
+   },
+   "note": "v4.0.20",
+   "actions": [
+    "feeds"
+   ],
+   "link": "http://192.168.1.7:7878"
+  },
+  "summary/plain": {
+   "kpis": [
+    {
+     "key": "downloading",
+     "label": "widget.service.arr.downloading",
+     "value": 2
+    },
+    {
+     "key": "missing",
+     "label": "widget.service.arr.missing",
+     "value": 5
+    },
+    {
+     "key": "week",
+     "label": "widget.service.jellyfin.week",
+     "value": 1
+    },
+    {
+     "key": "library",
+     "label": "widget.service.jellyfin.movies",
+     "value": 412,
+     "full": true
+    },
+    {
+     "key": "size",
+     "label": "widget.service.pbs.space_used",
+     "value": 4110600000000,
+     "kind": "bytes",
+     "full": true
+    },
+    {
+     "key": "free",
+     "label": "widget.service.pbs.space_free",
+     "value": 633000000000,
+     "kind": "bytes",
+     "full": true
+    }
+   ],
+   "rows": [
+    {
+     "name": "The Cartographer",
+     "group": "widget.service.arr.downloading",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMwMDc3YjYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwMzA0NWUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik0wIDE1MFE1MCAxMjAgMTAwIDE1MFQyMDAgMTUwVjMwMEgwWiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuMjUiLz48cGF0aCBkPSJNMCAxODBRNTAgMTUwIDEwMCAxODBUMjAwIDE4MFYzMDBIMFoiIGZpbGwtb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMTUwIiBjeT0iNjAiIHI9IjIwIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44NSIvPjxnIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjIyIiBmaWxsPSIjZmZmIj48dGV4dCB4PSIxMDAiIHk9IjI0NSI+VEhFPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5DQVJUT0dSQVBIRVI8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "ok",
+     "progress": 56.12244897959184,
+     "values": [
+      {
+       "title": "widget.service.arr.left",
+       "value": 1290,
+       "kind": "span"
+      }
+     ]
+    },
+    {
+     "name": "Signal Hill",
+     "group": "widget.service.arr.downloading",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNlMDdhNWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzZDQwNWIiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlNJR05BTCBISUxMPC90ZXh0PjwvZz48L3N2Zz4=",
+     "tone": "off",
+     "progress": 0,
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.arr.queued"
+      }
+     ]
+    },
+    {
+     "name": "Hollow Sun",
+     "group": "widget.service.arr.next",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM0NTdiOWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYjJiM2EiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkhPTExPVyBTVU48L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1798632000000,
+       "kind": "date"
+      }
+     ]
+    },
+    {
+     "name": "Seven Winters",
+     "group": "widget.service.arr.next",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMyYTlkOGYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxNDMzMmYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlNFVkVOPC90ZXh0Pjx0ZXh0IHg9IjEwMCIgeT0iMjcwIj5XSU5URVJTPC90ZXh0PjwvZz48L3N2Zz4=",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1799236800000,
+       "kind": "date"
+      }
+     ]
+    },
+    {
+     "name": "Low Country",
+     "group": "widget.service.arr.next",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM0NTdiOWQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxYjJiM2EiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii43IiBzdHJva2Utd2lkdGg9IjUiPjxjaXJjbGUgY3g9IjEwMCIgY3k9IjExMCIgcj0iMjIiLz48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMTAiIHI9IjQ2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iMTEwIiByPSI3MCIvPjwvZz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPkxPVyBDT1VOVFJZPC90ZXh0PjwvZz48L3N2Zz4=",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1799496000000,
+       "kind": "date"
+      }
+     ]
+    },
+    {
+     "name": "The Glass Coast",
+     "group": "widget.service.arr.next",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiNjMTEyMWYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyYjAzMDYiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNDUiPlRIRSBHTEFTUzwvdGV4dD48dGV4dCB4PSIxMDAiIHk9IjI3MCI+Q09BU1Q8L3RleHQ+PC9nPjwvc3ZnPg==",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1799841600000,
+       "kind": "date"
+      }
+     ]
+    },
+    {
+     "name": "Spring Tide",
+     "group": "widget.service.arr.next",
+     "face": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMzAwIj48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgyPSIuNCIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM1MmI3ODgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwODFjMTUiLz48L2xpbmVhckdyYWRpZW50PjxwYXRoIGZpbGw9InVybCgjZykiIGQ9Ik0wIDBoMjAwdjMwMEgweiIvPjxwYXRoIGQ9Ik00MCA2MGgxOHYxMjBINDB6TTcyIDQwaDE4djE0MEg3MnpNMTA0IDgwaDE4djEwMGgtMTh6TTEzNiA1NWgxOHYxMjVoLTE4eiIgZmlsbD0iI2ZmZiIgZmlsbC1vcGFjaXR5PSIuNzUiLz48ZyB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjgwMCIgZm9udC1zaXplPSIyMiIgZmlsbD0iI2ZmZiI+PHRleHQgeD0iMTAwIiB5PSIyNzAiPlNQUklORyBUSURFPC90ZXh0PjwvZz48L3N2Zz4=",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1800619200000,
+       "kind": "date"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "attention.all_good"
+   },
+   "note": "v4.0.20",
+   "actions": [
+    "feeds"
+   ],
+   "link": "http://192.168.1.7:7878"
+  }
+ }
+}
