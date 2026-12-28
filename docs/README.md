@@ -73,7 +73,7 @@ the size of its letters. See [Personalize a widget](widgets/personalize.md).
 | **[Monitoring](widgets/monitoring.md)** | Your monitored services on a tile: icon, heartbeat, latency, 24-hour uptime; a click opens that service's panel over the board | Which services and their order, what to show, link to the page, refresh |
 | **[Docker](widgets/docker.md)** | Containers from one or many hosts, with live CPU/RAM; a click opens that container's panel over the board | Hosts, which containers and their names, what to show, refresh |
 | **[Proxmox](widgets/proxmox.md)** | The busiest node's health and the machines that need attention; a click opens that machine's panel over the board | Title, which machines, what to show, refresh |
-| **[Service](widgets/service.md)** | A self-hosted service read through its own API, with its buttons: [AdGuard Home](services/adguard-home.md) (pause protection, switch filters), [Jellyfin](services/jellyfin.md) (who is watching, the latest covers, scan), [MySpeed](services/myspeed.md) (run a test, pause the tests) and [Proxmox Backup Server](services/proxmox-backup-server.md) (what is late, what failed, verify) | Service, address, credential, what to show, refresh |
+| **[Service](widgets/service.md)** | A self-hosted service read through its own API, with its buttons: [AdGuard Home](services/adguard-home.md) (pause protection, switch filters), [Home Assistant](services/home-assistant.md) (what is open, who is home, room by room, charts), [Jellyfin](services/jellyfin.md) (who is watching, the latest covers, scan), [MySpeed](services/myspeed.md) (run a test, pause the tests) and [Proxmox Backup Server](services/proxmox-backup-server.md) (what is late, what failed, verify) | Service, address, credential, what to show, refresh |
 | **[API](widgets/api.md)** | Any JSON endpoint as a tile: figures, a list, or both, and a 30-day chart of the first figure | Address, key, headers and fields, what to show |
 
 The **API widget** is the escape hatch: any endpoint that answers JSON, with its URL, method,
@@ -250,6 +250,7 @@ shows it beside the services it runs.
   - [Personalize a widget](widgets/personalize.md)
 - **Services in the Service widget**
   - [AdGuard Home](services/adguard-home.md)
+  - [Home Assistant](services/home-assistant.md)
   - [Jellyfin](services/jellyfin.md)
   - [MySpeed](services/myspeed.md)
   - [Proxmox Backup Server](services/proxmox-backup-server.md)

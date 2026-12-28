@@ -1,16 +1,17 @@
 # Service Widget
 
-The Service widget reads a self-hosted service through that service's own API and puts what matters on your board, with its buttons: pause AdGuard Home's protection, see who is watching what on Jellyfin, start a speed test on MySpeed, see which backups are late on Proxmox Backup Server. One widget, one service, drawn the same way whichever it is.
+The Service widget reads a self-hosted service through that service's own API and puts what matters on your board, with its buttons: pause AdGuard Home's protection, see what is open at home from Home Assistant, see who is watching what on Jellyfin, start a speed test on MySpeed, see which backups are late on Proxmox Backup Server. One widget, one service, drawn the same way whichever it is.
 
 ![Service widgets for AdGuard Home and MySpeed](../assets/w-service.png)
 
 ## Services it knows
 
-The list of widgets to add has no card for AdGuard Home, Jellyfin, MySpeed or Proxmox Backup Server: they are not widgets of their own. They are **services** of this one. Add a **Service** widget and choose the service in its settings; each service has its own page below, in the *Services* section of these docs.
+The list of widgets to add has no card for AdGuard Home, Home Assistant, Jellyfin, MySpeed or Proxmox Backup Server: they are not widgets of their own. They are **services** of this one. Add a **Service** widget and choose the service in its settings; each service has its own page below, in the *Services* section of these docs.
 
 | Service | What it reads | What it can do |
 | :--- | :--- | :--- |
 | [AdGuard Home](../services/adguard-home.md) | Queries, blocked share, response time, activity chart, top lists, lists and rules | Pause protection for a while or until you turn it back on; switch safe browsing, parental control and safe search |
+| [Home Assistant](../services/home-assistant.md) | The house at a glance, the entities you choose, by room, a chart of your sensors, what needs looking at, and the calendars | Nothing: it only reads |
 | [Jellyfin](../services/jellyfin.md) | What is playing and how it is sent, what was added lately with its covers, the libraries, and the server itself | Look for new content |
 | [MySpeed](../services/myspeed.md) | The last test, a chart of the period, minimum, average and maximum, tests and failures | Run a test now; pause and resume the automatic tests |
 | [Proxmox Backup Server](../services/proxmox-backup-server.md) | Late and failed backups, each machine's last one, the space of every datastore, the server's tasks, and the server itself | Verify the backups |
@@ -25,7 +26,7 @@ Add a widget and pick **Service**. The settings open on three tabs.
 
 **Connection.** The tile's **title**, shown on its top border. Then choose the service, type its **address** (`http://192.168.1.2:3000`: the scheme, host and port, no path and no user name or password in it) and the credential the service asks for. **Test** reads the service once with what you typed and says *Connected* with its name and version, or what went wrong. Nothing is saved until you press **Save**.
 
-A few settings are filled by the service itself, such as the datastores of a backup server or the libraries of a media server: they are under **Test**, and have something to choose from once the service has answered.
+A few settings are filled by the service itself, such as the datastores of a backup server, the libraries of a media server or the entities of a house: they are under **Test**, and have something to choose from once the service has answered.
 
 **What to show.** Every block of the tile has a switch, grouped as the tile is: figures, chart, lists, footer and actions. Some services add a choice of their own here, such as how many rows a list has or which period a chart covers. A service with too much for one tile has a **View** here, first of all: it says which part of the service this tile is, and the switches under it are that view's. Add the widget again for another view. **Refresh every** sets how often the widget reads the service again.
 
