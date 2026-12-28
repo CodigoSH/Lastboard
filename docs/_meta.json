@@ -25,5 +25,11 @@
     "contributing": "Contributing",
     "podman": "Podman",
     "docker": "Docker"
+  },
+  "pages": {
+    "getting-started": ["installation", "configuration", "bookmarks", "updating"],
+    "using": ["dashboards", "preferences", "import-export"],
+    "widgets": ["personalize"],
+    "security": ["overview", "headers", "release-signing"]
   }
 }

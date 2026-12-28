@@ -55,9 +55,6 @@ It covers only the address Lastboard is served from. Your other subdomains are l
 **Improves User Privacy**
 - No HTTP requests ever sent (avoids ISP/network snooping)
 
-**SEO Benefits**
-- Google prioritizes HTTPS sites in rankings
-
 ### Requirements
 
 ⚠️ **IMPORTANT:** HSTS only activates when:

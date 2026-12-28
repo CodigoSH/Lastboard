@@ -115,10 +115,12 @@ Built in, not bolted on. Give a bookmark a URL and a status position and Lastboa
 - **Many hosts in one widget**: tick the containers you care about on each host and they all
   appear in one list, each row naming the host it runs on.
 - **Live state and resource use**, with the same status dot the Monitoring widget uses.
-- **Start, stop and restart** from the row — for any account allowed to control Docker.
-- **A container's name is a link.** The address is worked out from what you typed, then from a
-  `lastboard.url` or `homepage.href` label on the container, then from its first published
-  port — so containers already labeled for another dashboard work here unchanged.
+- **Start, stop and restart** for any account allowed to control Docker: from each row on a
+  widget of four columns by three rows or more, and from the container's panel.
+- **A click opens the container's panel**, with its details and its log. The **Docker / Podman
+  page** shows every host at once, and offers **Open service** when the container says where it
+  answers: from a `lastboard.url` or `homepage.href` label, then a reverse proxy rule, then a
+  published port, so containers already labeled for another dashboard work here unchanged.
 - **Add a host's containers to your board in one go.** A window proposes a bookmark for each
   container, with a name, an address and an icon you can change on its row. It opens by itself
   when you add a host, sorts what it finds into *To add*, *Already on your board* and *Ignored*,
@@ -208,8 +210,8 @@ shows it beside the services it runs.
 
 ## Security
 
-- Sessions as **HMAC-SHA256 signed tokens**, passwords hashed with **Argon2id**, constant-time
-  verification.
+- **Sessions kept on the server**, listed and closed from your profile; passwords hashed with
+  **Argon2id** and compared in constant time.
 - **CSRF protection** on every state-changing method, and a `Sec-Fetch-Site` check on top.
 - A strict **Content-Security-Policy with a per-request nonce**, plus HSTS, `nosniff`,
   `X-Frame-Options` and `Referrer-Policy`.

@@ -4,19 +4,15 @@ Lastboard can read the Docker of your server and of the other machines you run, 
 
 The tile that puts the list on your board is described in the [Docker widget](../widgets/docker.md) guide; this page is about connecting Docker or Podman, who can use what, and the Docker / Podman page.
 
-## Prerequisites
-
-To monitor Docker instances, Lastboard needs access to the Docker daemon.
-
 ## Connection Modes
 
-You can connect Lastboard to Docker environments in three ways. The same three work with Podman, with the settings on its [own page](../podman/overview.md):
+Lastboard reaches Docker in three ways. Which of them Podman takes is on its [own page](../podman/overview.md).
 
-### 1. Local Socket (Native Install)
-When running Lastboard natively on Linux, it can access `/var/run/docker.sock` directly (ensure the `lastboard` user has permission to read the socket, often by adding it to the `docker` group). If the socket is somewhere else, give its path in the host's settings.
+### 1. Local socket
 
-### 2. Local Socket (Docker Install)
-When running Lastboard as a Docker container, uncomment the socket volume mount in the `docker-compose.yml` file to grant it access.
+**Native install.** Lastboard can access `/var/run/docker.sock` directly (ensure the `lastboard` user has permission to read the socket, often by adding it to the `docker` group). If the socket is somewhere else, give its path in the host's settings.
+
+**Lastboard in a container.** Uncomment the socket volume mount in the `docker-compose.yml` file to grant it access.
 ```yaml
     volumes:
       - ./data:/var/lib/lastboard
@@ -25,10 +21,15 @@ When running Lastboard as a Docker container, uncomment the socket volume mount 
 
 `:ro` makes the socket file read-only, not what is said through it: Lastboard can still start, stop and restart containers over a socket mounted this way, and so can anything else that reaches it. Access to the Docker socket is control over Docker — and, through it, over the host. That is the same whether Lastboard is installed natively in the `docker` group or runs as a container with the socket mounted. For a Docker on another machine, use the Lastboard Agent: it answers only the few calls the widget makes.
 
-### 3. Remote via Lastboard Agent
+### 2. Remote TCP or TLS
+
+For a Docker daemon that already listens on the network, give its host and port and choose **Remote TCP** (unencrypted) or **Remote TLS**. Both hand over the whole Docker API to whoever can reach the port, and only the administrator can use them.
+
+### 3. Lastboard Agent
+
 For remote servers, you can use the official Lastboard Agent to securely proxy Docker API calls with an authorization token, over HTTP or — behind a reverse proxy — HTTPS.
 
-Running **Podman** instead of Docker? Every mode above works with it through Podman's socket. Two settings that Docker does not need, and Quadlet files to run Lastboard as a service, are in the [Podman guide](../podman/overview.md).
+Running **Podman** instead of Docker? The local socket and the agent work with it through Podman's socket. Two settings that Docker does not need, and Quadlet files to run Lastboard as a service, are in the [Podman guide](../podman/overview.md).
 
 ## Lastboard Agent
 

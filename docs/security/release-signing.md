@@ -127,12 +127,15 @@ derived from the **hash of the built assets themselves**, paths included — not
 from the clock — so the same sources always produce the same bundle, and any
 change to any asset produces a new one.
 
-To reproduce, for example, `v1.12.2` for `linux/amd64`:
+To reproduce a release for `linux/amd64`, put its tag in the first line. Only the two latest
+stable releases keep their binaries, so pick a recent one:
 
 ```bash
+VERSION=v2.0.0
+
 git clone https://git.codigosh.com/CodigoSH/Lastboard.git
 cd Lastboard
-git checkout v1.12.2
+git checkout "$VERSION"
 
 # The frontend, stamped with the hash of its own output
 bun install --frozen-lockfile
@@ -140,11 +143,11 @@ bun run web/build.ts
 
 # The binary, with the same flags the release workflow uses
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -tags timetzdata \
-  -ldflags "-s -w -extldflags '-static' -X git.codigosh.com/CodigoSH/Lastboard/internal/version.Current=v1.12.2" \
+  -ldflags "-s -w -extldflags '-static' -X git.codigosh.com/CodigoSH/Lastboard/internal/version.Current=$VERSION" \
   -o lastboard ./cmd/lastboard
 
 # The published one, taken out of its archive
-curl -fsSLO https://git.codigosh.com/CodigoSH/Lastboard/releases/download/v1.12.2/lastboard-linux-amd64.tar.gz
+curl -fsSLO https://git.codigosh.com/CodigoSH/Lastboard/releases/download/$VERSION/lastboard-linux-amd64.tar.gz
 tar -xzOf lastboard-linux-amd64.tar.gz lastboard | sha256sum
 sha256sum lastboard
 ```
