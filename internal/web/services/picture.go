@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -31,6 +32,7 @@ const pictureTTL = time.Hour
 
 type picture struct {
 	base, path   string
+	header       http.Header
 	internetOnly bool
 }
 
@@ -47,12 +49,23 @@ var (
 // goes with the request, so it is for what the service shows without one. It is
 // fetched with the reach of the account this reading is for.
 func Picture(ctx context.Context, base, path string, q url.Values) string {
+	return PictureWith(ctx, base, path, q, nil)
+}
+
+// PictureWith is Picture for a service that asks for its credential before it
+// shows one: this server sends it, and the page has only the code.
+func PictureWith(ctx context.Context, base, path string, q url.Values, header http.Header) string {
 	if len(q) > 0 {
 		path += "?" + q.Encode()
 	}
-	p := picture{base, path, util.IsInternetOnly(ctx)}
+	p := picture{base, path, header, util.IsInternetOnly(ctx)}
 	mac := hmac.New(sha256.New, pictureKey)
 	mac.Write([]byte(strconv.FormatBool(p.internetOnly) + "\n" + base + path))
+	// What one credential may see another may not: each has codes of its own.
+	if len(header) > 0 {
+		b, _ := json.Marshal(header)
+		mac.Write(append([]byte("\n"), b...))
+	}
 	code := hex.EncodeToString(mac.Sum(nil))
 	pictures.Put(code, p, nil)
 	return PicturePath + code
@@ -76,7 +89,7 @@ func FetchPicture(ctx context.Context, code string) (data []byte, mime string, o
 	}
 	ctx, cancel := context.WithTimeout(ctx, ReadTimeout)
 	defer cancel()
-	r, err := Call(ctx, p.base, Request{Path: p.path})
+	r, err := Call(ctx, p.base, Request{Path: p.path, Header: p.header})
 	if err != nil || r.Status != http.StatusOK {
 		return nil, "", false
 	}

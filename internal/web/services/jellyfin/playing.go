@@ -332,7 +332,7 @@ func (r *reading) lastWatched(ctx context.Context) error {
 		about  map[string]item
 		people map[string]person
 	)
-	if err := together(
+	if err := services.Together(
 		func() (err error) { about, err = r.titles(ctx, last); return },
 		func() (err error) {
 			if r.shows("users") {

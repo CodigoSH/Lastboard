@@ -32,7 +32,6 @@ import (
 	"net/url"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/services"
@@ -232,22 +231,6 @@ func remember[T any](ctx context.Context, cn conn, in *util.TTLCache[kept, any],
 	return v, err
 }
 
-// together does several things at once and gives the first failure.
-func together(fs ...func() error) error {
-	errs := make([]error, len(fs))
-	var wg sync.WaitGroup
-	for i, f := range fs {
-		wg.Go(func() { errs[i] = f() })
-	}
-	wg.Wait()
-	for _, err := range errs {
-		if err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 /* ------------------------------------------------------------------ reading */
 
 // reading is one reading under way.
@@ -348,7 +331,7 @@ func (r *reading) summary(ctx context.Context) error {
 		days   int
 		people map[string]person
 	)
-	err := together(
+	err := services.Together(
 		func() (err error) { now, err = r.sessions(ctx); return },
 		func() (err error) { n, err = r.counts(ctx); return },
 		func() (err error) {

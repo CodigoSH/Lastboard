@@ -61,6 +61,26 @@ func TestAPictureIsOnlyForWhoWasGivenItsCode(t *testing.T) {
 			t.Errorf("code %q: %v", code, ok)
 		}
 	}
+	// A service that asks for its key before it shows one: this server sends it, and
+	// what one key sees has another address than what another does.
+	var sent atomic.Value
+	keyed := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sent.Store(r.Header.Get("X-Api-Key"))
+		_, _ = w.Write([]byte("\x89PNG\r\n\x1a\n"))
+	}))
+	defer keyed.Close()
+	with := func(key string) string {
+		return PictureWith(ctx, keyed.URL, "/photo", nil, http.Header{"X-Api-Key": {key}})
+	}
+	mine, theirs := with("mine"), with("theirs")
+	if mine == theirs || mine == Picture(ctx, keyed.URL, "/photo", nil) || mine != with("mine") {
+		t.Error("a picture's address does not depend on the key it is asked with")
+	}
+	for _, x := range []struct{ address, key string }{{mine, "mine"}, {theirs, "theirs"}} {
+		if _, _, ok := fetch(x.address); !ok || sent.Load() != x.key || strings.Contains(x.address, x.key) {
+			t.Errorf("asked with %v, and not with %s: %v", sent.Load(), x.key, ok)
+		}
+	}
 	// The reach is the reading's: an account kept to the internet does not see
 	// what is on the network, whoever holds the code, and has a code of its own.
 	kept := Picture(util.InternetOnly(ctx), srv.URL, "/cover", url.Values{"tag": {"a&b"}})

@@ -157,7 +157,7 @@ func (r *reading) counts(ctx context.Context) (counts, error) {
 			return
 		}
 	}
-	if err := together(jobs...); err != nil {
+	if err := services.Together(jobs...); err != nil {
 		return n, err
 	}
 	for _, a := range asks {
@@ -289,7 +289,7 @@ func (r *reading) libraryView(ctx context.Context) error {
 		has   bool
 		tasks []task
 	)
-	err := together(
+	err := services.Together(
 		func() (err error) { n, err = r.counts(ctx); return },
 		func() (err error) {
 			if r.shows("space") {
@@ -472,7 +472,7 @@ func (r *reading) recentView(ctx context.Context) error {
 			return
 		}
 	}
-	if err := together(jobs...); err != nil {
+	if err := services.Together(jobs...); err != nil {
 		return err
 	}
 	week := r.now.AddDate(0, 0, -7)

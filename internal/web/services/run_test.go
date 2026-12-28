@@ -157,3 +157,15 @@ func TestAGuestIsNotGivenTheOwnersReading(t *testing.T) {
 		t.Errorf("%d reads, want one of each", a.reads.Load())
 	}
 }
+
+func TestTogetherDoesThemAllAndGivesTheFirstFailure(t *testing.T) {
+	first, second := errors.New("first"), errors.New("second")
+	var done atomic.Int32
+	do := func(err error) func() error { return func() error { done.Add(1); return err } }
+	if err := Together(do(nil), do(first), do(nil), do(second)); err != first || done.Load() != 4 {
+		t.Errorf("%v, after %d of 4", err, done.Load())
+	}
+	if err := Together(); err != nil {
+		t.Error(err)
+	}
+}

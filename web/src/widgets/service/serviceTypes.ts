@@ -112,9 +112,11 @@ export interface Chart { key: string; kind: 'bars' | 'lines' | string; title: st
     limit?: Pair;
 }
 /** What a value is, to be written in the reader's language: a moment in Unix ms, seconds, bytes, a share of 100, times over. */
-export type Kind = 'since' | 'until' | 'span' | 'minutes' | 'bytes' | 'percent' | 'times' | 'moment' | 'day';
+export type Kind = 'since' | 'until' | 'span' | 'minutes' | 'bytes' | 'percent' | 'times' | 'moment' | 'day' | 'date';
 export interface ListItem { label: string; value: number }
 export interface List { key: string; title: string; tone?: string; items: ListItem[];
+    /** What its values are, when they are not plain numbers. */
+    kind?: Kind;
     /** What a whole bar is, when it is not the highest of the list. */
     max?: number;
 }
@@ -146,12 +148,15 @@ export interface Row {
     note?: RowValue;
 }
 /** One thing shown by its picture; without one, by its title. */
-export interface Poster { title: string; image?: string; caption?: string; at?: number; link?: string }
+export interface Poster { title: string; image?: string; caption?: string; at?: number; link?: string;
+    /** Said under the caption in place of `at`, or alone without a caption. */
+    says?: RowValue;
+}
 export interface TableRow { label: string; unit?: string; decimals?: number; values: (number | null)[] }
 export interface Table { key: string; columns: string[]; kinds?: Kind[]; rows: TableRow[] }
 export interface Runs { title: string; total: number; failed: number; marks: boolean[] }
 export interface Fact { label: string; value: number; kind?: Kind }
-export interface Status { tone: 'ok' | 'warn' | 'busy' | string; text: string; until?: number; at?: number; facts?: Fact[] }
+export interface Status { tone: 'ok' | 'warn' | 'busy' | string; text: string; name?: string; until?: number; at?: number; facts?: Fact[] }
 
 export interface View {
     kpis?: KPI[];
@@ -163,6 +168,10 @@ export interface View {
     rows?: Row[];
     /** Things shown by their picture, as many as fit. */
     posters?: Poster[];
+    /** Its pictures are square, as photos are. */
+    square?: boolean;
+    /** Said in place of everything else: why there is nothing to show. */
+    notice?: { title: string; text: string; name?: string };
     status: Status;
     note?: string;
     actions?: string[];

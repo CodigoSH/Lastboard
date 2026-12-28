@@ -235,7 +235,7 @@ function groupsHtml(rows: InfraRow[], f: InfraFrame, cols: number[]): string {
         if (last && last[0]!.group === r.group) last.push(r);
         else groups.push([r]);
     }
-    return `<div class="rows grouped"><div>${groups.map(g => `<section><h4><span title="${e(g[0]!.group ?? '')}">${e(g[0]!.group ?? '')}</span>${g[0]!.groupNote ? `<b><bdi dir="ltr">${e(g[0]!.groupNote)}</bdi></b>` : ''}</h4>`
+    return `<div class="rows grouped"><div style="column-count:${groups.length}">${groups.map(g => `<section><h4><span title="${e(g[0]!.group ?? '')}">${e(g[0]!.group ?? '')}</span>${g[0]!.groupNote ? `<b><bdi dir="ltr">${e(g[0]!.groupNote)}</bdi></b>` : ''}</h4>`
         + `${g.map(r => rowHtml(r, { ...f, w: Math.min(f.w, 2) }, false, cols, false)).join('')}</section>`).join('')}</div></div>`;
 }
 

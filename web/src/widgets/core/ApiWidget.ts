@@ -37,7 +37,7 @@ const WORDS: Words = {
     clock: ms => i18n.formatDateTime(ms, { hour: '2-digit', minute: '2-digit' }),
     day: ms => i18n.formatDateTime(ms, { weekday: 'short' }),
     date: ms => i18n.formatDateTime(ms, { weekday: 'short', day: 'numeric', month: 'short' }),
-    dayMonth: ms => i18n.formatDateTime(ms, { day: 'numeric', month: 'short' }),
+    dayMonth: (ms, year) => i18n.formatDateTime(ms, { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) }),
     span: shortSpan,
 };
 

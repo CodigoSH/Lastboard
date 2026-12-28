@@ -1,10 +1,12 @@
 package services
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"sync"
 	"time"
 
 	"git.codigosh.com/CodigoSH/Lastboard/internal/web/util"
@@ -96,6 +98,17 @@ func Choices(ctx context.Context, a Adapter, c Config) (map[string][]Choice, err
 	ctx, cancel := context.WithTimeout(ctx, ReadTimeout)
 	defer cancel()
 	return chooser.Choices(ctx, c)
+}
+
+// Together does several things at once and gives the first failure, in their order.
+func Together(fs ...func() error) error {
+	errs := make([]error, len(fs))
+	var wg sync.WaitGroup
+	for i, f := range fs {
+		wg.Go(func() { errs[i] = f() })
+	}
+	wg.Wait()
+	return cmp.Or(errs...)
 }
 
 // Act does an action and forgets every reading of that service at that

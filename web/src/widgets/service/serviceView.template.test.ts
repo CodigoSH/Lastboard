@@ -589,11 +589,53 @@ describe('a reading made of pictures', () => {
         expect([1, 2, 3, 4, 5].map(lines)).toEqual([undefined, '1', '2', '2', '3']);
         expect(bodyHtml(wall({ posters: [{ title: 'a' }] }), schema, frame({ w: 6, h: 2 }), words)).toContain('--cap:0px');
     });
+    test('photos are square, and say the day they were taken, with its year when it is not this one', () => {
+        const dated: Words = { ...words, dayMonth: (ms, year) => `${ms}${year ? '+year' : ''}` };
+        const now = Date.UTC(2026, 11, 28, 12);
+        const old = Date.UTC(2023, 11, 28, 12);
+        const html = bodyHtml(wall({ square: true, posters: [
+            { title: 'a', says: { title: '', kind: 'date', value: now } }, { title: 'b', says: { title: '', kind: 'date', value: old } },
+        ] }), schema, frame({ w: 6, h: 2, now }), dated);
+        expect(html).toContain('class="posters sq"');
+        expect(html).toContain(`<b><bdi>\u2068${now}\u2069</bdi></b>`);
+        expect(html).toContain(`<b><bdi>\u2068${old}+year\u2069</bdi></b>`);
+        expect(html).not.toContain('<small>');
+        expect(html).toContain('--cap:calc(5px + 15px * var(--fs, 1))');
+        expect(bodyHtml(wall(), schema, frame({ w: 6, h: 2 }), words)).toContain('--cap:calc(5px + 30px * var(--fs, 1))');
+        expect(bodyHtml(wall(), schema, frame({ w: 6, h: 2 }), words)).toContain('class="posters"');
+    });
+    test('what it says is under its caption, instead of how long ago', () => {
+        const html = bodyHtml(wall({ posters: [{ title: 'a', caption: 'Album', at: 5, says: { title: '', text: 'count', value: 12 } }] }), schema, frame({ w: 6, h: 2 }), words);
+        expect(html).toContain('<b><bdi>Album</bdi></b><small>\u2068count{&quot;time&quot;:&quot;12&quot;}\u2069</small>');
+        expect(html).not.toContain('widget.service.ago');
+    });
     test('only from this server, or from inside the page', () => {
         expect(pictureSrc('/api/service/picture/a"b')).toBe('/api/service/picture/a&quot;b');
         expect(pictureSrc('data:image/svg+xml;base64,AA')).toBe('data:image/svg+xml;base64,AA');
         for (const bad of [undefined, '', 'http://media.lan/x.jpg', '//media.lan/x', 'javascript:alert(1)', 'data:text/html,x', '/api/users']) expect(pictureSrc(bad)).toBe('');
     });
+});
+
+test('what keeps a service from showing anything is said in place of it, at every size', () => {
+    const v = view({ notice: { title: 'why', text: 'how', name: '<b>x' } });
+    for (const h of [1, 2, 4]) {
+        const html = bodyHtml(v, schema, frame({ h }), words);
+        expect(html).toContain('why');
+        expect(html).toContain('&lt;b&gt;x');
+        expect(html).not.toContain('<b>x');
+        expect(html).not.toContain('K1');
+    }
+});
+
+test('the foot names what its words are about', () => {
+    expect(statusText({ tone: 'warn', text: 'lacks', name: 'album.read' }, 0, words)).toBe('lacks{"name":"album.read"}');
+    expect(statusText({ tone: 'ok', text: 'fine' }, 0, words)).toBe('fine');
+});
+
+test('a ranking has the units of what it ranks', () => {
+    const of = (kind?: Kind) => bodyHtml(view({ charts: [], lists: [{ key: 'l', title: 'L', kind, items: [{ label: 'a', value: 2 * 1024 ** 3 }] }] }), schema, frame(), words);
+    expect(of()).toContain(`<b>${2 * 1024 ** 3}</b>`);
+    expect(of('bytes')).toMatch(/<b>2(\.0+)? G/);
 });
 
 test('a service that is starting is not one that is down', () => {
@@ -636,6 +678,8 @@ describe('rows that belong to something, and figures that are words', () => {
             { tone: 'ok', name: '<b>Door', group: '<i>Hall', values: [{ title: 'T', text: 'open' }] },
         ] });
         expect(html.match(/<section>/g)).toHaveLength(2);
+        // No more columns than groups: one alone does not leave the rest of the tile empty.
+        expect(html).toContain('column-count:2');
         expect(html).toContain('<h4><span title="Kitchen">Kitchen</span><b><bdi dir="ltr">21.4 °C</bdi></b></h4>');
         expect(html.indexOf('Window')).toBeLessThan(html.indexOf('Hall'));
         expect(html).toContain('&lt;i&gt;Hall');

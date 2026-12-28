@@ -288,7 +288,11 @@ type View struct {
 	// Posters: things shown by their picture, the first ones as many as fit. Not
 	// nil and empty is none yet.
 	Posters []Poster `json:"posters,omitzero"`
-	Status  Status   `json:"status"`
+	// Square: the pictures are drawn square, as photos are, and not upright as covers.
+	Square bool `json:"square,omitempty"`
+	// Notice is said in place of everything else: why there is nothing to show.
+	Notice *Notice `json:"notice,omitempty"`
+	Status Status  `json:"status"`
 	// What the footer says beside the status, as it comes (a version number).
 	Note string `json:"note,omitempty"`
 	// The actions that make sense now: "resume" while paused, not "pause".
@@ -297,6 +301,15 @@ type View struct {
 	Toggles map[string]bool `json:"toggles,omitempty"`
 	// Link: where "Open" goes, when its owner wants it shown.
 	Link string `json:"link,omitempty"`
+}
+
+// Notice is why there is nothing to show when nothing failed: a permission the
+// credential lacks, something its owner does not share.
+type Notice struct {
+	Title string `json:"title"`
+	Text  string `json:"text"`
+	// Name goes in the {name} of the text, as it comes.
+	Name string `json:"name,omitempty"`
 }
 
 // KPI is one figure. The first ones are what a small widget keeps.
@@ -351,6 +364,7 @@ const (
 	KindTimes   Kind = "times"   // so many times over
 	KindMoment  Kind = "moment"  // a moment, in Unix ms: said as its day and its time
 	KindDay     Kind = "day"     // a whole day, by any moment of it, in Unix ms
+	KindDate    Kind = "date"    // the same, said as its date
 )
 
 // Row is one thing of a list of them: a machine, a task.
@@ -385,7 +399,9 @@ type Poster struct {
 	// Caption is said under it, with how long ago At was.
 	Caption string `json:"caption,omitempty"`
 	At      int64  `json:"at,omitempty"`
-	Link    string `json:"link,omitempty"`
+	// Says is said under the caption in place of At, or alone without a caption.
+	Says *RowValue `json:"says,omitempty"`
+	Link string    `json:"link,omitempty"`
 }
 
 // RowValue is one thing said of a row: a text, a value, or a text with the
@@ -417,9 +433,11 @@ type Series struct {
 
 // List is a ranking: the most blocked domains, the busiest clients.
 type List struct {
-	Key   string     `json:"key"`
-	Title string     `json:"title"`
-	Tone  string     `json:"tone,omitempty"`
+	Key   string `json:"key"`
+	Title string `json:"title"`
+	Tone  string `json:"tone,omitempty"`
+	// Kind: what its values are when they are not plain numbers.
+	Kind  Kind       `json:"kind,omitempty"`
 	Items []ListItem `json:"items"`
 	// Max: what a whole bar is, when it is not the highest of the list.
 	Max float64 `json:"max,omitempty"`
@@ -460,6 +478,8 @@ type Runs struct {
 type Status struct {
 	Tone string `json:"tone"` // "ok", "warn", "busy"
 	Text string `json:"text"`
+	// Name goes in the {name} of the text, as it comes.
+	Name string `json:"name,omitempty"`
 	// Until: when a pause ends. At: when the last thing happened. Unix ms.
 	Until int64 `json:"until,omitempty"`
 	At    int64 `json:"at,omitempty"`

@@ -36,7 +36,7 @@ func (r *reading) serverView(ctx context.Context) error {
 		disks  room
 		people map[string]person
 	)
-	err := together(
+	err := services.Together(
 		func() (err error) { tasks, err = r.tasks(ctx); return },
 		func() (err error) {
 			if r.shows("disk") {

@@ -29,7 +29,7 @@ export interface Words {
     /** A day with its date ("Wed 9 Dec"). */
     date(ms: number): string;
     /** A day with its month alone ("9 Dec"), where a chart of weeks is drawn. */
-    dayMonth?(ms: number): string;
+    dayMonth?(ms: number, year?: boolean): string;
     /** A span of time named ("42 min"). */
     span(seconds: number): string;
 }
@@ -93,6 +93,8 @@ export function measured(v: number | null | undefined, kind: Kind | undefined, w
         case 'percent': return { text: words.num(v, decimals), unit: '%' };
         case 'moment': return { text: `${words.day(v)} ${words.clock(v)}`, unit: '' };
         case 'day': return { text: words.day(v), unit: '' };
+        // The year is said when it is not this one.
+        case 'date': return { text: (words.dayMonth ?? words.date)(v, new Date(v).getFullYear() !== new Date(now).getFullYear()), unit: '' };
         case 'times': return { text: words.num(v, 1), unit: '×' };
         default: return { text: words.num(v, decimals), unit: '' };
     }
@@ -388,7 +390,7 @@ export function chartHtml(chart: Chart, words: Words, withAxis: boolean, shape?:
 export function listHtml(l: List, words: Words): string {
     const top = l.max ?? Math.max(1, ...l.items.map(i => i.value));
     const bar = l.tone === 'bad' ? '' : ' style="--c:#9ca3af"';
-    const rows = l.items.map(i => `<li><span title="${e(i.label)}">${e(i.label)}</span><b>${words.num(i.value)}</b>`
+    const rows = l.items.map(i => `<li><span title="${e(i.label)}">${e(i.label)}</span><b>${l.kind ? e(inOne(i.value, l.kind, words, Date.now())) : words.num(i.value)}</b>`
         + `<span class="bar"${bar}><i style="width:${((i.value / top) * 100).toFixed(1)}%"></i></span></li>`).join('');
     return `<div class="lst"><h4>${e(words.t(l.title))}</h4><ol>${rows}</ol></div>`;
 }
@@ -411,7 +413,7 @@ export function runsHtml(r: Runs, words: Words): string {
 /** The words of the foot: the state, when it comes back or when it last happened, and its facts. */
 export function statusText(s: Status, now: number, words: Words): string {
     const parts: string[] = [];
-    if (s.text) parts.push(words.t(s.text));
+    if (s.text) parts.push(words.t(s.text, s.name ? { name: s.name } : undefined));
     if (s.until && s.until > now) {
         parts.push(words.t('widget.service.back_in', { time: words.span(Math.max(60, (s.until - now) / 1000)) }));
     }
@@ -507,7 +509,7 @@ export function rowText(v: RowValue, words: Words, now: number): string {
         else said = typeof v.to === 'number' ? `${one(v.value)} → ${one(v.to)}` : one(v.value);
         if (v.unit) said += v.unit === '%' ? '%' : ` ${v.unit}`;
     }
-    if (!v.text) return !said ? '—' : ['since', 'until', 'span', 'moment', 'day'].includes(v.kind ?? '') ? own(said) : said;
+    if (!v.text) return !said ? '—' : ['since', 'until', 'span', 'moment', 'day', 'date'].includes(v.kind ?? '') ? own(said) : said;
     return own(words.t(v.text, said ? { time: said } : undefined));
 }
 
@@ -556,20 +558,23 @@ export function pictureMissing(img: HTMLElement): void {
 
 /** Things shown by their picture: one line of them in a tile of two rows, and one more for each two after. */
 function postersHtml(posters: Poster[], view: View, schema: Schema, frame: Frame, words: Words): string {
-    const said = posters.some(p => p.caption);
+    // What is said under a picture: its caption, how long ago it was or what it says, or both.
+    const under = (p: Poster): string[] => [p.caption ?? '', p.says ? rowText(p.says, words, frame.now) : p.at ? agoText(p.at, words, frame.now) : ''].filter(Boolean);
+    const said = Math.max(0, ...posters.map(p => under(p).length));
     const one = (p: Poster) => {
         const inner = `<span class="pic">${pictureSrc(p.image) ? `<img src="${pictureSrc(p.image)}" alt="${e(p.title)}" loading="lazy">` : `<span>${e(p.title)}</span>`}</span>`
-            + (p.caption ? `<b><bdi>${e(p.caption)}</bdi></b><small>${p.at ? e(agoText(p.at, words, frame.now)) : ''}</small>` : '');
+            + under(p).map((line, i) => (i ? `<small>${e(line)}</small>` : `<b><bdi>${e(line)}</bdi></b>`)).join('');
         return p.link ? `<a class="po" href="${safeUrl(p.link)}" target="_blank" rel="noopener noreferrer" title="${e(p.title)}">${inner}</a>`
             : `<div class="po" title="${e(p.title)}">${inner}</div>`;
     };
     const lines = Math.max(1, Math.floor((frame.h + 1) / 2));
-    const cap = said ? `calc(5px + 30px * var(--fs, 1))` : '0px';
+    const cap = said ? `calc(5px + ${said * 15}px * var(--fs, 1))` : '0px';
     const foot = frame.shows(FOOT) ? footHtml(view, schema, frame, words) : '';
-    return `<div class="w"><div class="posters" style="--lines:${lines};--cap:${cap}"><div>${posters.map(one).join('')}</div></div>${foot}</div>${menuHtml(view, schema, frame, words)}`;
+    return `<div class="w"><div class="posters${view.square ? ' sq' : ''}" style="--lines:${lines};--cap:${cap}"><div>${posters.map(one).join('')}</div></div>${foot}</div>${menuHtml(view, schema, frame, words)}`;
 }
 
 export function bodyHtml(view: View, schema: Schema, frame: Frame, words: Words): string {
+    if (view.notice) return stateHtml({ title: words.t(view.notice.title), text: words.t(view.notice.text, { name: view.notice.name ?? '' }), error: false });
     if (view.rows) return rowsHtml(view, schema, frame, words);
     if (view.posters && tierOf(frame.w, frame.h) !== 'mini') return postersHtml(view.posters, view, schema, frame, words);
     const tier = tierOf(frame.w, frame.h);
