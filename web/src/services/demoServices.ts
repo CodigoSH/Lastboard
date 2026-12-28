@@ -16,6 +16,7 @@ import immich from './demoServices/immich.json';
 import jellyfin from './demoServices/jellyfin.json';
 import myspeed from './demoServices/myspeed.json';
 import pbs from './demoServices/pbs.json';
+import pihole from './demoServices/pihole.json';
 
 export interface DemoFile { anchor: number; schema: Schema; states: Record<string, View> }
 
@@ -26,6 +27,7 @@ const FILES: Record<string, DemoFile> = {
     jellyfin: jellyfin as unknown as DemoFile,
     myspeed: myspeed as unknown as DemoFile,
     pbs: pbs as unknown as DemoFile,
+    pihole: pihole as unknown as DemoFile,
 };
 
 const HOUR = 3_600_000;
@@ -34,6 +36,9 @@ const DAY = 24 * HOUR;
 /** What a demo widget's service is doing now: its state, a pause's end, its switches. */
 interface Live { state: string; until?: number; toggles: Record<string, boolean>; runEnds?: number }
 const live = new Map<number, Live>();
+
+/** The services whose pause can have an end. */
+const TIMED = new Set(['adguard', 'pihole']);
 
 /** How long the demo's speed test takes: long enough to see it run, not the half minute a real one does. */
 export const DEMO_RUN_MS = 6000;
@@ -97,6 +102,8 @@ export function trim(service: string, state: string, show: Record<string, boolea
         v = trimPhotos(file, state, values, on);
     } else if (service === 'homeassistant') {
         v = trimHouse(file, values, on);
+    } else if (service === 'pihole') {
+        v = trimDns(file, state, values, on);
     } else {
         v = structuredClone(file.states[state]);
         const rows = parseInt(valueOf(s, values, 'rows'), 10) || 5;
@@ -195,6 +202,21 @@ function trimPhotos(file: DemoFile, state: string, values: Record<string, string
     return v;
 }
 
+/** A Pi-hole's reading, which is another in each of its views and while it is paused. */
+function trimDns(file: DemoFile, state: string, values: Record<string, string> | undefined, on: (key: string) => boolean): View {
+    const v: View = structuredClone(file.states[`${state}/${valueOf(file.schema, values, 'view')}`] ?? file.states['on/summary']!);
+    const rows = parseInt(valueOf(file.schema, values, 'rows'), 10) || 5;
+    v.kpis = v.kpis?.filter(k => on(k.key));
+    if (!on('chart')) v.charts = undefined;
+    v.lists = v.lists?.filter(l => on(l.key)).map(l => ({ ...l, items: l.items.slice(0, rows) }));
+    // What is not a warning is one of its lists.
+    v.rows = v.rows?.filter(r => on(r.group === 'widget.service.pihole.messages' ? 'messages' : 'adlists'));
+    if (!v.rows?.length) delete v.rows;
+    if (!on('status')) v.status.text = '';
+    v.actions = v.actions?.filter(a => on(a === 'update' ? 'act_update' : 'act_pause'));
+    return v;
+}
+
 const HA = 'widget.service.homeassistant.';
 /** Which option lists each thing of the summary, by what its row says; what says none of these is the heating. */
 const HOUSE_OPTIONS: Record<string, string> = {
@@ -283,10 +305,10 @@ export function demoRead(itemId: number, c: Partial<ServiceContent>, now = Date.
     if (l.until && l.until <= now) { l.state = 'on'; l.until = undefined; }
     if (l.runEnds && l.runEnds <= now) { l.state = 'idle'; l.runEnds = undefined; }
     const v = shift(trim(service, l.state, c.show, c.values, c.url || ''), file.anchor, now);
+    if (l.state === 'paused' && TIMED.has(service)) {
+        if (l.until) v.status.until = l.until; else delete v.status.until;
+    }
     if (service === 'adguard') {
-        if (l.state === 'paused') {
-            if (l.until) v.status.until = l.until; else delete v.status.until;
-        }
         if (v.toggles) for (const id of Object.keys(v.toggles)) v.toggles[id] = !!l.toggles[id];
     }
     return { ok: true, view: v };
@@ -305,7 +327,7 @@ export async function demoAct(itemId: number, c: Partial<ServiceContent>, action
     } else if (action === 'pause') {
         l.state = 'paused';
         const ms = Number(value) || 0;
-        l.until = service === 'adguard' && ms > 0 ? Date.now() + ms : undefined;
+        l.until = TIMED.has(service) && ms > 0 ? Date.now() + ms : undefined;
     } else if (action === 'resume') {
         l.state = service === 'myspeed' ? 'idle' : 'on';
         l.until = undefined;

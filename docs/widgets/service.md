@@ -1,6 +1,6 @@
 # Service Widget
 
-The Service widget reads a self-hosted service through that service's own API and puts what matters on your board, with its buttons: pause AdGuard Home's protection, see what is open at home from Home Assistant, have your latest photos from Immich on the board, see who is watching what on Jellyfin, start a speed test on MySpeed, see which backups are late on Proxmox Backup Server. One widget, one service, drawn the same way whichever it is.
+The Service widget reads a self-hosted service through that service's own API and puts what matters on your board, with its buttons: pause AdGuard Home's protection, see what is open at home from Home Assistant, have your latest photos from Immich on the board, see who is watching what on Jellyfin, start a speed test on MySpeed, see what Pi-hole blocks and pause it, see which backups are late on Proxmox Backup Server. One widget, one service, drawn the same way whichever it is.
 
 ![Service widgets for AdGuard Home and MySpeed](../assets/w-service.png)
 
@@ -15,6 +15,7 @@ In the window that adds a widget each service has a card of its own, beside the 
 | [Immich](../services/immich.md) | The latest photos, this day in other years, random ones or your favorites; the albums, how many photos there are and who takes the space, and the server's jobs | Pause and resume the jobs; look for new photos |
 | [Jellyfin](../services/jellyfin.md) | What is playing and how it is sent, what was added lately with its covers, the libraries, and the server itself | Look for new content |
 | [MySpeed](../services/myspeed.md) | The last test, a chart of the period, minimum, average and maximum, tests and failures | Run a test now; pause and resume the automatic tests |
+| [Pi-hole](../services/pi-hole.md) | Queries, blocked share, activity chart, the domains and the devices that stand out; or the state of its lists, its warnings and the server | Pause the blocking for a while or until you turn it back on; update the lists |
 | [Proxmox Backup Server](../services/proxmox-backup-server.md) | Late and failed backups, each machine's last one, the space of every datastore, the server's tasks, and the server itself | Verify the backups |
 
 For anything else, the [API widget](api.md) reads any JSON endpoint, and **Missing a service? Ask for it**, at the foot of that window, is where to ask for one.

@@ -560,6 +560,13 @@ describe('a reading made of rows', () => {
         expect(bodyHtml(rows({ rows: [{ name: 'Song', tone: 'ok', values: [{ title: 'Progress', value: 12, of: 30, kind: 'minutes' }] }] }), schema, frame({ w: 6, h: 3 }), words)).toContain('0 / 1');
         expect(html).toContain('data-views="grid"');
     });
+    test('a text of the board may say the name of the row, which is not markup', () => {
+        const html = bodyHtml(rows({ rows: [{ label: 'too_many', name: '<b>cam</b>', tone: 'warn' }] }), schema, frame({ w: 6, h: 3 }), words);
+        expect(html).toContain('too_many{');
+        expect(html).toContain('cam');
+        expect(html).not.toContain('<b>cam</b>');
+    });
+
     test('no rows is a reading too, not the chart and lists of another view', () => {
         const html = bodyHtml(rows({ rows: [] }), schema, frame({ w: 6, h: 3 }), words);
         expect(html).toContain('12/14');

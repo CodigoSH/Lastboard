@@ -6,6 +6,7 @@ import immichCases from './demoServices/immich.cases.json';
 import jellyfinCases from './demoServices/jellyfin.cases.json';
 import myspeedCases from './demoServices/myspeed.cases.json';
 import pbsCases from './demoServices/pbs.cases.json';
+import piholeCases from './demoServices/pihole.cases.json';
 import type { View } from '../widgets/service/serviceTypes';
 
 interface Case { state: string; show?: Record<string, boolean>; values?: Record<string, string>; view: View }
@@ -31,6 +32,7 @@ const SERVICES: [string, string, Case[]][] = [
     ['jellyfin', 'http://192.168.1.7:8096', jellyfinCases as unknown as Case[]],
     ['myspeed', 'http://192.168.1.2:5216', myspeedCases as unknown as Case[]],
     ['pbs', 'https://192.168.1.5:8007', pbsCases as unknown as Case[]],
+    ['pihole', 'http://192.168.1.3', piholeCases as unknown as Case[]],
 ];
 
 describe('the demo trims a reading as the adapter does', () => {
@@ -89,7 +91,7 @@ describe('the demo trims a reading as the adapter does', () => {
     });
 
     test('the settings are the services the demo has', () => {
-        expect(demoSchemas().map(s => s.id).sort()).toEqual(['adguard', 'homeassistant', 'immich', 'jellyfin', 'myspeed', 'pbs']);
+        expect(demoSchemas().map(s => s.id).sort()).toEqual(['adguard', 'homeassistant', 'immich', 'jellyfin', 'myspeed', 'pbs', 'pihole']);
     });
 });
 
@@ -110,6 +112,17 @@ describe('the demo widgets act for the visit', () => {
         expect(forever.status.until).toBeUndefined();
         expect(demoRead(2, ag, Date.now() + 86_400_000).view!.status.tone).toBe('warn');
         expect((await demoAct(2, ag, 'resume', '', none)).view!.status.tone).toBe('ok');
+    });
+
+    test('a paused Pi-hole says until when in both of its views, and goes on', async () => {
+        const ph = { service: 'pihole', url: 'x' };
+        const lists = { ...ph, values: { view: 'server' } };
+        const v = (await demoAct(10, ph, 'pause', '60000', none)).view!;
+        expect(v.actions).toEqual(['resume']);
+        expect(v.status.until).toBeGreaterThan(Date.now());
+        expect(demoRead(10, lists).view!.actions).toEqual(['resume', 'update']);
+        expect(demoRead(10, lists, Date.now() + 61_000).view!.actions).toEqual(['pause', 'update']);
+        expect((await demoAct(10, lists, 'update', '', none)).ok).toBe(true);
     });
 
     test('paused photo work says so in every view that shows it, and goes on', async () => {

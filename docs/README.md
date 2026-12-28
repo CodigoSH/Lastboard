@@ -107,7 +107,7 @@ Built in, not bolted on. Give a bookmark a URL and a status position and Lastboa
 
 ## Docker
 
-- **Three ways to connect**: the local socket (native install or a mounted socket in Docker),
+- **Three ways to connect**: the local socket (native install or a mounted socket in Docker), [Pi-hole](services/pi-hole.md) (what is blocked and for whom, pause, update the lists),
   **remote TCP or TLS**, or the **[Lastboard Agent](https://git.codigosh.com/CodigoSH/lastboard-agent)** —
   a tiny token-authenticated bridge, so you never have to expose the Docker daemon on the network.
 - **Podman too**: a host says which engine it runs, and a Podman host is read through the
@@ -255,6 +255,7 @@ shows it beside the services it runs.
   - [Immich](services/immich.md)
   - [Jellyfin](services/jellyfin.md)
   - [MySpeed](services/myspeed.md)
+  - [Pi-hole](services/pi-hole.md)
   - [Proxmox Backup Server](services/proxmox-backup-server.md)
 - **Monitoring**
   - [Monitoring & Uptime](monitoring/overview.md)

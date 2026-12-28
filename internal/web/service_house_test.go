@@ -127,3 +127,56 @@ func TestAGuestIsNotShownThePhotos(t *testing.T) {
 		}
 	}
 }
+
+// What is visited from a house and by which device is not for the guests of a
+// board unless its owner says so; the figures are.
+func TestAGuestIsNotToldWhatIsVisited(t *testing.T) {
+	r := newSharedRig(t)
+	hole := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
+		if q.URL.Path != "/api/auth" && q.Header.Get("X-FTL-SID") != "a-session" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		io.WriteString(w, map[string]string{
+			"/api/auth":              `{"session":{"valid":true,"sid":"a-session"}}`,
+			"/api/dns/blocking":      `{"blocking":"enabled","timer":null}`,
+			"/api/stats/summary":     `{"queries":{"total":4321},"gravity":{"domains_being_blocked":98765}}`,
+			"/api/stats/top_domains": `{"domains":[{"domain":"private.example","count":3}],"total_queries":9}`,
+			"/api/stats/top_clients": `{"clients":[{"name":"anas-phone","ip":"192.168.1.44","count":3}],"total_queries":9}`,
+			"/api/lists":             `{"lists":[{"address":"https://lists.example/a.txt","comment":"For the kids","enabled":true,"type":"block","number":3,"status":1}]}`,
+			"/api/info/messages":     `{"messages":[{"type":"RATE_LIMIT","plain":"Rate-limiting anas-phone for at least 5 seconds","timestamp":1798400000}]}`,
+		}[q.URL.Path])
+		if q.URL.Path == "/api/history" || strings.HasPrefix(q.URL.Path, "/api/info/v") || q.URL.Path == "/api/info/system" {
+			io.WriteString(w, `{}`)
+		}
+	}))
+	defer hole.Close()
+	save := func(view string, show map[string]bool) {
+		t.Helper()
+		content, _ := json.Marshal(map[string]any{"widgetId": "service", "service": "pihole", "url": hole.URL, "show": show, "values": map[string]string{"view": view}})
+		r.exec(`UPDATE items SET content = ? WHERE id = ?`, string(content), itService)
+	}
+	save("summary", nil)
+	if err := api.NewWidgetSecrets(r.srv.DB).Apply(itService, map[string]string{"password": "dns-password"}, nil, hole.URL); err != nil {
+		t.Fatal(err)
+	}
+	r.share(r.anaID, true, map[int]bool{itService: true})
+	private := map[string][]string{"summary": {"private.example", "anas-phone"}, "server": {"For the kids", "anas-phone"}}
+	for view, names := range private {
+		save(view, nil)
+		owner := r.get(r.admin, fmt.Sprintf("/api/widget/%d/service", itService))
+		code, body := r.widget(r.ana, itService, `{}`)
+		if code != 200 || !strings.Contains(body, "98765") {
+			t.Fatalf("%s, a guest: %d %s", view, code, body)
+		}
+		without(t, body, append(names, hole.URL, "dns-password", "a-session", `"actions":["`)...)
+		save(view, map[string]bool{"guests": true})
+		_, body = r.widget(r.ana, itService, `{}`)
+		without(t, body, hole.URL, "dns-password", "a-session")
+		for _, name := range names {
+			if !strings.Contains(owner, name) || !strings.Contains(body, name) {
+				t.Errorf("%s: %q is for its owner, and for a guest who may: %s %s", view, name, owner, body)
+			}
+		}
+	}
+}

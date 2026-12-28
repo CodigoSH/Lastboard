@@ -369,7 +369,8 @@ const (
 
 // Row is one thing of a list of them: a machine, a task.
 type Row struct {
-	// Label is a translation key; Name is the thing's own name, as it comes.
+	// Label is a translation key, which may say the {name}; Name is the thing's
+	// own name, as it comes.
 	Label string `json:"label,omitempty"`
 	Name  string `json:"name,omitempty"`
 	// Group: what it belongs to, a translation key or its own name. Rows that

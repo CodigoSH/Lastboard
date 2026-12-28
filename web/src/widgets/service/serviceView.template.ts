@@ -523,7 +523,7 @@ function rowsHtml(view: View, schema: Schema, frame: Frame, words: Words): strin
             sel: '', face: pictureSrc(r.face), actions: [],
             group: r.group && words.t(r.group), groupNote: r.group_note && rowText(r.group_note, words, frame.now),
             bar: typeof r.progress === 'number' ? { pct: r.progress, title: inOne(Math.round(r.progress), 'percent', words, frame.now), along: true } : undefined,
-            name: r.label ? words.t(r.label) : r.name ?? '', before: r.before, after: r.after,
+            name: r.label ? words.t(r.label, { name: r.name ?? '' }) : r.name ?? '', before: r.before, after: r.after,
             tone: ROW_TONES[r.tone] ?? 'o', said: note ?? values[0]?.text ?? '', values, note,
         };
     };

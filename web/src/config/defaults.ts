@@ -197,7 +197,7 @@ widget(2, 1, 6, 6, 2, { widgetId: 'service', service: 'pbs', title: 'Backups', i
 widget(2, 7, 6, 6, 2, { widgetId: 'service', service: 'pbs', title: 'Backed up machines', icon: 'proxmox-backup-server', url: 'https://192.168.1.5:8007', values: { view: 'machines' }, show: {} });
 
 // ── Dashboard 3: Network ─────────────────────────────────────────────────────
-// The two services that have a widget of their own, read and controlled from the
+// Services that have a widget of their own, read and controlled from the
 // board (pausing, the switches and a test run work for as long as the visit
 // lasts, see demoServices), and the network around them.
 widget(3, 1, 1, 6, 2, {
@@ -238,6 +238,11 @@ widget(3, 10, 3, 3, 2, {
     text: '<div><b>Addresses</b></div><div>• Router — 192.168.1.1</div><div>• DNS — 192.168.1.2</div><div>• NAS — 192.168.1.30</div><div>• Printer — 192.168.1.40</div>',
     ...styled('plain', { view: 'lined' }),
 });
+
+// A second DNS server: what it blocks, and how its lists and the server itself are.
+const pihole = { widgetId: 'service', service: 'pihole', icon: 'pi-hole', url: 'http://192.168.1.3', show: {} };
+widget(3, 1, 5, 6, 3, { ...pihole, title: 'Pi-hole', values: {} });
+widget(3, 7, 5, 6, 3, { ...pihole, title: 'Lists and server', values: { view: 'server' } });
 
 // ── Dashboard 4: Media ───────────────────────────────────────────────────────
 const streaming = section(4, 1, 1, 4, 2, 'Streaming');

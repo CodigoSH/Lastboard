@@ -18,6 +18,7 @@ export const SERVICE_LOGOS: Record<string, { light?: true }> = {
     immich: {},
     jellyfin: {},
     myspeed: {},
+    'pi-hole': {},
     'proxmox-backup-server': { light: true },
 };
 

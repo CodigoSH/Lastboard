@@ -1,0 +1,1282 @@
+{
+ "anchor": 1798483140209,
+ "schema": {
+  "id": "pihole",
+  "name": "Pi-hole",
+  "icon": "pi-hole",
+  "category": "net",
+  "about": "widget.service.pihole.about",
+  "url_hint": "http://192.168.1.2",
+  "fields": [
+   {
+    "key": "password",
+    "kind": "secret",
+    "label": "widget.service.pihole.password",
+    "hint": "widget.service.pihole.password_hint",
+    "optional": true
+   },
+   {
+    "key": "view",
+    "kind": "select",
+    "label": "widget.service.pbs.view",
+    "default": "summary",
+    "choices": [
+     {
+      "value": "summary",
+      "label": "widget.service.pbs.view_summary"
+     },
+     {
+      "value": "server",
+      "label": "widget.service.pihole.view_server"
+     }
+    ],
+    "group": "widget.service.pbs.view"
+   },
+   {
+    "key": "rows",
+    "kind": "select",
+    "label": "widget.service.rows",
+    "default": "5",
+    "choices": [
+     {
+      "value": "5",
+      "label": "5"
+     },
+     {
+      "value": "10",
+      "label": "10"
+     }
+    ],
+    "group": "widget.service.group_lists",
+    "views": [
+     "summary"
+    ]
+   }
+  ],
+  "options": [
+   {
+    "key": "queries",
+    "label": "widget.service.adguard.queries",
+    "group": "widget.service.group_figures",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "blocked",
+    "label": "widget.service.adguard.blocked",
+    "group": "widget.service.group_figures",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "share",
+    "label": "widget.service.adguard.share",
+    "group": "widget.service.group_figures",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "domains",
+    "label": "widget.service.pihole.domains_option",
+    "group": "widget.service.group_figures",
+    "default": true,
+    "views": [
+     "summary",
+     "server"
+    ]
+   },
+   {
+    "key": "clients",
+    "label": "widget.service.pihole.clients_option",
+    "group": "widget.service.group_figures",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "cached",
+    "label": "widget.service.pihole.cached_option",
+    "group": "widget.service.group_figures",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "updated",
+    "label": "widget.service.pihole.updated_option",
+    "group": "widget.service.group_figures",
+    "default": true,
+    "views": [
+     "server"
+    ]
+   },
+   {
+    "key": "cpu",
+    "label": "server_info.cpu",
+    "group": "widget.service.group_figures",
+    "default": true,
+    "views": [
+     "server"
+    ]
+   },
+   {
+    "key": "memory",
+    "label": "server_info.memory",
+    "group": "widget.service.group_figures",
+    "default": true,
+    "views": [
+     "server"
+    ]
+   },
+   {
+    "key": "temp",
+    "label": "server_info.temperature",
+    "group": "widget.service.group_figures",
+    "default": false,
+    "views": [
+     "server"
+    ]
+   },
+   {
+    "key": "chart",
+    "label": "widget.service.adguard.chart_option",
+    "group": "widget.service.group_chart",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "top_blocked",
+    "label": "widget.service.adguard.top_blocked",
+    "group": "widget.service.group_lists",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "top_clients",
+    "label": "widget.service.adguard.top_clients",
+    "group": "widget.service.group_lists",
+    "default": true,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "blocked_clients",
+    "label": "widget.service.pihole.blocked_clients",
+    "group": "widget.service.group_lists",
+    "default": false,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "top_queried",
+    "label": "widget.service.adguard.top_queried",
+    "group": "widget.service.group_lists",
+    "default": false,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "upstreams",
+    "label": "widget.service.adguard.upstreams_option",
+    "group": "widget.service.group_lists",
+    "default": false,
+    "views": [
+     "summary"
+    ]
+   },
+   {
+    "key": "messages",
+    "label": "widget.service.pihole.messages_option",
+    "group": "widget.service.pbs.group_rows",
+    "default": true,
+    "views": [
+     "server"
+    ]
+   },
+   {
+    "key": "adlists",
+    "label": "widget.service.pihole.adlists",
+    "group": "widget.service.pbs.group_rows",
+    "default": true,
+    "views": [
+     "server"
+    ]
+   },
+   {
+    "key": "guests",
+    "label": "widget.service.pihole.guests",
+    "group": "widget.service.jellyfin.group_privacy",
+    "default": false
+   },
+   {
+    "key": "status",
+    "label": "widget.service.adguard.status_option",
+    "group": "widget.service.group_foot",
+    "default": true
+   },
+   {
+    "key": "version",
+    "label": "widget.service.version",
+    "group": "widget.service.group_foot",
+    "default": true
+   },
+   {
+    "key": "link",
+    "label": "widget.service.link",
+    "group": "widget.service.group_foot",
+    "default": true
+   },
+   {
+    "key": "act_pause",
+    "label": "widget.service.adguard.pause_option",
+    "group": "widget.service.group_actions",
+    "default": true
+   },
+   {
+    "key": "act_update",
+    "label": "widget.service.pihole.update_option",
+    "group": "widget.service.group_actions",
+    "default": true,
+    "views": [
+     "server"
+    ]
+   }
+  ],
+  "actions": [
+   {
+    "id": "pause",
+    "label": "widget.service.adguard.pause",
+    "icon": "pause",
+    "choices": [
+     {
+      "value": "30000",
+      "label": "widget.service.adguard.for_30s"
+     },
+     {
+      "value": "60000",
+      "label": "widget.service.adguard.for_1m"
+     },
+     {
+      "value": "600000",
+      "label": "widget.service.adguard.for_10m"
+     },
+     {
+      "value": "3600000",
+      "label": "widget.service.adguard.for_1h"
+     },
+     {
+      "value": "28800000",
+      "label": "widget.service.adguard.for_8h"
+     },
+     {
+      "value": "86400000",
+      "label": "widget.service.adguard.for_24h"
+     },
+     {
+      "value": "0",
+      "label": "widget.service.adguard.for_ever",
+      "wide": true
+     }
+    ],
+    "menu": "widget.service.adguard.pause_menu",
+    "duration": true,
+    "option": "act_pause",
+    "confirm": {
+     "title": "widget.service.adguard.pause_title",
+     "text": "widget.service.adguard.pause_text",
+     "forever": "widget.service.adguard.pause_forever",
+     "button": "widget.service.adguard.pause_button"
+    },
+    "busy": "widget.service.adguard.pausing",
+    "done": "widget.service.adguard.paused_done"
+   },
+   {
+    "id": "resume",
+    "label": "widget.service.adguard.resume",
+    "icon": "play",
+    "accent": true,
+    "option": "act_pause",
+    "busy": "widget.service.adguard.resuming",
+    "done": "widget.service.adguard.resumed_done"
+   },
+   {
+    "id": "update",
+    "label": "widget.service.pihole.update",
+    "icon": "play",
+    "option": "act_update",
+    "busy": "widget.service.pihole.updating"
+   }
+  ],
+  "refresh": [
+   30,
+   60,
+   300
+  ],
+  "refresh_default": 60
+ },
+ "states": {
+  "on/server": {
+   "kpis": [
+    {
+     "key": "domains",
+     "label": "widget.service.pihole.domains",
+     "value": 312480
+    },
+    {
+     "key": "updated",
+     "label": "widget.service.pihole.updated",
+     "value": 1798371540000,
+     "kind": "since"
+    },
+    {
+     "key": "cpu",
+     "label": "server_info.cpu",
+     "value": 7.2,
+     "unit": "%"
+    },
+    {
+     "key": "memory",
+     "label": "server_info.memory",
+     "value": 41.3,
+     "unit": "%"
+    },
+    {
+     "key": "temp",
+     "label": "server_info.temperature",
+     "value": 48.5,
+     "unit": "°C"
+    }
+   ],
+   "rows": [
+    {
+     "label": "widget.service.pihole.new_version",
+     "name": "Pi-hole Core",
+     "group": "widget.service.pihole.messages",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.version",
+       "text": "v6.8"
+      }
+     ]
+    },
+    {
+     "label": "widget.service.pihole.m_rate",
+     "name": "door-camera",
+     "group": "widget.service.pihole.messages",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1798303140000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "TV trackers",
+     "group": "widget.service.pihole.adlists",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.pihole.failed"
+      }
+     ]
+    },
+    {
+     "name": "StevenBlack",
+     "group": "widget.service.pihole.adlists",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.pihole.domains",
+       "value": 171204
+      }
+     ]
+    },
+    {
+     "name": "Ads",
+     "group": "widget.service.pihole.adlists",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.pihole.domains",
+       "value": 96310
+      }
+     ]
+    },
+    {
+     "name": "Phishing",
+     "group": "widget.service.pihole.adlists",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.pihole.domains",
+       "value": 44966
+      }
+     ]
+    },
+    {
+     "name": "Games",
+     "group": "widget.service.pihole.adlists",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.pihole.off"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on"
+   },
+   "note": "v6.7",
+   "actions": [
+    "pause",
+    "update"
+   ],
+   "link": "http://192.168.1.3"
+  },
+  "on/summary": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 48030
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 11310,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 23.54778263585259,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2354778263585259,
+     "full": true
+    },
+    {
+     "key": "domains",
+     "label": "widget.service.pihole.domains_short",
+     "value": 312480
+    },
+    {
+     "key": "clients",
+     "label": "widget.service.pihole.clients",
+     "value": 17,
+     "full": true
+    },
+    {
+     "key": "cached",
+     "label": "widget.service.pihole.cached",
+     "value": 38.00000000000001,
+     "unit": "%",
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1798398000000,
+      1798401600000,
+      1798405200000,
+      1798408800000,
+      1798412400000,
+      1798416000000,
+      1798419600000,
+      1798423200000,
+      1798426800000,
+      1798430400000,
+      1798434000000,
+      1798437600000,
+      1798441200000,
+      1798444800000,
+      1798448400000,
+      1798452000000,
+      1798455600000,
+      1798459200000,
+      1798462800000,
+      1798466400000,
+      1798470000000,
+      1798473600000,
+      1798477200000,
+      1798480800000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "of": "queries",
+       "points": [
+        610,
+        420,
+        330,
+        290,
+        310,
+        480,
+        1120,
+        2230,
+        2610,
+        2380,
+        2290,
+        2350,
+        2540,
+        2790,
+        2480,
+        2300,
+        2360,
+        2720,
+        3080,
+        3390,
+        3610,
+        3440,
+        2510,
+        1390
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "of": "blocked",
+       "points": [
+        115,
+        115,
+        82,
+        65,
+        62,
+        137,
+        293,
+        530,
+        558,
+        452,
+        627,
+        587,
+        574,
+        563,
+        709,
+        602,
+        561,
+        582,
+        585,
+        928,
+        902,
+        777,
+        507,
+        397
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "telemetry.tv.example",
+       "value": 2140
+      },
+      {
+       "label": "ads.example.net",
+       "value": 1385
+      },
+      {
+       "label": "pixel.example.com",
+       "value": 960
+      },
+      {
+       "label": "metrics.app.example",
+       "value": 712
+      },
+      {
+       "label": "log.camera.example",
+       "value": 455
+      },
+      {
+       "label": "stats.example.org",
+       "value": 390
+      },
+      {
+       "label": "banner.example.net",
+       "value": 318
+      },
+      {
+       "label": "tracker.example.com",
+       "value": 274
+      },
+      {
+       "label": "beacon.example.org",
+       "value": 231
+      },
+      {
+       "label": "events.app.example",
+       "value": 188
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "living-room-tv",
+       "value": 9820
+      },
+      {
+       "label": "laptop",
+       "value": 8115
+      },
+      {
+       "label": "phone",
+       "value": 7340
+      },
+      {
+       "label": "tablet",
+       "value": 6205
+      },
+      {
+       "label": "door-camera",
+       "value": 4470
+      },
+      {
+       "label": "console",
+       "value": 3890
+      },
+      {
+       "label": "printer",
+       "value": 2105
+      },
+      {
+       "label": "thermostat",
+       "value": 1720
+      },
+      {
+       "label": "speaker",
+       "value": 1430
+      },
+      {
+       "label": "desktop",
+       "value": 1180
+      }
+     ]
+    },
+    {
+     "key": "blocked_clients",
+     "title": "widget.service.pihole.blocked_clients",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "living-room-tv",
+       "value": 3920
+      },
+      {
+       "label": "phone",
+       "value": 2010
+      },
+      {
+       "label": "door-camera",
+       "value": 1480
+      },
+      {
+       "label": "tablet",
+       "value": 1190
+      },
+      {
+       "label": "laptop",
+       "value": 905
+      },
+      {
+       "label": "console",
+       "value": 610
+      },
+      {
+       "label": "speaker",
+       "value": 402
+      },
+      {
+       "label": "printer",
+       "value": 188
+      },
+      {
+       "label": "desktop",
+       "value": 141
+      },
+      {
+       "label": "thermostat",
+       "value": 96
+      }
+     ]
+    },
+    {
+     "key": "top_queried",
+     "title": "widget.service.adguard.top_queried",
+     "items": [
+      {
+       "label": "time.example.org",
+       "value": 1910
+      },
+      {
+       "label": "api.example.com",
+       "value": 1732
+      },
+      {
+       "label": "video.example.net",
+       "value": 1508
+      },
+      {
+       "label": "mail.example.org",
+       "value": 1266
+      },
+      {
+       "label": "photos.example.com",
+       "value": 1041
+      },
+      {
+       "label": "weather.example.net",
+       "value": 873
+      },
+      {
+       "label": "music.example.com",
+       "value": 802
+      },
+      {
+       "label": "news.example.org",
+       "value": 655
+      },
+      {
+       "label": "maps.example.com",
+       "value": 540
+      },
+      {
+       "label": "updates.example.net",
+       "value": 498
+      }
+     ]
+    },
+    {
+     "key": "upstreams",
+     "title": "widget.service.adguard.upstreams",
+     "items": [
+      {
+       "label": "dns.quad9.net",
+       "value": 14210
+      },
+      {
+       "label": "one.one.one.one",
+       "value": 5130
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "ok",
+    "text": "widget.service.adguard.on"
+   },
+   "note": "v6.7",
+   "actions": [
+    "pause"
+   ],
+   "link": "http://192.168.1.3"
+  },
+  "paused/server": {
+   "kpis": [
+    {
+     "key": "domains",
+     "label": "widget.service.pihole.domains",
+     "value": 312480
+    },
+    {
+     "key": "updated",
+     "label": "widget.service.pihole.updated",
+     "value": 1798371540000,
+     "kind": "since"
+    },
+    {
+     "key": "cpu",
+     "label": "server_info.cpu",
+     "value": 7.2,
+     "unit": "%"
+    },
+    {
+     "key": "memory",
+     "label": "server_info.memory",
+     "value": 41.3,
+     "unit": "%"
+    },
+    {
+     "key": "temp",
+     "label": "server_info.temperature",
+     "value": 48.5,
+     "unit": "°C"
+    }
+   ],
+   "rows": [
+    {
+     "label": "widget.service.pihole.new_version",
+     "name": "Pi-hole Core",
+     "group": "widget.service.pihole.messages",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.version",
+       "text": "v6.8"
+      }
+     ]
+    },
+    {
+     "label": "widget.service.pihole.m_rate",
+     "name": "door-camera",
+     "group": "widget.service.pihole.messages",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.pbs.when",
+       "value": 1798303140000,
+       "kind": "since"
+      }
+     ]
+    },
+    {
+     "name": "TV trackers",
+     "group": "widget.service.pihole.adlists",
+     "tone": "warn",
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.pihole.failed"
+      }
+     ]
+    },
+    {
+     "name": "StevenBlack",
+     "group": "widget.service.pihole.adlists",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.pihole.domains",
+       "value": 171204
+      }
+     ]
+    },
+    {
+     "name": "Ads",
+     "group": "widget.service.pihole.adlists",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.pihole.domains",
+       "value": 96310
+      }
+     ]
+    },
+    {
+     "name": "Phishing",
+     "group": "widget.service.pihole.adlists",
+     "tone": "ok",
+     "values": [
+      {
+       "title": "widget.service.pihole.domains",
+       "value": 44966
+      }
+     ]
+    },
+    {
+     "name": "Games",
+     "group": "widget.service.pihole.adlists",
+     "tone": "off",
+     "values": [
+      {
+       "title": "widget.service.pbs.status_option",
+       "text": "widget.service.pihole.off"
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "widget.service.adguard.paused"
+   },
+   "note": "v6.7",
+   "actions": [
+    "resume",
+    "update"
+   ],
+   "link": "http://192.168.1.3"
+  },
+  "paused/summary": {
+   "kpis": [
+    {
+     "key": "queries",
+     "label": "widget.service.adguard.queries",
+     "value": 48030
+    },
+    {
+     "key": "blocked",
+     "label": "widget.service.adguard.blocked",
+     "value": 11310,
+     "tone": "accent"
+    },
+    {
+     "key": "share",
+     "label": "widget.service.adguard.share",
+     "value": 23.54778263585259,
+     "unit": "%",
+     "decimals": 1,
+     "share": 0.2354778263585259,
+     "full": true
+    },
+    {
+     "key": "domains",
+     "label": "widget.service.pihole.domains_short",
+     "value": 312480
+    },
+    {
+     "key": "clients",
+     "label": "widget.service.pihole.clients",
+     "value": 17,
+     "full": true
+    },
+    {
+     "key": "cached",
+     "label": "widget.service.pihole.cached",
+     "value": 38.00000000000001,
+     "unit": "%",
+     "full": true
+    }
+   ],
+   "charts": [
+    {
+     "key": "activity",
+     "kind": "bars",
+     "title": "widget.service.adguard.last_24h",
+     "times": [
+      1798398000000,
+      1798401600000,
+      1798405200000,
+      1798408800000,
+      1798412400000,
+      1798416000000,
+      1798419600000,
+      1798423200000,
+      1798426800000,
+      1798430400000,
+      1798434000000,
+      1798437600000,
+      1798441200000,
+      1798444800000,
+      1798448400000,
+      1798452000000,
+      1798455600000,
+      1798459200000,
+      1798462800000,
+      1798466400000,
+      1798470000000,
+      1798473600000,
+      1798477200000,
+      1798480800000
+     ],
+     "series": [
+      {
+       "label": "widget.service.adguard.queries",
+       "of": "queries",
+       "points": [
+        610,
+        420,
+        330,
+        290,
+        310,
+        480,
+        1120,
+        2230,
+        2610,
+        2380,
+        2290,
+        2350,
+        2540,
+        2790,
+        2480,
+        2300,
+        2360,
+        2720,
+        3080,
+        3390,
+        3610,
+        3440,
+        2510,
+        1390
+       ]
+      },
+      {
+       "label": "widget.service.adguard.blocked_short",
+       "tone": "accent",
+       "of": "blocked",
+       "points": [
+        115,
+        115,
+        82,
+        65,
+        62,
+        137,
+        293,
+        530,
+        558,
+        452,
+        627,
+        587,
+        574,
+        563,
+        709,
+        602,
+        561,
+        582,
+        585,
+        928,
+        902,
+        777,
+        507,
+        397
+       ]
+      }
+     ]
+    }
+   ],
+   "lists": [
+    {
+     "key": "top_blocked",
+     "title": "widget.service.adguard.top_blocked",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "telemetry.tv.example",
+       "value": 2140
+      },
+      {
+       "label": "ads.example.net",
+       "value": 1385
+      },
+      {
+       "label": "pixel.example.com",
+       "value": 960
+      },
+      {
+       "label": "metrics.app.example",
+       "value": 712
+      },
+      {
+       "label": "log.camera.example",
+       "value": 455
+      },
+      {
+       "label": "stats.example.org",
+       "value": 390
+      },
+      {
+       "label": "banner.example.net",
+       "value": 318
+      },
+      {
+       "label": "tracker.example.com",
+       "value": 274
+      },
+      {
+       "label": "beacon.example.org",
+       "value": 231
+      },
+      {
+       "label": "events.app.example",
+       "value": 188
+      }
+     ]
+    },
+    {
+     "key": "top_clients",
+     "title": "widget.service.adguard.top_clients",
+     "items": [
+      {
+       "label": "living-room-tv",
+       "value": 9820
+      },
+      {
+       "label": "laptop",
+       "value": 8115
+      },
+      {
+       "label": "phone",
+       "value": 7340
+      },
+      {
+       "label": "tablet",
+       "value": 6205
+      },
+      {
+       "label": "door-camera",
+       "value": 4470
+      },
+      {
+       "label": "console",
+       "value": 3890
+      },
+      {
+       "label": "printer",
+       "value": 2105
+      },
+      {
+       "label": "thermostat",
+       "value": 1720
+      },
+      {
+       "label": "speaker",
+       "value": 1430
+      },
+      {
+       "label": "desktop",
+       "value": 1180
+      }
+     ]
+    },
+    {
+     "key": "blocked_clients",
+     "title": "widget.service.pihole.blocked_clients",
+     "tone": "bad",
+     "items": [
+      {
+       "label": "living-room-tv",
+       "value": 3920
+      },
+      {
+       "label": "phone",
+       "value": 2010
+      },
+      {
+       "label": "door-camera",
+       "value": 1480
+      },
+      {
+       "label": "tablet",
+       "value": 1190
+      },
+      {
+       "label": "laptop",
+       "value": 905
+      },
+      {
+       "label": "console",
+       "value": 610
+      },
+      {
+       "label": "speaker",
+       "value": 402
+      },
+      {
+       "label": "printer",
+       "value": 188
+      },
+      {
+       "label": "desktop",
+       "value": 141
+      },
+      {
+       "label": "thermostat",
+       "value": 96
+      }
+     ]
+    },
+    {
+     "key": "top_queried",
+     "title": "widget.service.adguard.top_queried",
+     "items": [
+      {
+       "label": "time.example.org",
+       "value": 1910
+      },
+      {
+       "label": "api.example.com",
+       "value": 1732
+      },
+      {
+       "label": "video.example.net",
+       "value": 1508
+      },
+      {
+       "label": "mail.example.org",
+       "value": 1266
+      },
+      {
+       "label": "photos.example.com",
+       "value": 1041
+      },
+      {
+       "label": "weather.example.net",
+       "value": 873
+      },
+      {
+       "label": "music.example.com",
+       "value": 802
+      },
+      {
+       "label": "news.example.org",
+       "value": 655
+      },
+      {
+       "label": "maps.example.com",
+       "value": 540
+      },
+      {
+       "label": "updates.example.net",
+       "value": 498
+      }
+     ]
+    },
+    {
+     "key": "upstreams",
+     "title": "widget.service.adguard.upstreams",
+     "items": [
+      {
+       "label": "dns.quad9.net",
+       "value": 14210
+      },
+      {
+       "label": "one.one.one.one",
+       "value": 5130
+      }
+     ]
+    }
+   ],
+   "status": {
+    "tone": "warn",
+    "text": "widget.service.adguard.paused"
+   },
+   "note": "v6.7",
+   "actions": [
+    "resume"
+   ],
+   "link": "http://192.168.1.3"
+  }
+ }
+}

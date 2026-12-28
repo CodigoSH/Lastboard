@@ -135,7 +135,7 @@ A missing value renders as `—`.
 
 Change the address to your service's, put your credential in **API Key**, and copy the rest.
 
-> **Some services have a widget of their own.** AdGuard Home, Home Assistant, Jellyfin, MySpeed and Proxmox Backup Server are added as a [Service widget](service.md), which reads more of them and can control them from the board. Proxmox VE has the [Proxmox widget](proxmox.md) and [its page](../proxmox/overview.md).
+> **Some services have a widget of their own.** AdGuard Home, Home Assistant, Immich, Jellyfin, MySpeed, Pi-hole and Proxmox Backup Server are added as a [Service widget](service.md), which reads more of them and can control them from the board. Proxmox VE has the [Proxmox widget](proxmox.md) and [its page](../proxmox/overview.md).
 
 ### Bazarr
 
