@@ -8,5 +8,8 @@
 - On a shared dashboard, guests are not told who is home, the locks or the alarm unless you turn it on.
 - **A new window to add widgets.** Every service has its own card beside the widgets, in groups and with a search: look for Jellyfin, not for *Service*.
 
+### Changed
+- The logos of the services ship with Lastboard, so your browser no longer asks another site for them. Widgets already on your board use them too.
+
 ### Fixed
 - In languages written from right to left, the time left on a widget's row was shown in the wrong order.
