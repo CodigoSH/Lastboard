@@ -300,6 +300,14 @@ describe('pointing at a chart', () => {
         expect(BLOCKS_CSS).toMatch(/\.chart \.head \.lg \{[^}]*overflow: hidden; text-overflow: ellipsis/);
     });
 
+    // An English name in a right-to-left page lost its beginning.
+    test('what is cut with an ellipsis runs the way its own words do, on the page\'s side', () => {
+        const rule = BLOCKS_CSS.match(/([^{}\/]*)\{ unicode-bidi: plaintext; text-align: -webkit-match-parent; text-align: match-parent; \}/);
+        for (const what of ['.kpi i', '.row .n', '.cell span', '.foot .st', '.rows.grouped h4 span']) {
+            expect(rule?.[1]).toContain(what);
+        }
+    });
+
     test('a chart takes the keyboard, and is named by its title', () => {
         const html = chartHtml({ ...lines, title: 'Speed <now>' } as any, words, false);
         expect(html).toContain('class="plot" data-chart="speed"');

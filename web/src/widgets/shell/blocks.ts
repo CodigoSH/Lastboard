@@ -29,6 +29,9 @@ export const BLOCKS_CSS = `
 /* In a narrow tile equal shares cut the long figures: each takes the width of its value, and its label is cut first. */
 :is(.kpis, .mini) { container-type: inline-size; }
 @container (max-width: 400px) { .kpis:not(:has(.ringed)) .kpi, .mini:not(:has(.ringed)) .kpi { flex: 1 1 auto; } .kpi:not(.ringed) i { contain: inline-size; } }
+/* What is cut with an ellipsis runs the way its own words do, or an English name in a right-to-left page loses its beginning.
+   It stays on the side the page starts from. */
+.kpi i, .row .n, .cell span, .foot .st, .rows.grouped h4 span { unicode-bidi: plaintext; text-align: -webkit-match-parent; text-align: match-parent; }
 .kpi i { display: block; font: 400 calc(9.5px * var(--fs, 1))/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; font-style: normal; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kpi b { display: block; font-family: var(--fig-font, inherit); font-size: calc(19px * var(--fs, 1)); font-weight: var(--fig-weight, 650); letter-spacing: var(--fig-spacing, -.02em); margin-top: calc(5px * var(--air, 1)); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kpi b small { font-size: calc(11px * var(--fs, 1)); font-weight: 500; color: var(--text-dim); margin-inline-start: 2px; }
