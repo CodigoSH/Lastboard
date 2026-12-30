@@ -1111,6 +1111,8 @@
   "notify.enabled": "Ein",
   "notify.kind_alerts": "Ausfälle und Wiederherstellungen",
   "notify.kind_alerts_desc": "Meldet, wenn ein überwachter Dienst ausfällt und wenn er wieder läuft.",
+  "notify.kind_certs": "Bald ablaufende Zertifikate",
+  "notify.kind_certs_desc": "Meldet einmal, wenn das Zertifikat eines überwachten Dienstes bald abläuft oder abgelaufen ist.",
   "notify.kind_updates": "Neue Lastboard-Versionen",
   "notify.kind_updates_desc": "Meldet einmal pro neuer Version. Nur der Administrator kann aktualisieren, daher bieten nur seine Kanäle das an.",
   "notify.off": "Aus",

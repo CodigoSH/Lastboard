@@ -105,7 +105,7 @@ The head says how many of your services respond and names the ones that are down
 
 ## Notifications
 
-The channels your alerts are sent through — ntfy, Gotify, a webhook or push notifications — as a list, each with its own switch and what it carries (a service going down and recovering and, for the administrator, the notice of a new version). Pressing a channel opens its page; the one of push notifications turns push on for the device in your hands and lists the devices that receive them. The same section holds the number of failed checks before an alert, the warning of a certificate about to expire and the wording of the messages. Every account has its own channels. See **[Notifications](../monitoring/overview.md#notifications)** for each one.
+The channels your alerts are sent through — ntfy, Gotify, a webhook or push notifications — as a list, each with its own switch and what it carries (a service going down and recovering, certificates about to expire and, for the administrator, the notice of a new version). Pressing a channel opens its page; the one of push notifications turns push on for the device in your hands and lists the devices that receive them. The same section holds the number of failed checks before an alert, how many days before its end a certificate is warned of and the wording of the messages. Every account has its own channels. See **[Notifications](../monitoring/overview.md#notifications)** for each one.
 
 ## Proxmox
 

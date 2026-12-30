@@ -29,6 +29,8 @@ export interface NotifyChannel {
     alerts: boolean;
     /** The notice of a new version goes to this channel. Off until the administrator asks for it. */
     updates: boolean;
+    /** Certificates about to expire go to this channel. */
+    certs: boolean;
     has_token: boolean;
     last: ChannelResult | null;
     /** What came of the last test, apart from the last alert. */
@@ -55,7 +57,7 @@ export const takesAddress = (type: ChannelType): boolean => type !== 'push';
 export const hasPush = (list: Pick<NotifyChannel, 'type'>[]): boolean => list.some(c => c.type === 'push');
 
 /** Alerts are on when any channel is on and carries them. */
-export const alertsOn = (list: Pick<NotifyChannel, 'enabled' | 'alerts'>[]): boolean => list.some(c => c.enabled && c.alerts);
+export const alertsOn = (list: Pick<NotifyChannel, 'enabled' | 'alerts' | 'certs'>[]): boolean => list.some(c => c.enabled && (c.alerts || c.certs));
 
 /** Whether a channel of this kind can be added: there is room, and push is one only. */
 export function canAdd(list: Pick<NotifyChannel, 'type'>[], max: number, type: ChannelType): boolean {
@@ -108,6 +110,7 @@ export function channelsPayload(list: ChannelEdit[]): { channels: Record<string,
                 // Always sent: a request that left them out would reset them to what a new channel has.
                 alerts: c.alerts,
                 updates: c.updates,
+                certs: c.certs,
             };
             return { ...body, ...tokenFields(c) };
         }),

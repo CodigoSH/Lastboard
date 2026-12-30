@@ -1111,6 +1111,8 @@
   "notify.enabled": "켜짐",
   "notify.kind_alerts": "장애 및 복구",
   "notify.kind_alerts_desc": "모니터링 중인 서비스가 중단될 때와 다시 복구될 때 알려 줍니다.",
+  "notify.kind_certs": "만료가 임박한 인증서",
+  "notify.kind_certs_desc": "모니터링 중인 서비스의 인증서가 곧 만료되거나 만료되면 한 번 알려 줍니다.",
   "notify.kind_updates": "Lastboard 새 버전",
   "notify.kind_updates_desc": "새 버전마다 한 번만 알려 줍니다. 업데이트는 관리자만 할 수 있으므로 관리자의 채널에서만 사용할 수 있습니다.",
   "notify.off": "꺼짐",

@@ -1111,6 +1111,8 @@
   "notify.enabled": "On",
   "notify.kind_alerts": "Outages and recoveries",
   "notify.kind_alerts_desc": "Tells you when a monitored service goes down and when it is back.",
+  "notify.kind_certs": "Certificates about to expire",
+  "notify.kind_certs_desc": "Tells you once when the certificate of a monitored service is about to expire or has expired.",
   "notify.kind_updates": "New versions of Lastboard",
   "notify.kind_updates_desc": "Tells you once for each new version. Only the administrator can update, so only the administrator's channels offer it.",
   "notify.off": "Off",

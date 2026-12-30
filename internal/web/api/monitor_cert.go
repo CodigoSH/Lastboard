@@ -230,7 +230,7 @@ func (m *MonitorScheduler) evalCert(ctx context.Context, it MonitoredItem, seen 
 		failed("saving", err)
 		return
 	}
-	targets := cfg.targets()
+	targets := cfg.certTargets()
 	now := time.Now()
 	window := cfg.certWindow()
 	if !expires.IsZero() && seen.nearEnd(now, window) {
@@ -243,7 +243,7 @@ func (m *MonitorScheduler) evalCert(ctx context.Context, it MonitoredItem, seen 
 			healthClient.CloseIdleConnections()
 		}
 	}
-	if expires.IsZero() || len(targets) == 0 || cfg.CertWarnOff {
+	if expires.IsZero() || len(targets) == 0 {
 		return
 	}
 	stage := certStage(expires, now, window)

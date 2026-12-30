@@ -13,12 +13,14 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"git.codigosh.com/CodigoSH/Lastboard/internal/core/alerttext"
+	"git.codigosh.com/CodigoSH/Lastboard/internal/web/middleware"
 )
 
 func TestACheckReadsWhenTheCertificateExpires(t *testing.T) {
@@ -532,18 +534,87 @@ func TestACertificateIsNotWarnedOfWhenTheAccountSwitchedTheWarningOff(t *testing
 	r.want(h, "certificate_expiring", "switched on again, it is told")
 }
 
-// Nobody is warned of certificates until they ask to be, an account that already existed included.
-func TestTheCertificateWarningIsOffUntilTheAccountTurnsItOn(t *testing.T) {
+// Each channel says whether it carries certificate warnings. One that has not said answers as the account's
+// one switch of earlier versions did, so nobody's warnings change by updating: off for whoever never turned
+// them on, on for the channels of whoever did.
+func TestWhichChannelsAreWarnedOfCertificates(t *testing.T) {
 	r := newAlertRig(t)
 	uid := r.item.UserID
-	if cfg := r.m.notifyCfg(uid); !cfg.CertWarnOff {
-		t.Fatal("an account that never chose is warned of certificates")
+	store := NewUserSettings(r.db)
+	yes, no := true, false
+	saved := func(list ...notifyChannel) (alerts, certs []string) {
+		t.Helper()
+		if err := saveChannels(store, uid, list); err != nil {
+			t.Fatal(err)
+		}
+		cfg := r.m.notifyCfg(uid)
+		for _, c := range cfg.alertTargets() {
+			alerts = append(alerts, c.Channel)
+		}
+		for _, c := range cfg.certTargets() {
+			certs = append(certs, c.Channel)
+		}
+		return alerts, certs
 	}
-	if err := NewUserSettings(r.db).Set(uid, keyMonCertOn, "1"); err != nil {
+	hook := func(id string, o notifyChannel) notifyChannel {
+		o.ID, o.Type, o.URL, o.Enabled = id, "webhook", "http://hooks.test/"+id, true
+		return o
+	}
+	before := []notifyChannel{hook("plain", notifyChannel{}), hook("updates-only", notifyChannel{AlertsOff: true, Updates: true})}
+
+	if alerts, certs := saved(before...); !slices.Equal(alerts, []string{"plain"}) || len(certs) != 0 {
+		t.Errorf("never turned on: alerts %v certificates %v", alerts, certs)
+	}
+	if err := store.Set(uid, keyMonCertOn, "1"); err != nil {
 		t.Fatal(err)
 	}
-	cfg := r.m.notifyCfg(uid)
-	if cfg.CertWarnOff || cfg.CertWarnDays != 14 {
-		t.Errorf("switched on: off=%v days=%d, want on and 14", cfg.CertWarnOff, cfg.CertWarnDays)
+	if _, certs := saved(before...); !slices.Equal(certs, []string{"plain"}) {
+		t.Errorf("turned on before: certificates %v, want the channel that carried alerts", certs)
 	}
+	alerts, certs := saved(
+		hook("said-no", notifyChannel{Certs: &no}),
+		hook("certs-only", notifyChannel{AlertsOff: true, Certs: &yes}),
+	)
+	if !slices.Equal(alerts, []string{"said-no"}) || !slices.Equal(certs, []string{"certs-only"}) {
+		t.Errorf("chosen by channel: alerts %v certificates %v", alerts, certs)
+	}
+}
+
+// A page loaded before channels had the switch saves them without it, and must not undo what was chosen.
+func TestSavingChannelsWithoutTheCertificateSwitchKeepsIt(t *testing.T) {
+	db, _ := setupTestDB(t)
+	uid := ownerOf(t, NewMonitorStore(db), seedItem(t, NewMonitorStore(db)))
+	store := NewUserSettings(db)
+	yes := true
+	if err := saveChannels(store, uid, []notifyChannel{{ID: "a", Type: "webhook", URL: "http://hooks.test/a", Enabled: true, Certs: &yes}}); err != nil {
+		t.Fatal(err)
+	}
+	h := NewMonitorHandler(db)
+	post := func(body string) {
+		t.Helper()
+		req := httptest.NewRequest("POST", "/api/monitor/channels", strings.NewReader(body))
+		w := httptest.NewRecorder()
+		h.UpdateChannels(w, middleware.ActAs(req, uid))
+		if w.Code != http.StatusOK {
+			t.Fatalf("save: %d %s", w.Code, w.Body)
+		}
+	}
+	post(`{"channels":[{"id":"a","type":"webhook","url":"http://hooks.test/a","enabled":true,"alerts":true}]}`)
+	if v := channelsViewOf(store, uid).Channels; len(v) != 1 || !v[0].Certs {
+		t.Errorf("after an old page saved: %+v", v)
+	}
+	post(`{"channels":[{"id":"a","type":"webhook","url":"http://hooks.test/a","enabled":true,"alerts":true,"certs":false}]}`)
+	if v := channelsViewOf(store, uid).Channels; len(v) != 1 || v[0].Certs {
+		t.Errorf("switched off: %+v", v)
+	}
+}
+
+// A channel that carries certificate warnings and not outages hears nothing of a service going down.
+func TestAChannelOfCertificatesOnlyIsNotToldOfOutages(t *testing.T) {
+	r, h := newAlertRig(t), newAlertHook(t)
+	cfg := channels(1, h)
+	cfg.AlertsOff = true
+	r.m.evalAlertCode(context.Background(), r.item, false, 500, cfg)
+	r.settle()
+	r.want(h, "", "the channel does not carry outages")
 }

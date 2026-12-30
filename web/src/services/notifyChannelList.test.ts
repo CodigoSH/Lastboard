@@ -6,7 +6,7 @@ import {
 } from './notifyChannelList';
 
 const ch = (o: Partial<NotifyChannel> = {}): NotifyChannel => ({
-    id: 'nc1', name: '', type: 'ntfy', url: 'https://ntfy.sh/secret-topic', enabled: true, alerts: true, updates: false, has_token: false, last: null, ...o,
+    id: 'nc1', name: '', type: 'ntfy', url: 'https://ntfy.sh/secret-topic', enabled: true, alerts: true, updates: false, certs: false, has_token: false, last: null, ...o,
 });
 
 describe('what can still be added', () => {

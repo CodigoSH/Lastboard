@@ -1111,6 +1111,8 @@
   "notify.enabled": "Aan",
   "notify.kind_alerts": "Storingen en herstel",
   "notify.kind_alerts_desc": "Meldt wanneer een bewaakte dienst uitvalt en wanneer hij weer werkt.",
+  "notify.kind_certs": "Bijna verlopen certificaten",
+  "notify.kind_certs_desc": "Meldt één keer wanneer het certificaat van een bewaakte dienst bijna verloopt of verlopen is.",
   "notify.kind_updates": "Nieuwe versies van Lastboard",
   "notify.kind_updates_desc": "Meldt één keer per nieuwe versie. Alleen de beheerder kan bijwerken, dus alleen de kanalen van de beheerder bieden dit aan.",
   "notify.off": "Uit",

@@ -443,10 +443,7 @@ class SettingsContent extends HTMLElement {
                     this.toggleChannel(Number((el as HTMLElement).dataset.index ?? -1), (el as HTMLInputElement).checked);
                     break;
                 case 'channel-kind':
-                    this.setPushKind(el.dataset.kind === 'updates' ? 'updates' : 'alerts', (el as HTMLInputElement).checked);
-                    break;
-                case 'cert-toggle':
-                    this.saveMonitoring({ cert_warn_on: (el as HTMLInputElement).checked });
+                    this.setPushKind(el.dataset.kind === 'updates' || el.dataset.kind === 'certs' ? el.dataset.kind : 'alerts', (el as HTMLInputElement).checked);
                     break;
                 case 'cert-days': {
                     // A number of days, kept within what the server accepts; an empty or wrong box puts back what was saved.
@@ -1637,6 +1634,7 @@ class SettingsContent extends HTMLElement {
             enabled: existing?.enabled ?? true,
             alerts: !!(root.getElementById('channel-alerts') as HTMLInputElement | null)?.checked,
             updates: this.isAdministrator() && !!(root.getElementById('channel-updates') as HTMLInputElement | null)?.checked,
+            certs: !!(root.getElementById('channel-certs') as HTMLInputElement | null)?.checked,
             has_token: !!existing?.has_token && takesAddress(type),
             last: existing?.last ?? null,
             last_test: existing?.last_test ?? null,
@@ -1680,7 +1678,7 @@ class SettingsContent extends HTMLElement {
     }
 
     /** What push carries saves as it is touched: its page has nothing else to save. On the others it goes with the form. */
-    private async setPushKind(kind: 'alerts' | 'updates', on: boolean) {
+    private async setPushKind(kind: 'alerts' | 'certs' | 'updates', on: boolean) {
         const c = this.channels.find(x => x.id === this.page);
         if (c?.type !== 'push') return;
         if (!(await this.putChannels(stored => stored.map(x => x.id === c.id ? { ...x, [kind]: on } : x)))) this.render();
@@ -2205,7 +2203,6 @@ class SettingsContent extends HTMLElement {
                     monitoringOn: this.monitoring.mode === 'background',
                     failThreshold: this.monitoring.fail_threshold,
                     certWarnDays: (this.monitoring.cert_warn_days || 14),
-                    certWarnOn: this.monitoring.cert_warn_on === true,
                     push: this.push,
                     texts: this.monitoring as Record<string, unknown>,
                     admin: this.isAdministrator(),

@@ -13,6 +13,7 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 )
@@ -40,8 +41,9 @@ type notifyConfig struct {
 	FailThreshold int
 	// CertWarnDays is how many days before a certificate expires the account is warned; none is the default.
 	CertWarnDays int
-	// CertWarnOff: the account has not asked for certificate warnings (the account setting is off until it is switched on).
+	// CertWarnOff: this destination does not carry certificate warnings; AlertsOff: nor outages and recoveries.
 	CertWarnOff bool
+	AlertsOff   bool
 
 	// UserID and Push are what the "push" type needs and the others do not: whose browsers to tell,
 	// and the means to tell them. A channel that goes to a URL has neither.
@@ -173,6 +175,16 @@ func (c notifyConfig) targets() []notifyConfig {
 		}
 	}
 	return out
+}
+
+// alertTargets are the channels an outage or a recovery goes to.
+func (c notifyConfig) alertTargets() []notifyConfig {
+	return slices.DeleteFunc(c.targets(), func(t notifyConfig) bool { return t.AlertsOff })
+}
+
+// certTargets are the channels a certificate warning goes to.
+func (c notifyConfig) certTargets() []notifyConfig {
+	return slices.DeleteFunc(c.targets(), func(t notifyConfig) bool { return t.CertWarnOff })
 }
 
 // gate lets alerts through only when the account may send them: without that, every channel stays quiet.

@@ -1111,6 +1111,8 @@
   "notify.enabled": "Aktif",
   "notify.kind_alerts": "Gangguan dan pemulihan",
   "notify.kind_alerts_desc": "Memberi tahu saat layanan yang dipantau mati dan saat kembali aktif.",
+  "notify.kind_certs": "Sertifikat yang akan kedaluwarsa",
+  "notify.kind_certs_desc": "Memberi tahu sekali saat sertifikat layanan yang dipantau akan atau sudah kedaluwarsa.",
   "notify.kind_updates": "Versi baru Lastboard",
   "notify.kind_updates_desc": "Memberi tahu sekali untuk setiap versi baru. Hanya administrator yang dapat memperbarui, jadi hanya kanal administrator yang menawarkannya.",
   "notify.off": "Nonaktif",

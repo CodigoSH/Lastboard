@@ -62,9 +62,10 @@ export function testNote(c: NotifyChannel, t: T, ctx: RowContext): { text: strin
  * and says so only when it also carries the notice of a new version or no longer carries alerts. The usual one says
  * nothing, so a list of channels that never chose does not grow a line each.
  */
-export function channelKinds(c: Pick<NotifyChannel, 'alerts' | 'updates'>, t: T): string {
-    if (c.alerts && !c.updates) return '';
-    return [c.alerts ? t('notify.kind_alerts') : '', c.updates ? t('notify.kind_updates') : ''].filter(Boolean).join(' · ');
+export function channelKinds(c: Pick<NotifyChannel, 'alerts' | 'updates' | 'certs'>, t: T): string {
+    if (c.alerts && !c.updates && !c.certs) return '';
+    return [c.alerts ? t('notify.kind_alerts') : '', c.certs ? t('notify.kind_certs') : '', c.updates ? t('notify.kind_updates') : '']
+        .filter(Boolean).join(' · ');
 }
 
 export function channelRowHtml(c: NotifyChannel, index: number, t: T, ctx: RowContext): string {
@@ -128,13 +129,13 @@ export function channelsRowsHtml(v: CardView, t: T, ctx: RowContext): string {
 }
 
 /** What a channel carries. A channel of push has nothing else to save, so each of its switches saves by itself. */
-const sends = (c: Pick<NotifyChannel, 'alerts' | 'updates'>, admin: boolean, t: T): string => {
-    const one = (id: 'alerts' | 'updates', on: boolean) => rowHtml({
+const sends = (c: Pick<NotifyChannel, 'alerts' | 'updates' | 'certs'>, admin: boolean, t: T): string => {
+    const one = (id: 'alerts' | 'certs' | 'updates', on: boolean) => rowHtml({
         title: t(`notify.kind_${id}`),
         afterTitleHtml: infoTip(t(`notify.kind_${id}_desc`)),
         ctlHtml: switchHtml('channel-kind', on, t(`notify.kind_${id}`), `id="channel-${id}" data-kind="${id}"`),
     });
-    return one('alerts', c.alerts) + (admin ? one('updates', c.updates) : '');
+    return one('alerts', c.alerts) + one('certs', c.certs) + (admin ? one('updates', c.updates) : '');
 };
 
 const testResult = '<p class="set-about" id="channel-test-result" role="status"></p>';
@@ -157,7 +158,7 @@ export function channelFormHtml(c: NotifyChannel | null, admin: boolean, t: T): 
     })}
         </div><p id="channel-push-note" hidden>${esc(t('push.desc'))}</p>`)
         // Alerts are on for a channel that is new, and updates are off: they are for whoever asks.
-        + sends(c ?? { alerts: true, updates: false }, admin, t)
+        + sends(c ?? { alerts: true, updates: false, certs: false }, admin, t)
         + footHtml(`<app-button variant="filled" data-action="save-channel">${esc(t(c ? 'general.save' : 'notify.add'))}</app-button>`,
             c ? removeButton(t) : ''))}${testResult}</div>`;
 }

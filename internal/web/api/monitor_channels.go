@@ -60,10 +60,22 @@ type notifyChannel struct {
 	// always did, and the second is off for everything that existed, since nobody asked for it.
 	AlertsOff bool `json:"alerts_off,omitempty"`
 	Updates   bool `json:"updates,omitempty"`
+	// Whether certificate warnings go to this channel. Not said, it is what the account's one switch of
+	// earlier versions says, on the channels that carry alerts: nobody's warnings change by updating.
+	Certs *bool `json:"certs,omitempty"`
 }
 
 // takesAlerts says whether outages and recoveries go to this channel.
 func (c notifyChannel) takesAlerts() bool { return c.Enabled && !c.AlertsOff }
+
+// takesCerts says whether certificate warnings go to this channel; accountOn is the account's one switch of
+// earlier versions, which answers for a channel that has not said.
+func (c notifyChannel) takesCerts(accountOn bool) bool {
+	if c.Certs != nil {
+		return c.Enabled && *c.Certs
+	}
+	return accountOn && c.takesAlerts()
+}
 
 // takesUpdates says whether the notice of a new version goes to this channel.
 func (c notifyChannel) takesUpdates() bool { return c.Enabled && c.Updates }
@@ -296,6 +308,7 @@ type channelView struct {
 	Enabled  bool           `json:"enabled"`
 	Alerts   bool           `json:"alerts"`
 	Updates  bool           `json:"updates"`
+	Certs    bool           `json:"certs"`
 	HasToken bool           `json:"has_token"`
 	Last     *channelResult `json:"last"`
 	LastTest *channelResult `json:"last_test"`
@@ -310,9 +323,14 @@ func channelsViewOf(store *UserSettings, uid int) channelsView {
 	out := channelsView{Channels: []channelView{}, Max: notifyMaxChannels}
 	results := channelResults(store, uid)
 	tests := resultsAt(store, uid, keyMonChannelTest)
+	certSetting, _ := store.Get(uid, keyMonCertOn)
 	for _, ch := range channelsOf(store, uid) {
 		v := channelView{ID: ch.ID, Name: ch.Name, Type: ch.Type, URL: ch.URL, Enabled: ch.Enabled,
 			Alerts: !ch.AlertsOff, Updates: ch.Updates, HasToken: ch.Token != ""}
+		// What it would do while on, so a channel switched off keeps showing what it carries.
+		on := ch
+		on.Enabled = true
+		v.Certs = on.takesCerts(certSetting == "1")
 		if r, ok := results[ch.ID]; ok {
 			r := r
 			v.Last = &r
@@ -349,9 +367,11 @@ func (h *MonitorHandler) UpdateChannels(w http.ResponseWriter, r *http.Request) 
 			Token      string `json:"token"`
 			ClearToken bool   `json:"clear_token"`
 			Enabled    bool   `json:"enabled"`
-			// Alerts is on unless the request says it is not; Updates is off unless it says it is.
+			// Alerts is on unless the request says it is not; Updates is off unless it says it is; Certs not
+			// sent, by a page loaded before there was such a switch, keeps what the channel had.
 			Alerts  *bool `json:"alerts"`
 			Updates bool  `json:"updates"`
+			Certs   *bool `json:"certs"`
 		} `json:"channels"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil || len(in.Channels) > notifyMaxChannels {
@@ -404,7 +424,10 @@ func (h *MonitorHandler) UpdateChannels(w http.ResponseWriter, r *http.Request) 
 		seen[id] = true
 
 		ch := notifyChannel{ID: id, Name: clipRunes(strings.TrimSpace(raw.Name), 40), Type: kind, URL: address, Enabled: raw.Enabled,
-			AlertsOff: raw.Alerts != nil && !*raw.Alerts, Updates: raw.Updates && mayHearOfUpdates}
+			AlertsOff: raw.Alerts != nil && !*raw.Alerts, Updates: raw.Updates && mayHearOfUpdates, Certs: raw.Certs}
+		if ch.Certs == nil && known {
+			ch.Certs = old.Certs
+		}
 		switch {
 		case !takesURL(kind):
 		case strings.TrimSpace(raw.Token) != "":

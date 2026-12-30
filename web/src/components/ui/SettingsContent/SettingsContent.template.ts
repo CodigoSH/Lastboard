@@ -501,21 +501,19 @@ const alertTextsPage = (texts: Record<string, unknown>) => innerPage('notificati
 })).join('')}</div>${paragraph(t('settings.alert_texts_desc'))}
                 <p>${esc(t('settings.alert_texts_markers'))} ${ALERT_MARKERS.map(m => `<code>{${m}}</code>`).join(' ')}</p>`)));
 
-const certificateNote = (v: NotificationsView) => v.certWarnOn ? i18n.t('settings.cert_warn_note', { count: String(v.certWarnDays) }) : t('notify.off');
+const certificateNote = (v: NotificationsView) => i18n.t('settings.cert_warn_note', { count: String(v.certWarnDays) });
 
+/** How early a certificate is warned of. Which channels carry the warning is each channel's own switch. */
 const certificatePage = (v: NotificationsView) => {
     const days = t('settings.days_ahead');
-    return innerPage('notifications', { icon: 'certificate', title: t('settings.cert_warn'), note: certificateNote(v), tone: v.certWarnOn ? 'ok' : 'idle' },
+    return innerPage('notifications', { icon: 'certificate', title: t('settings.cert_warn'), note: certificateNote(v) },
         box(t('settings.alerts'), rowHtml({
-            title: t('settings.cert_warn'),
-            ctlHtml: switchHtml('cert-toggle', v.certWarnOn, t('settings.cert_warn'), 'id="cert-warn-toggle"'),
-        }) + rowHtml({
             title: days,
             note: t('settings.cert_warn_days_desc'),
-            ctlHtml: `<div class="stepper${v.certWarnOn ? '' : ' is-off'}" role="group" aria-label="${esc(days)}">
-                            <button type="button" class="stepper__b" data-action="cert-days-down" aria-label="${esc(days)} −1" ${v.certWarnOn ? '' : 'disabled'}>−</button>
-                            <input type="number" id="cert-warn-days" class="stepper__n" min="1" max="90" step="1" inputmode="numeric" data-change="cert-days" value="${v.certWarnDays}" aria-label="${esc(days)}" ${v.certWarnOn ? '' : 'disabled'}>
-                            <button type="button" class="stepper__b" data-action="cert-days-up" aria-label="${esc(days)} +1" ${v.certWarnOn ? '' : 'disabled'}>+</button>
+            ctlHtml: `<div class="stepper" role="group" aria-label="${esc(days)}">
+                            <button type="button" class="stepper__b" data-action="cert-days-down" aria-label="${esc(days)} −1">−</button>
+                            <input type="number" id="cert-warn-days" class="stepper__n" min="1" max="90" step="1" inputmode="numeric" data-change="cert-days" value="${v.certWarnDays}" aria-label="${esc(days)}">
+                            <button type="button" class="stepper__b" data-action="cert-days-up" aria-label="${esc(days)} +1">+</button>
                         </div>`,
         })));
 };
@@ -618,8 +616,6 @@ export interface NotificationsView {
     failThreshold: number;
     /** How many days before a certificate expires the account is warned. */
     certWarnDays: number;
-    /** The account is warned of certificates at all. */
-    certWarnOn: boolean;
     push: PushView | undefined;
     /** The account's own wording. */
     texts: Record<string, unknown>;
@@ -658,7 +654,6 @@ export const notificationsTemplate = (v: NotificationsView, page = '') => {
             ctlHtml: `<app-select class="is-short" id="fail-threshold" value="${v.failThreshold}"></app-select>`,
         }) + rowHtml({
             title: t('settings.cert_warn'), note: certificateNote(v), icon: 'certificate', to: 'notifications/cert',
-            ctlHtml: switchHtml('cert-toggle', v.certWarnOn, t('settings.cert_warn'), 'id="cert-warn-toggle"'),
         }) + rowHtml({ title: t('settings.alert_texts'), note: alertTextsNote(v.texts), icon: 'text', to: 'notifications/texts' })) : ''));
 };
 

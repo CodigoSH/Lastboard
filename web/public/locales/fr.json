@@ -1111,6 +1111,8 @@
   "notify.enabled": "Activé",
   "notify.kind_alerts": "Pannes et rétablissements",
   "notify.kind_alerts_desc": "Vous prévient quand un service surveillé tombe en panne et quand il revient.",
+  "notify.kind_certs": "Certificats bientôt expirés",
+  "notify.kind_certs_desc": "Vous avertit une fois quand le certificat d’un service surveillé va expirer ou a expiré.",
   "notify.kind_updates": "Nouvelles versions de Lastboard",
   "notify.kind_updates_desc": "Prévient une seule fois par nouvelle version. Seul l'administrateur peut mettre à jour : seuls ses canaux le proposent.",
   "notify.off": "Désactivé",

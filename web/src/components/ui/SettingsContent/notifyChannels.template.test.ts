@@ -7,7 +7,7 @@ import { channelFormHtml, channelKinds, channelNote, channelRowHtml, channelsHea
 const t: T = (key, params) => `[${key}${params ? ':' + JSON.stringify(params) : ''}]`;
 const ctx: RowContext = { devices: 2, when: s => `@${s}` };
 const ch = (o: Partial<NotifyChannel> = {}): NotifyChannel => ({
-    id: 'nc1', name: '', type: 'ntfy', url: 'https://ntfy.sh/secret-topic', enabled: true, alerts: true, updates: false, has_token: false, last: null, ...o,
+    id: 'nc1', name: '', type: 'ntfy', url: 'https://ntfy.sh/secret-topic', enabled: true, alerts: true, updates: false, certs: false, has_token: false, last: null, ...o,
 });
 
 describe('a channel on its row', () => {
@@ -170,15 +170,19 @@ describe('the page of a channel', () => {
 describe('what a channel says it carries', () => {
     const t: T = (k: string) => `[${k}]`;
     test('the usual says nothing, so a list that never chose does not grow a line each', () => {
-        expect(channelKinds({ alerts: true, updates: false }, t)).toBe('');
+        expect(channelKinds({ alerts: true, updates: false, certs: false }, t)).toBe('');
         expect(channelRowHtml(ch(), 0, t, ctx)).not.toContain('set-row__kinds');
     });
     test('one that also carries the notice of a new version says both', () => {
-        expect(channelKinds({ alerts: true, updates: true }, t)).toBe('[notify.kind_alerts] · [notify.kind_updates]');
+        expect(channelKinds({ alerts: true, updates: true, certs: false }, t)).toBe('[notify.kind_alerts] · [notify.kind_updates]');
         expect(channelRowHtml(ch({ updates: true }), 0, t, ctx)).toContain('set-row__kinds');
     });
+    test('certificates are named with the rest, so a channel that carries them says so', () => {
+        expect(channelKinds({ alerts: true, updates: false, certs: true }, t)).toBe('[notify.kind_alerts] · [notify.kind_certs]');
+        expect(channelKinds({ alerts: false, updates: false, certs: true }, t)).toBe('[notify.kind_certs]');
+    });
     test('one that carries only versions, or no longer alerts, says what is left', () => {
-        expect(channelKinds({ alerts: false, updates: true }, t)).toBe('[notify.kind_updates]');
-        expect(channelKinds({ alerts: false, updates: false }, t)).toBe('');
+        expect(channelKinds({ alerts: false, updates: true, certs: false }, t)).toBe('[notify.kind_updates]');
+        expect(channelKinds({ alerts: false, updates: false, certs: false }, t)).toBe('');
     });
 });

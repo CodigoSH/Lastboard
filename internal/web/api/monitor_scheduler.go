@@ -312,7 +312,6 @@ func (m *MonitorScheduler) notifyCfg(userID int) notifyConfig {
 	common := notifyConfig{
 		FailThreshold: th,
 		CertWarnDays:  certWarnDaysOf(m.setting(userID, keyMonCertDays)),
-		CertWarnOff:   m.setting(userID, keyMonCertOn) != "1",
 		UserID:        userID,
 		Push:          m.push,
 		Lang:          userLanguage(m.store.DB, userID),
@@ -327,11 +326,14 @@ func (m *MonitorScheduler) notifyCfg(userID int) notifyConfig {
 		slog.Error("monitor: the list of channels could not be read", "user", userID, "error", err)
 		common.ChannelsUnread = true
 	}
+	certOn := m.setting(userID, keyMonCertOn) == "1"
 	for _, ch := range list {
-		if !ch.takesAlerts() {
+		alerts, certs := ch.takesAlerts(), ch.takesCerts(certOn)
+		if !alerts && !certs {
 			continue
 		}
 		c := common
+		c.AlertsOff, c.CertWarnOff = !alerts, !certs
 		c.Enabled, c.Type, c.URL, c.Token, c.Channel = true, ch.Type, ch.URL, ch.Token, ch.ID
 		if first {
 			cfg, first = c, false

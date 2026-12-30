@@ -70,7 +70,7 @@ func (m *MonitorScheduler) stateOf(it MonitoredItem) *itemAlert {
 // the account's list of channels was read: one that could not be says nothing
 // about which are on, so what was told is kept for the next cycle.
 func (m *MonitorScheduler) evalAlertCode(ctx context.Context, it MonitoredItem, up bool, code int, cfg notifyConfig) {
-	targets := cfg.targets()
+	targets := cfg.alertTargets()
 	now := time.Now()
 	m.alertMu.Lock()
 	st := m.stateOf(it)

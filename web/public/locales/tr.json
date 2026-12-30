@@ -1111,6 +1111,8 @@
   "notify.enabled": "Açık",
   "notify.kind_alerts": "Kesintiler ve düzelmeler",
   "notify.kind_alerts_desc": "İzlenen bir hizmet çöktüğünde ve geri geldiğinde haber verir.",
+  "notify.kind_certs": "Süresi dolmak üzere olan sertifikalar",
+  "notify.kind_certs_desc": "İzlenen bir hizmetin sertifikasının süresi dolmak üzereyken veya dolduğunda bir kez haber verir.",
   "notify.kind_updates": "Lastboard'un yeni sürümleri",
   "notify.kind_updates_desc": "Her yeni sürüm için bir kez haber verir. Yalnızca yönetici güncelleyebildiği için bunu yalnızca yöneticinin kanalları sunar.",
   "notify.off": "Kapalı",

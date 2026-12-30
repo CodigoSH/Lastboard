@@ -1111,6 +1111,8 @@
   "notify.enabled": "オン",
   "notify.kind_alerts": "障害と復旧",
   "notify.kind_alerts_desc": "監視中のサービスが停止したときと、復旧したときにお知らせします。",
+  "notify.kind_certs": "期限切れが近い証明書",
+  "notify.kind_certs_desc": "監視しているサービスの証明書の期限が近いか切れたときに、一度だけ通知します。",
   "notify.kind_updates": "Lastboard の新バージョン",
   "notify.kind_updates_desc": "新しいバージョンごとに一度だけお知らせします。更新できるのは管理者だけなので、管理者のチャンネルにのみ表示されます。",
   "notify.off": "オフ",

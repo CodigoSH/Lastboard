@@ -1111,6 +1111,8 @@
   "notify.enabled": "Ativado",
   "notify.kind_alerts": "Quedas e recuperações",
   "notify.kind_alerts_desc": "Avisa quando um serviço monitorado cai e quando volta.",
+  "notify.kind_certs": "Certificados prestes a expirar",
+  "notify.kind_certs_desc": "Avisa uma vez quando o certificado de um serviço vigiado está prestes a expirar ou já expirou.",
   "notify.kind_updates": "Novas versões do Lastboard",
   "notify.kind_updates_desc": "Avisa uma única vez para cada nova versão. Só o administrador pode atualizar, então só os canais do administrador oferecem isso.",
   "notify.off": "Desativado",
