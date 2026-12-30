@@ -91,7 +91,7 @@ STATICCHECK_VERSION="v0.8.2"
 # the repository red after the tag is public, here it stops the release before anything
 # is written. Pinned to the version ci.yml uses; the tool is pinned, the advisory
 # database it reads is not, and that is the point.
-GOVULNCHECK_VERSION="v1.9.0"
+GOVULNCHECK_VERSION="v1.11.0"
 
 die() { echo "❌ $1" >&2; exit 1; }
 

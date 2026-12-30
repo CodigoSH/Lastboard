@@ -17,7 +17,7 @@ ARG BINARIES=source
 # Pinned, and to the same version .forgejo/workflows/ci.yml installs: a
 # floating tag means the image that built the release is not the one the
 # tests ran against, and nothing says so.
-FROM --platform=$BUILDPLATFORM oven/bun:1.4.4-alpine AS frontend-builder
+FROM --platform=$BUILDPLATFORM oven/bun:1.5.0-alpine AS frontend-builder
 WORKDIR /app
 
 # Install dependencies (Frozen Lockfile for reproducibility)
@@ -70,7 +70,7 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
 # On the build platform too, so nothing runs under emulation. image-bin/ holds,
 # for each architecture, the server taken out of the release's tarball and the
 # health check.
-FROM --platform=$BUILDPLATFORM alpine:3.24 AS bins-prebuilt
+FROM --platform=$BUILDPLATFORM alpine:3.25 AS bins-prebuilt
 ARG TARGETARCH
 COPY image-bin/lastboard-linux-${TARGETARCH} /out/lastboard
 COPY image-bin/healthcheck-linux-${TARGETARCH} /out/healthcheck
@@ -83,7 +83,7 @@ FROM bins-${BINARIES} AS bins
 # ==========================================
 # 3.19 left Alpine's two-year support window in 2025; this is the runtime
 # image people actually run.
-FROM alpine:3.24
+FROM alpine:3.25
 
 WORKDIR /app
 
