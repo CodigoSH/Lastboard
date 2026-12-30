@@ -150,9 +150,10 @@ const PAGE = (tag: string) => `document.querySelector('${tag}').shadowRoot`;
 /** The four indicators drawn with figures, the chart drawn, and something to attend to — the overview, ready. */
 const overviewReady = (tag: string, needsAttention = true) => until(`the ${tag} overview`, `
     const root = ${PAGE(tag)};
-    const kpis = [...root.querySelectorAll('.kpi__v')].map((e) => e.textContent.trim());
-    return kpis.length === 4 && kpis.every((k) => k && k !== '—')
-        && root.querySelector('.chart svg path') && ${needsAttention ? "root.querySelector('.attn__row')" : 'true'};`);
+    const figures = [...root.querySelectorAll('.hero .fig__v b')].map((e) => e.textContent.trim());
+    // The chart and what needs a look share the first row, in that order.
+    return figures.length === 4 && figures.every((f) => f && f !== '—')
+        && root.querySelector('.chart svg path') && ${needsAttention ? "root.querySelector('.cols')?.children[1]?.querySelector('button.row')" : 'true'};`);
 
 /**
  * The addresses of the stand-in services, dressed in the ones a household would
@@ -164,6 +165,13 @@ const maskServices = (tag: string) => `
   { const walker = document.createTreeWalker(${PAGE(tag)}, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
         n.nodeValue = n.nodeValue.replace(/http:\\/\\/127\\.0\\.0\\.1:(\\d+)\\/?([a-z-]*)/g, (m, port, slug) => 'https://' + (port === '${DEAD_PORT}' ? 'immich' : slug) + '.home.lan');
+    } }`;
+
+/** The addresses of the invented Docker hosts under `root`, dressed the same way: the second is a server elsewhere. */
+const maskDockerHosts = (root: string) => `
+  { const walker = document.createTreeWalker(${root}, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        n.nodeValue = n.nodeValue.replace(/127\\.0\\.0\\.1:(\\d+)/g, (m, port) => port === '${DOCKER_PORT_2}' ? '203.0.113.10:2375' : '192.168.1.20:2375');
     } }`;
 
 /** The window that adds services to the board, drawn with its rows, and every address asked and answered. */
@@ -324,10 +332,7 @@ const SHOTS: Shot[] = [
         // photograph in the one a reader would have.
         act: openSettings(section) + (section === 'docker' ? `
             const sheet = ${DRAWER}.querySelector('settings-content').shadowRoot;
-            const walker = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
-            for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-                n.nodeValue = n.nodeValue.replace(/127\.0\.0\.1:(\d+)/g, (m, port) => port === '${DOCKER_PORT_2}' ? '203.0.113.10:2375' : '192.168.1.20:2375');
-            }
+            ${maskDockerHosts('sheet')}
             await sleep(200);` : ''),
         clip: `${DRAWER}.querySelector('.right-drawer__sheet')`,
     })),
@@ -469,7 +474,8 @@ const SHOTS: Shot[] = [
         name: 'docker-overview', w: 1600, h: 900, wait: 800,
         act: `${TOPBAR}.querySelector('#docker-toggle').click();
               ${overviewReady('docker-page')}
-              await sleep(35000);`,
+              await sleep(35000);
+              ${maskDockerHosts(PAGE('docker-page'))}`,
     },
     {
         name: 'docker-containers', w: 1600, h: 1000, wait: 800,
@@ -567,7 +573,7 @@ const SHOTS: Shot[] = [
         act: `${TOPBAR}.querySelector('#monitor-toggle').click();
               ${overviewReady('monitor-page')}
               ${openPageTab('monitor-page', 'outages')}
-              ${until('the service cards', `return ${PAGE('monitor-page')}.querySelectorAll('.unit--svcout').length > 4;`, 30000)}`,
+              ${until('the outages grid', `return ${PAGE('monitor-page')}.querySelectorAll('.og__r').length > 4;`, 30000)}`,
     },
     {
         // The page the "active sessions" row of the profile opens.
