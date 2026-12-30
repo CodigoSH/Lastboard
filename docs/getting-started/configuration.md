@@ -19,6 +19,11 @@ Lastboard is designed to work out-of-the-box, but you can customize its behavior
 | `AUTH_PROXY_HEADER` | — | Sign in through a proxy that already signed the person in (Authelia, Authentik, oauth2-proxy…): the header that carries the user name, such as `Remote-User`. Off unless set together with `AUTH_PROXY_TRUSTED`. See [Signing in through a proxy](#signing-in-through-a-proxy). |
 | `AUTH_PROXY_TRUSTED` | — | The proxy's own addresses or networks, comma-separated (`172.18.0.5`, `10.0.0.0/24`). The header is believed only from these. |
 | `AUTH_PROXY_LOGOUT_URL` | — | Where **Logout** sends the person afterwards, so the proxy signs them out too. |
+| `OIDC_ISSUER` | — | Sign in with an OpenID Connect provider: its issuer address. Off unless set together with `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`. See [Signing in with OpenID Connect](#signing-in-with-openid-connect). |
+| `OIDC_CLIENT_ID` | — | The client id the provider gave Lastboard. |
+| `OIDC_CLIENT_SECRET` | — | Its client secret. |
+| `OIDC_NAME` | `OIDC` | What the provider is called on screen. |
+| `OIDC_REDIRECT_URL` | — | The full address the provider sends the browser back to. Set it only if the one worked out from each request is wrong. |
 | `MAX_ITEMS_PER_USER` | `500` | Maximum number of dashboard items a single user can create. Enforced by the backend API. |
 | `PUID` | `0` | User id to run as. When non-zero (and started as root) the app chowns the data dir and drops privileges to it. |
 | `PGID` | `0` | Group id to run as. Used together with `PUID`. |
@@ -53,7 +58,7 @@ Then load the change and restart:
 sudo systemctl daemon-reload && sudo systemctl restart lastboard
 ```
 
-**Everything else** in the table above (`TZ`, `LOG_FORMAT`, `PUSH_SUBJECT`, `MAX_ITEMS_PER_USER`, the `AUTH_PROXY_*` ones…) goes in a *drop-in*, a small file beside the service that the installer never touches. Open it with:
+**Everything else** in the table above (`TZ`, `LOG_FORMAT`, `PUSH_SUBJECT`, `MAX_ITEMS_PER_USER`, the `AUTH_PROXY_*` and `OIDC_*` ones…) goes in a *drop-in*, a small file beside the service that the installer never touches. Open it with:
 
 ```bash
 sudo systemctl edit lastboard
@@ -156,6 +161,38 @@ If a proxy in front of Lastboard already signs people in — Authelia, Authentik
 - **Lastboard still works without the proxy.** Opened directly, without the header, it shows its own sign-in page as usual.
 
 A header set without a usable `AUTH_PROXY_TRUSTED` is ignored, and the server says so at startup.
+
+## Signing in with OpenID Connect
+
+People can sign in through your identity provider, such as Authentik, with a button on the sign-in page. It is one provider, and it works beside the password, which keeps working.
+
+**The provider never creates accounts.** The administrator creates each account in **Settings → Users**, as always. Its owner then signs in with the password once, opens **Settings → My Profile**, and connects the account to the provider. A person at the provider with no connected account is told there is none and stays outside. Accounts are never matched by name or email address.
+
+In the provider, create a **confidential** client for Lastboard, using the authorization code flow, with this redirect address (your own address in front):
+
+```
+https://dashboard.example.com/api/login/oidc/callback
+```
+
+With Authentik: create an **OAuth2/OpenID provider** with that redirect address, choose a **signing key** for it (without one the sign-in is refused), and create the **application** that uses it. The issuer is the address of the application, such as `https://auth.example.com/application/o/lastboard/`.
+
+Then give Lastboard the three values and a name, and restart:
+
+```yaml
+    environment:
+      - OIDC_ISSUER=https://auth.example.com/application/o/lastboard/
+      - OIDC_CLIENT_ID=…
+      - OIDC_CLIENT_SECRET=…
+      - OIDC_NAME=Authentik
+```
+
+- **The server talks to the provider.** Lastboard must be able to reach the issuer address itself, and if it is `https`, its certificate must be one the server trusts: self-signed certificates are not accepted here. The provider signs with RS256 or ES256.
+- **No two-step code is asked** when somebody signs in through the provider. Ask for the second factor at the provider.
+- **Removing somebody.** Taking the person out of the provider stops the button, but their Lastboard password still works. To shut them out, delete the account in **Settings → Users**, or give it a new password, which also disconnects it from the provider.
+- **Behind a reverse proxy**, set `TRUST_PROXY=true`, so that the address sent to the provider is the `https` one people use. If the provider says the redirect address does not match, set `OIDC_REDIRECT_URL` to the one you registered.
+- A setting that cannot be used leaves this sign-in off and the server says why at startup.
+
+This is not the same as [signing in through a proxy](#signing-in-through-a-proxy), where a proxy in front does the signing in and Lastboard shows no sign-in page at all.
 
 ## Data Persistence
 

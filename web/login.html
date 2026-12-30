@@ -213,15 +213,23 @@
 
                 <button type="submit" id="submitBtn" class="premium-btn filled">Sign In</button>
 
-                {{if .Passkeys}}
-                <!-- Here once an account has a passkey, and shown only where one can work. -->
-                <div id="otherWays" class="other-ways" hidden>
+                {{if or .Passkeys .Provider}}
+                <!-- Here when there is a sign-in provider or an account has a passkey. A passkey button is shown only where one can work. -->
+                <div id="otherWays" class="other-ways"{{if not .Provider}} hidden{{end}}>
                     <div class="other-ways__or"><span id="otherWaysText">or sign in with</span></div>
                     <div class="other-ways__row">
-                        <button type="button" id="passkeyBtn" class="way-btn">
+                        {{if .Passkeys}}
+                        <button type="button" id="passkeyBtn" class="way-btn" hidden>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="15.5" cy="8.5" r="5.5"/><circle cx="15.5" cy="8.5" r="1.6"/><path d="M11.6 12.4 3 21"/><path d="m5 19 2 2"/><path d="m8 16 1.5 1.5"/></svg>
                             <span id="passkeyText">Passkey</span>
                         </button>
+                        {{end}}
+                        {{if .Provider}}
+                        <button type="button" id="providerBtn" class="way-btn" data-name="{{.Provider}}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+                            <span dir="auto">{{.Provider}}</span>
+                        </button>
+                        {{end}}
                     </div>
                 </div>
                 {{end}}

@@ -157,6 +157,18 @@ type BackupData struct {
 	// for it, which must come back unchanged or the passkeys stop signing in.
 	Passkeys       []BackupPasskey       `json:"passkeys,omitempty"`
 	PasskeyHandles []BackupPasskeyHandle `json:"passkey_handles,omitempty"`
+	// Each account's link to the sign-in provider.
+	Identities []BackupIdentity `json:"identities,omitempty"`
+}
+
+// BackupIdentity is the account at the provider that an account has joined.
+type BackupIdentity struct {
+	Owner      string `json:"owner"`
+	Issuer     string `json:"issuer"`
+	Subject    string `json:"subject"`
+	Email      string `json:"email"`
+	LinkedAt   int64  `json:"linked_at"`
+	LastUsedAt *int64 `json:"last_used_at,omitempty"`
 }
 
 // BackupPasskey is one passkey: its public key and what is known of its use.
@@ -569,6 +581,18 @@ func (h *SystemHandler) readBackup(ctx context.Context) (BackupData, error) {
 		}); err != nil {
 		return backup, fmt.Errorf("passkey handles: %w", err)
 	}
+	if backup.Identities, err = queryAll(ctx, h.DB, `SELECT u.username, i.issuer, i.subject, i.email, i.linked_at, i.last_used_at
+		FROM user_identities i JOIN users u ON u.id = i.user_id ORDER BY u.id`,
+		func(rows *sql.Rows) (bi BackupIdentity, err error) {
+			var used sql.NullInt64
+			err = rows.Scan(&bi.Owner, &bi.Issuer, &bi.Subject, &bi.Email, &bi.LinkedAt, &used)
+			if used.Valid {
+				bi.LastUsedAt = &used.Int64
+			}
+			return
+		}); err != nil {
+		return backup, fmt.Errorf("sign-in links: %w", err)
+	}
 	return backup, nil
 }
 
@@ -758,6 +782,10 @@ func (h *SystemHandler) RestoreBackup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := restorePasskeys(tx, backup, ownerMap); err != nil {
+		writeRestoreError(w, err)
+		return
+	}
+	if err := restoreIdentities(tx, backup, ownerMap); err != nil {
 		writeRestoreError(w, err)
 		return
 	}
@@ -987,6 +1015,24 @@ func restorePasskeys(tx *sql.Tx, backup BackupData, ownerMap map[string]int) err
 			(user_id, credential_id, public_key, alg, sign_count, name, created_at, last_used_at)
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (credential_id) DO NOTHING`,
 			uid, bp.CredentialID, bp.PublicKey, bp.Alg, bp.SignCount, bp.Name, bp.CreatedAt, bp.LastUsedAt); err != nil {
+			return &restoreError{http.StatusInternalServerError, "general.db_error"}
+		}
+	}
+	return nil
+}
+
+// restoreIdentities joins each account to the provider again.
+func restoreIdentities(tx *sql.Tx, backup BackupData, ownerMap map[string]int) error {
+	for _, bi := range backup.Identities {
+		uid, owned := ownerMap[bi.Owner]
+		if !owned {
+			continue
+		}
+		if bi.Issuer == "" || bi.Subject == "" {
+			return &restoreError{http.StatusBadRequest, "error.invalid_backup_format"}
+		}
+		if _, err := tx.Exec(`INSERT OR IGNORE INTO user_identities (user_id, issuer, subject, email, linked_at, last_used_at)
+			VALUES (?, ?, ?, ?, ?, ?)`, uid, bi.Issuer, bi.Subject, bi.Email, bi.LinkedAt, bi.LastUsedAt); err != nil {
 			return &restoreError{http.StatusInternalServerError, "general.db_error"}
 		}
 	}

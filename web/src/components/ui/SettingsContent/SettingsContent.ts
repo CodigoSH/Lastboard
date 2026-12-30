@@ -11,7 +11,7 @@ import { apiService } from '../../../services/apiService';
 import { importService } from '../../../services/importService';
 import { ImportTooLargeError } from '../../../services/importPlan';
 import { attentionRowHtml, beyondUpdate, heroButtonHtml, heroState, heroTextHtml, serverRowHtml, supportText, type AttentionItem, type ListState, type ServerDetails } from './aboutPanel.template';
-import { aboutFmt, aboutT, accountTemplate, deviceName, hostPage, type SessionsView, type TwoFactorView, twoFactorIdle, type PasskeysView, passkeysIdle, themeTemplate, personalizationTemplate, columnsShare, MIN_COLUMNS, MAX_COLUMNS, usersTemplate, advancedTemplate, dataTemplate, monitoringTemplate, notificationsTemplate, proxmoxTemplate, dockerTemplate, aboutTemplate, ACCENTS, servicesIdle, type PxSettingsHost, type PxHostStatus, type DockerRowStatus, type ServicesView, type UserForm, type UserRow, type UsersStatus } from './SettingsContent.template';
+import { aboutFmt, aboutT, accountTemplate, deviceName, hostPage, type SessionsView, type TwoFactorView, twoFactorIdle, type PasskeysView, passkeysIdle, type OidcView, oidcOff, themeTemplate, personalizationTemplate, columnsShare, MIN_COLUMNS, MAX_COLUMNS, usersTemplate, advancedTemplate, dataTemplate, monitoringTemplate, notificationsTemplate, proxmoxTemplate, dockerTemplate, aboutTemplate, ACCENTS, servicesIdle, type PxSettingsHost, type PxHostStatus, type DockerRowStatus, type ServicesView, type UserForm, type UserRow, type UsersStatus } from './SettingsContent.template';
 import { fetchMonitorOverview } from '../../../services/monitorOverview';
 import { askProxmox } from '../../../services/proxmoxApi';
 import { sameHostUrl } from '../../../services/proxmoxMatch';
@@ -77,6 +77,9 @@ class SettingsContent extends HTMLElement {
     private sessions: SessionsView = { status: 'idle', items: [] };
     /** This account's passkeys, for the Passkeys card. */
     private passkeys: PasskeysView = { ...passkeysIdle };
+    /** This account's link to the sign-in provider, when the server has one. */
+    private oidcLoaded = false;
+    private oidc: OidcView = { ...oidcOff };
     /** This account's second step, for the Two-step sign-in card. */
     private twoFactor: TwoFactorView = { ...twoFactorIdle };
     /** Bookmarks of mine whose icon still comes from somewhere else. */
@@ -263,6 +266,15 @@ class SettingsContent extends HTMLElement {
                     break;
                 case 'close-other-sessions':
                     this.closeOtherSessions();
+                    break;
+                case 'oidc-connect':
+                    this.connectProvider();
+                    break;
+                case 'oidc-disconnect':
+                    this.disconnectProvider();
+                    break;
+                case 'oidc-retry':
+                    this.fetchOidc();
                     break;
                 case 'passkey-add':
                     this.addPasskey();
@@ -510,7 +522,8 @@ class SettingsContent extends HTMLElement {
         if (!page) return true;
         const user = userStore.getUser();
         switch (section) {
-            case 'account': return ['user', 'pass', 'two', 'keys', 'ses'].includes(page) || (page === 'label' && (!user || !!user.is_admin));
+            case 'account': return ['user', 'pass', 'two', 'keys', 'ses'].includes(page)
+                || (page === 'oidc' && (!this.oidcLoaded || this.oidc.status !== 'off')) || (page === 'label' && (!user || !!user.is_admin));
             case 'theme': return page === 'bg';
             case 'personalization': return page === 'name' || page === 'grid';
             case 'monitoring': return page === 'clear';
@@ -548,6 +561,7 @@ class SettingsContent extends HTMLElement {
                 this.fetchSessions();
                 this.fetchTwoFactor();
                 this.fetchPasskeys();
+                this.fetchOidc();
                 break;
             case 'users':
                 this.fetchUsers();
@@ -715,6 +729,52 @@ class SettingsContent extends HTMLElement {
             this.passkeys = { status: 'error', canAdd: false, items: [] };
         }
         this.render();
+    }
+
+    /** Reads the link to the sign-in provider. A server that has none answers that there is no such thing. */
+    async fetchOidc() {
+        try {
+            const r = await apiService.get<{ name?: string; linked?: boolean; email?: string; linked_at?: string; last_used_at?: string }>('/api/oidc');
+            this.oidc = !r?.name ? { ...oidcOff } : {
+                status: 'ready', name: r.name, linked: !!r.linked, email: r.email || '',
+                linkedAt: r.linked_at || '', lastUsedAt: r.last_used_at || '',
+            };
+        } catch (e) {
+            this.oidc = (e as { status?: number } | null)?.status === 404 ? { ...oidcOff } : { ...oidcOff, status: 'error' };
+        }
+        this.oidcLoaded = true;
+        this.render();
+    }
+
+    private oidcPassword(): string {
+        const input = this.shadowRoot?.querySelector<HTMLInputElement>('#oidc-password');
+        if (!input?.value) input?.focus();
+        return input?.value || '';
+    }
+
+    /** Joins the account to the provider: the server says where to go, and the browser goes. */
+    async connectProvider() {
+        const password = this.oidcPassword();
+        if (!password) return;
+        try {
+            const r = await apiService.post<{ url?: string }>('/api/oidc/link', { current_password: password });
+            if (r?.url) window.location.assign(r.url);
+        } catch (e) {
+            this.toastError(e);
+        }
+    }
+
+    async disconnectProvider() {
+        const password = this.oidcPassword();
+        if (!password) return;
+        const name = this.oidc.name;
+        try {
+            await apiService.post('/api/oidc/unlink', { current_password: password });
+            this.tell(i18n.t('oidc.disconnected', { name }));
+        } catch (e) {
+            this.toastError(e);
+        }
+        this.fetchOidc();
     }
 
     /** Makes a passkey on this device: ask the server, let the browser make it, hand it back. */
@@ -2176,7 +2236,7 @@ class SettingsContent extends HTMLElement {
 
         switch (section) {
             case 'account':
-                return accountTemplate(user, this.sessions, this.twoFactor, this.passkeys, page);
+                return accountTemplate(user, this.sessions, this.twoFactor, this.passkeys, page, this.oidc);
 
             case 'theme':
                 return themeTemplate(this.prefs, page);

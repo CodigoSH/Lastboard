@@ -225,7 +225,53 @@ const twoFactorPage = (v: TwoFactorView) => innerPage('account', {
         ? `<app-button variant="filled" data-action="tf-start">${esc(t('two_factor.turn_on'))}</app-button>` : '',
 }, twoFactorBody(v));
 
-const accountPages = (page: string, user: User, sessions: SessionsView, twoFactor: TwoFactorView, passkeys: PasskeysView): string => {
+/**
+ * The account's link to the sign-in provider. There is none to speak of until the server has named one:
+ * `off` also while it has not answered, so the row does not come and go.
+ */
+export interface OidcView {
+    status: 'off' | 'ready' | 'error';
+    name: string;
+    linked: boolean;
+    email: string;
+    linkedAt: string;
+    lastUsedAt: string;
+}
+
+export const oidcOff: OidcView = { status: 'off', name: '', linked: false, email: '', linkedAt: '', lastUsedAt: '' };
+
+const oidcNote = (v: OidcView) => v.status === 'error' ? t('oidc.load_error')
+    : !v.linked ? t('oidc.not_connected')
+        : v.email ? `${t('oidc.connected')} · ${v.email}` : t('oidc.connected');
+
+const oidcBody = (v: OidcView): string => {
+    if (v.status === 'error') return '';
+    const name = v.name;
+    const password = (hint: string) => padHtml(`<div class="set-fields set-fields--three">${passwordField({
+        id: 'oidc-password', label: t('settings.current_password'), attrs: 'autocomplete="current-password"',
+    })}</div>${paragraph(hint)}`);
+    if (!v.linked) {
+        return box(i18n.t('oidc.connect_title', { name }), `<div data-form="oidc">${password(i18n.t('oidc.connect_hint', { name }))}`
+            + `${footHtml(`<app-button variant="filled" data-action="oidc-connect">${esc(i18n.t('oidc.continue', { name }))}</app-button>`)}</div>`);
+    }
+    const date = (s: string) => i18n.formatDateTime(s, { dateStyle: 'medium' });
+    return box(i18n.t('oidc.account_title', { name }),
+        (v.email ? rowHtml({ title: t('oidc.email'), note: v.email, icon: 'user' }) : '')
+        + rowHtml({ title: t('oidc.linked_on'), note: date(v.linkedAt), icon: 'clock' })
+        + rowHtml({ title: i18n.t('oidc.last_used', { name }), note: v.lastUsedAt ? date(v.lastUsedAt) : t('oidc.never_used'), icon: 'sessions' }))
+        + box(t('oidc.disconnect'), password(i18n.t('oidc.disconnect_hint', { name }))
+            + footHtml(`<app-button data-action="oidc-disconnect">${esc(t('oidc.disconnect'))}</app-button>`));
+};
+
+const oidcPage = (v: OidcView) => innerPage('account', {
+    icon: 'provider',
+    title: v.name,
+    note: oidcNote(v),
+    tone: v.status === 'error' ? 'bad' : v.linked ? 'ok' : 'idle',
+    actHtml: v.status === 'error' ? `<app-button data-action="oidc-retry">${esc(t('general.retry'))}</app-button>` : '',
+}, oidcBody(v));
+
+const accountPages = (page: string, user: User, sessions: SessionsView, twoFactor: TwoFactorView, passkeys: PasskeysView, oidc: OidcView): string => {
     switch (page) {
         case 'user': return innerPage('account', { icon: 'user', title: t('auth.username'), note: user.username },
             box(t('settings.change_name'), oneField('username', fieldHtml({ id: 'username-input', label: t('auth.username'), value: user.username }),
@@ -240,6 +286,7 @@ const accountPages = (page: string, user: User, sessions: SessionsView, twoFacto
                 ${passwordField({ id: 'new-password', label: t('settings.new_password'), attrs: 'autocomplete="new-password"' })}
                 ${passwordField({ id: 'confirm-password', label: t('settings.confirm_password'), attrs: 'autocomplete="new-password"' })}</div>
                 ${paragraph(t('settings.password_relogin_hint'))}`)}${footHtml(`<app-button variant="filled" data-action="update-password">${esc(t('settings.change_password'))}</app-button>`)}</div>`));
+        case 'oidc': return oidc.status === 'off' ? innerPage('account', { icon: 'provider', title: t('general.loading') }, '') : oidcPage(oidc);
         case 'two': return twoFactorPage(twoFactor);
         case 'keys': return passkeysPage(passkeys);
         default: return sessionsPage(sessions);
@@ -247,8 +294,8 @@ const accountPages = (page: string, user: User, sessions: SessionsView, twoFacto
 };
 
 export const accountTemplate = (user: User, sessions: SessionsView = { status: 'idle', items: [] }, twoFactor: TwoFactorView = twoFactorIdle,
-    passkeys: PasskeysView = passkeysIdle, page = '') => {
-    if (page) return accountPages(page, user, sessions, twoFactor, passkeys);
+    passkeys: PasskeysView = passkeysIdle, page = '', oidc: OidcView = oidcOff) => {
+    if (page) return accountPages(page, user, sessions, twoFactor, passkeys, oidc);
     const name = user.username || t('settings.default_user');
     const own = roleOrLabel(user.label, roleText(user.role));
     return pageHtml({
@@ -262,6 +309,10 @@ export const accountTemplate = (user: User, sessions: SessionsView = { status: '
     }, box(t('users.step_account'), rowHtml({ title: t('auth.username'), note: name, icon: 'user', to: 'account/user' })
         + (user.is_admin ? rowHtml({ title: t('users.label'), note: user.label || t('users.label_none'), icon: 'label', to: 'account/label' }) : ''))
     + box(t('settings.access'), rowHtml({ title: t('auth.password'), note: t('settings.password_state'), icon: 'password', to: 'account/pass' })
+        + (oidc.status === 'off' ? '' : rowHtml({
+            title: oidc.name || t('oidc.provider'), note: oidcNote(oidc), icon: 'provider', to: 'account/oidc',
+            noteTone: oidc.status === 'error' ? 'bad' : oidc.linked ? 'ok' : undefined,
+        }))
         + rowHtml({
             title: t('two_factor.title'),
             note: twoFactor.status === 'ready' && twoFactor.enabled

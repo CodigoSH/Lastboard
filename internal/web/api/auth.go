@@ -130,9 +130,21 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	h.startSession(w, r, userID, passwordVersion, input.RememberMe)
 }
 
-// startSession is the end of every sign-in, with or without a second step: a
-// stored session, its cookie and the CSRF cookie, and the welcome.
+// startSession is the end of every sign-in the page makes, with or without a
+// second step: the session, and the welcome.
 func (h *AuthHandler) startSession(w http.ResponseWriter, r *http.Request, userID, passwordVersion int, remember bool) {
+	if err := h.openSession(w, r, userID, passwordVersion, remember); err != nil {
+		http.Error(w, "general.internal_error", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]string{"message": "auth.welcome"})
+}
+
+// openSession gives this browser a session: stored, its cookie and the CSRF
+// cookie.
+func (h *AuthHandler) openSession(w http.ResponseWriter, r *http.Request, userID, passwordVersion int, remember bool) error {
 	duration := defaultSession
 	if remember {
 		duration = extendedSession
@@ -149,8 +161,7 @@ func (h *AuthHandler) startSession(w http.ResponseWriter, r *http.Request, userI
 		ProxyName: middleware.ProxiedName(h.AuthProxy, r),
 	})
 	if err != nil {
-		http.Error(w, "general.internal_error", http.StatusInternalServerError)
-		return
+		return err
 	}
 	secure := util.IsSecureRequest(r)
 	middleware.SetSessionCookie(w, r, token, expiry)
@@ -158,8 +169,7 @@ func (h *AuthHandler) startSession(w http.ResponseWriter, r *http.Request, userI
 	// CSRF double-submit cookie (non-HttpOnly so JS can read it)
 	csrfToken, err := generateCSRFToken()
 	if err != nil {
-		http.Error(w, "general.internal_error", http.StatusInternalServerError)
-		return
+		return err
 	}
 	http.SetCookie(w, &http.Cookie{
 		Name:     "csrf_token",
@@ -170,10 +180,7 @@ func (h *AuthHandler) startSession(w http.ResponseWriter, r *http.Request, userI
 		Secure:   secure,
 		SameSite: http.SameSiteLaxMode,
 	})
-
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(map[string]string{"message": "auth.welcome"})
+	return nil
 }
 
 // Logout ends the session on the server, not only in this browser: a copy of

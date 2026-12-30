@@ -579,7 +579,8 @@ type accountChange struct {
 // saveAccount writes all of a change or none of it.
 //
 // With a new password the generation goes up, which ends its sessions, and its
-// passkeys go too, those being added included: a passkey signs in with no
+// passkeys and its link to a sign-in provider go too, those being added
+// included: a passkey signs in with no
 // password, so whoever had got in and added one would go on getting in. The
 // second step stays, and has its own button.
 func saveAccount(ctx context.Context, db *sql.DB, userID int, c accountChange) error {
@@ -599,6 +600,9 @@ func saveAccount(ctx context.Context, db *sql.DB, userID int, c accountChange) e
 		for _, q := range []string{
 			`DELETE FROM user_passkeys WHERE user_id = ?`,
 			`DELETE FROM passkey_challenges WHERE user_id = ?`,
+			// The same for a provider joined while somebody else was in.
+			`DELETE FROM user_identities WHERE user_id = ?`,
+			`DELETE FROM oidc_flows WHERE user_id = ?`,
 		} {
 			if _, err := tx.ExecContext(ctx, q, userID); err != nil {
 				return err

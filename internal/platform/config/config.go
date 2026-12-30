@@ -77,6 +77,9 @@ func Check(lookup func(string) (string, bool)) []Problem {
 	// Signing in through a proxy reads three settings together.
 	_, proxyProblems := ReadAuthProxy(lookup)
 	problems = append(problems, proxyProblems...)
+	// And signing in with a provider, its own.
+	_, oidcProblems := ReadOIDC(lookup)
+	problems = append(problems, oidcProblems...)
 
 	return problems
 }

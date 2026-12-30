@@ -181,6 +181,15 @@ bootstrap(async () => {
     // notification lands. The board goes under it first, as if the page had been opened from the bar: the
     // page then puts its own entry on top, and Back and the X end where they do after any other opening.
     // The entry that was loaded is replaced, so nothing a reload left in it can open anything later.
+    // Back from the sign-in provider: what came of it is said once, and leaves the address.
+    const outcome = profileOutcome(window.location.search);
+    if (outcome) {
+        history.replaceState(null, '', withoutOutcome(window.location.pathname, window.location.search, window.location.hash));
+        // The messages name the provider, and only the server knows what it is called.
+        apiService.get<{ name?: string }>('/api/oidc')
+            .then(r => window.notifier?.show({ message: i18n.t(outcome.key, { name: r?.name ?? '' }), type: outcome.type }))
+            .catch(() => { /* the page itself says how the link stands */ });
+    }
     const asked = navFromSearch(window.location.search);
     if (asked.view) {
         history.replaceState(null, '', boardAddress(window.location.pathname, window.location.search, window.location.hash));
@@ -207,6 +216,8 @@ bootstrap(async () => {
 import { answerConfirmation } from './services/confirmationAnswer';
 import { eventBus, EVENTS } from './services/EventBus';
 import { navFromSearch, boardAddress } from './services/startupView';
+import { apiService } from './services/apiService';
+import { profileOutcome, withoutOutcome } from './services/oidcOutcome';
 import { Surfaces, nextPopstate } from './services/surfaces';
 import { PageNav } from './services/pageNav';
 

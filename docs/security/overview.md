@@ -69,6 +69,13 @@ they would be on a public service.
   A new password given by the administrator removes the account's passkeys along with its
   sessions, so one added by whoever had got in does not outlive the reset. Changing your own
   password, and `lastboard password reset`, leave them.
+- **Signing in with an OpenID Connect provider** is off unless the operator names one. It uses the
+  authorization code flow with PKCE, and checks the ID token's signature (RS256 or ES256, against
+  the provider's published keys), issuer, audience, expiry and a one-time value bound to the browser
+  that started. The provider cannot create an account: an existing one is connected by its owner,
+  from a signed-in session and with their password, and is recognised afterwards by the provider's
+  own identifier, never by name or email. No two-step code is asked on top. A new password given by
+  the administrator disconnects the account.
 - **Signing in through a proxy** (forward-auth) is off unless the operator sets both
   `AUTH_PROXY_HEADER` and `AUTH_PROXY_TRUSTED`. The header is believed only from the proxy's own
   addresses — judged by the connection, never by `X-Forwarded-For` — and only for an account that

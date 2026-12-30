@@ -74,6 +74,9 @@ var mayReachTheNetwork = map[string]string{
 	// intermediaries" sentence true rather than merely intended.
 	"internal/web/api/update.go": "releases from git.codigosh.com, host-checked before download",
 
+	// The sign-in provider, at the address the operator set, and only when one is set.
+	"internal/web/oidc/oidc.go": "signing in with the operator's own OpenID Connect provider",
+
 	// The operator's own hypervisor, at the address they typed, with a token
 	// they minted. Same shape as the Docker widget one line up: it is the
 	// machine underneath their services, not a third party — nothing about a

@@ -4,6 +4,7 @@ import { i18n } from './services/i18n';
 import { bootstrap } from './core/bootstrap';
 import { setupPasswordToggles } from './services/passwordToggle';
 import { normalizeCode, looksLikeAppCode } from './services/twoFactor';
+import { loginOutcome, withoutOutcome } from './services/oidcOutcome';
 import { passkeysSupported, requestOptionsFromServer, assertionToFinishBody } from './services/passkeys';
 import './components/ui/Notifier/Notifier';
 
@@ -194,9 +195,46 @@ bootstrap(async () => {
     const otherWays = document.getElementById('otherWays');
     const passkeyBtn = document.getElementById('passkeyBtn') as HTMLButtonElement | null;
     const usernameField = document.getElementById('username') as HTMLInputElement | null;
+    // The sign-in provider, when the server has one: it names where to go, and the browser goes.
+    const providerBtn = document.getElementById('providerBtn') as HTMLButtonElement | null;
+    const provider = providerBtn?.dataset.name ?? '';
+    providerBtn?.addEventListener('click', async () => {
+        providerBtn.disabled = true;
+        const remember = (document.getElementById('remember_me') as HTMLInputElement | null)?.checked ?? false;
+        try {
+            const begin = await fetch('/api/login/oidc/begin', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ remember_me: remember })
+            });
+            if (begin.ok) {
+                const { url } = await begin.json() as { url: string };
+                window.location.assign(url);
+                return;
+            }
+            notify(i18n.t((await begin.text()).trim(), { name: provider }) || i18n.t('auth.connection_error'), 'error');
+        } catch (error) {
+            console.error('Sign-in provider error:', error);
+            notify(i18n.t('auth.connection_error'), 'error');
+        }
+        providerBtn.disabled = false;
+    });
+    // Back from the provider without a session: what happened is said once.
+    const outcome = loginOutcome(window.location.search);
+    if (outcome) {
+        history.replaceState(null, '', withoutOutcome(window.location.pathname, window.location.search, window.location.hash));
+        notify(i18n.t(outcome.key, { name: provider }), outcome.type);
+    }
+
     if (otherWays && passkeyBtn && usernameField && passkeysSupported(window)) {
         otherWays.hidden = false;
+        passkeyBtn.hidden = false;
         let waiting: AbortController | null = null;
+        /** A passkey cannot work at this address after all: its button goes, and the row with it if it was alone. */
+        const dropPasskey = () => {
+            passkeyBtn.hidden = true;
+            otherWays.hidden = !providerBtn;
+        };
 
         /** Asks the browser for a passkey and signs in with it: from the button, or from the field's suggestions. */
         const passkeySignIn = async (how: 'button' | 'conditional') => {
@@ -211,7 +249,7 @@ bootstrap(async () => {
             });
             if (!begin.ok) {
                 const key = (await begin.text()).trim();
-                if (key === 'passkey.not_available') otherWays.hidden = true;
+                if (key === 'passkey.not_available') dropPasskey();
                 if (how === 'button') notify(i18n.t(key) || i18n.t('auth.connection_error'), 'error');
                 return;
             }
@@ -247,7 +285,7 @@ bootstrap(async () => {
                 return;
             }
             const key = (await finish.text()).trim();
-            if (key === 'passkey.not_available') otherWays.hidden = true;
+            if (key === 'passkey.not_available') dropPasskey();
             notify(i18n.t(key) || i18n.t('passkey.refused'), 'error');
             shake();
         };
