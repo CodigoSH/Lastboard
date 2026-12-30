@@ -174,7 +174,14 @@ In the provider, create a **confidential** client for Lastboard, using the autho
 https://dashboard.example.com/api/login/oidc/callback
 ```
 
-With Authentik: create an **OAuth2/OpenID provider** with that redirect address, choose a **signing key** for it (without one the sign-in is refused), and create the **application** that uses it. The issuer is the address of the application, such as `https://auth.example.com/application/o/lastboard/`.
+With Authentik, in the admin interface, open **Applications → Applications** and choose **New Application**, which creates the application and its provider together:
+
+1. Name the application (`Lastboard`, say). Its **slug** becomes part of the issuer address.
+2. Choose **OAuth2/OpenID Provider**.
+3. Pick an **Authorization flow** (`default-provider-authorization-implicit-consent` asks no extra confirmation), keep **Client type** on **Confidential**, add the redirect address above as a **Strict** authorization redirect URI, and leave a **Signing Key** selected, as it is by default: without one the sign-in is refused.
+4. Finish, then open the provider and copy its **Client ID** and **Client Secret**.
+
+The issuer is the address of the application, such as `https://auth.example.com/application/o/lastboard/`.
 
 Then give Lastboard the three values and a name, and restart:
 
