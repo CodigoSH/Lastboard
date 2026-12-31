@@ -2164,7 +2164,7 @@
   "notify.ready": "Todo listo para avisarte",
   "notify.sends": "Qué envía",
   "settings.access": "Acceso",
-  "settings.advanced_warn": "Lo que hay aquí no se puede deshacer",
+  "settings.advanced_note": "Ajustes del servidor, que se ponen una vez",
   "settings.alert_texts_default": "Los de Lastboard",
   "settings.alert_texts_own": "Escritos por ti",
   "settings.all_responding": "Todo responde",

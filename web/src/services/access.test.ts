@@ -70,11 +70,11 @@ describe('Server Health', () => {
 describe('Data', () => {
     const member = (can: Record<string, boolean>) => ({ role: 'user', access: { profile: 'custom', can } });
     test('a member never sees the backup, which is the whole server', () => {
-        expect(dataSections(member({ board_transfer: true, icons_internet: true }))).toEqual({ backup: false, icons: true, transfer: true });
+        expect(dataSections(member({ board_transfer: true, icons_internet: true }))).toEqual({ backup: false, reset: false, icons: true, transfer: true });
     });
     test('the administrator sees all of it', () => {
         const admin = { role: 'admin', access: { profile: 'admin', can: { board_transfer: true, icons_internet: true } } };
-        expect(dataSections(admin)).toEqual({ backup: true, icons: true, transfer: true });
+        expect(dataSections(admin)).toEqual({ backup: true, reset: true, icons: true, transfer: true });
     });
     test('a member with neither permission has no Data section', () => {
         expect(showsData(member({ board_transfer: false, icons_internet: false }))).toBe(false);

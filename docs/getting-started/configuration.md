@@ -183,7 +183,7 @@ With Authentik, in the admin interface, open **Applications → Applications** a
 
 The issuer is the address of the application, such as `https://auth.example.com/application/o/lastboard/`.
 
-Then give Lastboard the three values and a name. The easy way is **Settings → Users → Identity provider**, which only an administrator sees: it shows the redirect address to copy, checks that there is a provider at the issuer address before saving, asks for your password, and works at once, with no restart. The client secret is kept on the server and never shown again. Changing the issuer address means every account has to connect again.
+Then give Lastboard the three values and a name. The easy way is **Settings → Advanced → Identity provider**, which only an administrator sees: it shows the redirect address to copy, checks that there is a provider at the issuer address before saving, asks for your password, and works at once, with no restart. The client secret is kept on the server and never shown again. Changing the issuer address means every account has to connect again.
 
 Or set them in the server's environment, and restart:
 

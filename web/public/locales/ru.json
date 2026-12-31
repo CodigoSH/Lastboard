@@ -2164,7 +2164,7 @@
   "notify.ready": "Всё готово к отправке оповещений",
   "notify.sends": "Что отправляется",
   "settings.access": "Вход",
-  "settings.advanced_warn": "Действия здесь нельзя отменить",
+  "settings.advanced_note": "Настройки сервера, задаются один раз",
   "settings.alert_texts_default": "Стандартные тексты Lastboard",
   "settings.alert_texts_own": "Написаны вами",
   "settings.all_responding": "Всё отвечает",

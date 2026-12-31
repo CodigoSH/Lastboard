@@ -2164,7 +2164,7 @@
   "notify.ready": "已准备好通知你",
   "notify.sends": "发送内容",
   "settings.access": "登录",
-  "settings.advanced_warn": "此处的操作无法撤销",
+  "settings.advanced_note": "只需设置一次的服务器选项",
   "settings.alert_texts_default": "使用 Lastboard 的默认文本",
   "settings.alert_texts_own": "由你编写",
   "settings.all_responding": "全部正常响应",

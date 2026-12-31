@@ -2164,7 +2164,7 @@
   "notify.ready": "알릴 준비가 되었습니다",
   "notify.sends": "보내는 내용",
   "settings.access": "로그인",
-  "settings.advanced_warn": "여기서 하는 작업은 되돌릴 수 없습니다",
+  "settings.advanced_note": "한 번만 하는 서버 설정",
   "settings.alert_texts_default": "Lastboard 기본 문구",
   "settings.alert_texts_own": "직접 작성한 문구",
   "settings.all_responding": "모두 응답합니다",

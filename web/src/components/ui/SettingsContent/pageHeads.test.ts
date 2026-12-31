@@ -94,11 +94,14 @@ describe('the head of Data', () => {
         expect(page.dataTemplate(icons)).not.toContain('data-action="localize-icons"');
     });
     test('shows an account only the parts that are its own', () => {
-        const html = page.dataTemplate(icons, { backup: false, icons: false, transfer: true });
+        const html = page.dataTemplate(icons, { backup: false, reset: false, icons: false, transfer: true });
         expect(tone(html)).toBe('idle');
         expect(html).toContain('data-to="data/export"');
         expect(html).not.toContain('data-to="data/save"');
-        expect(html).not.toContain('data-to="data/restore"');
+        expect(html).not.toContain('data-to="data/reset"');
+        // And the administrator ends with starting over, on a page of its own.
+        expect(page.dataTemplate(icons)).toContain('data-to="data/reset"');
+        expect(page.dataTemplate(icons, undefined, 'reset')).toContain('data-action="factory-reset"');
     });
 });
 

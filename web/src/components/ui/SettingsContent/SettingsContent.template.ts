@@ -508,9 +508,7 @@ const userPage = ({ user, draft, profile, grants, perms }: UserForm) => {
 };
 
 /** The server lists everyone but whoever asks, so the account that is looking is put first here. */
-export const usersTemplate = (users: UserRow[], me: User, status: UsersStatus = 'ready', form: UserForm | null = null,
-    provider: ProviderView = providerOff, page = '') => {
-    if (page === 'provider') return providerPage(provider, passwordField);
+export const usersTemplate = (users: UserRow[], me: User, status: UsersStatus = 'ready', form: UserForm | null = null) => {
     if (form) return userPage(form);
     const tag = (text: string) => `<em class="set-tag">${esc(text)}</em>`;
     const kinds = new Map<string, number>();
@@ -536,7 +534,7 @@ export const usersTemplate = (users: UserRow[], me: User, status: UsersStatus = 
         note: profileText(u),
         leadHtml: userAvatar(u.username, u.avatar_url),
         to: `users/${u.id}`,
-    })).join('')) + providerRow(provider));
+    })).join('')));
 };
 
 /**
@@ -913,6 +911,7 @@ export interface DataSections {
     backup: boolean;
     icons: boolean;
     transfer: boolean;
+    reset: boolean;
 }
 
 /** The icons of the account's bookmarks; `known` is whether the server has said yet. */
@@ -948,8 +947,8 @@ const dataPage = (page: string) => {
  * else for a picture, and says it either way: silence would look the same as there being nothing of the kind.
  */
 export const dataTemplate = (icons: IconsView = { known: false, pending: 0, local: 0, storing: false },
-    show: DataSections = { backup: true, icons: true, transfer: true }, page = '') => {
-    if (page) return dataPage(page);
+    show: DataSections = { backup: true, icons: true, transfer: true, reset: true }, page = '') => {
+    if (page) return page === 'reset' ? resetPage() : dataPage(page);
     const outside = show.icons && icons.known && icons.pending > 0;
     return pageHtml({
         section: 'data',
@@ -961,17 +960,20 @@ export const dataTemplate = (icons: IconsView = { known: false, pending: 0, loca
     }, (show.backup ? box(t('settings.backup_full'), rowHtml({ title: t('settings.export_db'), note: t('settings.backup_what'), icon: 'save', to: 'data/save' })
         + rowHtml({ title: t('general.restore'), note: t('settings.restore_what'), icon: 'restore', to: 'data/restore' })) : '')
     + (show.transfer ? box(t('settings.import_export'), rowHtml({ title: t('settings.export_native'), note: t('settings.export_what'), icon: 'exportOut', to: 'data/export' })
-        + rowHtml({ title: t('settings.import_dashboards'), note: t('settings.import_what'), icon: 'importIn', to: 'data/import' })) : ''));
+        + rowHtml({ title: t('settings.import_dashboards'), note: t('settings.import_what'), icon: 'importIn', to: 'data/import' })) : '')
+    // Last, and on its own: it takes with it everything the rows above are there to keep.
+    + (show.reset ? box(t('settings.system'), rowHtml({ title: t('settings.reset_box'), note: t('wipe.all'), noteTone: 'bad', icon: 'erase', to: 'data/reset' })) : ''));
 };
 
 /** What a reset takes with it: the database and the copies of it, which hold all of this. */
 const WIPED = ['wipe.accounts', 'wipe.boards', 'wipe.settings', 'wipe.history', 'wipe.copies'];
 
-export const advancedTemplate = (page = '') => page ? innerPage('advanced', { icon: 'erase', title: t('settings.reset_box'), note: t('general.no_undo'), tone: 'warn' },
+const resetPage = () => innerPage('data', { icon: 'erase', title: t('settings.reset_box'), note: t('general.no_undo'), tone: 'warn' },
     box(t('settings.system'), `<div class="set-wipe"><p>${esc(t('wipe.intro'))}</p><ul>${WIPED.map(k => `<li>${esc(t(k))}</li>`).join('')}</ul></div>${footHtml(
-        `<app-button class="is-red" data-action="factory-reset">${esc(t('action.reset_system'))}</app-button>`, `<p>${esc(t('wipe.password'))}</p>`)}`))
-    : pageHtml({ section: 'advanced', title: t('settings.advanced'), note: t('settings.advanced_warn'), tone: 'warn' },
-        box(t('settings.system'), rowHtml({ title: t('settings.reset_box'), note: t('wipe.all'), icon: 'erase', to: 'advanced/reset' })));
+        `<app-button class="is-red" data-action="factory-reset">${esc(t('action.reset_system'))}</app-button>`, `<p>${esc(t('wipe.password'))}</p>`)}`));
+
+export const advancedTemplate = (provider: ProviderView = providerOff, page = '') => page === 'provider' ? providerPage(provider, passwordField)
+    : pageHtml({ section: 'advanced', title: t('settings.advanced'), note: t('settings.advanced_note') }, providerRow(provider));
 
 /** The words and formats the About pieces take, from the translation singleton. */
 export const aboutT: AboutT = (key, params) => i18n.t(key, params);

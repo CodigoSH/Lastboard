@@ -2164,7 +2164,7 @@
   "notify.ready": "Έτοιμο να σας ειδοποιήσει",
   "notify.sends": "Τι στέλνει",
   "settings.access": "Σύνδεση",
-  "settings.advanced_warn": "Ό,τι γίνεται εδώ δεν αναιρείται",
+  "settings.advanced_note": "Ρυθμίσεις διακομιστή, που γίνονται μία φορά",
   "settings.alert_texts_default": "Τα κείμενα του Lastboard",
   "settings.alert_texts_own": "Γραμμένα από εσάς",
   "settings.all_responding": "Όλα αποκρίνονται",

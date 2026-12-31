@@ -129,11 +129,17 @@ The backup and its restore are the whole server's, so only the administrator see
 
 The head says where your icons come from — how many of your bookmarks this server serves, and how many still fetch theirs from outside, with a button to bring those in. See **[Where icons are stored](../getting-started/bookmarks.md#boards-made-before-this-existed)**.
 
+At the end, for the administrator only:
+
+- **Start over** — its page lists what is erased before you press anything. **Reset System** is a safe-guarded "wipe everything" that asks for your password, erases all data, including the copies of the database taken before updates, and returns the instance to a fresh start (the Setup Wizard). This cannot be undone.
+
 ## Advanced
+
+Server settings that are set once.
 
 ![Advanced](../assets/p-advanced.png)
 
-- **Start over** — its page lists what is erased before you press anything. **Reset System** is a safe-guarded "wipe everything" that asks for your password, erases all data, including the copies of the database taken before updates, and returns the instance to a fresh start (the Setup Wizard). This cannot be undone.
+- **Identity provider** — a button on the sign-in page for your own OpenID Connect provider. See [Signing in with OpenID Connect](../getting-started/configuration.md#signing-in-with-openid-connect).
 
 ## About
 

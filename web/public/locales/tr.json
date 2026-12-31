@@ -2164,7 +2164,7 @@
   "notify.ready": "Sizi uyarmaya hazır",
   "notify.sends": "Ne gönderir",
   "settings.access": "Giriş",
-  "settings.advanced_warn": "Buradaki işlemler geri alınamaz",
+  "settings.advanced_note": "Bir kez yapılan sunucu ayarları",
   "settings.alert_texts_default": "Lastboard’un kendi metinleri",
   "settings.alert_texts_own": "Sizin yazdıklarınız",
   "settings.all_responding": "Her şey yanıt veriyor",

@@ -82,6 +82,7 @@ export function isAdministrator(user: { role?: string } | null | undefined): boo
 export function dataSections(user: Account) {
     return {
         backup: isAdministrator(user),
+        reset: isAdministrator(user),
         icons: accessAllows(user, 'icons_internet'),
         transfer: accessAllows(user, 'board_transfer'),
     };

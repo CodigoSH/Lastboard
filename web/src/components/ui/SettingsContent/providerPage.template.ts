@@ -60,10 +60,10 @@ const body = (v: ProviderView, password: (f: Field) => string): string => v.stat
         + `<app-button data-action="provider-copy">${esc(t('oidc.copy'))}</app-button></div>`))
     + box(t('oidc.box'), v.source === 'server' ? inServer(v) : form(v, password));
 
-/** Its page, inside the accounts. `password` draws a password box as the rest of the settings does. */
+/** Its page, inside Advanced. `password` draws a password box as the rest of the settings does. */
 export const providerPage = (v: ProviderView, password: (f: Field) => string): string => pageHtml({
-    section: 'users',
-    back: { label: t('general.back'), to: t('settings.users') },
+    section: 'advanced',
+    back: { label: t('general.back'), to: t('settings.advanced') },
     icon: 'provider',
     title: t('oidc.setup_title'),
     note: providerNote(v),
@@ -71,8 +71,8 @@ export const providerPage = (v: ProviderView, password: (f: Field) => string): s
     actHtml: v.status === 'error' ? `<app-button data-action="provider-retry">${esc(t('general.retry'))}</app-button>` : '',
 }, body(v, password));
 
-/** The way to it, under the accounts. */
+/** The way to it. */
 export const providerRow = (v: ProviderView): string => v.status === 'off' ? '' : box(t('oidc.sign_in_box'), rowHtml({
-    title: t('oidc.setup_title'), note: providerNote(v), icon: 'provider', to: 'users/provider',
+    title: t('oidc.setup_title'), note: providerNote(v), icon: 'provider', to: 'advanced/provider',
     noteTone: v.status === 'error' ? 'bad' : v.source !== 'none' ? 'ok' : undefined,
 }));

@@ -2164,7 +2164,7 @@
   "notify.ready": "Wszystko gotowe, aby Cię powiadomić",
   "notify.sends": "Co wysyła",
   "settings.access": "Logowanie",
-  "settings.advanced_warn": "Tego, co tu zrobisz, nie można cofnąć",
+  "settings.advanced_note": "Ustawienia serwera, ustawiane raz",
   "settings.alert_texts_default": "Domyślne teksty Lastboard",
   "settings.alert_texts_own": "Napisane przez Ciebie",
   "settings.all_responding": "Wszystko odpowiada",

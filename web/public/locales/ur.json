@@ -2164,7 +2164,7 @@
   "notify.ready": "آپ کو اطلاع دینے کے لیے تیار",
   "notify.sends": "کیا بھیجتا ہے",
   "settings.access": "رسائی",
-  "settings.advanced_warn": "یہاں کیا گیا کام واپس نہیں ہو سکتا",
+  "settings.advanced_note": "سرور کی ترتیبات، جو ایک بار کی جاتی ہیں",
   "settings.alert_texts_default": "Lastboard کے اپنے",
   "settings.alert_texts_own": "آپ کے لکھے ہوئے",
   "settings.all_responding": "سب جواب دے رہے ہیں",

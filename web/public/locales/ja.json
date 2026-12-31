@@ -2164,7 +2164,7 @@
   "notify.ready": "いつでも通知できます",
   "notify.sends": "送信する内容",
   "settings.access": "サインイン",
-  "settings.advanced_warn": "ここでの操作は元に戻せません",
+  "settings.advanced_note": "一度だけ行うサーバーの設定",
   "settings.alert_texts_default": "Lastboard の標準の文面",
   "settings.alert_texts_own": "自分で書いた文面",
   "settings.all_responding": "すべて応答しています",

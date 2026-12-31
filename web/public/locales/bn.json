@@ -2164,7 +2164,7 @@
   "notify.ready": "আপনাকে জানাতে প্রস্তুত",
   "notify.sends": "যা পাঠায়",
   "settings.access": "প্রবেশ",
-  "settings.advanced_warn": "এখানকার কাজ ফেরানো যায় না",
+  "settings.advanced_note": "সার্ভারের সেটিং, যা একবারই করা হয়",
   "settings.alert_texts_default": "Lastboard-এর লেখা",
   "settings.alert_texts_own": "আপনার লেখা",
   "settings.all_responding": "সবকিছু সাড়া দিচ্ছে",

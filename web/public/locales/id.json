@@ -2164,7 +2164,7 @@
   "notify.ready": "Siap memberi tahu Anda",
   "notify.sends": "Yang dikirim",
   "settings.access": "Akses",
-  "settings.advanced_warn": "Yang ada di sini tidak bisa dibatalkan",
+  "settings.advanced_note": "Pengaturan server, diatur sekali",
   "settings.alert_texts_default": "Bawaan Lastboard",
   "settings.alert_texts_own": "Ditulis oleh Anda",
   "settings.all_responding": "Semuanya merespons",

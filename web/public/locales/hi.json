@@ -2164,7 +2164,7 @@
   "notify.ready": "आपको सूचित करने के लिए तैयार",
   "notify.sends": "क्या भेजता है",
   "settings.access": "प्रवेश",
-  "settings.advanced_warn": "यहाँ किया गया काम पूर्ववत नहीं होता",
+  "settings.advanced_note": "सर्वर सेटिंग, जो एक बार की जाती हैं",
   "settings.alert_texts_default": "Lastboard के अपने",
   "settings.alert_texts_own": "आपके लिखे हुए",
   "settings.all_responding": "सब कुछ जवाब दे रहा है",

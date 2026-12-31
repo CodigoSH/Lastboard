@@ -2164,7 +2164,7 @@
   "notify.ready": "Bereit, dich zu benachrichtigen",
   "notify.sends": "Was gesendet wird",
   "settings.access": "Anmeldung",
-  "settings.advanced_warn": "Was hier geschieht, lässt sich nicht rückgängig machen",
+  "settings.advanced_note": "Servereinstellungen, die man einmal vornimmt",
   "settings.alert_texts_default": "Die Texte von Lastboard",
   "settings.alert_texts_own": "Von dir geschrieben",
   "settings.all_responding": "Alles antwortet",

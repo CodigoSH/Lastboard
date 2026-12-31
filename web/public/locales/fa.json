@@ -2164,7 +2164,7 @@
   "notify.ready": "آمادهٔ خبر دادن به شما",
   "notify.sends": "چه چیزی می‌فرستد",
   "settings.access": "ورود",
-  "settings.advanced_warn": "آنچه اینجاست قابل بازگشت نیست",
+  "settings.advanced_note": "تنظیمات سرور که یک بار انجام می‌شود",
   "settings.alert_texts_default": "متن‌های Lastboard",
   "settings.alert_texts_own": "نوشتهٔ شما",
   "settings.all_responding": "همه چیز پاسخ می‌دهد",

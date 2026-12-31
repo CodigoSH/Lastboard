@@ -2164,7 +2164,7 @@
   "notify.ready": "Klaar om je te waarschuwen",
   "notify.sends": "Wat het verstuurt",
   "settings.access": "Toegang",
-  "settings.advanced_warn": "Wat je hier doet, kan niet ongedaan worden gemaakt",
+  "settings.advanced_note": "Serverinstellingen die je eenmalig instelt",
   "settings.alert_texts_default": "Die van Lastboard",
   "settings.alert_texts_own": "Door jou geschreven",
   "settings.all_responding": "Alles reageert",

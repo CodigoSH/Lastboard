@@ -2164,7 +2164,7 @@
   "notify.ready": "Ready to alert you",
   "notify.sends": "What it sends",
   "settings.access": "Access",
-  "settings.advanced_warn": "What is here cannot be undone",
+  "settings.advanced_note": "Server settings, set once",
   "settings.alert_texts_default": "Lastboard’s own",
   "settings.alert_texts_own": "Written by you",
   "settings.all_responding": "Everything responds",

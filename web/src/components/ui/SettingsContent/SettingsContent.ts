@@ -549,16 +549,16 @@ class SettingsContent extends HTMLElement {
             case 'users': {
                 const [id, under, ...more] = page.split('/');
                 if (more.length > 0 || (under !== undefined && under !== 'perms')) return false;
-                if (id === 'provider') return under === undefined;
                 if (id === 'new' || this.usersStatus !== 'ready') return true;
                 const other = this.users.find(u => String(u.id) === id);
                 return !!other && (!under || !['admin', 'administrator'].includes(String(other.role).toLowerCase()));
             }
             case 'data': {
                 const show = dataSections(user);
+                if (page === 'reset') return show.reset;
                 return ['save', 'restore'].includes(page) ? show.backup : ['export', 'import'].includes(page) && show.transfer;
             }
-            case 'advanced': return page === 'reset';
+            case 'advanced': return page === 'provider';
             case 'about': return (page === 'needs' || page === 'server') && (!user || this.isAdministrator());
             default: return false;
         }
@@ -580,6 +580,8 @@ class SettingsContent extends HTMLElement {
                 break;
             case 'users':
                 this.fetchUsers();
+                break;
+            case 'advanced':
                 this.fetchProvider();
                 break;
             case 'monitoring':
@@ -2334,7 +2336,7 @@ class SettingsContent extends HTMLElement {
             }
 
             case 'advanced':
-                return advancedTemplate(page);
+                return advancedTemplate(this.provider, page);
 
             case 'data':
                 return dataTemplate({ known: this.iconsKnown, pending: this.pendingIcons, local: this.localIcons, storing: this.storingIcons }, dataSections(userStore.getUser()), page);
@@ -2363,7 +2365,7 @@ class SettingsContent extends HTMLElement {
                 return proxmoxTemplate(this.proxmox, this.proxmoxLoaded, this.proxmoxFailed, this.proxmoxStatus, page);
 
             case 'users':
-                return usersTemplate(this.users, user, this.usersStatus, this.userForm(), this.provider, page);
+                return usersTemplate(this.users, user, this.usersStatus, this.userForm());
 
             case 'about':
                 return aboutTemplate(this.version, this.updateInfo, this.isAdministrator(), user.preferences?.beta_updates || false, this.isCheckingUpdates, this.attentionNow(), this.details, page, this.attentionState, this.detailsFailed);

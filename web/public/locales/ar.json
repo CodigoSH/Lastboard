@@ -2164,7 +2164,7 @@
   "notify.ready": "جاهز لتنبيهك",
   "notify.sends": "ما الذي ترسله",
   "settings.access": "الدخول",
-  "settings.advanced_warn": "ما هنا لا يمكن التراجع عنه",
+  "settings.advanced_note": "إعدادات الخادم، تُضبط مرة واحدة",
   "settings.alert_texts_default": "نصوص Lastboard",
   "settings.alert_texts_own": "كتبتها أنت",
   "settings.all_responding": "كل شيء يستجيب",
