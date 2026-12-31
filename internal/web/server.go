@@ -63,8 +63,8 @@ type Server struct {
 	sessionSecret []byte
 	// authProxy is signing in through a proxy in front, read once at start.
 	authProxy config.AuthProxy
-	// oidc is signing in with a provider, read once at start.
-	oidc config.OIDC
+	// oidc is signing in with a provider, set in the environment or in the settings.
+	oidc *api.OIDCHandler
 	// locales are the language codes actually shipped, read once from the
 	// embedded locale files so the list cannot drift from what exists.
 	locales []string
@@ -186,7 +186,6 @@ func (s *Server) routes() {
 	authCheck := middleware.AuthRequired(s.DB, s.sessionSecret)
 	s.authProxy = middleware.LoadAuthProxy()
 	// What cannot be used in it is reported with the rest of the configuration.
-	s.oidc, _ = config.ReadOIDC(os.LookupEnv)
 
 	protect := func(h http.Handler) http.Handler {
 		return middleware.RateLimit(setupCheck(authCheck(h)))
@@ -346,8 +345,13 @@ func (s *Server) routes() {
 
 	// Signing in with an OpenID Connect provider, when the operator names one. The callback is public: it is
 	// where the provider sends the browser, and it trusts only what the journey it closes was started with.
-	if s.oidc.Enabled() {
-		oidcHandler := api.NewOIDCHandler(s.DB, s.oidc, authHandler)
+	{
+		fromEnv, _ := config.ReadOIDC(os.LookupEnv)
+		oidcHandler := api.NewOIDCHandler(s.DB, fromEnv, config.OIDCRedirect(os.LookupEnv), authHandler)
+		s.oidc = oidcHandler
+		s.Router.Handle("GET /api/oidc/provider", protect(need(access.Admin, oidcHandler.Provider)))
+		s.Router.Handle("PUT /api/oidc/provider", protect(need(access.Admin, oidcHandler.SaveProvider)))
+		s.Router.Handle("DELETE /api/oidc/provider", protect(need(access.Admin, oidcHandler.RemoveProvider)))
 		s.Router.Handle("POST /api/login/oidc/begin", middleware.RateLimit(middleware.RefuseCrossSite(http.HandlerFunc(oidcHandler.LoginBegin))))
 		s.Router.Handle("GET "+config.OIDCCallbackPath, middleware.RateLimit(http.HandlerFunc(oidcHandler.Callback)))
 		s.Router.Handle("GET /api/oidc", protect(anyAccount(oidcHandler.Status)))
@@ -711,7 +715,7 @@ func (s *Server) serveLoginPage(w http.ResponseWriter, r *http.Request) {
 	}{
 		DemoOnly:   config.DemoOnly(),
 		Passkeys:   s.anyPasskey(r),
-		Provider:   s.oidc.Name,
+		Provider:   s.oidc.Name(r.Context()),
 		Nonce:      cspNonce(r),
 		Language:   language,
 		Direction:  directionOf(language),

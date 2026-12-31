@@ -13,6 +13,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"git.codigosh.com/CodigoSH/Lastboard/internal/platform/config"
@@ -43,23 +44,31 @@ const (
 
 // OIDCHandler is signing in with a provider, and an account's link to it.
 type OIDCHandler struct {
-	DB     *sql.DB
-	Config config.OIDC
-	Client *oidc.Client
-	Auth   *AuthHandler
+	DB   *sql.DB
+	Auth *AuthHandler
+	// server is the provider named in the server's environment. It comes before
+	// the one an administrator saves in the settings.
+	server config.OIDC
+	// redirect is OIDC_REDIRECT_URL, which holds for either of the two.
+	redirect string
+
+	mu       sync.Mutex
+	client   *oidc.Client
+	clientOf config.OIDC
 }
 
-// NewOIDCHandler returns the handler for the provider the operator named.
-func NewOIDCHandler(db *sql.DB, c config.OIDC, auth *AuthHandler) *OIDCHandler {
-	return &OIDCHandler{DB: db, Config: c, Client: oidc.New(c.Issuer, c.ClientID, c.ClientSecret), Auth: auth}
+// NewOIDCHandler returns the handler. server is what the environment names, if
+// anything, and redirect where it says the provider is to send browsers back.
+func NewOIDCHandler(db *sql.DB, server config.OIDC, redirect string, auth *AuthHandler) *OIDCHandler {
+	return &OIDCHandler{DB: db, Auth: auth, server: server, redirect: redirect}
 }
 
 // redirectURI is where the provider is to send this browser back. Making the
 // host up gains nothing: the provider only returns to the addresses it was
 // given.
 func (h *OIDCHandler) redirectURI(r *http.Request) string {
-	if h.Config.RedirectURL != "" {
-		return h.Config.RedirectURL
+	if h.redirect != "" {
+		return h.redirect
 	}
 	host := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Host"), ",")[0])
 	if host == "" {
@@ -97,8 +106,13 @@ func (h *OIDCHandler) begin(w http.ResponseWriter, r *http.Request, userID int, 
 		}
 		*into = v
 	}
+	_, client, ok := h.current(r.Context())
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
 	redirect := h.redirectURI(r)
-	address, err := h.Client.AuthorizationURL(r.Context(), redirect, state, nonce, verifier)
+	address, err := client.AuthorizationURL(r.Context(), redirect, state, nonce, verifier)
 	if err != nil {
 		slog.Error("OIDC: the provider cannot be reached", "error", err)
 		http.Error(w, "oidc.unreachable", http.StatusBadGateway)
@@ -194,7 +208,12 @@ type oidcStatus struct {
 
 // Status is the account's link to the provider.
 func (h *OIDCHandler) Status(w http.ResponseWriter, r *http.Request) {
-	s := oidcStatus{Name: h.Config.Name}
+	provider, _, ok := h.current(r.Context())
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	s := oidcStatus{Name: provider.Name}
 	var (
 		email  string
 		linked int64
@@ -202,7 +221,7 @@ func (h *OIDCHandler) Status(w http.ResponseWriter, r *http.Request) {
 	)
 	// A link made with another provider, since replaced, is no link.
 	err := h.DB.QueryRowContext(r.Context(), `SELECT email, linked_at, last_used_at FROM user_identities
-		WHERE user_id = ? AND rtrim(issuer, '/') = rtrim(?, '/')`, middleware.GetUserIDFromContext(r), h.Config.Issuer).
+		WHERE user_id = ? AND rtrim(issuer, '/') = rtrim(?, '/')`, middleware.GetUserIDFromContext(r), provider.Issuer).
 		Scan(&email, &linked, &used)
 	switch {
 	case err == nil:
@@ -228,6 +247,10 @@ const (
 
 // Callback is where the provider sends the browser back, from either journey.
 func (h *OIDCHandler) Callback(w http.ResponseWriter, r *http.Request) {
+	if _, _, ok := h.current(r.Context()); !ok {
+		http.NotFound(w, r)
+		return
+	}
 	w.Header().Set("Cache-Control", "no-store")
 	q := r.URL.Query()
 	state := q.Get("state")
@@ -272,7 +295,12 @@ func (h *OIDCHandler) Callback(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, back+"refused", http.StatusSeeOther)
 		return
 	}
-	who, err := h.Client.Exchange(r.Context(), code, redirect, verifier, nonce)
+	_, client, ok := h.current(r.Context())
+	if !ok {
+		http.Redirect(w, r, back+"failed", http.StatusSeeOther)
+		return
+	}
+	who, err := client.Exchange(r.Context(), code, redirect, verifier, nonce)
 	if err != nil {
 		slog.Error("OIDC: the provider's answer was not accepted", "error", err)
 		http.Redirect(w, r, back+"failed", http.StatusSeeOther)

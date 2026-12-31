@@ -10,6 +10,7 @@ import { channelFormHtml, channelNote, channelsHead, channelsRowsHtml, channelTi
 import { box, dotHtml, fieldHtml, footHtml, iconButton, padHtml, pageHtml, rowHtml, switchHtml, type Field, type Head } from './pageParts.template';
 import type { Section } from './sectionIcons';
 import { markHtml } from '../brand/brandMark';
+import { providerOff, providerPage, providerRow, type ProviderView } from './providerPage.template';
 import { ALERT_TEXT_FIELDS, ALERT_MARKERS } from './alertTexts';
 import { isLockedHost, unusableKey, type AccountDockerHost } from '../../../services/dockerHostList';
 import { roleOrLabel } from '../../../services/accountAccess';
@@ -507,7 +508,9 @@ const userPage = ({ user, draft, profile, grants, perms }: UserForm) => {
 };
 
 /** The server lists everyone but whoever asks, so the account that is looking is put first here. */
-export const usersTemplate = (users: UserRow[], me: User, status: UsersStatus = 'ready', form: UserForm | null = null) => {
+export const usersTemplate = (users: UserRow[], me: User, status: UsersStatus = 'ready', form: UserForm | null = null,
+    provider: ProviderView = providerOff, page = '') => {
+    if (page === 'provider') return providerPage(provider, passwordField);
     if (form) return userPage(form);
     const tag = (text: string) => `<em class="set-tag">${esc(text)}</em>`;
     const kinds = new Map<string, number>();
@@ -533,7 +536,7 @@ export const usersTemplate = (users: UserRow[], me: User, status: UsersStatus = 
         note: profileText(u),
         leadHtml: userAvatar(u.username, u.avatar_url),
         to: `users/${u.id}`,
-    })).join('')));
+    })).join('')) + providerRow(provider));
 };
 
 /**

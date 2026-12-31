@@ -5,6 +5,9 @@ import { retryOnRateLimit } from './retryOnRateLimit';
 
 /** A failed request: the server's message, and the status it came with. */
 export class ApiError extends Error {
+    /** What the server said beyond the message, when its answer was more than text. */
+    data?: unknown;
+
     constructor(message: string, public status: number) {
         super(message);
         this.name = 'ApiError';
@@ -32,10 +35,16 @@ class ApiService {
         const text = await response.text();
         if (!response.ok) {
             let message = text.trim();
-            try { message = JSON.parse(text).error || message; } catch { }
+            let data: unknown;
+            try {
+                data = JSON.parse(text);
+                message = (data as { error?: string }).error || message;
+            } catch { }
             // Another account signed in at another tab: this page is the old one's, so it is drawn again.
             if (message === ACCOUNT_CHANGED) window.location.reload();
-            throw new ApiError(message || `HTTP ${response.status}: ${response.statusText}`, response.status);
+            const refused = new ApiError(message || `HTTP ${response.status}: ${response.statusText}`, response.status);
+            refused.data = data;
+            throw refused;
         }
         return text ? JSON.parse(text) : {} as T;
     }

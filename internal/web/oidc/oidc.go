@@ -64,6 +64,22 @@ type Identity struct {
 	Email   string
 }
 
+// StatusError is a provider answering with something other than what was asked.
+type StatusError struct {
+	Address string
+	Code    int
+}
+
+func (e *StatusError) Error() string {
+	return fmt.Sprintf("%s answered %d %s", e.Address, e.Code, http.StatusText(e.Code))
+}
+
+// Check says whether there is a provider at the issuer's address.
+func (c *Client) Check(ctx context.Context) error {
+	_, err := c.discover(ctx)
+	return err
+}
+
 // New returns a client for the provider at issuer.
 func New(issuer, clientID, clientSecret string) *Client {
 	return &Client{
@@ -104,7 +120,7 @@ func (c *Client) getJSON(ctx context.Context, address string, into any) error {
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("%s answered %s", address, res.Status)
+		return &StatusError{Address: address, Code: res.StatusCode}
 	}
 	return json.NewDecoder(io.LimitReader(res.Body, maxAnswer)).Decode(into)
 }

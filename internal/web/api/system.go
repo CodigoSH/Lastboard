@@ -257,6 +257,7 @@ var userSettingKeys = map[string]bool{
 var backupSettingKeys = map[string]bool{
 	proxmoxHostsKey: true,
 	proxmoxIconsKey: true,
+	oidcProviderKey: true,
 
 	"monitoring_mode":           false,
 	"monitoring_interval_sec":   false,

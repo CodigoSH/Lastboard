@@ -689,6 +689,12 @@ button.set-row--to { cursor: pointer; white-space: normal; }
 .set-pad :is(.settings-content__input, app-select) { width: 100%; max-width: none; }
 .set-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .set-fields--three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.set-fields--wide { grid-template-columns: minmax(0, 1fr); margin-bottom: 14px; }
+.set-fields--wide input { width: 100%; max-width: none; }
+.set-redirect { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.set-redirect code { flex: 1 1 18rem; font-size: 13px; overflow-wrap: anywhere; color: var(--text-main); }
+.set-foot__acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-inline-start: auto; }
+.set-pad .set-problem { color: var(--danger-color); }
 .set-field__head { display: flex; align-items: center; min-height: 18px; margin-bottom: 6px; }
 .set-field__head > .settings-content__label { margin: 0; }
 .set-pad .set-field__note { margin-top: 6px; font-size: 12px; }
@@ -772,6 +778,7 @@ app-button.is-red { --text-dim: var(--danger-text); --text-main: var(--danger-te
     .set-row__ctl:has(.accents) { width: 100%; }
     .accents { justify-content: flex-start; }
     .set-foot { flex-direction: column-reverse; align-items: stretch; }
+    .set-foot__acts { flex-direction: column-reverse; margin: 0; }
     .set-foot > span:empty { display: none; }
     .set-foot app-button, .set-form app-button { width: 100%; }
     .theme-picks { gap: 10px; padding-inline: 14px; }

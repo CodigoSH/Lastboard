@@ -217,13 +217,22 @@ func TestJoiningNeedsTheSessionThatAsked(t *testing.T) {
 	}
 }
 
-func TestWithoutAProviderThereAreNoProviderRoutes(t *testing.T) {
-	panel := httptest.NewServer(newTestServer(t, true))
+func TestWithoutAProviderItsRoutesAnswerNothing(t *testing.T) {
+	panel := httptest.NewServer(newTestServer(t, false))
 	defer panel.Close()
+	status, _, body := newBrowser(t, panel.URL).do("POST", "/api/setup",
+		`{"username":"ana","password":"`+oidcPassword+`","confirmPassword":"`+oidcPassword+`"}`)
+	if status != http.StatusOK {
+		t.Fatalf("setup: %d %s", status, body)
+	}
+	b := signedInBrowser(t, panel.URL)
 	for _, path := range []string{"/api/oidc", "/api/login/oidc/callback"} {
-		if code, _, _ := newBrowser(t, panel.URL).do("GET", path, ""); code != http.StatusNotFound {
+		if code, _, _ := b.do("GET", path, ""); code != http.StatusNotFound {
 			t.Errorf("%s answered %d", path, code)
 		}
+	}
+	if code, _, _ := b.do("POST", "/api/login/oidc/begin", `{"remember_me":false}`); code != http.StatusNotFound {
+		t.Errorf("a sign-in with no provider answered %d", code)
 	}
 }
 

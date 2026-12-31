@@ -12,6 +12,7 @@ import { importService } from '../../../services/importService';
 import { ImportTooLargeError } from '../../../services/importPlan';
 import { attentionRowHtml, beyondUpdate, heroButtonHtml, heroState, heroTextHtml, serverRowHtml, supportText, type AttentionItem, type ListState, type ServerDetails } from './aboutPanel.template';
 import { aboutFmt, aboutT, accountTemplate, deviceName, hostPage, type SessionsView, type TwoFactorView, twoFactorIdle, type PasskeysView, passkeysIdle, type OidcView, oidcOff, themeTemplate, personalizationTemplate, columnsShare, MIN_COLUMNS, MAX_COLUMNS, usersTemplate, advancedTemplate, dataTemplate, monitoringTemplate, notificationsTemplate, proxmoxTemplate, dockerTemplate, aboutTemplate, ACCENTS, servicesIdle, type PxSettingsHost, type PxHostStatus, type DockerRowStatus, type ServicesView, type UserForm, type UserRow, type UsersStatus } from './SettingsContent.template';
+import { providerOff, type ProviderView } from './providerPage.template';
 import { fetchMonitorOverview } from '../../../services/monitorOverview';
 import { askProxmox } from '../../../services/proxmoxApi';
 import { sameHostUrl } from '../../../services/proxmoxMatch';
@@ -78,6 +79,7 @@ class SettingsContent extends HTMLElement {
     /** This account's passkeys, for the Passkeys card. */
     private passkeys: PasskeysView = { ...passkeysIdle };
     /** This account's link to the sign-in provider, when the server has one. */
+    private provider: ProviderView = { ...providerOff };
     private oidcLoaded = false;
     private oidc: OidcView = { ...oidcOff };
     /** This account's second step, for the Two-step sign-in card. */
@@ -275,6 +277,18 @@ class SettingsContent extends HTMLElement {
                     break;
                 case 'oidc-retry':
                     this.fetchOidc();
+                    break;
+                case 'provider-save':
+                    this.saveProvider();
+                    break;
+                case 'provider-remove':
+                    this.removeProvider();
+                    break;
+                case 'provider-retry':
+                    this.fetchProvider();
+                    break;
+                case 'provider-copy':
+                    this.copyText(this.provider.redirectUrl, 'oidc.copied');
                     break;
                 case 'passkey-add':
                     this.addPasskey();
@@ -535,6 +549,7 @@ class SettingsContent extends HTMLElement {
             case 'users': {
                 const [id, under, ...more] = page.split('/');
                 if (more.length > 0 || (under !== undefined && under !== 'perms')) return false;
+                if (id === 'provider') return under === undefined;
                 if (id === 'new' || this.usersStatus !== 'ready') return true;
                 const other = this.users.find(u => String(u.id) === id);
                 return !!other && (!under || !['admin', 'administrator'].includes(String(other.role).toLowerCase()));
@@ -565,6 +580,7 @@ class SettingsContent extends HTMLElement {
                 break;
             case 'users':
                 this.fetchUsers();
+                this.fetchProvider();
                 break;
             case 'monitoring':
                 this.fetchMonitoring();
@@ -775,6 +791,78 @@ class SettingsContent extends HTMLElement {
             this.toastError(e);
         }
         this.fetchOidc();
+    }
+
+    /** Reads the sign-in provider, which only an administrator is told about. */
+    async fetchProvider() {
+        try {
+            const r = await apiService.get<{ source?: ProviderView['source']; name?: string; issuer?: string; client_id?: string; has_secret?: boolean; redirect_url?: string }>('/api/oidc/provider');
+            this.provider = !r?.source ? { ...providerOff } : {
+                status: 'ready', source: r.source, name: r.name || '', issuer: r.issuer || '', clientId: r.client_id || '',
+                hasSecret: !!r.has_secret, redirectUrl: r.redirect_url || '',
+            };
+        } catch {
+            if (this.provider.status !== 'ready') this.provider = { ...providerOff, status: 'error' };
+        }
+        this.render();
+    }
+
+    private providerField(id: string): HTMLInputElement | null {
+        return this.shadowRoot?.querySelector<HTMLInputElement>(`#provider-${id}`) ?? null;
+    }
+
+    /** The provider changed: what was typed to confirm it goes, and both views of it are read again. */
+    private providerChanged(doneKey: string) {
+        for (const id of ['secret', 'password']) {
+            const input = this.providerField(id);
+            if (input) input.value = '';
+        }
+        this.tell(i18n.t(doneKey));
+        this.fetchProvider();
+        this.fetchOidc();
+    }
+
+    async saveProvider() {
+        const password = this.providerField('password');
+        if (!password?.value) {
+            password?.focus();
+            return;
+        }
+        const problem = this.shadowRoot?.querySelector<HTMLElement>('#provider-problem');
+        if (problem) problem.hidden = true;
+        try {
+            await apiService.put('/api/oidc/provider', {
+                issuer: this.providerField('issuer')?.value ?? '',
+                name: this.providerField('name')?.value ?? '',
+                client_id: this.providerField('client')?.value ?? '',
+                client_secret: this.providerField('secret')?.value ?? '',
+                current_password: password.value,
+            });
+            this.providerChanged('oidc.saved');
+        } catch (e) {
+            const { message, data } = e as { message?: string; data?: { status?: number } };
+            // What is wrong with the form is said beside it and stays until the next try.
+            if (problem && (message === 'oidc.no_provider' || message === 'oidc.incomplete')) {
+                problem.textContent = data?.status ? i18n.t('oidc.no_provider_status', { status: String(data.status) }) : i18n.t(message);
+                problem.hidden = false;
+                return;
+            }
+            this.toastError(e);
+        }
+    }
+
+    async removeProvider() {
+        const password = this.providerField('password');
+        if (!password?.value) {
+            password?.focus();
+            return;
+        }
+        try {
+            await apiService.delete('/api/oidc/provider', { current_password: password.value });
+            this.providerChanged('oidc.removed');
+        } catch (e) {
+            this.toastError(e);
+        }
     }
 
     /** Makes a passkey on this device: ask the server, let the browser make it, hand it back. */
@@ -2275,7 +2363,7 @@ class SettingsContent extends HTMLElement {
                 return proxmoxTemplate(this.proxmox, this.proxmoxLoaded, this.proxmoxFailed, this.proxmoxStatus, page);
 
             case 'users':
-                return usersTemplate(this.users, user, this.usersStatus, this.userForm());
+                return usersTemplate(this.users, user, this.usersStatus, this.userForm(), this.provider, page);
 
             case 'about':
                 return aboutTemplate(this.version, this.updateInfo, this.isAdministrator(), user.preferences?.beta_updates || false, this.isCheckingUpdates, this.attentionNow(), this.details, page, this.attentionState, this.detailsFailed);

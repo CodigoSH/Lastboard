@@ -29,6 +29,16 @@ func webAddress(s string) bool {
 	return err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != "" && u.RawQuery == "" && u.Fragment == ""
 }
 
+// OIDCRedirect is OIDC_REDIRECT_URL when it is an address, which also holds for
+// a provider saved in the settings.
+func OIDCRedirect(lookup func(string) (string, bool)) string {
+	v, _ := lookup("OIDC_REDIRECT_URL")
+	if v = strings.TrimSpace(v); webAddress(v) {
+		return v
+	}
+	return ""
+}
+
 // ReadOIDC reads the settings and reports what cannot be used. A setting that
 // cannot be read leaves signing in with a provider off rather than half on.
 func ReadOIDC(lookup func(string) (string, bool)) (OIDC, []Problem) {

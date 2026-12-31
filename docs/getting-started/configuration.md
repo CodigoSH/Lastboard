@@ -19,7 +19,7 @@ Lastboard is designed to work out-of-the-box, but you can customize its behavior
 | `AUTH_PROXY_HEADER` | — | Sign in through a proxy that already signed the person in (Authelia, Authentik, oauth2-proxy…): the header that carries the user name, such as `Remote-User`. Off unless set together with `AUTH_PROXY_TRUSTED`. See [Signing in through a proxy](#signing-in-through-a-proxy). |
 | `AUTH_PROXY_TRUSTED` | — | The proxy's own addresses or networks, comma-separated (`172.18.0.5`, `10.0.0.0/24`). The header is believed only from these. |
 | `AUTH_PROXY_LOGOUT_URL` | — | Where **Logout** sends the person afterwards, so the proxy signs them out too. |
-| `OIDC_ISSUER` | — | Sign in with an OpenID Connect provider: its issuer address. Off unless set together with `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`. See [Signing in with OpenID Connect](#signing-in-with-openid-connect). |
+| `OIDC_ISSUER` | — | Sign in with an OpenID Connect provider: its issuer address. Set together with `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`; it can also be set up in Settings. See [Signing in with OpenID Connect](#signing-in-with-openid-connect). |
 | `OIDC_CLIENT_ID` | — | The client id the provider gave Lastboard. |
 | `OIDC_CLIENT_SECRET` | — | Its client secret. |
 | `OIDC_NAME` | `OIDC` | What the provider is called on screen. |
@@ -183,7 +183,9 @@ With Authentik, in the admin interface, open **Applications → Applications** a
 
 The issuer is the address of the application, such as `https://auth.example.com/application/o/lastboard/`.
 
-Then give Lastboard the three values and a name, and restart:
+Then give Lastboard the three values and a name. The easy way is **Settings → Users → Identity provider**, which only an administrator sees: it shows the redirect address to copy, checks that there is a provider at the issuer address before saving, asks for your password, and works at once, with no restart. The client secret is kept on the server and never shown again. Changing the issuer address means every account has to connect again.
+
+Or set them in the server's environment, and restart:
 
 ```yaml
     environment:
@@ -193,11 +195,13 @@ Then give Lastboard the three values and a name, and restart:
       - OIDC_NAME=Authentik
 ```
 
+- **The environment comes first.** With the `OIDC_*` variables set, the page in Settings only shows them.
+- **The secret saved in Settings travels in backups**, with the other tokens: see [Import, Export & Backup](../using/import-export.md).
 - **The server talks to the provider.** Lastboard must be able to reach the issuer address itself, and if it is `https`, its certificate must be one the server trusts: self-signed certificates are not accepted here. The provider signs with RS256 or ES256.
 - **No two-step code is asked** when somebody signs in through the provider. Ask for the second factor at the provider.
 - **Removing somebody.** Taking the person out of the provider stops the button, but their Lastboard password still works. To shut them out, delete the account in **Settings → Users**, or give it a new password, which also disconnects it from the provider.
 - **Behind a reverse proxy**, set `TRUST_PROXY=true`, so that the address sent to the provider is the `https` one people use. If the provider says the redirect address does not match, set `OIDC_REDIRECT_URL` to the one you registered.
-- A setting that cannot be used leaves this sign-in off and the server says why at startup.
+- A variable that cannot be used is ignored and the server says why at startup; what is saved in Settings then applies.
 
 This is not the same as [signing in through a proxy](#signing-in-through-a-proxy), where a proxy in front does the signing in and Lastboard shows no sign-in page at all.
 
